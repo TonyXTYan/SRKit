@@ -147,3 +147,83 @@ SR-99,navigation,"0.01 g flip-and-burn 1e5 ly: tau",1344,yr,0.01
 SR-100,navigation,"1 g 1e5 ly at the flip: radar distance of home's event seen now",5.26,ly,0.01
 SR-101,navigation,"1 g 1e5 ly at the flip: 1 - beta, the speed's shortfall from c at the launch site",1.88e-10,,0.01
 SR-102,navigation,"1 g ride to Westerlund 1 (13,400 ly) at the flip: light age of Westerlund 1 in the ship's momentary rest frame",9.27e7,yr,0.01
+SR-111,black-holes,"Kerr extractable mass-energy fraction, a=0.9",0.15268,,0.001
+SR-112,black-holes,Eddington limit per solar mass,1.2571e31,W,0.001
+SR-113,black-holes,"Eddington limit, Gaia BH1 (9.62 Msun)",1.209e32,W,0.01
+SR-114,black-holes,"Eddington limit, Sagittarius A* (4.297e6 Msun)",5.402e37,W,0.01
+SR-115,black-holes,Salpeter Eddington growth unit sigma_T c / (4 pi G m_p),4.505e8,yr,0.001
+SR-116,black-holes,"Sagittarius A* Eddington fuel rate, spin 0",0.167,Msun/yr,0.01
+SR-117,black-holes,"Sagittarius A* Eddington fuel rate, spin 0.9",0.0612,Msun/yr,0.01
+SR-118,black-holes,"Sagittarius A* Eddington fuel rate, spin 0.998",0.0297,Msun/yr,0.01
+SR-119,black-holes,"Eddington mass e-fold time, spin 0.9 (efficiency 15.58%)",8.311e7,yr,0.001
+SR-120,black-holes,"Eddington mass doubling time, spin 0.9",5.761e7,yr,0.001
+SR-121,black-holes,"Kerr spin-energy drain time at fixed Eddington ceiling, spin 0.9",6.878e7,yr,0.001
+SR-122,energy,"world primary energy mean power (published Energy Institute 2023, ~620 EJ/yr; game 1.9e13 W)",1.96e13,W,0.05
+DT-39,cosmology,"edge of reach today, comoving (Planck 2018)",1.668e10,ly,0.001
+DT-40,cosmology,share of observable universe within reach today,0.0447,,0.01
+DT-41,cosmology,"M87 (16.8 Mpc): last moment to send, from now",9.995e10,yr,0.001
+DT-42,cosmology,"M87 (16.8 Mpc): last moment to send and be answered, from now",8.780e10,yr,0.001
+DT-43,cosmology,"M87 (16.8 Mpc): light sent today arrives after",5.490e7,yr,0.001
+DT-44,cosmology,"Coma (99.5 Mpc): last moment to send, from now",6.877e10,yr,0.001
+DT-45,cosmology,"Coma (99.5 Mpc): last moment to send and be answered, from now",5.662e10,yr,0.001
+DT-46,cosmology,"Coma (99.5 Mpc): light sent today arrives after",3.282e8,yr,0.001
+DT-47,cosmology,"gap between last send and last reply late on, ln 2 / H_L",1.215e10,yr,0.001
+DT-48,cosmology,"CMB reaches T_dS, from now (DT-18 since Big Bang)",1.2134e12,yr,0.001
+DT-49,cosmology,Landauer bit cost at 2.7255 K,2.608e-23,J,0.001
+DT-50,cosmology,Landauer bit cost at T_dS,2.103e-53,J,0.01
+DT-51,cosmology,"Last Light, M87/Virgo (1.2e12 Lsun), 1 m^2 mirror",3.813e11,yr,0.01
+DT-52,cosmology,"Last Light, M87/Virgo (1.2e12 Lsun), 1 km^2 mirror",4.620e11,yr,0.01
+DT-53,cosmology,"Last Light, M87/Virgo (1.2e12 Lsun), 1000 km disc mirror",5.413e11,yr,0.01
+DT-54,cosmology,"Last Light, M87/Virgo (1.2e12 Lsun), 1 AU disc mirror",6.887e11,yr,0.01
+DT-55,cosmology,"Last Light, Coma (5e12 Lsun), 1 m^2 mirror",3.584e11,yr,0.01
+DT-56,cosmology,"Last Light, Coma (5e12 Lsun), 1 km^2 mirror",4.392e11,yr,0.01
+DT-57,cosmology,"Last Light, Coma (5e12 Lsun), 1000 km disc mirror",5.185e11,yr,0.01
+DT-58,cosmology,"Last Light, Coma (5e12 Lsun), 1 AU disc mirror",6.658e11,yr,0.01
+DT-59,black-holes,"Hawking lifetime (Page model, photons+gravitons), 1 Msun",1.161e67,yr,0.01
+DT-60,black-holes,"Hawking lifetime (Page model), Gaia BH1 (9.62 Msun)",1.034e70,yr,0.01
+DT-61,black-holes,"Hawking lifetime (Page model), Sagittarius A* (4.297e6 Msun)",9.21e86,yr,0.01
+DT-62,black-holes,"Hawking lifetime (Page model), last black hole low end (1.4e8 Msun)",3.19e91,yr,0.01
+DT-63,black-holes,"Hawking lifetime (Page model), last black hole middle seed (1.497e9 Msun)",3.89e94,yr,0.01
+DT-64,black-holes,"Hawking lifetime (Page model), last black hole high end (1.6e10 Msun)",4.76e97,yr,0.01
+DT-65,black-holes,"last black hole fractional lifetime gain, 6e5 Msun fed to 1.4e8 Msun",0.0129,,0.01
+DT-66,black-holes,"last black hole fractional lifetime gain, 4.297e6 Msun fed to low end (1.4e8 Msun)",0.0949,,0.01
+DT-67,black-holes,"last black hole fractional lifetime gain, 4.297e6 Msun fed to middle seed (1.497e9 Msun)",0.0086,,0.01
+DT-68,black-holes,"last black hole fractional lifetime gain, 4.297e6 Msun fed to high end (1.6e10 Msun)",0.0008,,0.01
+DT-69,black-holes,Hawking lifetime scaling exponent with gravity G,2,,0
+DT-70,black-holes,Eddington limit scaling exponent with gravity G,1,,0
+DT-71,black-holes,Salpeter Eddington e-fold time scaling exponent with gravity G,-1,,0
+DT-72,published-places,"Gaia BH1 distance (published 477 pc, El-Badry et al. 2023)",1555.8,ly,0.01
+DT-73,published-places,"Gaia BH1 mass (published, El-Badry et al. 2023)",9.62,Msun,0.02
+DT-74,published-places,"Sagittarius A* distance (published 8277 pc, GRAVITY 2022)",26996,ly,0.005
+DT-75,published-places,"Sagittarius A* mass (published, GRAVITY 2022)",4.297e6,Msun,0.01
+DT-76,published-places,"Sagittarius A* spin (published, Daly et al. 2024; disputed)",0.90,,0.07
+DT-77,published-places,"Large Magellanic Cloud distance (published 49.59 kpc, Pietrzynski et al. 2019)",161741,ly,0.012
+DT-78,published-places,"Large Magellanic Cloud inferred hole mass (published 10^5.8 Msun, Han et al. 2025)",6.3e5,Msun,0.6
+DT-79,published-places,"Andromeda distance (published modulus 24.46, de Grijs & Bono 2014)",2.543e6,ly,0.05
+DT-80,published-places,"Andromeda central hole mass (published, Bender et al. 2005)",1.4e8,Msun,0.3
+DT-81,published-places,"Triangulum distance (published modulus 24.67, de Grijs & Bono 2014)",2.802e6,ly,0.04
+DT-82,published-places,"Triangulum central hole mass upper limit (published, Gebhardt et al. 2001)",1500,Msun,1.0
+DT-83,published-places,"M87 distance (published 16.8 Mpc, EHT 2019; used as comoving)",5.479e7,ly,0.05
+DT-84,published-places,"M87 central hole mass (published, EHT 2019)",6.5e9,Msun,0.11
+DT-85,published-places,"M87 central hole spin (published, Tamburini et al. 2020; disputed)",0.90,,0.06
+DT-86,published-places,"Coma cluster distance (published 99.5 Mpc, de Grijs & Bono 2020; used as comoving)",3.245e8,ly,0.18
+DT-87,published-places,"NGC 4889 (Coma) hole mass (published, McConnell et al. 2011)",2.1e10,Msun,0.7
+DT-88,published-places,"CMB temperature today (published, Fixsen 2009)",2.72548,K,0.001
+DT-89,published-places,"proton mass (published CODATA 2018)",1.67262192369e-27,kg,1e-10
+DT-90,published-places,"Thomson cross-section (published CODATA 2018)",6.6524587321e-29,m^2,1e-9
+DT-91,published-dates,"Earth's oceans gone (published, Schroder & Smith 2008 / Kasting 1988)",1.0e9,yr,0.5
+DT-92,published-dates,"Sun leaves main sequence (published, Schroder & Smith 2008, 10.00 - 4.58 Gyr)",5.42e9,yr,0.01
+DT-93,published-dates,"Earth engulfed at RGB tip (published, Schroder & Smith 2008, 12.17 - 4.58 Gyr)",7.59e9,yr,0.01
+DT-94,published-dates,"Sun a white dwarf after AGB tip (published, Schroder & Smith 2008, 12.30 - 4.58 Gyr)",7.72e9,yr,0.01
+DT-95,published-dates,"Milky Way-Andromeda first close pass (published, van der Marel et al. 2012)",3.87e9,yr,0.11
+DT-96,published-dates,"Milky Way-Andromeda merger (published, van der Marel et al. 2012)",5.86e9,yr,0.28
+DT-97,published-dates,"Milky Way-Andromeda merger chance within 10 Gyr (published, Sawala et al. 2025)",0.5,,0.2
+DT-98,published-dates,"Milky Way-Andromeda merger chance within 10 Gyr (published, Wu et al. 2026)",0.90,,0.28
+DT-99,published-dates,"Milky Way-Andromeda merger median date (published, Wu et al. 2026)",6.5e9,yr,0.23
+DT-100,published-dates,"smallest star hydrogen-burning lifetime (published, Laughlin et al. 1997)",1.0e13,yr,0.5
+DT-101,published-dates,"star formation ends (published, Adams & Laughlin 1997)",1e14,yr,1.0
+DT-102,published-dates,"planet at 1 AU stripped by passing star (published, Adams & Laughlin 1997)",1.3e15,yr,1.0
+DT-103,published-dates,"galaxy sheds its stars (published, Adams & Laughlin 1997, 1e19 to 1e20 yr)",1e19,yr,9.0
+DT-104,published-dates,"stelliferous era end / degenerate era start (published decade 15, Adams & Laughlin 1997)",1e15,yr,0
+DT-105,published-dates,"degenerate era end / black-hole era start (published decade 38, Adams & Laughlin 1997)",1e38,yr,0
+DT-106,published-dates,"black-hole era end (published decade 100, Adams & Laughlin 1997)",1e100,yr,0
