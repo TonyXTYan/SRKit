@@ -47,7 +47,9 @@ python3 -I navigator/src/build_stars.py build /path/to/empty/dir navigator/src/s
 
 ## Opening it
 
-In **Open 360° view**, toggle **Gaussian splats** to compare the two galaxy-glow renderers. The experiment projects each resolved galaxy cell as a Gaussian on a quad tangent to the sky, so the glow can stretch with perspective and exceed the GPU point-size limit. Catalogue stars and unresolved cells remain point sources. The screen renders only the diffuse glows at half width and height, then composites them with full-resolution stars and labels. WebXR draws glows directly at the headset resolution. The toggle starts off.
+Open **View options** in the main sky panel, the 360° overlay or the headset panel to switch between **Gaussian splats** and **Points**. The settings are shared. The experiment projects each resolved galaxy cell as a Gaussian on a quad tangent to the sky, so the glow can stretch with perspective and exceed the GPU point-size limit. Catalogue stars and unresolved cells remain point sources. The screen renders only the diffuse glows at half width and height, then composites them with full-resolution stars and labels. WebXR draws glows directly at the headset resolution. Gaussian splats is the default. The main panorama and look-around use the existing Canvas 2D renderer with Gaussian glow or point sources.
+
+**Auto** exposure meters the whole sky at a fixed reference scale, so zooming or changing renderer does not change the metered exposure. It adapts in stops using elapsed time, with faster darkening and slower brightening. Choose **Manual** to hold a fixed exposure from −96 to +8 stops. The first switch to Manual starts from the current exposure, and the manual setting is remembered while the page is open.
 
 To compare performance on a GPU, append `?benchmark=1` and enter **Open 360° view**. The overlay reports average callback FPS and 95th-percentile callback interval over the last 120 frames, clearing the sample when you toggle renderers. On a 120 Hz display, compare against the 8.33 ms refresh interval at launch, zoomed in, and near the flip. The display reports browser callback cadence.
 
