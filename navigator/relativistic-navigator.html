@@ -2264,16 +2264,23 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     const put = (i, j, w) => { if (wrap) i = ((i % l.w) + l.w) % l.w; if (i < 0 || j < 0 || i >= l.w || j >= l.h) return; const q = (j * l.w + i) * 3; l.buf[q] += r * w; l.buf[q + 1] += g * w; l.buf[q + 2] += b * w; };
     put(i0, j0, (1 - fx) * (1 - fy)); put(i0 + 1, j0, fx * (1 - fy)); put(i0, j0 + 1, (1 - fx) * fy); put(i0 + 1, j0 + 1, fx * fy);
   }
-  function pyrCollapse(P, wrap) {
-    for (let k = P.length - 1; k > 0; k--) {
+  function pyrCollapse(P, wrap, top) {
+    for (let k = top; k > 0; k--) {
       const s = P[k], d = P[k - 1], sb = s.buf, db = d.buf;
+      // The horizontal neighbours and weights are the same on every row.
+      const left = new Uint32Array(d.w), right = new Uint32Array(d.w), xWeight = new Float32Array(d.w);
+      for (let i = 0; i < d.w; i++) {
+        const xs = (i + 0.5) / 2 - 0.5, ix = Math.floor(xs);
+        left[i] = 3 * (wrap ? (ix + s.w) % s.w : Math.max(0, ix));
+        right[i] = 3 * (wrap ? (ix + 1) % s.w : Math.min(s.w - 1, ix + 1));
+        xWeight[i] = xs - ix;
+      }
       for (let j = 0; j < d.h; j++) {
         const ys = (j + 0.5) / 2 - 0.5, jf = Math.floor(ys), fy = ys - jf, ja = Math.max(0, Math.min(s.h - 1, jf)), jb = Math.max(0, Math.min(s.h - 1, jf + 1));
         for (let i = 0; i < d.w; i++) {
-          const xs = (i + 0.5) / 2 - 0.5, iff = Math.floor(xs), fx = xs - iff;
-          let ia = iff, ib = iff + 1;
-          if (wrap) { ia = (ia + s.w) % s.w; ib = ib % s.w; } else { ia = Math.max(0, Math.min(s.w - 1, ia)); ib = Math.max(0, Math.min(s.w - 1, ib)); }
-          const a = (ja * s.w + ia) * 3, b = (ja * s.w + ib) * 3, c = (jb * s.w + ia) * 3, e = (jb * s.w + ib) * 3, q = (j * d.w + i) * 3;
+          const fx = xWeight[i];
+          const a = ja * s.w * 3 + left[i], b = ja * s.w * 3 + right[i];
+          const c = jb * s.w * 3 + left[i], e = jb * s.w * 3 + right[i], q = (j * d.w + i) * 3;
           const w00 = (1 - fx) * (1 - fy) * 0.25, w10 = fx * (1 - fy) * 0.25, w01 = (1 - fx) * fy * 0.25, w11 = fx * fy * 0.25;
           db[q] += sb[a] * w00 + sb[b] * w10 + sb[c] * w01 + sb[e] * w11;
           db[q + 1] += sb[a + 1] * w00 + sb[b + 1] * w10 + sb[c + 1] * w01 + sb[e + 1] * w11;
@@ -2283,7 +2290,14 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     }
   }
   const PYRS = new Map();
-  function getPyr(key, W, H) { let p = PYRS.get(key); if (!p || p[0].w !== W || p[0].h !== H) { p = makePyr(W, H); PYRS.set(key, p); } else p.forEach(l => l.buf.fill(0)); return p; }
+  function getPyr(key, W, H, ctx) {
+    let image = PYRS.get(key);
+    if (!image || image.width !== W || image.height !== H) {
+      image = { width: W, height: H, levels: makePyr(W, H), pixels: ctx.createImageData(W, H) };
+      PYRS.set(key, image);
+    }
+    return image;
+  }
   // level of detail: a seeded cell closer than K cell-sizes resolves into NB seeded stars carrying up to FB of its light
   // Level of detail: a seeded cell closer than K cell-sizes resolves into its brightest stars. The k-th brightest has
   // L_k ~ L1 / k (the bright end of a dN/dL ~ L^-2 luminosity function); L1 grows with the cell's mass up to a physical cap
@@ -2308,54 +2322,99 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     if (LOD.cache.size > 3000) LOD.cache.clear();
     LOD.cache.set(i, a); return a;
   }
-  function renderSky(cv, key, W, H, proj, pxPerRad, wrap, st, B, opts = {}) {
-    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-    const P = getPyr(key, W, H), phi = S.aberr ? st.phi : 0, EP = Math.exp(phi), EM = Math.exp(-phi);
-    const sx = st.X[0], sy = st.X[1], sz = st.X[2], f = B.f, r = B.r, u = B.u, amb = [0, 0, 0];
-    const pts = opts.points || null;
-    const one = (x, y, z, Mabs, T, cell, idx) => {
+  const CANVAS_SKY = { signature: null, sources: new Float64Array(0), count: 0 };
+  function prepareCanvasSky(st, B, signature) {
+    if (CANVAS_SKY.signature === signature) return;
+    const phi = S.aberr ? st.phi : 0, EP = Math.exp(phi), EM = Math.exp(-phi), fluxes = skySourceFluxes();
+    const sx = st.X[0], sy = st.X[1], sz = st.X[2], f = B.f, r = B.r, u = B.u;
+    let sources = CANVAS_SKY.sources;
+    if (sources.length < 7 * (PROC.N + LIGHTS.n)) sources = new Float64Array(7 * (PROC.N + LIGHTS.n));
+    let count = 0;
+    const add = (fp, rp, up, F, ci, sigma, nearby) => {
+      if (count === sources.length) {
+        const larger = new Float64Array(sources.length * 2);
+        larger.set(sources);
+        sources = larger;
+      }
+      sources[count++] = fp; sources[count++] = rp; sources[count++] = up;
+      sources[count++] = F; sources[count++] = ci; sources[count++] = sigma; sources[count++] = nearby;
+    };
+    const one = (x, y, z, flux, T, cell, idx) => {
       const qx = x - sx, qy = y - sy, qz = z - sz, R = Math.sqrt(qx * qx + qy * qy + qz * qz);
       if (R === 0 || (idx === -2 && R < 1) || (cell === 0 && R < 0.01)) return;   // within 0.01 ly you are in that star's system, not looking at it
       const a = (qx * f[0] + qy * f[1] + qz * f[2]) / R, br = (qx * r[0] + qy * r[1] + qz * r[2]) / R, bu = (qx * u[0] + qy * u[1] + qz * u[2]) / R;
       let fp = a, rp = br, up = bu, D = 1;
       if (phi > 0) { const s = Math.hypot(br, bu), th = Math.atan2(s, a), thp = 2 * Math.atan(EM * Math.tan(th / 2)), ch = Math.cos(th / 2), sh = Math.sin(th / 2);
         D = EP * ch * ch + EM * sh * sh; const k = s > 0 ? Math.sin(thp) / s : 0; fp = Math.cos(thp); rp = br * k; up = bu * k; }
-      const Rf = cell > 0 ? Math.hypot(R, 0.5 * cell) : R;   // a cell's stars fill its volume: never closer than about half its size
-      let F = GAIN * Math.pow(10, -0.4 * (Mabs + 5 * Math.log10(Rf / 32.6156))) * D * D; if (F < 2e-5) return;
+      const Rf2 = R * R + 0.25 * cell * cell;   // a cell's stars fill its volume: never closer than about half its size
+      let F = flux / Rf2 * D * D; if (F < 2e-5) return;
       const ci = lutIdx(T * D);
       if (cell > 0) {
         if (idx >= 0 && R < LOD.K * cell && x * x + y * y + z * z > 9e6) {   // close, and outside the catalogue's neighbourhood
           const blend = Math.min(1, (LOD.K * cell - R) / (0.5 * LOD.K * cell));   // fade the stars in as you approach
           if (blend > 1e-3) {
-            const a2 = subStars(idx), lf = -2.5 * Math.log10(blend);
+            const a2 = subStars(idx);
             const nUse = Math.max(20, Math.min(LOD.NMAX, Math.round(60 * a2.massScale * LOD.K * cell / (R + 0.5 * cell))));
-            for (let k = 0; k < nUse; k++) one(x + a2[5 * k] * cell, y + a2[5 * k + 1] * cell, z + a2[5 * k + 2] * cell, Mabs + lf - 2.5 * Math.log10(a2[5 * k + 3]), a2[5 * k + 4], 0, -2);
+            for (let k = 0; k < nUse; k++) one(x + a2[5 * k] * cell, y + a2[5 * k + 1] * cell, z + a2[5 * k + 2] * cell, flux * blend * a2[5 * k + 3], a2[5 * k + 4], 0, -2);
             F *= 1 - blend * a2.cum[nUse];
           }
         }
-        const sig = 0.5 * cell / (Rf * D) * pxPerRad;
-        if (pts && sig < 0.8) { pts.push(fp, rp, up, F, ci); return; }
-        if ((R < cell || (SKY.useSplats && sig > 320)) && D < 1.5) { const w = F / (W * H); amb[0] += LUT[ci] * w; amb[1] += LUT[ci + 1] * w; amb[2] += LUT[ci + 2] * w; return; }
-        const xy = proj(fp, rp, up); if (!xy) return;   // a boosted cell keeps its (forward) direction even when we are inside it
-        pyrSplat(P, !SKY.useSplats || sig < 0.8 ? 0 : Math.min(P.length - 1, Math.round(Math.log2(sig))), xy[0], xy[1], ci, F, wrap);
-      } else {
-        if (pts) { pts.push(fp, rp, up, F, ci); return; }
-        const xy = proj(fp, rp, up); if (!xy) return;
-        pyrSplat(P, 0, xy[0], xy[1], ci, F, wrap);
-        if (F > 1.5) { pyrSplat(P, 1, xy[0], xy[1], ci, F * 0.1, wrap); pyrSplat(P, 2, xy[0], xy[1], ci, F * 0.04, wrap); }
-      }
+        add(fp, rp, up, F, ci, 0.5 * cell / (Math.sqrt(Rf2) * D), D < 1.5 ? (R < cell ? 2 : 1) : 0);
+      } else add(fp, rp, up, F, ci, 0, 0);
     };
-    if (S.bg) { const G = PROC; for (let i = 0; i < G.N; i++) one(G.X[i], G.Y[i], G.Z[i], G.MA[i], G.T[i], G.S[i], i); }
-    const L = LIGHTS; for (let i = 0; i < L.n; i++) one(L.X[i], L.Y[i], L.Z[i], L.M[i], L.T[i], 0, -1);
-    pyrCollapse(P, wrap);
-    const ctx = cv.getContext('2d'), img = ctx.createImageData(W, H), dd = img.data, b0 = P[0].buf;
-    const k = SKY.k;
-    const a0 = amb[0] * k, a1 = amb[1] * k, a2 = amb[2] * k;
-    for (let i = 0, j = 0, q = 0; i < W * H; i++, j += 3, q += 4) {
-      dd[q] = 255 * (1 - Math.exp(-(b0[j] * k + a0))); dd[q + 1] = 255 * (1 - Math.exp(-(b0[j + 1] * k + a1))); dd[q + 2] = 255 * (1 - Math.exp(-(b0[j + 2] * k + a2))); dd[q + 3] = 255;
+    if (S.bg) { const G = PROC; for (let i = 0; i < G.N; i++) one(G.X[i], G.Y[i], G.Z[i], fluxes[i], G.T[i], G.S[i], i); }
+    const L = LIGHTS; for (let i = 0; i < L.n; i++) one(L.X[i], L.Y[i], L.Z[i], fluxes[PROC.N + i], L.T[i], 0, -1);
+    Object.assign(CANVAS_SKY, { signature, sources, count });
+  }
+  function renderSky(cv, key, W, H, proj, pxPerRad, wrap, st, B, projection = '', scale = 1) {
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const ctx = cv.getContext('2d'), image = getPyr(key, W, H, ctx), P = image.levels;
+    const physical = skySig(), signature = `${physical}|${SKY.useSplats}|${projection}`;
+    if (image.signature !== signature) {
+      prepareCanvasSky(st, B, physical);
+      for (const level of P) level.buf.fill(0);
+      const amb = [0, 0, 0], { sources, count } = CANVAS_SKY, pixelArea = scale * scale;
+      let top = 0;
+      for (let i = 0; i < count; i += 7) {
+        const F = sources[i + 3], ci = sources[i + 4], sig = sources[i + 5] * pxPerRad, nearby = sources[i + 6];
+        if (nearby === 2 || (nearby === 1 && SKY.useSplats && sig / scale > 320)) {
+          const w = F * pixelArea / (W * H);
+          amb[0] += LUT[ci] * w; amb[1] += LUT[ci + 1] * w; amb[2] += LUT[ci + 2] * w;
+          continue;
+        }
+        const xy = proj(sources[i], sources[i + 1], sources[i + 2]);
+        if (!xy) continue;
+        const level = SKY.useSplats && sig >= 0.8 ? Math.max(0, Math.min(P.length - 1, Math.round(Math.log2(sig)))) : 0;
+        const halo = sig === 0 && F > 1.5, margin = 2 << (halo ? 2 : level);
+        if (xy[1] < -margin || xy[1] > H + margin || (!wrap && (xy[0] < -margin || xy[0] > W + margin))) continue;
+        // A preview pixel covers more sky; keep the brightness of the diffuse glow consistent.
+        const flux = SKY.useSplats && sig / scale >= 0.8 ? F * pixelArea : F;
+        pyrSplat(P, level, xy[0], xy[1], ci, flux, wrap);
+        if (halo) {
+          pyrSplat(P, 1, xy[0], xy[1], ci, F * 0.1, wrap);
+          pyrSplat(P, 2, xy[0], xy[1], ci, F * 0.04, wrap);
+        }
+        top = Math.max(top, halo ? 2 : level);
+      }
+      pyrCollapse(P, wrap, top);
+      image.ambient = amb;
+      image.signature = signature;
+      image.gain = undefined;
     }
-    ctx.putImageData(img, 0, 0);
-    ctx.stops = Math.log2(1 / k); ctx.kexp = k;
+    const k = SKY.k;
+    if (image.gain !== k) {
+      const dd = image.pixels.data, b0 = P[0].buf, [a0, a1, a2] = image.ambient;
+      const tone = (flux) => 255 * (1 - Math.exp(-flux * k));
+      const r0 = tone(a0), g0 = tone(a1), bkg = tone(a2);
+      for (let j = 0, q = 0; j < b0.length; j += 3, q += 4) {
+        dd[q] = b0[j] ? tone(b0[j] + a0) : r0;
+        dd[q + 1] = b0[j + 1] ? tone(b0[j + 1] + a1) : g0;
+        dd[q + 2] = b0[j + 2] ? tone(b0[j + 2] + a2) : bkg;
+        dd[q + 3] = 255;
+      }
+      image.gain = k;
+    }
+    ctx.putImageData(image.pixels, 0, 0);
     return ctx;
   }
   function skyLabels(ctx, st, B, toXY, W, H, fs = 1) {
@@ -2389,10 +2448,10 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     const W = Math.min(1100, Math.max(400, Math.round(pano.clientWidth || 800)));
     return drawPanoTo(pano, 'pano', W, Math.round(W / 2), st, B);
   }
-  function drawPanoTo(cv, key, W, H, st, B, opts = {}) {
+  function drawPanoTo(cv, key, W, H, st, B) {
     const fs = Math.max(1, W / 1100);
     const toXY = (f, r, u) => [W / 2 + Math.atan2(r, f) / Math.PI * W / 2, H / 2 - Math.asin(Math.max(-1, Math.min(1, u))) / (Math.PI / 2) * H / 2];
-    const ctx = renderSky(cv, key, W, H, toXY, W / (2 * Math.PI), true, st, B, opts);
+    const ctx = renderSky(cv, key, W, H, toXY, W / (2 * Math.PI), true, st, B);
     if (key === 'pano') {   // grid only on the flat panorama; inside the 360 sphere it would read as blurred bars
       ctx.strokeStyle = 'rgba(160,180,200,0.13)'; ctx.lineWidth = 1;
       for (let lon = -150; lon <= 150; lon += 30) { const x = W / 2 + lon / 180 * W / 2; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
@@ -2402,21 +2461,21 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     ctx.fillStyle = css('--space-ink'); ctx.font = `${11 * fs}px ${css('--font-data')}`; ctx.textAlign = 'center';
     ctx.fillText('AHEAD', W / 2, H - 8 * fs); ctx.textAlign = 'left'; ctx.fillText('ASTERN', 6 * fs, H - 8 * fs); ctx.textAlign = 'right'; ctx.fillText(key === 'pano' ? `${SKY.exposure.mode} ${skyExposureText()} · ASTERN` : 'ASTERN', W - 6 * fs, H - 8 * fs); ctx.textAlign = 'left';
     skyLabels(ctx, st, B, toXY, W, H, fs);
-    opts.k = ctx.kexp;
-    return ctx.stops;
+
   }
   function camAxes() {
     const cy = Math.cos(S.yaw), sy = Math.sin(S.yaw), cp = Math.cos(S.pitch), sp = Math.sin(S.pitch);
     return { F: [cp * cy, cp * sy, sp], Rt: [-sy, cy, 0], U: [-sp * cy, -sp * sy, cp] };   // components in (f, r, u)
   }
-  function drawLook(st, B) {
-    const W = 520, H = 520, A = camAxes(), Fp = (W / 2) / Math.tan(S.fov / 2);
+  function drawLook(st, B, preview = false) {
+    const W = preview ? 320 : 520, H = W, fs = W / 520;
+    const A = camAxes(), Fp = (W / 2) / Math.tan(S.fov / 2);
     const proj = (f, r, u) => { const z = A.F[0] * f + A.F[1] * r + A.F[2] * u; if (z <= 1e-12) return null; const x = (A.Rt[0] * f + A.Rt[1] * r) / z, y = (A.U[0] * f + A.U[1] * r + A.U[2] * u) / z; return [W / 2 + x * Fp, H / 2 - y * Fp]; };
-    const ctx = renderSky(look, 'look', W, H, proj, Fp, false, st, B);
+    const ctx = renderSky(look, preview ? 'look-preview' : 'look', W, H, proj, Fp, false, st, B, [S.yaw, S.pitch, S.fov].join('|'), fs);
     hemiCurve(ctx, proj, S.aberr ? Math.acos(st.beta) : Math.PI / 2, W, H);
-    skyLabels(ctx, st, B, proj, W, H);
-    ctx.fillStyle = css('--space-ink'); ctx.font = `11px ${css('--font-data')}`;
-    ctx.fillText(`field of view ${angF(S.fov)} · looking ${angF(Math.acos(Math.max(-1, Math.min(1, Math.cos(S.yaw) * Math.cos(S.pitch)))))} off the bow · ${SKY.exposure.mode} ${skyExposureText()}`, 10, H - 10);
+    skyLabels(ctx, st, B, proj, W, H, fs);
+    ctx.fillStyle = css('--space-ink'); ctx.font = `${11 * fs}px ${css('--font-data')}`;
+    ctx.fillText(`field of view ${angF(S.fov)} · looking ${angF(Math.acos(Math.max(-1, Math.min(1, Math.cos(S.yaw) * Math.cos(S.pitch)))))} off the bow · ${SKY.exposure.mode} ${skyExposureText()}`, 10 * fs, H - 10 * fs);
   }
   let skyExposureRedraw = 0;
   function drawSky() {
@@ -2434,7 +2493,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     const st = seat(S.tau), B = basis(st);
     if (S.autofit) { S.yaw = 0; S.pitch = 0; S.fov = Math.min(120 * D2R, Math.max(1e-9, 2.6 * (S.aberr ? Math.acos(st.beta) : Math.PI / 2))); }
     if (PANEL.pano) LZ.run('pano', () => drawPano(st, B));
-    if (PANEL.look) LZ.run('look', () => drawLook(st, B));
+    if (PANEL.look) LZ.run('look', () => drawLook(st, B, !!lookRestore));
     const t90 = Math.acos(st.beta);
     document.getElementById('panocap').innerHTML = st.beta < 1e-9
       ? 'At rest the two frames agree: the true sky, facing the way you will go. The dashed line is the edge of the forward hemisphere (90° from dead ahead); the Milky Way band crosses the panorama.'
@@ -2442,13 +2501,27 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       : 'Galactic frame: what a relay station at rest in the galaxy sees from your position. Same photons, no aberration, no Doppler shift.';
     document.getElementById('lookcap').textContent = S.autofit ? 'Fitted: the field of view follows the cone that holds the forward hemisphere as γ changes. Drag to look around; the wheel or the buttons zoom.' : 'Drag to look around; the wheel or the buttons zoom. "Fit the sky" goes back to following the forward-hemisphere cone.';
   }
-  let ldrag = null;
+  function drawSkyCamera(preview = false) {
+    if (VR.open || !PANEL.look) return;
+    const st = seat(S.tau), B = basis(st);
+    LZ.run('look', () => drawLook(st, B, preview));
+  }
+  let ldrag = null, lookFrame = 0, lookRestore = 0;
+  function queueLookFrame(preview = true) {
+    clearTimeout(lookRestore);
+    lookRestore = preview ? setTimeout(() => {
+      lookRestore = 0;
+      drawSkyCamera();
+    }, 120) : 0;
+    if (lookFrame) return;
+    lookFrame = requestAnimationFrame(() => { lookFrame = 0; drawSkyCamera(!!lookRestore); });
+  }
   look.addEventListener('pointerdown', (e) => { S.autofit = false; ldrag = { x: e.clientX, y: e.clientY, yaw: S.yaw, pitch: S.pitch }; look.setPointerCapture(e.pointerId); });
   look.addEventListener('pointermove', (e) => { if (!ldrag) return; const r = look.getBoundingClientRect(), k = S.fov / r.width;
-    S.yaw = ldrag.yaw - (e.clientX - ldrag.x) * k; S.pitch = Math.max(-Math.PI / 2 + 1e-6, Math.min(Math.PI / 2 - 1e-6, ldrag.pitch + (e.clientY - ldrag.y) * k)); drawSky(); });
+    S.yaw = ldrag.yaw - (e.clientX - ldrag.x) * k; S.pitch = Math.max(-Math.PI / 2 + 1e-6, Math.min(Math.PI / 2 - 1e-6, ldrag.pitch + (e.clientY - ldrag.y) * k)); queueLookFrame(); });
   const lend = () => { ldrag = null; };
   look.addEventListener('pointerup', lend); look.addEventListener('pointercancel', lend);
-  look.addEventListener('wheel', (e) => { e.preventDefault(); S.autofit = false; S.fov = Math.max(1e-9, Math.min(170 * D2R, S.fov * Math.exp(e.deltaY * 0.0015))); drawSky(); }, { passive: false });
+  look.addEventListener('wheel', (e) => { e.preventDefault(); S.autofit = false; S.fov = Math.max(1e-9, Math.min(170 * D2R, S.fov * Math.exp(e.deltaY * 0.0015))); queueLookFrame(); }, { passive: false });
   document.querySelectorAll('[data-look]').forEach(b => b.addEventListener('click', () => {
     const k = b.dataset.look, st = seat(S.tau);
     S.autofit = k === 'fit';
@@ -2457,7 +2530,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     if (k === 'port') { S.yaw = -Math.PI / 2; S.pitch = 0; S.fov = 100 * D2R; }
     if (k === 'in') S.fov = Math.max(1e-9, S.fov / 4);
     if (k === 'out') S.fov = Math.min(170 * D2R, S.fov * 4);
-    drawSky();
+    if (S.autofit) drawSky(); else queueLookFrame(false);
   }));
 
   // ================= playback and hold-to-commit =================
@@ -4360,8 +4433,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   // one slice of the CPU scan: the same physics in double precision, for the exposure, the ambient glow and the near cells
   const SKY_HB = 480, SKY_H0 = -8, SKY_HW = 0.05;   // point-flux histogram: log10 F from -8 in steps of 0.05 (to 16)
   const histAdd = (P, F) => { const b = Math.floor((Math.log10(F) - SKY_H0) / SKY_HW); P.hist[b < 0 ? 0 : b >= SKY_HB ? SKY_HB - 1 : b]++; P.nPts++; };
-  function scanStep(budget, pxPerRad, meterOnly = false) {
-    if (!meterOnly && SKY.lodJob) { lodStep(8000); return; }   // finish rebuilding the resolved stars first
+  function skySourceFluxes() {
     const G = PROC, L = LIGHTS, total = G.N + L.n;
     if (SKY.fluxProc !== G) {
       SKY.fluxProc = G;
@@ -4369,6 +4441,11 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       for (let j = 0; j < total; j++) SKY.Lc[j] = GAIN * Math.pow(10, -0.4 * (j < G.N ? G.MA[j] : L.M[j - G.N])) * 32.6156 ** 2;
       SKY.scan = null;
     }
+    return SKY.Lc;
+  }
+  function scanStep(budget, pxPerRad, meterOnly = false) {
+    if (!meterOnly && SKY.lodJob) { lodStep(8000); return; }   // finish rebuilding the resolved stars first
+    const G = PROC, L = LIGHTS, total = G.N + L.n, fluxes = skySourceFluxes();
     if (meterOnly || !SKY.scan || SKY.scan.aberr !== S.aberr || SKY.scan.bg !== S.bg) {
       const st = seat(S.tau), B = basis(st), phi = S.aberr ? st.phi : 0;
       SKY.scan = { sig: skySig(), aberr: S.aberr, bg: S.bg, X: st.X, f: B.f, r: B.r, u: B.u, phi, EP: Math.exp(phi), EM: Math.exp(-phi), hist: new Uint32Array(SKY_HB), nPts: 0, grid: new Float32Array(64 * 32), amb: [0, 0, 0], near: [], px: pxPerRad };
@@ -4382,7 +4459,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       const qx = x - P.X[0], qy = y - P.X[1], qz = z - P.X[2], R2 = qx * qx + qy * qy + qz * qz, R = Math.sqrt(R2);
       if (R === 0 || (c === 0 && R < 0.01)) continue;
       let D = 1; if (P.phi > 0) { const a = (qx * P.f[0] + qy * P.f[1] + qz * P.f[2]) / R; D = 0.5 * (P.EP * (1 + a) + P.EM * (1 - a)); }   // gamma (1 + beta cos theta)
-      const Rf2 = c > 0 ? R2 + 0.25 * c * c : R2, F = SKY.Lc[j] / Rf2 * D * D, Rf = Math.sqrt(Rf2);
+      const Rf2 = c > 0 ? R2 + 0.25 * c * c : R2, F = fluxes[j] / Rf2 * D * D, Rf = Math.sqrt(Rf2);
       if (F < 2e-5) continue;
       if (c > 0) {
         if (!meterOnly && R < LOD.K * c && x * x + y * y + z * z > 9e6) P.near.push(j, R);
