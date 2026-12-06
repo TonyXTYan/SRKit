@@ -47,7 +47,9 @@ python3 -I navigator/src/build_stars.py build /path/to/empty/dir navigator/src/s
 
 ## Opening it
 
-In **Open 360° view**, toggle **Gaussian splats** to compare the two galaxy-glow renderers. The experiment projects each resolved galaxy cell as a Gaussian on a quad tangent to the sky, so the glow can stretch with perspective and exceed the GPU point-size limit. Catalogue stars and unresolved cells remain point sources. The toggle starts off.
+In **Open 360° view**, toggle **Gaussian splats** to compare the two galaxy-glow renderers. The experiment projects each resolved galaxy cell as a Gaussian on a quad tangent to the sky, so the glow can stretch with perspective and exceed the GPU point-size limit. Catalogue stars and unresolved cells remain point sources. The screen renders only the diffuse glows at half width and height, then composites them with full-resolution stars and labels. WebXR draws glows directly at the headset resolution. The toggle starts off.
+
+To compare performance on a GPU, append `?benchmark=1` and enter **Open 360° view**. The overlay reports average callback FPS and 95th-percentile callback interval over the last 120 frames, clearing the sample when you toggle renderers. On a 120 Hz display, compare against the 8.33 ms refresh interval at launch, zoomed in, and near the flip. The display reports browser callback cadence.
 
 - **Desktop:** open `relativistic-navigator.html` in a browser. Everything works except the phone gyro and WebXR. The 360° view loads three.js r128 from jsDelivr, so it needs a network connection.
 - **Phone gyro and WebXR headsets:** these need the page served over HTTPS (or `localhost` on the same device) [K: browsers expose device orientation and WebXR only in secure contexts]. Options:
