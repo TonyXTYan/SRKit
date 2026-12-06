@@ -566,6 +566,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     <button class="btn" id="vrfit" type="button">Fit sky</button>
     <button class="btn" id="vrzin" type="button" aria-label="Zoom in">+</button>
     <button class="btn" id="vrzout" type="button" aria-label="Zoom out">−</button>
+    <button class="btn" id="vrsplat" type="button" aria-pressed="false" title="Draw galaxy glow with projected Gaussian splats">Gaussian splats</button>
     <button class="btn" id="vrgyro" type="button" aria-pressed="false">Phone gyro</button>
     <button class="btn" id="vrmode" type="button">Spacetime in 3D</button>
     <button class="btn" id="vrxr" type="button">Enter VR</button>
@@ -3698,7 +3699,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     return new Promise((res, rej) => {
       if (window.THREE) { res(window.THREE); return; }
       const sc = document.createElement('script');
-      sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+      sc.src = 'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js';
       sc.onload = () => (window.THREE ? res(window.THREE) : rej(new Error('three.js loaded without its global')));
       sc.onerror = () => rej(new Error('three.js could not be loaded'));
       document.head.appendChild(sc);
@@ -3712,6 +3713,11 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   // to draw as points into a uniform ambient light, and resolves nearby cells into individual stars.
   const SKY_REF = 2048 / (2 * Math.PI);   // pixels per radian of the reference panorama, which sets glow surface brightness
   const SKY_VS = `
+    #ifdef GAUSSIAN_SPLATS
+      attribute vec3 centre;
+      varying vec2 vSplat;
+    #endif
+    uniform bool uSplats;
     attribute vec3 lo; attribute float mag; attribute float temp; attribute float cell; attribute float gs;
     uniform vec3 uSeatHi; uniform vec3 uSeatLo; uniform vec3 uF; uniform vec3 uR; uniform vec3 uU;
     uniform float uPhi; uniform float uK; uniform float uViewH; uniform float uMaxPt; uniform float uBg; uniform float uPr;
@@ -3726,7 +3732,12 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     void main() {
       vMode = 0.0; vPeak = 0.0; vCol = vec3(0.0); gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0;
       if (cell != 0.0 && uBg < 0.5) return;
-      vec3 q = (position - uSeatHi) + (lo - uSeatLo);
+      #ifdef GAUSSIAN_SPLATS
+        vSplat = position.xy;
+        vec3 q = (centre - uSeatHi) + (lo - uSeatLo);
+      #else
+        vec3 q = (position - uSeatHi) + (lo - uSeatLo);
+      #endif
       float R = length(q);
       if (R <= (cell < 0.0 ? 1.0 : (cell == 0.0 ? 0.01 : 0.0))) return;   // inside a star's own system you are not looking at it
       vec3 n = q / R;
@@ -3744,19 +3755,53 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       if (F < 2e-5) return;
       float Fk = F * uK;
       vCol = bb(temp * D);
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(450.0 * rp, 450.0 * up, -450.0 * fp, 1.0);
+      vec3 direction = vec3(rp, up, -fp);
       float sigR = cell > 0.0 ? 0.5 * cell / (Rf * D) : 0.0;
       float sigPx = sigR * projectionMatrix[1][1] * 0.5 * uViewH;
-      if (cell <= 0.0 || sigPx < 0.8) { vMode = 0.0; vPeak = 1.0 - exp(-2.0 * Fk); gl_PointSize = (1.6 + 3.4 * clamp(log(1.0 + 4.0 * Fk) / 2.302585, 0.0, 1.0)) * uPr; return; }
+      bool resolved = cell > 0.0 && sigPx >= 0.8;
       float size = 6.0 * sigPx;
-      if ((R < cell || size > uMaxPt) && D < 1.5) { gl_PointSize = 0.0; gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }   // ambient (CPU)
-      vMode = 1.0; vPeak = Fk / (6.2831853 * sigR * sigR * ${(SKY_REF * SKY_REF).toFixed(4)}); gl_PointSize = min(size, uMaxPt);
+      float peak = resolved ? Fk / (6.2831853 * sigR * sigR * ${(SKY_REF * SKY_REF).toFixed(4)}) : 0.0;
+      #ifdef GAUSSIAN_SPLATS
+        if (!resolved || (R < cell && D < 1.5)) return;
+        vPeak = peak;
+        // Even the centre rounds to zero in the sky's 8-bit colour buffer.
+        if (vPeak < 0.5 / 255.0) return;
+        // Project a three-sigma patch in the plane tangent to the apparent sky.
+        // Projecting each corner lets perspective stretch it naturally off axis.
+        vec3 axis = abs(direction.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+        vec3 tangent = normalize(cross(direction, axis));
+        vec3 bitangent = cross(direction, tangent);
+        vec3 corner = direction + 3.0 * sigR * (position.x * tangent + position.y * bitangent);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(450.0 * corner, 1.0);
+        gl_Position.z = 0.0;   // the additive sky has no depth; the eye plane still clips the quad
+      #else
+        if (resolved && uSplats) return;
+        if (resolved && (R < cell || size > uMaxPt) && D < 1.5) return;   // ambient (CPU)
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(450.0 * direction, 1.0);
+        if (!resolved) {
+          vPeak = 1.0 - exp(-2.0 * Fk);
+          gl_PointSize = (1.6 + 3.4 * clamp(log(1.0 + 4.0 * Fk) / 2.302585, 0.0, 1.0)) * uPr;
+          return;
+        }
+        gl_PointSize = min(size, uMaxPt);
+        vMode = 1.0;
+        vPeak = peak;
+      #endif
     }`;
   const SKY_FS = `
+    #ifdef GAUSSIAN_SPLATS
+      varying vec2 vSplat;
+    #endif
     varying vec3 vCol; varying float vMode; varying float vPeak;
     void main() {
-      vec2 d = gl_PointCoord - vec2(0.5); float r = length(d);
-      float w = vMode < 0.5 ? (1.0 - smoothstep(0.12, 0.5, r)) * vPeak : 1.0 - exp(-vPeak * exp(-18.0 * r * r));
+      #ifdef GAUSSIAN_SPLATS
+        float r2 = dot(vSplat, vSplat);
+        if (r2 >= 1.0) discard;
+        float w = 1.0 - exp(-vPeak * exp(-4.5 * r2));
+      #else
+        float r = length(gl_PointCoord - vec2(0.5));
+        float w = vMode < 0.5 ? (1.0 - smoothstep(0.12, 0.5, r)) * vPeak : 1.0 - exp(-vPeak * exp(-18.0 * r * r));
+      #endif
       if (w <= 0.0) discard;
       gl_FragColor = vec4(vCol * w, 1.0);
     }`;
@@ -3774,14 +3819,35 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     let h = Math.fround(x); A.hi[3 * j] = h; A.lo[3 * j] = x - h; h = Math.fround(y); A.hi[3 * j + 1] = h; A.lo[3 * j + 1] = y - h;
     h = Math.fround(z); A.hi[3 * j + 2] = h; A.lo[3 * j + 2] = z - h; A.mag[j] = M; A.temp[j] = T; A.cell[j] = c;
   }
+  function buildSkySplats(T3, points, count) {
+    const g = new T3.InstancedBufferGeometry();
+    g.setAttribute('position', new T3.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
+    g.setIndex([0, 2, 1, 0, 3, 2]);
+    for (const [name, attr] of Object.entries(points.attributes)) {
+      g.setAttribute(name === 'position' ? 'centre' : name,
+        new T3.InstancedBufferAttribute(attr.array.subarray(0, count * attr.itemSize), attr.itemSize));
+    }
+    g.instanceCount = count;
+    const mesh = new T3.Mesh(g, SKY.splatMat);
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 1;
+    mesh.visible = SKY.mat.uniforms.uSplats.value;
+    SKY.root.add(mesh);
+    return mesh;
+  }
   function buildSky(T3) {
-    if (SKY.main) { SKY.root.remove(SKY.main.pts); SKY.main.g.dispose(); }
+    if (SKY.main) {
+      SKY.root.remove(SKY.main.pts, SKY.splats);
+      SKY.main.g.dispose();
+      SKY.splats.geometry.dispose();
+    }
     const G = PROC, L = LIGHTS, n = G.N + L.n, m = skyAttrs(T3, n);
     for (let i = 0; i < G.N; i++) skyPut(m.A, i, G.X[i], G.Y[i], G.Z[i], G.MA[i], G.T[i], G.S[i]);
     for (let i = 0; i < L.n; i++) skyPut(m.A, G.N + i, L.X[i], L.Y[i], L.Z[i], L.M[i], L.T[i], 0);
     SKY.Lc = new Float64Array(n);   // GAIN 10^(-0.4 M) (32.6156 ly)^2: the flux at distance R is Lc / R^2, times D^2
     for (let j = 0; j < n; j++) SKY.Lc[j] = GAIN * Math.pow(10, -0.4 * (j < G.N ? G.MA[j] : L.M[j - G.N])) * 32.6156 * 32.6156;
     m.pts = new T3.Points(m.g, SKY.mat); m.pts.frustumCulled = false; m.pts.renderOrder = 1; SKY.root.add(m.pts);
+    SKY.splats = buildSkySplats(T3, m.g, G.N);
     SKY.main = m; SKY.proc = PROC; SKY.lodSet.clear(); SKY.scan = null; SKY.si = 0; SKY.lodJob = null;
     if (!SKY.lod) { const l = skyAttrs(T3, 60000); l.pts = new T3.Points(l.g, SKY.mat); l.pts.frustumCulled = false; l.pts.renderOrder = 1; l.g.setDrawRange(0, 0); SKY.root.add(l.pts); SKY.lod = l; }
   }
@@ -3807,7 +3873,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
         if (R < LOD.K * c && x * x + y * y + z * z > 9e6) P.near.push(j, R);
         const sigR = 0.5 * c / (Rf * D), sigPx = sigR * P.px;
         if (sigPx < 0.8) histAdd(P, F);
-        else if ((R < c || 6 * sigPx > SKY.maxPt) && D < 1.5) { const ci = lutIdx(G.T[j] * D), w = F / (2048 * 1024); P.amb[0] += LUT[ci] * w; P.amb[1] += LUT[ci + 1] * w; P.amb[2] += LUT[ci + 2] * w; }
+        else if ((R < c || (!SKY.mat.uniforms.uSplats.value && 6 * sigPx > SKY.maxPt)) && D < 1.5) { const ci = lutIdx(G.T[j] * D), w = F / (2048 * 1024); P.amb[0] += LUT[ci] * w; P.amb[1] += LUT[ci + 1] * w; P.amb[2] += LUT[ci + 2] * w; }
         else {   // glow: add its light to a coarse 64 x 32 grid of the (aberrated) sky, for the exposure
           const a = (qx * P.f[0] + qy * P.f[1] + qz * P.f[2]) / R, br = (qx * P.r[0] + qy * P.r[1] + qz * P.r[2]) / R, bu = (qx * P.u[0] + qy * P.u[1] + qz * P.u[2]) / R, sn = Math.hypot(br, bu);
           let fp = a, rp = br, up = bu;
@@ -3847,6 +3913,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     J.keep.forEach((v, i) => { gs[i] = v; });
     SKY.lodSet = J.keep; SKY.lodN = J.n; SKY.lodJob = null;
     SKY.main.g.attributes.gs.needsUpdate = true;
+    SKY.splats.geometry.attributes.gs.needsUpdate = true;
     l.g.setDrawRange(0, J.n);
     for (const nm of ['position', 'lo', 'mag', 'temp', 'cell']) { const at = l.g.attributes[nm]; at.needsUpdate = true; at.updateRange = { offset: 0, count: J.n * at.itemSize }; }
   }
@@ -4323,7 +4390,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   }
   function syncVRBar() {   // the page overlay's own controls, for the screen (outside a headset)
     const sky = VR.mode === 'sky';
-    ['vrframe', 'vrahead', 'vrfit', 'vrzin', 'vrzout', 'vrgyro'].forEach(id => { document.getElementById(id).hidden = !sky; });
+    ['vrframe', 'vrahead', 'vrfit', 'vrzin', 'vrzout', 'vrsplat', 'vrgyro'].forEach(id => { document.getElementById(id).hidden = !sky; });
     document.getElementById('vrstctl').hidden = sky; document.getElementById('vrstframe').value = ST3.frame;
     document.getElementById('vrmode').textContent = sky ? 'Spacetime in 3D' : 'Sky 360°';
   }
@@ -4341,8 +4408,12 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     SKY.root = new T3.Group(); scene.add(SKY.root); ST3.root = new T3.Group(); ST3.root.visible = false; scene.add(ST3.root);
     const v3 = () => ({ value: new T3.Vector3() });
     SKY.mat = new T3.ShaderMaterial({
-      uniforms: { uSeatHi: v3(), uSeatLo: v3(), uF: v3(), uR: v3(), uU: v3(), uPhi: { value: 0 }, uK: { value: 1 }, uViewH: { value: 1000 }, uMaxPt: { value: SKY.maxPt }, uBg: { value: 1 }, uPr: { value: 1 } },
+      uniforms: { uSeatHi: v3(), uSeatLo: v3(), uF: v3(), uR: v3(), uU: v3(), uPhi: { value: 0 }, uK: { value: 1 }, uViewH: { value: 1000 }, uMaxPt: { value: SKY.maxPt }, uBg: { value: 1 }, uPr: { value: 1 }, uSplats: { value: false } },
       vertexShader: SKY_VS, fragmentShader: SKY_FS, transparent: true, depthTest: false, depthWrite: false, blending: T3.AdditiveBlending });
+    SKY.splatMat = new T3.ShaderMaterial({
+      defines: { GAUSSIAN_SPLATS: 1 }, uniforms: SKY.mat.uniforms,
+      vertexShader: SKY_VS, fragmentShader: SKY_FS,
+      transparent: true, depthTest: false, depthWrite: false, blending: T3.AdditiveBlending });
     // the edge of the forward hemisphere (90 deg from dead ahead in the galactic frame), aberrated
     const ringPts = []; for (let i = 0; i <= 128; i++) { const a = i / 128 * 2 * Math.PI; ringPts.push(new T3.Vector3(Math.cos(a), Math.sin(a), -1)); }
     SKY.ring = new T3.Line(new T3.BufferGeometry().setFromPoints(ringPts), new T3.LineBasicMaterial({ color: 0xf2a63e, transparent: true, opacity: 0.45, depthTest: false }));
@@ -4437,7 +4508,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     VR.open = true; vrBox.hidden = false; document.documentElement.style.overflow = 'hidden'; vrMsg('');
     if (!opts.xr) { try { if (vrBox.requestFullscreen && !document.fullscreenElement) { await vrBox.requestFullscreen(); VR.fs = true; } } catch (e) { VR.fs = false; } }   // full window otherwise
     let T3;
-    try { T3 = await loadThree(); } catch (e) { vrMsg('The 3D library (three.js) could not be loaded from cdnjs, so the 3D views are unavailable.'); return false; }
+    try { T3 = await loadThree(); } catch (e) { vrMsg('The 3D library (three.js) could not be loaded from jsDelivr, so the 3D views are unavailable.'); return false; }
     if (!VR.open) return false;
     if (!VR.renderer) initThree(T3);
     resize360(); SKY.scan = null; ST3.sig = ''; syncVRBar(); updateVRInfo(); VR.renderer.setAnimationLoop(frame360);
@@ -4513,6 +4584,14 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   document.getElementById('st3xr').addEventListener('click', () => { ST3.frame = STX.frame === 'acc' || STX.frame === 'ship' ? STX.frame : 'gal'; startXR('st', 'st3note'); });
   document.getElementById('vrexit').addEventListener('click', close360);
   document.getElementById('vrgyro').addEventListener('click', toggleGyro);
+  document.getElementById('vrsplat').addEventListener('click', (e) => {
+    if (!SKY.splats) return;
+    const enabled = !SKY.mat.uniforms.uSplats.value;
+    SKY.mat.uniforms.uSplats.value = enabled;
+    SKY.splats.visible = enabled;
+    SKY.scan = null;
+    e.currentTarget.setAttribute('aria-pressed', String(enabled));
+  });
   document.getElementById('vrxr').addEventListener('click', () => startXR(VR.mode));
   document.getElementById('vrmode').addEventListener('click', () => setVRMode(VR.mode === 'sky' ? 'st' : 'sky'));
   document.getElementById('vrstframe').addEventListener('change', (e) => { ST3.frame = e.target.value; ST3.sig = ''; });

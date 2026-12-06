@@ -47,7 +47,9 @@ python3 -I navigator/src/build_stars.py build /path/to/empty/dir navigator/src/s
 
 ## Opening it
 
-- **Desktop:** open `relativistic-navigator.html` in a browser. Everything works except the phone gyro and WebXR. The 360° view loads three.js r128 from cdnjs, so it needs a network connection.
+In **Open 360° view**, toggle **Gaussian splats** to compare the two galaxy-glow renderers. The experiment projects each resolved galaxy cell as a Gaussian on a quad tangent to the sky, so the glow can stretch with perspective and exceed the GPU point-size limit. Catalogue stars and unresolved cells remain point sources. The toggle starts off.
+
+- **Desktop:** open `relativistic-navigator.html` in a browser. Everything works except the phone gyro and WebXR. The 360° view loads three.js r128 from jsDelivr, so it needs a network connection.
 - **Phone gyro and WebXR headsets:** these need the page served over HTTPS (or `localhost` on the same device) [K: browsers expose device orientation and WebXR only in secure contexts]. Options:
   - serve the folder (`python3 -m http.server 8000`) and put an HTTPS tunnel in front of it;
   - host the file on any HTTPS static host.
@@ -98,5 +100,5 @@ The table under Status records what was checked while the page was a mockup in t
 
 - **Star data:** the SIMBAD database, operated at CDS, Strasbourg, France (Wenger et al. 2000, A&AS 143, 9), under the Open Database License 1.0. Star names: the IAU Catalog of Star Names (IAU Working Group on Star Names), CC BY. Details and terms: [`STAR-DATA.md`](STAR-DATA.md). Masses in the table are a placeholder main-sequence fit from luminosity, used only as label priority.
 - **Seeded galaxies:** the Milky Way and Andromeda are procedural component models (described in the game's design document), with landmarks at rounded literature positions.
-- **3D library:** three.js r128 (MIT), loaded from cdnjs at run time for the 360° view.
+- **3D library:** three.js r128 (MIT), loaded from jsDelivr at run time for the 360° view.
 - **Code:** MIT, as the rest of this repository; written with Claude Code.
