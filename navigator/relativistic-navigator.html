@@ -178,6 +178,8 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
 #look:active { cursor: grabbing; }
 .look-stage { position: relative; min-width: 0; }
 .look-stage canvas:not(#look) { position: absolute; inset: 0; width: 100% !important; height: 100% !important; pointer-events: none; border-radius: 4px; }
+.look-hud { position: absolute; left: 10px; right: 10px; bottom: 8px; z-index: 1; pointer-events: none;
+  font: 11px var(--font-data); color: var(--space-ink); text-shadow: 0 1px 3px #000; }
 .plane svg { width: 100%; height: auto; display: block; }
 .ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13.5px; }
 .tries { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px 20px; font-size: 13.5px; }
@@ -480,6 +482,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       <div style="display:grid; gap:8px; min-width:0" data-panel="look">
         <div class="look-stage" id="look-stage">
           <canvas id="look" tabindex="0" aria-label="Look-around view; drag to look, use the buttons or the mouse wheel to zoom"></canvas>
+          <div class="look-hud" id="look-hud" hidden></div>
         </div>
         <div class="btnrow">
           <button class="btn" type="button" data-look="ahead">Ahead</button>
@@ -1782,37 +1785,78 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       return;
     }
     for (const layer of mapSplatLayers) layer.buf.fill(0);
-    const queue = [...mapSplatModel.roots], q = {};
-    const budget = preview ? MAP_SPLAT_PREVIEW_BUDGET : MAP_SPLAT_BUDGET;
-    let top = 0, count = 0;
-    for (let i = 0; i < queue.length; i++) {
-      const n = queue[i];
+    const q = {}, dpr2 = dpr * dpr, budget = preview ? MAP_SPLAT_PREVIEW_BUDGET : MAP_SPLAT_BUDGET;
+    const projectNode = (n) => {
       project(n.x, n.y, n.z, q);
-      const x = q.x, y = q.y, light = n.light * heightWeight(q), ci = lutIdx(n.temperature * q.D);
-      project(n.x + n.dx, n.y, n.z, q);
-      const ax = q.x - x, ay = q.y - y;
-      project(n.x, n.y + n.dy, n.z, q);
-      const bx = q.x - x, by = q.y - y;
-      project(n.x, n.y, n.z + n.dz, q);
-      const cx = q.x - x, cy = q.y - y;
+      const x = q.x, y = q.y, light = n.light * heightWeight(q) * dpr2, ci = lutIdx(n.temperature * q.D);
+      // On nonlinear projections (log, seat, ship), use a small local step so the Jacobian
+      // does not straddle the map origin or the relativistic forward/backward seam.
+      const h = linear ? 1 : Math.min(1, Math.max(1e-3, 0.05 * Math.max(1, q.dist) / Math.max(n.dx, n.dy, n.dz, 1)));
+      const invH = 1 / h;
+      project(n.x + n.dx * h, n.y, n.z, q);
+      const ax = (q.x - x) * invH, ay = (q.y - y) * invH;
+      project(n.x, n.y + n.dy * h, n.z, q);
+      const bx = (q.x - x) * invH, by = (q.y - y) * invH;
+      project(n.x, n.y, n.z + n.dz * h, q);
+      const cx = (q.x - x) * invH, cy = (q.y - y) * invH;
       const xx = ax * ax + bx * bx + cx * cx + 2 * (n.xy * ax * bx + n.xz * ax * cx + n.yz * bx * cx);
       const yy = ay * ay + by * by + cy * cy + 2 * (n.xy * ay * by + n.xz * ay * cy + n.yz * by * cy);
-      const xy = ax * ay + bx * by + cx * cy + n.xy*(ax * by + bx * ay) + n.xz*(ax * cy + cx * ay) + n.yz*(bx * cy + cx * by);
+      const xy = ax * ay + bx * by + cx * cy + n.xy * (ax * by + bx * ay) + n.xz * (ax * cy + cx * ay) + n.yz * (bx * cy + cx * by);
+      if (!Number.isFinite(xx) || !Number.isFinite(yy) || !Number.isFinite(xy)) return null;
       const sigmaX = Math.sqrt(Math.max(0, xx)), sigmaY = Math.sqrt(Math.max(0, yy));
       if (linear) {
         const paddingX = 4 + Math.max(3 * sigmaX, Math.abs(ax) * n.rx + Math.abs(bx) * n.ry + Math.abs(cx) * n.rz);
         const paddingY = 4 + Math.max(3 * sigmaY, Math.abs(ay) * n.rx + Math.abs(by) * n.ry + Math.abs(cy) * n.rz);
-        if (x + paddingX < 0 || x - paddingX > w || y + paddingY < 0 || y - paddingY > w) continue;
+        if (x + paddingX < 0 || x - paddingX > w || y + paddingY < 0 || y - paddingY > w) return null;
       }
-      const sigma = Math.max(sigmaX, sigmaY) * dpr;
-      if (n.children && sigma > 10 * dpr && count + queue.length - i - 1 + n.children.length <= budget) {
-        queue.push(...n.children);
-        continue;
+      return { n, x, y, xx, xy, yy, ci, light, sigma: Math.max(sigmaX, sigmaY) * dpr };
+    };
+    // Refine the largest screen-space Gaussians first so every visible galaxy structure
+    // shares the detail budget evenly instead of subdividing in fixed octant order.
+    const heap = [], draw = [];
+    const push = (item) => {
+      if (!item) return;
+      if (!item.n.children || item.sigma <= 10 * dpr) { draw.push(item); return; }
+      let k = heap.length;
+      heap.push(item);
+      while (k > 0) {
+        const p = (k - 1) >> 1;
+        if (heap[p].sigma >= item.sigma) break;
+        heap[k] = heap[p]; k = p;
       }
-      const level = Math.max(preview ? 2 : 1, Math.min(mapSplatLayers.length - 1, Math.floor(Math.log2(Math.max(1, sigma / 5)))));
+      heap[k] = item;
+    };
+    const pop = () => {
+      const top = heap[0], last = heap.pop();
+      if (heap.length) {
+        let k = 0;
+        for (;;) {
+          const l = 2 * k + 1, r = l + 1;
+          let best = k;
+          if (l < heap.length && heap[l].sigma > last.sigma) best = l;
+          if (r < heap.length && heap[r].sigma > (best === k ? last.sigma : heap[l].sigma)) best = r;
+          if (best === k) break;
+          heap[k] = heap[best]; k = best;
+        }
+        heap[k] = last;
+      }
+      return top;
+    };
+    for (const root of mapSplatModel.roots) push(projectNode(root));
+    while (heap.length) {
+      const item = heap[0];
+      if (draw.length + heap.length - 1 + item.n.children.length > budget) break;
+      pop();
+      for (const child of item.n.children) push(projectNode(child));
+    }
+    for (const item of heap) draw.push(item);
+    let top = 0, count = 0;
+    const minLevel = preview ? 2 : 1, maxLevel = mapSplatLayers.length - 1;
+    for (const s of draw) {
+      const level = Math.max(minLevel, Math.min(maxLevel, Math.floor(Math.log2(Math.max(1, s.sigma / 5)))));
       const scale = dpr / 2 ** level, a = scale * scale;
-      if (blendMapGaussian(mapSplatLayers[level], x * scale - 0.5, y * scale - 0.5,
-        Math.max(0, xx) * a + 0.25, xy * a, Math.max(0, yy) * a + 0.25, ci, light)) {
+      if (blendMapGaussian(mapSplatLayers[level], s.x * scale - 0.5, s.y * scale - 0.5,
+        Math.max(0, s.xx) * a + 0.25, s.xy * a, Math.max(0, s.yy) * a + 0.25, s.ci, s.light)) {
         top = Math.max(top, level);
         count++;
       }
@@ -2486,8 +2530,8 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     if (sources.length < 7 * (PROC.N + LIGHTS.n)) sources = new Float64Array(7 * (PROC.N + LIGHTS.n));
     let count = 0;
     const add = (fp, rp, up, F, ci, sigma, nearby) => {
-      if (count === sources.length) {
-        const larger = new Float64Array(sources.length * 2);
+      if (count + 7 > sources.length) {
+        const larger = new Float64Array(Math.max(sources.length * 2, count + 7));
         larger.set(sources);
         sources = larger;
       }
@@ -2521,29 +2565,33 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     const L = LIGHTS; for (let i = 0; i < L.n; i++) one(L.X[i], L.Y[i], L.Z[i], fluxes[PROC.N + i], L.T[i], 0, -1);
     Object.assign(CANVAS_SKY, { signature, sources, count });
   }
-  function renderSky(cv, key, W, H, proj, pxPerRad, wrap, st, B, projection = '', scale = 1) {
+  function renderSky(cv, key, W, H, proj, pxPerRad, wrap, st, B, projection = '', scale = 1, gain = SKY.wholeK) {
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     const ctx = cv.getContext('2d'), image = getPyr(key, W, H, ctx), P = image.levels;
-    const physical = skySig(), signature = `${physical}|${SKY.useSplats}|${projection}`;
+    const physical = skySig(), signature = `${physical}|${SKY.useSplats ? 's' : SKY.maxPt}|${projection}`;
     if (image.signature !== signature) {
       prepareCanvasSky(st, B, physical);
       for (const level of P) level.buf.fill(0);
       const amb = [0, 0, 0], { sources, count } = CANVAS_SKY, pixelArea = scale * scale;
+      // Match WebGL Points mode: resolved cells still draw as soft glows up to the GPU point-size cap,
+      // while oversized nearby cells fold into ambient light.
+      const maxSig = SKY.useSplats ? 320 : SKY.maxPt / 6;
+      const maxLevel = SKY.useSplats ? P.length - 1 : Math.min(P.length - 1, Math.max(0, Math.round(Math.log2(Math.max(1, maxSig * scale)))));
       let top = 0;
       for (let i = 0; i < count; i += 7) {
         const F = sources[i + 3], ci = sources[i + 4], sig = sources[i + 5] * pxPerRad, nearby = sources[i + 6];
-        if (nearby === 2 || (nearby === 1 && SKY.useSplats && sig / scale > 320)) {
+        if (nearby === 2 || (nearby === 1 && sig / scale > maxSig)) {
           const w = F * pixelArea / (W * H);
           amb[0] += LUT[ci] * w; amb[1] += LUT[ci + 1] * w; amb[2] += LUT[ci + 2] * w;
           continue;
         }
         const xy = proj(sources[i], sources[i + 1], sources[i + 2]);
         if (!xy) continue;
-        const level = SKY.useSplats && sig >= 0.8 ? Math.max(0, Math.min(P.length - 1, Math.round(Math.log2(sig)))) : 0;
+        const level = sig >= 0.8 ? Math.max(0, Math.min(maxLevel, Math.round(Math.log2(sig)))) : 0;
         const halo = sig === 0 && F > 1.5, margin = 2 << (halo ? 2 : level);
         if (xy[1] < -margin || xy[1] > H + margin || (!wrap && (xy[0] < -margin || xy[0] > W + margin))) continue;
         // A preview pixel covers more sky; keep the brightness of the diffuse glow consistent.
-        const flux = SKY.useSplats && sig / scale >= 0.8 ? F * pixelArea : F;
+        const flux = sig / scale >= 0.8 ? F * pixelArea : F;
         pyrSplat(P, level, xy[0], xy[1], ci, flux, wrap);
         if (halo) {
           pyrSplat(P, 1, xy[0], xy[1], ci, F * 0.1, wrap);
@@ -2556,7 +2604,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       image.signature = signature;
       image.gain = undefined;
     }
-    const k = SKY.k;
+    const k = gain;
     if (image.gain !== k) {
       const dd = image.pixels.data, b0 = P[0].buf, [a0, a1, a2] = image.ambient;
       const tone = (flux) => 255 * (1 - Math.exp(-flux * k));
@@ -2606,7 +2654,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   function drawPanoTo(cv, key, W, H, st, B) {
     const fs = Math.max(1, W / 1100);
     const toXY = (f, r, u) => [W / 2 + Math.atan2(r, f) / Math.PI * W / 2, H / 2 - Math.asin(Math.max(-1, Math.min(1, u))) / (Math.PI / 2) * H / 2];
-    const ctx = renderSky(cv, key, W, H, toXY, W / (2 * Math.PI), true, st, B);
+    const ctx = renderSky(cv, key, W, H, toXY, W / (2 * Math.PI), true, st, B, '', 1, SKY.wholeK);
     if (key === 'pano') {   // grid only on the flat panorama; inside the 360 sphere it would read as blurred bars
       ctx.strokeStyle = 'rgba(160,180,200,0.13)'; ctx.lineWidth = 1;
       for (let lon = -150; lon <= 150; lon += 30) { const x = W / 2 + lon / 180 * W / 2; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
@@ -2614,7 +2662,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     }
     hemiCurve(ctx, toXY, S.aberr ? Math.acos(st.beta) : Math.PI / 2, W, H);
     ctx.fillStyle = css('--space-ink'); ctx.font = `${11 * fs}px ${css('--font-data')}`; ctx.textAlign = 'center';
-    ctx.fillText('AHEAD', W / 2, H - 8 * fs); ctx.textAlign = 'left'; ctx.fillText('ASTERN', 6 * fs, H - 8 * fs); ctx.textAlign = 'right'; ctx.fillText(key === 'pano' ? `${SKY.exposure.mode} ${skyExposureText()} · ASTERN` : 'ASTERN', W - 6 * fs, H - 8 * fs); ctx.textAlign = 'left';
+    ctx.fillText('AHEAD', W / 2, H - 8 * fs); ctx.textAlign = 'left'; ctx.fillText('ASTERN', 6 * fs, H - 8 * fs); ctx.textAlign = 'right'; ctx.fillText(key === 'pano' ? `${SKY.exposure.mode} ${skyExposureText(SKY.exposure.wholeStops)} · ASTERN` : 'ASTERN', W - 6 * fs, H - 8 * fs); ctx.textAlign = 'left';
     skyLabels(ctx, st, B, toXY, W, H, fs);
 
   }
@@ -2622,21 +2670,28 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     const cy = Math.cos(S.yaw), sy = Math.sin(S.yaw), cp = Math.cos(S.pitch), sp = Math.sin(S.pitch);
     return { F: [cp * cy, cp * sy, sp], Rt: [-sy, cy, 0], U: [-sp * cy, -sp * sy, cp] };   // components in (f, r, u)
   }
+  const lookHudEl = document.getElementById('look-hud');
+  const lookHudText = () => `field of view ${angF(S.fov)} · looking ${angF(Math.acos(Math.max(-1, Math.min(1, Math.cos(S.yaw) * Math.cos(S.pitch)))))} off the bow · ${SKY.exposure.mode} ${skyExposureText()}`;
+  function updateLookCap() {
+    document.getElementById('lookcap').textContent = S.autofit ? 'Fitted: the field of view follows the cone that holds the forward hemisphere as γ changes. Drag to look around; the wheel or the buttons zoom.' : 'Drag to look around; the wheel or the buttons zoom. "Fit the sky" goes back to following the forward-hemisphere cone.';
+  }
   function drawLook(st, B, preview = false) {
+    lookHudEl.hidden = true;
     const W = preview ? 320 : 520, H = W, fs = W / 520;
     const A = camAxes(), Fp = (W / 2) / Math.tan(S.fov / 2);
     const proj = (f, r, u) => { const z = A.F[0] * f + A.F[1] * r + A.F[2] * u; if (z <= 1e-12) return null; const x = (A.Rt[0] * f + A.Rt[1] * r) / z, y = (A.U[0] * f + A.U[1] * r + A.U[2] * u) / z; return [W / 2 + x * Fp, H / 2 - y * Fp]; };
-    const ctx = renderSky(look, preview ? 'look-preview' : 'look', W, H, proj, Fp, false, st, B, [S.yaw, S.pitch, S.fov].join('|'), fs);
+    const ctx = renderSky(look, preview ? 'look-preview' : 'look', W, H, proj, Fp, false, st, B, [S.yaw, S.pitch, S.fov].join('|'), fs, SKY.k);
     hemiCurve(ctx, proj, S.aberr ? Math.acos(st.beta) : Math.PI / 2, W, H);
     skyLabels(ctx, st, B, proj, W, H, fs);
     ctx.fillStyle = css('--space-ink'); ctx.font = `${11 * fs}px ${css('--font-data')}`;
-    ctx.fillText(`field of view ${angF(S.fov)} · looking ${angF(Math.acos(Math.max(-1, Math.min(1, Math.cos(S.yaw) * Math.cos(S.pitch)))))} off the bow · ${SKY.exposure.mode} ${skyExposureText()}`, 10 * fs, H - 10 * fs);
+    ctx.fillText(lookHudText(), 10 * fs, H - 10 * fs);
   }
   let skyExposureRedraw = 0;
   function drawSky() {
     if (VR.open) return;
     const gpu = inlineSkyActive();
     if (gpu) {
+      INLINE_SKY.panoDirty = true;
       clearTimeout(skyExposureRedraw);
       requestInlineSky();
     }
@@ -2646,7 +2701,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       updateSkyExposure(performance.now(), seat(S.tau));
       if (!vrViewOptions.hidden && E.mode === 'auto') vrEV.value = skyExposureText();
       clearTimeout(skyExposureRedraw);
-      if (!S.playing && E.mode === 'auto' && Math.abs(E.stops - E.target) > 0.03) {
+      if (!S.playing && E.mode === 'auto' && (Math.abs(E.stops - E.target) > 0.03 || Math.abs(E.wholeStops - E.target) > 0.03)) {
         skyExposureRedraw = setTimeout(drawSky, 90);
       }
     }
@@ -2659,7 +2714,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       ? 'At rest the two frames agree: the true sky, facing the way you will go. The dashed line is the edge of the forward hemisphere (90° from dead ahead); the Milky Way band crosses the panorama.'
       : S.aberr ? `Ship frame at γ = ${num(st.gamma, 3)}: the whole forward hemisphere (inside the dashed line) is squeezed within <b>${angF(t90)}</b> of dead ahead, blueshifted up to ${rate(Math.exp(st.phi))}; light from astern is redshifted to ${rate(Math.exp(-st.phi))}.`
       : 'Galactic frame: what a relay station at rest in the galaxy sees from your position. Same photons, no aberration, no Doppler shift.';
-    document.getElementById('lookcap').textContent = S.autofit ? 'Fitted: the field of view follows the cone that holds the forward hemisphere as γ changes. Drag to look around; the wheel or the buttons zoom.' : 'Drag to look around; the wheel or the buttons zoom. "Fit the sky" goes back to following the forward-hemisphere cone.';
+    updateLookCap();
   }
   function drawSkyCamera(preview = false) {
     if (VR.open || !PANEL.look) return;
@@ -2669,6 +2724,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   }
   let ldrag = null, lookFrame = 0, lookRestore = 0;
   function queueLookFrame(preview = true) {
+    updateLookCap();
     if (inlineSkyActive()) { requestInlineSky(); return; }
     clearTimeout(lookRestore);
     lookRestore = preview ? setTimeout(() => {
@@ -2732,6 +2788,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       if (!VR.open) {
         advancePlay(performance.now());
         if (inlineSkyActive()) {
+          INLINE_SKY.panoDirty = true;
           requestInlineSky();
           if (now - lastPlaybackPanels >= 125) { lastPlaybackPanels = now; drawDynamic(false); }
         } else drawDynamic(now - lastSky > 350 ? (lastSky = now, true) : false);
@@ -2760,7 +2817,9 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   }
   let sbQueued = false;
   sbtau.addEventListener('input', () => { stopPlay(); if (sbQueued) return; sbQueued = true;
-    requestAnimationFrame(() => { sbQueued = false; S.tau = +sbtau.value; const now = performance.now(); drawDynamic(now - lastSky > 350 ? (lastSky = now, true) : false); }); });
+    requestAnimationFrame(() => { sbQueued = false; S.tau = +sbtau.value; const now = performance.now();
+      if (inlineSkyActive()) { INLINE_SKY.panoDirty = true; requestInlineSky(); drawDynamic(false); }
+      else drawDynamic(now - lastSky > 350 ? (lastSky = now, true) : false); }); });
   sbtau.addEventListener('change', () => { S.tau = +sbtau.value; drawDynamic(true); });
   document.getElementById('sbplay').addEventListener('click', togglePlay);
   const commit = document.getElementById('commit'), fill = document.getElementById('commitfill'), ctext = document.getElementById('committext');
@@ -4427,7 +4486,8 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     if (A && S1.fz == null) requestAnimationFrame(drawST1);
   }
   // ================= 360° view: a WebGL sky sphere for full screen, phone gyro and WebXR =================
-  // The sky itself is drawn on the GPU (below); the flat panorama and look-around panels on the page stay on the CPU.
+  // The sky is drawn on the GPU (below) for the 360° view, WebXR and the inline look-around when hardware WebGL is available;
+  // the flat panorama (and the look-around fallback) stay on Canvas 2D.
   const skyViewButton = document.getElementById('skyview'), skyViewHost = document.getElementById('sky-view-options');
   const skyRenderer = document.getElementById('vrsplat');
   const vrViewButton = document.getElementById('vrview'), vrViewOptions = document.getElementById('vrview-options');
@@ -4436,8 +4496,8 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   const vrEV = document.getElementById('vrev');
   const vrBox = document.getElementById('vr'), vrStage = document.getElementById('vrstage'), vrInfo = document.getElementById('vrinfo'), vrMsgEl = document.getElementById('vrmsg');
   const VR = { open: false, mode: 'sky', head: null, floor: false, renderer: null, scene: null, camera: null, tex: null, T3: null, cv: document.createElement('canvas'), yaw: 0, pitch: 0, fov: 75,
-    gyro: false, gq: null, alpha0: null, gyroTimer: 0, xr: null, sig: null, lastInfo: 0, ptrs: new Map(), fs: false };
-  const INLINE_SKY = { host: document.getElementById('look-stage'), visible: false, failed: false, loading: false, frame: 0, settleUntil: 0 };
+    gyro: false, gq: null, alpha0: null, gyroTimer: 0, xr: null, sig: null, lastInfo: 0, ptrs: new Map(), fs: false, frameIntervals: [], lastFrameTime: undefined };
+  const INLINE_SKY = { host: document.getElementById('look-stage'), visible: false, failed: false, loading: false, frame: 0, settleUntil: 0, maxUntil: 0, panoDirty: false };
   const VR_MINFOV = 0.0002;   // degrees (under 1″); stars are GPU points, so they stay sharp at any zoom
   const vrMsg = (s) => { vrMsgEl.textContent = s || ''; vrMsgEl.hidden = !s; };
   vrMsgEl.addEventListener('click', () => vrMsg(''));
@@ -4521,11 +4581,12 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       float sigPx = sigR * projectionMatrix[1][1] * 0.5 * uViewH;
       bool resolved = cell > 0.0 && sigPx >= 0.8;
       float size = 6.0 * sigPx;
-      float peak = resolved ? Fk / (6.2831853 * sigR * sigR * ${(SKY_REF * SKY_REF).toFixed(4)}) : 0.0;
+      float area = max(6.2831853 * sigR * sigR * ${(SKY_REF * SKY_REF).toFixed(4)}, 1e-35);
+      float peak = resolved ? min(Fk / area, 1e20) : 0.0;
       #ifdef GAUSSIAN_SPLATS
         if (!resolved || (R < cell && D < 1.5)) return;
         const float minFlux = 0.5 / 255.0;
-        if (peak <= minFlux) return;
+        if (!(peak > minFlux)) return;
         // Trim the three-sigma footprint where even the brightest channel rounds to zero.
         float support = min(1.0, sqrt(log(peak / minFlux) / 4.5));
         vec3 axis = abs(direction.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
@@ -4577,7 +4638,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       if (w <= 0.0) discard;
       gl_FragColor = vec4(vCol * w, 1.0);
     }`;
-  const SKY = { mat: null, main: null, lod: null, proc: null, gs: null, k: 1, useSplats: true, exposure: { mode: 'auto', stops: 0, target: 0, manual: null, time: undefined }, amb: [0, 0, 0], maxPt: 64, scan: null, si: 0, lodSet: new Map(), labels: new Map(), ring: null, bgMesh: null, lodN: 0 };
+  const SKY = { mat: null, main: null, lod: null, proc: null, gs: null, k: 1, wholeK: 1, useSplats: true, exposure: { mode: 'auto', stops: 0, wholeStops: 0, target: 0, activeTarget: 0, manual: null, time: undefined }, amb: [0, 0, 0], maxPt: 64, scan: null, si: 0, lodSet: new Map(), labels: new Map(), ring: null, bgMesh: null, lodN: 0 };
   function skyAttrs(T3, n) {
     const g = new T3.BufferGeometry(), mk = (k) => new Float32Array(k);
     const A = { hi: mk(3 * n), lo: mk(3 * n), mag: mk(n), temp: mk(n), cell: mk(n), gs: mk(n).fill(1) };
@@ -4638,10 +4699,12 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   function skyViewportSample(camera, pxPerRad) {
     if (!camera || camera.fov > SKY_VIEW_MAX_FOV) return null;
     camera.updateMatrixWorld();
+    const matrix = camera.matrixWorldInverse.elements.slice();
     return {
-      fov: camera.fov, pxPerRad, pointScale: VR.renderer.getPixelRatio(), xScale: camera.projectionMatrix.elements[0] * SKY_VIEW_COLS / 2,
+      fov: camera.fov, fovRad: camera.fov * D2R, dir: [-matrix[2], -matrix[6], -matrix[10]],
+      pxPerRad, pointScale: VR.renderer.getPixelRatio(), xScale: camera.projectionMatrix.elements[0] * SKY_VIEW_COLS / 2,
       yScale: camera.projectionMatrix.elements[5] * SKY_VIEW_ROWS / 2,
-      matrix: camera.matrixWorldInverse.elements.slice(), grid: new Float64Array(SKY_VIEW_COLS * SKY_VIEW_ROWS),
+      matrix, grid: new Float64Array(SKY_VIEW_COLS * SKY_VIEW_ROWS),
       stride: Math.max(1, Math.ceil(PROC.N / SKY_VIEW_CELL_BUDGET))
     };
   }
@@ -4697,7 +4760,10 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       const glow = c > 0 && sigR * SKY_METER_PX >= 0.8;
       if (!glow) histAdd(P, F);
       const viewport = P.viewport;
-      const sampleView = viewport && !ambient && (cellIdx < 0 || j % viewport.stride === 0);
+      // Always sample large viewport-spanning cells at weight 1 so a single cell cannot
+      // be skipped or overstated by the subsampling stride at tight zoom.
+      const exactView = viewport && (cellIdx < 0 || sigR > 0.2 * viewport.fovRad);
+      const sampleView = viewport && !ambient && (exactView || j % viewport.stride === 0);
       if ((glow && (R >= c || D >= 1.5)) || sampleView) {
         const a = (qx * P.f[0] + qy * P.f[1] + qz * P.f[2]) / R, br = (qx * P.r[0] + qy * P.r[1] + qz * P.r[2]) / R, bu = (qx * P.u[0] + qy * P.u[1] + qz * P.u[2]) / R, sn = Math.hypot(br, bu);
         let fp = a, rp = br, up = bu;
@@ -4711,7 +4777,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
           const binA = 2048 * 1024 / (64 * 32), ar = 2 * Math.PI * sigR * sigR * SKY_REF * SKY_REF;
           P.grid[iy * 64 + ix] += F * Math.min(1, binA / ar) / binA;
         }
-        if (sampleView) meterSkyViewport(viewport, fp, rp, up, sigR, F * (cellIdx < 0 ? 1 : viewport.stride), diffuse);
+        if (sampleView) meterSkyViewport(viewport, fp, rp, up, sigR, F * (exactView ? 1 : viewport.stride), diffuse);
       }
     }
     SKY.si = end;
@@ -4726,6 +4792,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       const bright = pc(Array.from(P.viewport.grid), 0.92) + Math.max(...P.amb);
       SKY.exposure.viewTarget = Math.max(SKY_MIN_EV, -Math.log2(Math.max(1, bright / 1.3)));
       SKY.exposure.viewFov = P.viewport.fov;
+      SKY.exposure.viewDir = P.viewport.dir;
     }
     SKY.exposure.metered = P.sig;
     SKY.exposure.meterPhi = P.phi;
@@ -4736,30 +4803,40 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     }
     SKY.scan = null;
   }
+  function resetSkyViewportExposure() {
+    SKY.exposure.time = SKY.exposure.viewFov = SKY.exposure.viewTarget = SKY.exposure.viewDir = SKY.exposure.lastGuard = undefined;
+  }
   function updateSkyExposure(now, st, viewGuard = false) {
     const E = SKY.exposure;
     const dt = E.time === undefined ? 0 : Math.min(0.5, Math.max(0, (now - E.time) / 1000));
     E.time = now;
-    if (E.mode === 'manual') E.stops = E.manual;
+    if (E.mode === 'manual') E.stops = E.wholeStops = E.activeTarget = E.manual;
     else {
+      let wholeTarget = E.target;
       let target = viewGuard ? Math.min(E.target, E.viewTarget ?? 0) : E.target;
       if (st && S.playing && S.aberr && E.meterPhi !== undefined) {
-        // Look 100 ms ahead on the planned ride. Forward flux scales roughly as exp(2φ).
+        // Look 100 ms ahead on the planned ride. Forward flux scales roughly as exp(2φ),
+        // while narrow-view surface brightness scales roughly as exp(4φ).
         // Limit the estimate so the real meter still governs position and heading changes.
         const ahead = seat(Math.min(tauMax(), S.tau + 0.1 * playRate())).phi;
         const lead = Math.max(st.phi, ahead) - E.meterPhi;
+        wholeTarget = Math.max(SKY_MIN_EV, wholeTarget - Math.min(3, Math.max(0, 2 * lead / Math.LN2)));
         target = Math.max(SKY_MIN_EV, target - Math.min(3, Math.max(0, (viewGuard ? 4 : 2) * lead / Math.LN2)));
       }
+      E.activeTarget = target;
       // A fresh highlight reading can be tens of stops below a wide view. Limit
       // the first frame's overshoot, then let normal adaptation finish the change.
       if (viewGuard && E.viewTarget < E.target) E.stops = Math.min(E.stops, target + 1);
       const tau = target < E.stops ? 0.08 : 0.28;
       E.stops += (target - E.stops) * -Math.expm1(-dt / tau);
+      const wholeTau = wholeTarget < E.wholeStops ? 0.08 : 0.28;
+      E.wholeStops += (wholeTarget - E.wholeStops) * -Math.expm1(-dt / wholeTau);
     }
     SKY.k = 2 ** E.stops;
+    SKY.wholeK = 2 ** E.wholeStops;
   }
-  function skyExposureText() {
-    const stops = SKY.exposure.stops, magnitude = Math.abs(stops).toFixed(1);
+  function skyExposureText(stops = SKY.exposure.stops) {
+    const magnitude = Math.abs(stops).toFixed(1);
     return `${+magnitude === 0 ? '' : stops < 0 ? '−' : '+'}${magnitude} stops`;
   }
   function lodStep(budget) {   // resolve near cells into stars, up to `budget` stars this frame; upload when complete
@@ -5298,7 +5375,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   function setVRMode(mode) {
     setVRViewOptions(false);
     XRP.viewOptions = false;
-    SKY.exposure.time = undefined;
+    resetSkyViewportExposure();
     VR.frameIntervals = []; VR.lastFrameTime = undefined;
     VR.mode = mode; ST3.placed = false; ST3.sig = ''; XRP.pick = null; if (mode === 'sky') SKY.scan = null;
     syncVRBar(); if (VR.renderer) drawPanel();
@@ -5352,6 +5429,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     cv.addEventListener('webglcontextlost', () => {
       if (cv.parentNode !== INLINE_SKY.host) return;
       INLINE_SKY.failed = true;
+      lookHudEl.hidden = true;
       vrStage.append(cv);
       drawSky();
     });
@@ -5403,13 +5481,27 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     const ratio = Math.min(1, 640 / Math.max(1, host.clientWidth, host.clientHeight));
     resizeSkySurface(host, ratio);
   }
+  function isSoftwareGL(gl) {
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    return !!(info && /swiftshader|llvmpipe|lavapipe|software rasterizer|basic render driver/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)));
+  }
+  function hasHardwareWebGL() {
+    const probe = document.createElement('canvas');
+    const gl = probe.getContext('webgl2') || probe.getContext('webgl') || probe.getContext('experimental-webgl');
+    if (!gl) return false;
+    const software = isSoftwareGL(gl);
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return !software;
+  }
   function inlineSkyActive() {
     return !VR.open && PANEL.look && INLINE_SKY.visible && !INLINE_SKY.failed &&
       VR.renderer?.domElement.parentNode === INLINE_SKY.host;
   }
   function requestInlineSky() {
     if (!inlineSkyActive()) return;
-    INLINE_SKY.settleUntil = performance.now() + 850;
+    const now = performance.now();
+    INLINE_SKY.settleUntil = now + 850;
+    INLINE_SKY.maxUntil = now + 4000;
     if (!INLINE_SKY.frame) INLINE_SKY.frame = requestAnimationFrame(inlineSkyFrame);
   }
   function inlineSkyFrame(time) {
@@ -5420,26 +5512,37 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       INLINE_SKY.failed = true;
       vrStage.append(VR.renderer.domElement);
       inlineSkyStats.hidden = true;
+      lookHudEl.hidden = true;
       drawSky();
       return;
     }
-    if (S.playing || time < INLINE_SKY.settleUntil) INLINE_SKY.frame = requestAnimationFrame(inlineSkyFrame);
-    else {
-      // The CPU panorama can catch up once camera motion and exposure have settled.
-      if (PANEL.pano) LZ.run('pano', () => { const st = seat(S.tau); drawPano(st, basis(st)); });
+    const E = SKY.exposure;
+    const adapting = E.mode === 'auto' && (E.metered !== skySig() ||
+      Math.abs(E.stops - (E.activeTarget ?? E.target)) > 0.03 || Math.abs(E.wholeStops - E.target) > 0.03);
+    if (S.playing || time < INLINE_SKY.settleUntil || ((SKY.lodJob || adapting) && time < INLINE_SKY.maxUntil)) {
+      INLINE_SKY.frame = requestAnimationFrame(inlineSkyFrame);
+    } else {
+      // The CPU panorama can catch up once ship state and whole-sky exposure have settled.
+      if (INLINE_SKY.panoDirty && PANEL.pano) {
+        INLINE_SKY.panoDirty = false;
+        LZ.run('pano', () => { const st = seat(S.tau); drawPano(st, basis(st)); });
+      }
       VR.lastFrameTime = undefined;
     }
   }
   async function attachInlineSky() {
     if (VR.open || VR.renderer?.xr.isPresenting || !PANEL.look || !INLINE_SKY.visible || INLINE_SKY.failed || INLINE_SKY.loading) return;
+    if (!VR.renderer && !hasHardwareWebGL()) {
+      INLINE_SKY.failed = true;
+      return;
+    }
     INLINE_SKY.loading = true;
     try {
       const T3 = VR.T3 || await loadThree();
       if (VR.open || !PANEL.look || !INLINE_SKY.visible) return;
       if (!VR.renderer) initThree(T3);
       const canvas = VR.renderer.domElement;
-      const gl = VR.renderer.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info');
-      if (info && /swiftshader|llvmpipe|lavapipe|software rasterizer|basic render driver/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))) {
+      if (isSoftwareGL(VR.renderer.getContext())) {
         INLINE_SKY.failed = true;
         return;
       }
@@ -5448,6 +5551,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
         canvas.setAttribute('aria-hidden', 'true');
         resizeInlineSky();
         SKY.scan = null;
+        resetSkyViewportExposure();
         VR.frameIntervals = []; VR.lastFrameTime = undefined;
       }
       requestInlineSky();
@@ -5529,7 +5633,14 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       const jumped = SKY.lastTau !== undefined && Math.abs(S.tau - SKY.lastTau) > 0.02 * tauMax() && !S.playing;
       const zoomed = guard && (E.viewFov === undefined ||
         Math.abs(Math.log(cam.fov / E.viewFov)) > Math.log(1.4));
-      if (jumped || (zoomed && (!S.playing || E.viewFov === undefined) && now - (E.lastGuard ?? -Infinity) > 100)) {
+      let turned = false;
+      if (guard && E.viewDir) {
+        cam.updateMatrixWorld();
+        const m = cam.matrixWorldInverse.elements;
+        const step = Math.hypot(-m[2] - E.viewDir[0], -m[6] - E.viewDir[1], -m[10] - E.viewDir[2]);
+        turned = step > Math.max(1e-6, 2 * Math.sin(0.175 * cam.fov * D2R));
+      }
+      if (jumped || ((zoomed || turned) && (!S.playing || E.viewFov === undefined) && now - (E.lastGuard ?? -Infinity) > 100)) {
         SKY.scan = SKY.lodJob = null;
         if (E.mode === 'auto') {
           scanStep(Infinity, px, true, guard ? cam : null);
@@ -5554,6 +5665,9 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     if (inline) {
       XRP.root.visible = false;
       if (XRP.pickSprite) XRP.pickSprite.visible = false;
+      const hud = lookHudText();
+      if (lookHudEl.textContent !== hud) lookHudEl.textContent = hud;
+      lookHudEl.hidden = false;
     } else placePanel();
     if (XRP.root.parent && XRP.root.visible && now - XRP.last > 250) { XRP.last = now; drawPanel(); }
     const t1 = performance.now(); render360(r, cam, sky, xr); const t2 = performance.now();
@@ -5571,7 +5685,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   }
   async function open360(opts = {}) {
     if (opts.mode) setVRMode(opts.mode);
-    VR.open = true; vrBox.hidden = false;
+    VR.open = true; vrBox.hidden = false; lookHudEl.hidden = true;
     vrViewButton.after(vrViewOptions); document.documentElement.style.overflow = 'hidden'; vrMsg('');
     if (!opts.xr) { try { if (vrBox.requestFullscreen && !document.fullscreenElement) { await vrBox.requestFullscreen(); VR.fs = true; } } catch (e) { VR.fs = false; } }   // full window otherwise
     let T3;
@@ -5582,7 +5696,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     vrStage.append(VR.renderer.domElement);
     VR.renderer.domElement.removeAttribute('aria-hidden');
     resize360(); SKY.scan = null;
-    SKY.exposure.time = SKY.exposure.viewFov = SKY.exposure.lastGuard = undefined;
+    resetSkyViewportExposure();
     ST3.sig = ''; syncVRBar(); updateVRInfo(); VR.renderer.setAnimationLoop(frame360);
     setSeg('vrframe', 'x', S.aberr ? 'on' : 'off');
     return true;
@@ -5595,6 +5709,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     if (VR.xr) VR.xr.end().catch(() => {});
     stopGyro(); vrMsg('');
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    SKY.scan = null; resetSkyViewportExposure();
     if (S.playing) { rebasePlay(); startPlay(false); }   // page frames take over playback again
     attachInlineSky();
     drawDynamic(true);
