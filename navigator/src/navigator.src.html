@@ -4176,7 +4176,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       if (w <= 0.0) discard;
       gl_FragColor = vec4(vCol * w, 1.0);
     }`;
-  const SKY = { mat: null, main: null, lod: null, proc: null, gs: null, k: 1, wholeK: 1, useSplats: true, exposure: { mode: 'auto', stops: 0, wholeStops: 0, target: 0, activeTarget: 0, manual: null, time: undefined }, amb: [0, 0, 0], maxPt: 64, scan: null, si: 0, lodSet: new Map(), labels: new Map(), ring: null, bgMesh: null, lodN: 0 };
+  const SKY = { mat: null, main: null, lod: null, proc: null, gs: null, k: 1, wholeK: 1, useSplats: true, exposure: { mode: 'auto', stops: 0, wholeStops: 0, target: 0, activeTarget: 0, manual: null, time: undefined }, amb: [0, 0, 0], maxPt: 64, scan: null, turnScan: null, lodSet: new Map(), labels: new Map(), ring: null, bgMesh: null, lodN: 0 };
   function skyAttrs(T3, n) {
     const g = new T3.BufferGeometry(), mk = (k) => new Float32Array(k);
     const A = { hi: mk(3 * n), lo: mk(3 * n), mag: mk(n), temp: mk(n), cell: mk(n), gs: mk(n).fill(1) };
@@ -4217,7 +4217,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     for (let i = 0; i < L.n; i++) skyPut(m.A, G.N + i, L.X[i], L.Y[i], L.Z[i], L.M[i], L.T[i], 0);
     m.pts = new T3.Points(m.g, SKY.mat); m.pts.frustumCulled = false; m.pts.renderOrder = 1; SKY.root.add(m.pts);
     SKY.splats = buildSkySplats(T3, m.g, G.N);
-    SKY.main = m; SKY.proc = PROC; SKY.lodSet.clear(); SKY.scan = null; SKY.si = 0; SKY.lodJob = null;
+    SKY.main = m; SKY.proc = PROC; SKY.lodSet.clear(); SKY.scan = SKY.turnScan = SKY.lodJob = null;
     if (!SKY.lod) { const l = skyAttrs(T3, 60000); l.pts = new T3.Points(l.g, SKY.mat); l.pts.frustumCulled = false; l.pts.renderOrder = 1; l.g.setDrawRange(0, 0); SKY.root.add(l.pts); SKY.lod = l; }
   }
   // one slice of the CPU scan: the same physics in double precision, for the exposure, the ambient glow and the near cells
@@ -4229,11 +4229,12 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       SKY.fluxProc = G;
       SKY.Lc = new Float64Array(total);
       for (let j = 0; j < total; j++) SKY.Lc[j] = GAIN * Math.pow(10, -0.4 * (j < G.N ? G.MA[j] : L.M[j - G.N])) * 32.6156 ** 2;
-      SKY.scan = null;
+      SKY.scan = SKY.turnScan = null;
     }
     return SKY.Lc;
   }
   const SKY_VIEW_COLS = 20, SKY_VIEW_ROWS = 16, SKY_VIEW_MAX_FOV = 60, SKY_VIEW_CELL_BUDGET = 12000;
+  const SKY_TURN_SLICE = 6000;
   function skyViewportSample(camera, pxPerRad) {
     if (!camera || camera.fov > SKY_VIEW_MAX_FOV) return null;
     camera.updateMatrixWorld();
@@ -4269,18 +4270,20 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       }
     }
   }
-  function scanStep(budget, pxPerRad, meterOnly = false, camera = null) {
-    if (!meterOnly && SKY.lodJob) { lodStep(8000); return; }   // finish rebuilding the resolved stars first
-    const G = PROC, L = LIGHTS, total = G.N + L.n, fluxes = skySourceFluxes();
-    if (meterOnly || !SKY.scan || SKY.scan.aberr !== S.aberr || SKY.scan.bg !== S.bg) {
-      const st = seat(S.tau), B = basis(st), phi = S.aberr ? st.phi : 0;
-      SKY.scan = { sig: skySig(), aberr: S.aberr, bg: S.bg, X: st.X, f: B.f, r: B.r, u: B.u, phi, EP: Math.exp(phi), EM: Math.exp(-phi), hist: new Uint32Array(SKY_HB), nPts: 0, grid: new Float32Array(64 * 32), amb: [0, 0, 0], near: [], px: pxPerRad, viewport: skyViewportSample(camera, pxPerRad) };
-      SKY.si = 0;
-    }
-    const P = SKY.scan, end = Math.min(total, SKY.si + budget);
-    for (let j = SKY.si; j < end; j++) {
+  function beginSkyScan(pxPerRad, camera) {
+    const st = seat(S.tau), B = basis(st), phi = S.aberr ? st.phi : 0;
+    return {
+      sig: skySig(), aberr: S.aberr, bg: S.bg, X: st.X, f: B.f, r: B.r, u: B.u, phi,
+      EP: Math.exp(phi), EM: Math.exp(-phi), hist: new Uint32Array(SKY_HB), nPts: 0,
+      grid: new Float32Array(64 * 32), amb: [0, 0, 0], near: [], px: pxPerRad,
+      viewport: skyViewportSample(camera, pxPerRad), next: 0
+    };
+  }
+  function sampleSkySlice(P, budget, fluxes, collectLod, viewportOnly = false) {
+    const G = PROC, L = LIGHTS, total = G.N + L.n, end = Math.min(total, P.next + budget);
+    for (let j = P.next; j < end; j++) {
       const cellIdx = j < G.N ? j : -1, x = cellIdx >= 0 ? G.X[j] : L.X[j - G.N], y = cellIdx >= 0 ? G.Y[j] : L.Y[j - G.N], z = cellIdx >= 0 ? G.Z[j] : L.Z[j - G.N];
-      if (cellIdx >= 0 && !S.bg) continue;
+      if (cellIdx >= 0 && !P.bg) continue;
       const c = cellIdx >= 0 ? G.S[j] : 0;
       const qx = x - P.X[0], qy = y - P.X[1], qz = z - P.X[2], R2 = qx * qx + qy * qy + qz * qz, R = Math.sqrt(R2);
       if (R === 0 || (c === 0 && R < 0.01)) continue;
@@ -4290,13 +4293,13 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       const sigR = c > 0 ? 0.5 * c / (Rf * D) : 0;
       const sigPx = sigR * P.px, diffuse = c > 0 && sigPx >= 0.8;
       const ambient = diffuse && (R < c || (!SKY.useSplats && 6 * sigPx > SKY.maxPt)) && D < 1.5;
-      if (!meterOnly && c > 0 && R < LOD.K * c && x * x + y * y + z * z > 9e6) P.near.push(j, R);
+      if (collectLod && c > 0 && R < LOD.K * c && x * x + y * y + z * z > 9e6) P.near.push(j, R);
       if (ambient) {
         const ci = lutIdx(G.T[j] * D), w = F / (2048 * 1024);
         P.amb[0] += LUT[ci] * w; P.amb[1] += LUT[ci + 1] * w; P.amb[2] += LUT[ci + 2] * w;
       }
-      const glow = c > 0 && sigR * SKY_METER_PX >= 0.8;
-      if (!glow) histAdd(P, F);
+      const glow = !viewportOnly && c > 0 && sigR * SKY_METER_PX >= 0.8;
+      if (!viewportOnly && !glow) histAdd(P, F);
       const viewport = P.viewport;
       // Always sample large viewport-spanning cells at weight 1 so a single cell cannot
       // be skipped or overstated by the subsampling stride at tight zoom.
@@ -4318,20 +4321,34 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
         if (sampleView) meterSkyViewport(viewport, fp, rp, up, sigR, F * (exactView ? 1 : viewport.stride), diffuse);
       }
     }
-    SKY.si = end;
-    if (end < total) return;
-    // a pass is complete: exposure (only ever darkens, like a camera), ambient, and the resolved stars of near cells
-    const pc = (arr, q) => { if (!arr.length) return 0; arr.sort((x1, x2) => x1 - x2); return arr[Math.min(arr.length - 1, Math.floor(arr.length * q))]; };
+    P.next = end;
+    return end === total;
+  }
+  function skyPercentile(grid, q) {
+    const sorted = grid.slice().sort();
+    return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))];
+  }
+  function finishViewportMeter(P) {
+    if (!P.viewport) return;
+    const bright = skyPercentile(P.viewport.grid, 0.92) + Math.max(...P.amb);
+    SKY.exposure.viewTarget = Math.max(SKY_MIN_EV, -Math.log2(Math.max(1, bright / 1.3)));
+    SKY.exposure.viewFov = P.viewport.fov;
+    SKY.exposure.viewDir = P.viewport.dir;
+  }
+  function scanStep(budget, pxPerRad, meterOnly = false, camera = null) {
+    if (!meterOnly && SKY.lodJob) { lodStep(8000); return; }   // finish rebuilding the resolved stars first
+    const fluxes = skySourceFluxes();
+    if (meterOnly || !SKY.scan || SKY.scan.aberr !== S.aberr || SKY.scan.bg !== S.bg) {
+      SKY.scan = beginSkyScan(pxPerRad, camera);
+    }
+    const P = SKY.scan;
+    if (!sampleSkySlice(P, budget, fluxes, !meterOnly)) return;
+    // A pass is complete: whole-sky exposure, ambient light and the stars in nearby cells.
     // glows: the brightness exceeded on 0.3 % of the sky (the old panorama's pixel percentile, on a coarse grid)
     let f995 = 0; { let acc = 0; const want = 0.005 * P.nPts; for (let b = SKY_HB - 1; b >= 0; b--) { acc += P.hist[b]; if (acc > want) { f995 = Math.pow(10, SKY_H0 + (b + 0.5) * SKY_HW); break; } } }
-    const g997 = pc(Array.from(P.grid), 0.997);
+    const g997 = skyPercentile(P.grid, 0.997);
     SKY.exposure.target = Math.max(SKY_MIN_EV, -Math.log2(Math.max(1, f995 / 3, g997 / 4)));
-    if (P.viewport) {
-      const bright = pc(Array.from(P.viewport.grid), 0.92) + Math.max(...P.amb);
-      SKY.exposure.viewTarget = Math.max(SKY_MIN_EV, -Math.log2(Math.max(1, bright / 1.3)));
-      SKY.exposure.viewFov = P.viewport.fov;
-      SKY.exposure.viewDir = P.viewport.dir;
-    }
+    finishViewportMeter(P);
     SKY.exposure.metered = P.sig;
     SKY.exposure.meterPhi = P.phi;
     SKY.dbg = { f995, g997, nPts: P.nPts };
@@ -4341,7 +4358,25 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     }
     SKY.scan = null;
   }
+  function scanTurnViewport(px, camera, turned) {
+    const fluxes = skySourceFluxes();
+    if (SKY.turnScan && SKY.turnScan.sig !== skySig()) SKY.turnScan = null;
+    if (!SKY.turnScan && turned) {
+      // Keep a single camera snapshot until it finishes, even while the view
+      // keeps turning. Discard only the older viewport sample, not its sky or LOD work.
+      if (SKY.scan) SKY.scan.viewport = null;
+      SKY.turnScan = beginSkyScan(px, camera);
+    }
+    const P = SKY.turnScan;
+    if (!P) return false;
+    if (sampleSkySlice(P, SKY_TURN_SLICE, fluxes, false, true)) {
+      finishViewportMeter(P);
+      SKY.turnScan = null;
+    }
+    return true;
+  }
   function resetSkyViewportExposure() {
+    SKY.turnScan = null;
     SKY.exposure.time = SKY.exposure.viewFov = SKY.exposure.viewTarget = SKY.exposure.viewDir = SKY.exposure.lastGuard = undefined;
   }
   function updateSkyExposure(now, st, viewGuard = false) {
@@ -4886,7 +4921,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     SKY.useSplats = useSplats;
     skyRenderer.value = useSplats ? 'splats' : 'points';
     if (SKY.mat) SKY.mat.uniforms.uSplats.value = useSplats;
-    SKY.scan = null;
+    SKY.scan = SKY.turnScan = null;
     VR.frameIntervals = []; VR.lastFrameTime = undefined;
     if (!VR.open) drawSky();
   }
@@ -5045,6 +5080,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   function inlineSkyFrame(time) {
     INLINE_SKY.frame = 0;
     if (!inlineSkyActive() || document.hidden) return;
+    const meteringTurn = !!SKY.turnScan;
     try { frame360(time, null, true); }
     catch (err) {
       INLINE_SKY.failed = true;
@@ -5057,7 +5093,12 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     const E = SKY.exposure;
     const adapting = E.mode === 'auto' && (E.metered !== skySig() ||
       Math.abs(E.stops - (E.activeTarget ?? E.target)) > 0.03 || Math.abs(E.wholeStops - E.target) > 0.03);
-    if (S.playing || time < INLINE_SKY.settleUntil || ((SKY.lodJob || adapting) && time < INLINE_SKY.maxUntil)) {
+    // Even on a slow renderer a pending turn scan must finish. Give exposure
+    // a short settling window if the result arrives after the normal idle deadline.
+    if (meteringTurn && !SKY.turnScan && adapting && time >= INLINE_SKY.maxUntil) {
+      INLINE_SKY.settleUntil = Math.max(INLINE_SKY.settleUntil, time + 850);
+    }
+    if (S.playing || SKY.turnScan || time < INLINE_SKY.settleUntil || ((SKY.lodJob || adapting) && time < INLINE_SKY.maxUntil)) {
       INLINE_SKY.frame = requestAnimationFrame(inlineSkyFrame);
     } else {
       // The CPU panorama can catch up once ship state and whole-sky exposure have settled.
@@ -5178,12 +5219,16 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
         const step = Math.hypot(-m[2] - E.viewDir[0], -m[6] - E.viewDir[1], -m[10] - E.viewDir[2]);
         turned = step > Math.max(1e-6, 2 * Math.sin(0.175 * cam.fov * D2R));
       }
-      if (jumped || ((zoomed || turned) && (!S.playing || E.viewFov === undefined) && now - (E.lastGuard ?? -Infinity) > 100)) {
-        SKY.scan = SKY.lodJob = null;
+      let turnMetering = false;
+      if (!guard || S.playing) SKY.turnScan = null;
+      if (jumped || (zoomed && (!S.playing || E.viewFov === undefined) && now - (E.lastGuard ?? -Infinity) > 100)) {
+        SKY.scan = SKY.turnScan = SKY.lodJob = null;
         if (E.mode === 'auto') {
           scanStep(Infinity, px, true, guard ? cam : null);
           E.lastGuard = now;
         }
+      } else if (guard && !S.playing && (turned || SKY.turnScan)) {
+        turnMetering = scanTurnViewport(px, cam, turned);
       }
       SKY.lastTau = S.tau;
       const hl = (x) => { const h = Math.fround(x); return [h, x - h]; }, X0 = hl(st.X[0]), X1 = hl(st.X[1]), X2 = hl(st.X[2]);
@@ -5192,7 +5237,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       U.uPhi.value = S.aberr ? st.phi : 0;
       updateSkyExposure(now, st, guard); U.uK.value = SKY.k;
       U.uViewH.value = viewH; U.uMaxPt.value = SKY.maxPt; U.uBg.value = S.bg ? 1 : 0; U.uPr.value = xr ? Math.max(1, viewH / 1100) : r.getPixelRatio();
-      scanStep(xr ? 3000 : 6000, px, false, guard ? cam : null);   // a full pass every ~1/3 s in a headset (90 Hz), ~1/4 s on a screen
+      scanStep(xr || turnMetering ? 3000 : 6000, px, false, guard && !turnMetering ? cam : null);
       const a = SKY.amb, k = SKY.k; SKY.bgMesh.material.color.setRGB(1 - Math.exp(-a[0] * k), 1 - Math.exp(-a[1] * k), 1 - Math.exp(-a[2] * k));
       skyLabels3D(st, B, P11, 1 / labFrac * 20);
       const t90 = S.aberr ? Math.acos(Math.min(1, st.beta)) : Math.PI / 2; SKY.ring.scale.set(430 * Math.sin(t90), 430 * Math.sin(t90), 430 * Math.cos(t90)); SKY.ring.visible = st.beta > 1e-9;
