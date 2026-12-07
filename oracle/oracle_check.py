@@ -12,9 +12,13 @@ Status:
              the oracle should carry more digits (computed value shown)
   MISMATCH   wrong number or wrong physics; correct value in the note
   AMBIGUOUS  reproducible only under an assumption the row does not state; proposed definition in the note
+  CITED      a published value, not derived here: its group in oracle.csv is published-*. The check restates the
+             source's number (and any unit conversion, e.g. pc to ly or a distance modulus) and requires the
+             stated value to agree within tolerance, so it catches transcription and conversion slips, but the
+             number itself rests on the citation in the note, not on a computation. Disagreement is MISMATCH.
 
-Exits nonzero for mismatches, missing checks or repeated check IDs. Rounded
-values and explicitly documented ambiguous models remain accepted outcomes.
+Exits nonzero for mismatches, missing checks or repeated check IDs. Rounded values, cited values and
+explicitly documented ambiguous models remain accepted outcomes.
 """
 import csv
 import math
@@ -49,6 +53,7 @@ EPS = 2.0 ** -52
 MIN_PER_YR = yr / 60.0
 
 rows = []
+CITED_PREFIX = 'published-'     # rows in a group named published-* restate a literature value (CITED)
 ORACLE = {r['id']: r for r in csv.DictReader(open(Path(__file__).with_name('oracle.csv'), encoding='utf-8'))}
 seen = set()
 
@@ -71,6 +76,9 @@ def row(key, computed, note='', status=None):
     r = ORACLE[key]
     seen.add(key)
     stated, tol = r['stated'], float(r['tolerance'])
+    cited = r['group'].startswith(CITED_PREFIX)
+    if cited and status is not None:
+        raise ValueError(f'{key}: a cited row takes its status from the comparison, not from the check')
     name = r['quantity'] + (f" [{r['unit']}]" if r['unit'] else '')
     sv = float(stated.replace(',', ''))
     rel = (computed - sv) / sv if sv != 0 else float('nan')
@@ -81,6 +89,8 @@ def row(key, computed, note='', status=None):
             status = 'ROUNDED'
         else:
             status = 'MISMATCH'
+        if cited and status in ('MATCH', 'ROUNDED'):
+            status = 'CITED'
     rows.append((status, key, name, stated, computed, rel, note))
 
 
@@ -477,34 +487,87 @@ A_p = (Om / OL) ** (1 / 3)
 a_of_t_p = lambda t: A_p * math.sinh(1.5 * H_L_p * t) ** (2 / 3)
 t_of_a_p = lambda a: float(mp.asinh((mp.mpf(a) / A_p) ** 1.5)) / (1.5 * H_L_p)
 age_p = t_of_a_p(1.0)
-chi_p = lambda a1, a2: float(mp.quad(lambda u: 1 / (H0_p * mp.sqrt(Om * u ** 3 + OL)),
-                                     [0 if math.isinf(a2) else mp.mpf(1) / a2, mp.mpf(1) / a1]))
+# Comoving distance light covers between scale factors a1 < a2, in ly (u = 1/a):
+#   chi(a1, a2) = int_{1/a2}^{1/a1} du / (H0 sqrt(Om u^3 + OL)),   and with U(x) = int_0^x du / sqrt(Om u^3 + OL)
+#   U(x) = (x / sqrt(OL)) 2F1(1/3, 1/2; 4/3; -(Om/OL) x^3)           (closed form, exact at mp.dps digits).
+# The root finders below need the closed form: the alpha 4.1 version took mp.findroot ('anderson', a secant
+# method with no bracket) on a quadrature rounded to a double, so at mp.dps = 60 it never met its tolerance
+# (crash at DT-41), and with verify=False it stopped at points that are not roots (DT-44 +11%, DT-45 +9.5%).
+def U_p(x):
+    x = mp.mpf(x)
+    return x / mp.sqrt(OL) * mp.hyp2f1(mp.mpf(1) / 3, mp.mpf(1) / 2, mp.mpf(4) / 3, -(mp.mpf(Om) / OL) * x ** 3)
+
+def chi_p(a1, a2):
+    x2 = 0 if mp.isinf(a2) else 1 / mp.mpf(a2)
+    return (U_p(1 / mp.mpf(a1)) - U_p(x2)) / H0_p
+
+def chi_quad_p(a1, a2):
+    """The same distance by direct quadrature, kept as an independent check of the closed form."""
+    x2 = 0 if mp.isinf(a2) else 1 / mp.mpf(a2)
+    return mp.quad(lambda u: 1 / (H0_p * mp.sqrt(Om * u ** 3 + OL)), [x2, 1 / mp.mpf(a1)])
+
+for _a1, _a2 in [(1, mp.inf), (mp.mpf('0.01'), 1), (1, 2), (54, mp.inf), (320, mp.inf)]:
+    assert abs(chi_p(_a1, _a2) / chi_quad_p(_a1, _a2) - 1) < mp.mpf('1e-40'), (_a1, _a2)
+
+def _root_ln_a(f, lo, hi):
+    """Root of a monotone f(ln a) bracketed by [lo, hi]: Illinois (bracketing regula falsi) at mp.dps digits."""
+    lo, hi = mp.mpf(lo), mp.mpf(hi)
+    assert f(lo) * f(hi) < 0, 'root not bracketed'
+    return mp.findroot(f, (lo, hi), solver='illinois')
 
 def last_contact_p(d):
-    f = lambda lna: chi_p(math.exp(lna), math.inf) - d
-    lna_r = float(mp.findroot(f, (mp.mpf(-5), mp.mpf(10)), solver='anderson'))
-    return t_of_a_p(math.exp(lna_r)) - age_p
+    """Years from now to the last moment a signal sent from here reaches comoving distance d (ly):
+    the root of eta_inf - eta(t) = chi(a, inf) = d."""
+    lna_r = _root_ln_a(lambda lna: chi_p(mp.exp(lna), mp.inf) - d, -5, 10)
+    return t_of_a_p(mp.exp(lna_r)) - age_p
 
 def light_arrival_p(d):
-    a1 = 1.0
-    f = lambda lna: chi_p(a1, math.exp(lna)) - d
-    lna_r = float(mp.findroot(f, (mp.mpf(1e-6), mp.mpf(5)), solver='anderson'))
-    return t_of_a_p(math.exp(lna_r)) - age_p
+    """Years from now until light sent today reaches comoving distance d (ly): the root of chi(1, a) = d."""
+    lna_r = _root_ln_a(lambda lna: chi_p(1, mp.exp(lna)) - d, mp.mpf('1e-9'), 5)
+    return t_of_a_p(mp.exp(lna_r)) - age_p
 
 PC_LY = pc / ly
 d_m87 = 16.8e6 * PC_LY
 d_coma = 99.5e6 * PC_LY
 
-reach_now = chi_p(1.0, math.inf)
+reach_now = float(chi_p(1, mp.inf))
 seen_to = float(mp.quad(lambda s: 2 / (H0_p * mp.sqrt(Om + OL * s ** 6)), [0, 1]))
 row('DT-39', reach_now, 'Planck 2018 H0=67.4 km/s/Mpc, Om=0.315; 1/H_L=17.5284 Gyr (vs 17.53 Gyr in DT-15..29, 0.01% diff)')
 row('DT-40', (reach_now / seen_to) ** 3, '(reach / particle_horizon)^3 today')
-row('DT-41', last_contact_p(d_m87), 'd_M87 = 16.8 Mpc = 5.4794e7 ly')
-row('DT-42', last_contact_p(2 * d_m87), 'root of eta_inf - eta(t) = 2 * d_M87')
-row('DT-43', light_arrival_p(d_m87), 'light emitted at age() reaches d_M87 after')
-row('DT-44', last_contact_p(d_coma), 'd_Coma = 99.5 Mpc = 3.2453e8 ly')
-row('DT-45', last_contact_p(2 * d_coma), 'root of eta_inf - eta(t) = 2 * d_Coma')
-row('DT-46', light_arrival_p(d_coma), 'light emitted at age() reaches d_Coma after')
+# Independent double-precision route (SciPy quad of the Friedmann integral, brentq): must agree to 1e-9.
+def _scipy_horizon_rows():
+    from scipy.integrate import quad
+    from scipy.optimize import brentq
+    inv_E = lambda u: 1 / (H0_p * math.sqrt(Om * u ** 3 + OL))
+    rem = lambda a: quad(inv_E, 0, 1 / a, epsabs=0, epsrel=1e-13, limit=200)[0]
+    fwd = lambda a: quad(inv_E, 1 / a, 1, epsabs=0, epsrel=1e-13, limit=200)[0]
+    send = lambda d: t_of_a_p(math.exp(brentq(lambda x: rem(math.exp(x)) - d, -5, 10, xtol=1e-14, rtol=1e-14))) - age_p
+    arrive = lambda d: t_of_a_p(math.exp(brentq(lambda x: fwd(math.exp(x)) - d, 1e-9, 5, xtol=1e-15, rtol=1e-15))) - age_p
+    return {'DT-41': send(d_m87), 'DT-42': send(2 * d_m87), 'DT-43': arrive(d_m87),
+            'DT-44': send(d_coma), 'DT-45': send(2 * d_coma), 'DT-46': arrive(d_coma)}
+_sp = _scipy_horizon_rows()
+for _k, _f in [('DT-41', lambda: last_contact_p(d_m87)), ('DT-42', lambda: last_contact_p(2 * d_m87)),
+               ('DT-43', lambda: light_arrival_p(d_m87)), ('DT-44', lambda: last_contact_p(d_coma)),
+               ('DT-45', lambda: last_contact_p(2 * d_coma)), ('DT-46', lambda: light_arrival_p(d_coma))]:
+    assert abs(_f() / _sp[_k] - 1) < 1e-9, (_k, _f(), _sp[_k])
+
+_a_freeze = lambda d: mp.exp(_root_ln_a(lambda lna: chi_p(mp.exp(lna), mp.inf) - d, -5, 10))
+_xcheck = ('agrees with SciPy quad+brentq to 1e-9 (asserted above) and with srkit-flrw '
+           '(tests/oracle.rs, planck_2018_horizon_rows) to 5 digits')
+row('DT-41', last_contact_p(d_m87),
+    f'd_M87 = 16.8 Mpc = {d_m87:.5g} ly comoving; root of eta_inf - eta(t) = int_0^(1/a) du/(H0 sqrt(Om u^3 + OL)) = d '
+    f'at a = {float(_a_freeze(d_m87)):.2f}; {_xcheck}')
+row('DT-42', last_contact_p(2 * d_m87),
+    f'reply sent on arrival: eta_inf - eta(t) = 2 d_M87, a = {float(_a_freeze(2 * d_m87)):.2f}')
+row('DT-43', light_arrival_p(d_m87), 'light emitted today (a = 1) reaches d_M87: root of chi(1, a) = d')
+row('DT-44', last_contact_p(d_coma),
+    f'd_Coma = 99.5 Mpc = {d_coma:.5g} ly comoving; eta_inf - eta(t) = d at a = {float(_a_freeze(d_coma)):.2f}. '
+    'Alpha 4.1 check stopped its secant solver at a = 83.4 (residual -35%) and printed +11%; the stated value was right. '
+    + _xcheck)
+row('DT-45', last_contact_p(2 * d_coma),
+    f'eta_inf - eta(t) = 2 d_Coma at a = {float(_a_freeze(2 * d_coma)):.2f}. Alpha 4.1 check stopped at a = 36.7 '
+    '(residual -26%) and printed +9.5%; the stated value was right. ' + _xcheck)
+row('DT-46', light_arrival_p(d_coma), 'light emitted today (a = 1) reaches d_Coma: root of chi(1, a) = d')
 row('DT-47', math.log(2) / H_L_p, 'asymptotic gap ln(2)/H_L between last send and last reply')
 TdS_p = hbar * (H_L_p / yr) / (2 * math.pi * kB)
 row('DT-48', t_of_a_p(TCMB0 / TdS_p) - age_p, 'CMB crossover time minus present age (Planck 2018)')

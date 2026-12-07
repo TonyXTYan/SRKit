@@ -158,7 +158,7 @@ SR-118,black-holes,"Sagittarius A* Eddington fuel rate, spin 0.998",0.0297,Msun/
 SR-119,black-holes,"Eddington mass e-fold time, spin 0.9 (efficiency 15.58%)",8.311e7,yr,0.001
 SR-120,black-holes,"Eddington mass doubling time, spin 0.9",5.761e7,yr,0.001
 SR-121,black-holes,"Kerr spin-energy drain time at fixed Eddington ceiling, spin 0.9",6.878e7,yr,0.001
-SR-122,energy,"world primary energy mean power (published Energy Institute 2023, ~620 EJ/yr; game 1.9e13 W)",1.96e13,W,0.05
+SR-122,published-energy,"world primary energy mean power (published Energy Institute 2023, ~620 EJ/yr; game 1.9e13 W)",1.96e13,W,0.05
 DT-39,cosmology,"edge of reach today, comoving (Planck 2018)",1.668e10,ly,0.001
 DT-40,cosmology,share of observable universe within reach today,0.0447,,0.01
 DT-41,cosmology,"M87 (16.8 Mpc): last moment to send, from now",9.995e10,yr,0.001
