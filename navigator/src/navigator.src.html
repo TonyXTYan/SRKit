@@ -191,7 +191,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
 .vrstage { position: absolute; inset: 0; }
 .vrstage canvas { width: 100% !important; height: 100% !important; display: block; touch-action: none; cursor: grab; }
 .vrbar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
-  padding: 10px max(12px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); background: rgba(0,0,0,0.62); }
+  padding: 10px max(12px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); background: rgba(0,0,0,0.62); max-height: 50%; overflow: auto; overscroll-behavior: contain; }
 .vrbar .btn, .vrbar .seg { background: rgba(8,12,16,0.85); }
 .vrbar .btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .vrbar input[type="range"] { flex: 1 1 160px; min-width: 120px; accent-color: var(--seat); }
@@ -200,6 +200,10 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   width: min(340px, calc(100% - max(12px, env(safe-area-inset-right, 0px)) - max(12px, env(safe-area-inset-left, 0px))));
   max-height: 55vh; overflow: auto; display: grid; gap: 10px; padding: 14px; border: 1px solid #3c4a58;
   border-radius: 8px; background: #101820; color: #eef2f6; box-shadow: 0 8px 24px #0009; }
+/* Keep the picker in the top half even when a short viewport forces the bottom controls to scroll. */
+.vr > .vrview-options { top: max(8px, env(safe-area-inset-top, 0px)); bottom: auto; z-index: 3;
+  max-height: calc(50% - max(8px, env(safe-area-inset-top, 0px)) - 4px); overscroll-behavior: contain; }
+.vr[data-ready="false"] .vrbar > :not(#vrexit) { display: none !important; }
 .vrview-options label { display: grid; grid-template-columns: minmax(0, 1fr) minmax(8rem, 1.2fr); gap: 8px; align-items: center; font-size: 14px; }
 .vrview-options select, .vrview-options input[type="number"] { width: 100%; min-width: 0; padding: 6px;
   border: 1px solid #4a5a6a; border-radius: 4px; background: #18232e; color: inherit; font: inherit; }
@@ -567,10 +571,10 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   </div>
 </div>
 
-<div class="vr" id="vr" hidden role="dialog" aria-label="360-degree sky view">
+<div class="vr" id="vr" hidden role="dialog" aria-modal="true" aria-label="360-degree sky view" data-ready="false">
   <div class="vrstage" id="vrstage"></div>
   <div class="vrinfo" id="vrinfo"></div>
-  <div class="vrmsg" id="vrmsg" hidden title="Click to dismiss"></div>
+  <div class="vrmsg" id="vrmsg" hidden role="status" title="Click to dismiss"></div>
   <div class="vrbar">
     <button class="btn" id="vrexit" type="button">Exit</button>
     <div class="seg" role="group" aria-label="Sky frame" id="vrframe">
@@ -1805,14 +1809,18 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   function pyrCollapse(P, wrap, top) {
     for (let k = top; k > 0; k--) {
       const s = P[k], d = P[k - 1], sb = s.buf, db = d.buf;
-      // The horizontal neighbours and weights are the same on every row.
-      const left = new Uint32Array(d.w), right = new Uint32Array(d.w), xWeight = new Float32Array(d.w);
-      for (let i = 0; i < d.w; i++) {
-        const xs = (i + 0.5) / 2 - 0.5, ix = Math.floor(xs);
-        left[i] = 3 * (wrap ? (ix + s.w) % s.w : Math.max(0, ix));
-        right[i] = 3 * (wrap ? (ix + 1) % s.w : Math.min(s.w - 1, ix + 1));
-        xWeight[i] = xs - ix;
+      // The same neighbours and weights are reused at this size throughout a pan or zoom.
+      if (!d.xBlend || d.xBlend.wrap !== wrap) {
+        const left = new Uint32Array(d.w), right = new Uint32Array(d.w), xWeight = new Float32Array(d.w);
+        for (let i = 0; i < d.w; i++) {
+          const xs = (i + 0.5) / 2 - 0.5, ix = Math.floor(xs);
+          left[i] = 3 * (wrap ? (ix + s.w) % s.w : Math.max(0, ix));
+          right[i] = 3 * (wrap ? (ix + 1) % s.w : Math.min(s.w - 1, ix + 1));
+          xWeight[i] = xs - ix;
+        }
+        d.xBlend = { wrap, left, right, xWeight };
       }
+      const { left, right, xWeight } = d.xBlend;
       for (let j = 0; j < d.h; j++) {
         const ys = (j + 0.5) / 2 - 0.5, jf = Math.floor(ys), fy = ys - jf, ja = Math.max(0, Math.min(s.h - 1, jf)), jb = Math.max(0, Math.min(s.h - 1, jf + 1));
         for (let i = 0; i < d.w; i++) {
@@ -1982,22 +1990,23 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       pen ? ctx.lineTo(xy[0], xy[1]) : ctx.moveTo(xy[0], xy[1]); pen = true; last = xy; }
     ctx.stroke(); ctx.setLineDash([]);
   }
-  function drawPano(st, B) {
-    const W = Math.min(1100, Math.max(400, Math.round(pano.clientWidth || 800)));
-    return drawPanoTo(pano, 'pano', W, Math.round(W / 2), st, B);
+  function drawPano(st, B, preview = false) {
+    const full = Math.min(1100, Math.max(400, Math.round(pano.clientWidth || 800)));
+    const W = preview ? Math.min(340, full) : full;
+    return drawPanoTo(pano, preview ? 'pano-preview' : 'pano', W, Math.round(W / 2), st, B, W / full);
   }
-  function drawPanoTo(cv, key, W, H, st, B) {
-    const fs = Math.max(1, W / 1100);
+  function drawPanoTo(cv, key, W, H, st, B, scale = 1) {
+    const fs = Math.max(1, W / 1100) * scale, inline = key === 'pano' || key === 'pano-preview';
     const toXY = (f, r, u) => [W / 2 + Math.atan2(r, f) / Math.PI * W / 2, H / 2 - Math.asin(Math.max(-1, Math.min(1, u))) / (Math.PI / 2) * H / 2];
-    const ctx = renderSky(cv, key, W, H, toXY, W / (2 * Math.PI), true, st, B);
-    if (key === 'pano') {   // grid only on the flat panorama; inside the 360 sphere it would read as blurred bars
+    const ctx = renderSky(cv, key, W, H, toXY, W / (2 * Math.PI), true, st, B, '', scale);
+    if (inline) {   // grid only on the flat panorama; inside the 360 sphere it would read as blurred bars
       ctx.strokeStyle = 'rgba(160,180,200,0.13)'; ctx.lineWidth = 1;
       for (let lon = -150; lon <= 150; lon += 30) { const x = W / 2 + lon / 180 * W / 2; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
       for (const lat of [-60, -30, 0, 30, 60]) { const y = H / 2 - lat / 90 * H / 2; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
     }
     hemiCurve(ctx, toXY, S.aberr ? Math.acos(st.beta) : Math.PI / 2, W, H);
     ctx.fillStyle = css('--space-ink'); ctx.font = `${11 * fs}px ${css('--font-data')}`; ctx.textAlign = 'center';
-    ctx.fillText('AHEAD', W / 2, H - 8 * fs); ctx.textAlign = 'left'; ctx.fillText('ASTERN', 6 * fs, H - 8 * fs); ctx.textAlign = 'right'; ctx.fillText(key === 'pano' ? `${SKY.exposure.mode} ${skyExposureText()} · ASTERN` : 'ASTERN', W - 6 * fs, H - 8 * fs); ctx.textAlign = 'left';
+    ctx.fillText('AHEAD', W / 2, H - 8 * fs); ctx.textAlign = 'left'; ctx.fillText('ASTERN', 6 * fs, H - 8 * fs); ctx.textAlign = 'right'; ctx.fillText(inline ? `${SKY.exposure.mode} ${skyExposureText()} · ASTERN` : 'ASTERN', W - 6 * fs, H - 8 * fs); ctx.textAlign = 'left';
     skyLabels(ctx, st, B, toXY, W, H, fs);
 
   }
@@ -2015,28 +2024,73 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     ctx.fillStyle = css('--space-ink'); ctx.font = `${11 * fs}px ${css('--font-data')}`;
     ctx.fillText(`field of view ${angF(S.fov)} · looking ${angF(Math.acos(Math.max(-1, Math.min(1, Math.cos(S.yaw) * Math.cos(S.pitch)))))} off the bow · ${SKY.exposure.mode} ${skyExposureText()}`, 10 * fs, H - 10 * fs);
   }
-  let skyExposureRedraw = 0;
+  const inlineSkyVisible = () => !vrViewOptions.hidden ||
+    (PANEL.pano && (!LZ.on || LZ.vis.pano !== false)) ||
+    (PANEL.look && (!LZ.on || LZ.vis.look !== false));
+  let skyExposureRedraw = 0, inlineMeterFrame = 0, skyDetailTimer = 0;
+  let lastSkyTau, lastSkyMotion = -Infinity, lastSkyPreview = -Infinity;
+  function inlineTimePreview(now) {
+    if (lastSkyTau !== undefined && S.tau !== lastSkyTau) lastSkyMotion = now;
+    lastSkyTau = S.tau;
+    const motion = S.playing || now - lastSkyMotion < 150;
+    clearTimeout(skyDetailTimer);
+    if (motion) {
+      skyDetailTimer = setTimeout(() => { if (!VR.open && !S.playing && inlineSkyVisible()) drawSky(); }, 160);
+    }
+    return motion;
+  }
+  function scheduleInlineExposureRedraw(sig) {
+    clearTimeout(skyExposureRedraw);
+    // Do not add a second paint to a scrub or playback. Let the normal interaction
+    // paint take the new exposure, and only settle once the physical view stops changing.
+    skyExposureRedraw = setTimeout(() => {
+      skyExposureRedraw = 0;
+      if (!VR.open && !S.playing && inlineSkyVisible() && sig === skySig()) drawSky();
+    }, 90);
+  }
+  function queueInlineMeter() {
+    if (inlineMeterFrame || VR.open || SKY.exposure.mode !== 'auto') return;
+    inlineMeterFrame = requestAnimationFrame(() => {
+      inlineMeterFrame = 0;
+      if (VR.open || SKY.exposure.mode !== 'auto') { SKY.inlineScan = null; return; }
+      if (!inlineSkyVisible()) { SKY.inlineScan = null; return; }
+      if (SKY.exposure.metered === skySig()) return;
+      const begin = performance.now();
+      const complete = scanStep(18000, 0, true, begin + 2);
+      SKY.meterMs = performance.now() - begin;
+      if (complete && !S.playing && SKY.exposure.metered === skySig() && Math.abs(SKY.exposure.stops - SKY.exposure.target) > 0.03) scheduleInlineExposureRedraw(skySig());
+      if (SKY.exposure.metered !== skySig()) queueInlineMeter();
+    });
+  }
   function drawSky() {
     if (VR.open) return;
-    if (PANEL.pano || PANEL.look || !vrViewOptions.hidden) {
+    if (inlineSkyVisible()) {
       const E = SKY.exposure, sig = skySig();
-      if (E.mode === 'auto' && E.metered !== sig) scanStep(Infinity, 0, true);
+      if (E.mode === 'auto' && E.metered !== sig) queueInlineMeter();
       updateSkyExposure(performance.now());
       if (!vrViewOptions.hidden && E.mode === 'auto') vrEV.value = skyExposureText();
       clearTimeout(skyExposureRedraw);
-      if (!S.playing && E.mode === 'auto' && Math.abs(E.stops - E.target) > 0.03) {
-        skyExposureRedraw = setTimeout(drawSky, 90);
-      }
+      if (!S.playing && E.mode === 'auto' && E.metered === sig && Math.abs(E.stops - E.target) > 0.03)
+        scheduleInlineExposureRedraw(sig);
     }
     const st = seat(S.tau), B = basis(st);
     if (S.autofit) { S.yaw = 0; S.pitch = 0; S.fov = Math.min(120 * D2R, Math.max(1e-9, 2.6 * (S.aberr ? Math.acos(st.beta) : Math.PI / 2))); }
-    if (PANEL.pano) LZ.run('pano', () => drawPano(st, B));
-    if (PANEL.look) LZ.run('look', () => drawLook(st, B, !!lookRestore));
+    const now = performance.now(), timePreview = inlineTimePreview(now);
+    // Coalesce repeated seat-time changes. Other panels and the clock keep updating,
+    // and the latest sky is painted at full resolution once scrubbing settles.
+    if (!timePreview || now - lastSkyPreview >= 120) {
+      if (timePreview) lastSkyPreview = now;
+      if (PANEL.pano) LZ.run('pano', () => drawPano(st, B, timePreview));
+      if (PANEL.look) LZ.run('look', () => drawLook(st, B, timePreview || !!lookRestore));
+    }
     const t90 = Math.acos(st.beta);
     document.getElementById('panocap').innerHTML = st.beta < 1e-9
       ? 'At rest the two frames agree: the true sky, facing the way you will go. The dashed line is the edge of the forward hemisphere (90° from dead ahead); the Milky Way band crosses the panorama.'
       : S.aberr ? `Ship frame at γ = ${num(st.gamma, 3)}: the whole forward hemisphere (inside the dashed line) is squeezed within <b>${angF(t90)}</b> of dead ahead, blueshifted up to ${rate(Math.exp(st.phi))}; light from astern is redshifted to ${rate(Math.exp(-st.phi))}.`
       : 'Galactic frame: what a relay station at rest in the galaxy sees from your position. Same photons, no aberration, no Doppler shift.';
+    syncLookCaption();
+  }
+  function syncLookCaption() {
     document.getElementById('lookcap').textContent = S.autofit ? 'Fitted: the field of view follows the cone that holds the forward hemisphere as γ changes. Drag to look around; the wheel or the buttons zoom.' : 'Drag to look around; the wheel or the buttons zoom. "Fit the sky" goes back to following the forward-hemisphere cone.';
   }
   function drawSkyCamera(preview = false) {
@@ -2046,6 +2100,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   }
   let ldrag = null, lookFrame = 0, lookRestore = 0;
   function queueLookFrame(preview = true) {
+    syncLookCaption();
     clearTimeout(lookRestore);
     lookRestore = preview ? setTimeout(() => {
       lookRestore = 0;
@@ -2054,7 +2109,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     if (lookFrame) return;
     lookFrame = requestAnimationFrame(() => { lookFrame = 0; drawSkyCamera(!!lookRestore); });
   }
-  look.addEventListener('pointerdown', (e) => { S.autofit = false; ldrag = { x: e.clientX, y: e.clientY, yaw: S.yaw, pitch: S.pitch }; look.setPointerCapture(e.pointerId); });
+  look.addEventListener('pointerdown', (e) => { S.autofit = false; syncLookCaption(); ldrag = { x: e.clientX, y: e.clientY, yaw: S.yaw, pitch: S.pitch }; look.setPointerCapture(e.pointerId); });
   look.addEventListener('pointermove', (e) => { if (!ldrag) return; const r = look.getBoundingClientRect(), k = S.fov / r.width;
     S.yaw = ldrag.yaw - (e.clientX - ldrag.x) * k; S.pitch = Math.max(-Math.PI / 2 + 1e-6, Math.min(Math.PI / 2 - 1e-6, ldrag.pitch + (e.clientY - ldrag.y) * k)); queueLookFrame(); });
   const lend = () => { ldrag = null; };
@@ -2089,7 +2144,16 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     if (S.mode === 'transit' && S.rt !== on) { S.rt = on; const T = tauMax(); S.tau = Math.min(S.tau || 0, T); render(); }
     if (S.playing) rebasePlay();
   }
-  function stopPlay() { if (S.playing) { S.playing = false; cancelAnimationFrame(raf); document.getElementById('play').textContent = S.mode === 'transit' ? 'Play ride' : 'Play lap'; syncSeatBar(); } }
+  function stopPlay() {
+    if (!S.playing) return;
+    S.playing = false; cancelAnimationFrame(raf);
+    document.getElementById('play').textContent = S.mode === 'transit' ? 'Play ride' : 'Play lap';
+    syncSeatBar();
+    if (!VR.open && inlineSkyVisible()) {
+      clearTimeout(skyDetailTimer);
+      skyDetailTimer = setTimeout(() => { if (!S.playing && !VR.open && inlineSkyVisible()) drawSky(); }, 160);
+    }
+  }
   function startPlay(fromStart) {
     if (fromStart || (!S.forever && S.tau >= tauMax())) S.tau = 0;
     S.playing = true; document.getElementById('play').textContent = 'Pause'; syncSeatBar();
@@ -3793,21 +3857,26 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   const vrAutoExposure = document.getElementById('vrauto-exposure'), vrManualExposure = document.getElementById('vrmanual-exposure');
   const vrEV = document.getElementById('vrev');
   const vrBox = document.getElementById('vr'), vrStage = document.getElementById('vrstage'), vrInfo = document.getElementById('vrinfo'), vrMsgEl = document.getElementById('vrmsg');
-  const VR = { open: false, mode: 'sky', head: null, floor: false, renderer: null, scene: null, camera: null, tex: null, T3: null, cv: document.createElement('canvas'), yaw: 0, pitch: 0, fov: 75,
+  const VR = { open: false, generation: 0, contextLost: false, opener: null, locked: [], overflow: '', mode: 'sky', head: null, floor: false, renderer: null, scene: null, camera: null, tex: null, T3: null, cv: document.createElement('canvas'), yaw: 0, pitch: 0, fov: 75,
     gyro: false, gq: null, alpha0: null, gyroTimer: 0, xr: null, sig: null, lastInfo: 0, ptrs: new Map(), fs: false };
   const VR_MINFOV = 0.0002;   // degrees (under 1″); stars are GPU points, so they stay sharp at any zoom
   const vrMsg = (s) => { vrMsgEl.textContent = s || ''; vrMsgEl.hidden = !s; };
   vrMsgEl.addEventListener('click', () => vrMsg(''));
-  const skySig = () => [S.tau, S.aberr, S.bg, PROC.N, S.mode, S.sel, S.loopSel, S.loopR, S.g, S.cap, S.stops, S.rt].join('|');
+  const skyConfigSig = () => [S.aberr, S.bg, PROC.N, S.mode, S.sel, S.loopSel, S.loopR, S.g, S.cap, S.stops, S.rt].join('|');
+  const skySig = () => `${S.tau}|${skyConfigSig()}`;
+  let threePromise = null;
   function loadThree() {
-    return new Promise((res, rej) => {
-      if (window.THREE) { res(window.THREE); return; }
+    if (window.THREE) return Promise.resolve(window.THREE);
+    if (threePromise) return threePromise;
+    threePromise = new Promise((res, rej) => {
       const sc = document.createElement('script');
+      const fail = () => { sc.remove(); rej(new Error('three.js could not be loaded')); };
       sc.src = 'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js';
-      sc.onload = () => (window.THREE ? res(window.THREE) : rej(new Error('three.js loaded without its global')));
-      sc.onerror = () => rej(new Error('three.js could not be loaded'));
+      sc.onload = () => window.THREE ? res(window.THREE) : fail();
+      sc.onerror = fail;
       document.head.appendChild(sc);
-    });
+    }).finally(() => { threePromise = null; });
+    return threePromise;
   }
   // ---- the sky on the GPU. Every source's direction, aberration, Doppler factor, flux and colour are computed per frame in a
   // vertex shader, so the 360 view and a headset stay smooth while the ride plays (the old view re-rendered a 2048 x 1024 CPU
@@ -3860,17 +3929,22 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
         fp = (1.0 - tp * tp) / den; rp = br * k; up = bu * k;
       }
       float Rf = cell > 0.0 ? sqrt(R * R + 0.25 * cell * cell) : R;   // a cell's stars fill its volume
-      float F = exp(clamp(2.995732 - 0.921034 * mag + 2.0 * log(32.6156 / Rf) + 2.0 * log(max(D, 1e-30)), -80.0, 80.0)) * gs;
-      if (F < 2e-5) return;
-      float Fk = F * uK;
-      vec3 direction = vec3(rp, up, -fp);
       float sigR = cell > 0.0 ? 0.5 * cell / (Rf * D) : 0.0;
       float sigPx = sigR * projectionMatrix[1][1] * 0.5 * uViewH;
       bool resolved = cell > 0.0 && sigPx >= 0.8;
       float size = 6.0 * sigPx;
-      float peak = resolved ? Fk / (6.2831853 * sigR * sigR * ${(SKY_REF * SKY_REF).toFixed(4)}) : 0.0;
       #ifdef GAUSSIAN_SPLATS
         if (!resolved || (R < cell && D < 1.5)) return;
+      #else
+        if (resolved && uSplats) return;
+        if (resolved && (R < cell || size > uMaxPt) && D < 1.5) return;
+      #endif
+      float F = exp(clamp(2.995732 - 0.921034 * mag + 2.0 * log(32.6156 / Rf) + 2.0 * log(max(D, 1e-30)), -80.0, 80.0)) * gs;
+      if (F < 2e-5) return;
+      float Fk = F * uK;
+      vec3 direction = vec3(rp, up, -fp);
+      float peak = resolved ? Fk / (6.2831853 * sigR * sigR * ${(SKY_REF * SKY_REF).toFixed(4)}) : 0.0;
+      #ifdef GAUSSIAN_SPLATS
         const float minFlux = 0.5 / 255.0;
         if (peak <= minFlux) return;
         // Trim the three-sigma footprint where even the brightest channel rounds to zero.
@@ -3893,8 +3967,6 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
         gl_Position = centreClip + position.x * dx + position.y * dy;
         gl_Position.z = 0.0;   // the additive sky has no depth; the eye plane still clips the quad
       #else
-        if (resolved && uSplats) return;
-        if (resolved && (R < cell || size > uMaxPt) && D < 1.5) return;   // ambient (CPU)
         gl_Position = projectionMatrix * modelViewMatrix * vec4(450.0 * direction, 1.0);
         if (!resolved) {
           vPeak = 1.0 - exp(-2.0 * Fk);
@@ -3977,22 +4049,27 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       SKY.fluxProc = G;
       SKY.Lc = new Float64Array(total);
       for (let j = 0; j < total; j++) SKY.Lc[j] = GAIN * Math.pow(10, -0.4 * (j < G.N ? G.MA[j] : L.M[j - G.N])) * 32.6156 ** 2;
-      SKY.scan = null;
+      SKY.scan = null; SKY.inlineScan = null; SKY.completedScan = null;
     }
     return SKY.Lc;
   }
-  function scanStep(budget, pxPerRad, meterOnly = false) {
-    if (!meterOnly && SKY.lodJob) { lodStep(8000); return; }   // finish rebuilding the resolved stars first
+  function scanStep(budget, pxPerRad, meterOnly = false, deadline = Infinity) {
+    if (!meterOnly && SKY.lodJob) { lodStep(8000); return; }
     const G = PROC, L = LIGHTS, total = G.N + L.n, fluxes = skySourceFluxes();
-    if (meterOnly || !SKY.scan || SKY.scan.aberr !== S.aberr || SKY.scan.bg !== S.bg) {
+    const slot = meterOnly ? 'inlineScan' : 'scan', config = skyConfigSig(), sig = `${S.tau}|${config}`;
+    const gpuKey = meterOnly ? null : `${sig}|${pxPerRad}|${SKY.useSplats}`;
+    if (!meterOnly && !SKY[slot] && SKY.completedScan === gpuKey) return;
+    let P = SKY[slot];
+    if (!P || P.config !== config || (!S.playing && Math.abs(P.tau - S.tau) > 0.02 * tauMax())) {
       const st = seat(S.tau), B = basis(st), phi = S.aberr ? st.phi : 0;
-      SKY.scan = { sig: skySig(), aberr: S.aberr, bg: S.bg, X: st.X, f: B.f, r: B.r, u: B.u, phi, EP: Math.exp(phi), EM: Math.exp(-phi), hist: new Uint32Array(SKY_HB), nPts: 0, grid: new Float32Array(64 * 32), amb: [0, 0, 0], near: [], px: pxPerRad };
-      SKY.si = 0;
+      P = SKY[slot] = { sig, config, gpuKey, tau: S.tau, bg: S.bg, i: 0, X: st.X, f: B.f, r: B.r, u: B.u, phi, EP: Math.exp(phi), EM: Math.exp(-phi), hist: new Uint32Array(SKY_HB), nPts: 0, grid: new Float32Array(64 * 32), amb: [0, 0, 0], near: [], px: pxPerRad };
     }
-    const P = SKY.scan, end = Math.min(total, SKY.si + budget);
-    for (let j = SKY.si; j < end; j++) {
+    const end = Math.min(total, P.i + budget), start = P.i;
+    let j = start;
+    for (; j < end; j++) {
+      if (j !== start && (j - start) % 256 === 0 && performance.now() >= deadline) break;
       const cellIdx = j < G.N ? j : -1, x = cellIdx >= 0 ? G.X[j] : L.X[j - G.N], y = cellIdx >= 0 ? G.Y[j] : L.Y[j - G.N], z = cellIdx >= 0 ? G.Z[j] : L.Z[j - G.N];
-      if (cellIdx >= 0 && !S.bg) continue;
+      if (cellIdx >= 0 && !P.bg) continue;
       const c = cellIdx >= 0 ? G.S[j] : 0;
       const qx = x - P.X[0], qy = y - P.X[1], qz = z - P.X[2], R2 = qx * qx + qy * qy + qz * qz, R = Math.sqrt(R2);
       if (R === 0 || (c === 0 && R < 0.01)) continue;
@@ -4017,8 +4094,8 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
         }
       } else histAdd(P, F);
     }
-    SKY.si = end;
-    if (end < total) return;
+    P.i = j;
+    if (j < total) return false;
     // a pass is complete: exposure (only ever darkens, like a camera), ambient, and the resolved stars of near cells
     const pc = (arr, q) => { if (!arr.length) return 0; arr.sort((x1, x2) => x1 - x2); return arr[Math.min(arr.length - 1, Math.floor(arr.length * q))]; };
     // glows: the brightness exceeded on 0.3 % of the sky (the old panorama's pixel percentile, on a coarse grid)
@@ -4029,9 +4106,11 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     SKY.dbg = { f995, g997, nPts: P.nPts };
     if (!meterOnly) {
       SKY.amb = P.amb;
+      SKY.completedScan = P.gpuKey;
       SKY.lodJob = { near: P.near, k: 0, n: 0, keep: new Map() };   // rebuilt over the next frames
     }
-    SKY.scan = null;
+    SKY[slot] = null;
+    return true;
   }
   function updateSkyExposure(now) {
     const E = SKY.exposure;
@@ -4555,6 +4634,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     skyViewButton.setAttribute('aria-expanded', String(open && !VR.open));
   }
   function setSkyRenderer(useSplats) {
+    if (SKY.useSplats !== useSplats) { SKY.amb = [0, 0, 0]; SKY.completedScan = null; }
     SKY.useSplats = useSplats;
     skyRenderer.value = useSplats ? 'splats' : 'points';
     if (SKY.mat) SKY.mat.uniforms.uSplats.value = useSplats;
@@ -4565,6 +4645,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   function setSkyExposureMode(mode) {
     const E = SKY.exposure, manual = mode === 'manual';
     E.mode = mode;
+    if (manual) SKY.inlineScan = null;
     vrExposure.value = mode;
     if (manual) {
       E.manual ??= Math.round(E.stops * 10) / 10;
@@ -4636,6 +4717,27 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     SKY.glowComposite.visible = false;
     scene.add(SKY.glowComposite);
     const cv = r.domElement;
+    cv.addEventListener('webglcontextlost', (event) => {
+      if (VR.renderer !== r) return;
+      event.preventDefault();
+      VR.contextLost = true;
+      if (VR.open) {
+        vrBox.dataset.ready = 'false';
+        setVRViewOptions(false);
+        vrMsg('The graphics context was lost. Waiting for WebGL to recover. You can exit to the inline sky.');
+        document.getElementById('vrexit').focus({ preventScroll: true });
+      }
+    });
+    cv.addEventListener('webglcontextrestored', () => {
+      if (VR.renderer !== r) return;
+      VR.contextLost = false;
+      SKY.scan = null; SKY.completedScan = null; SKY.exposure.time = undefined; ST3.sig = '';
+      if (VR.open) {
+        resize360(); syncVRBar(); updateVRInfo();
+        r.setAnimationLoop(frame360);
+        vrBox.dataset.ready = 'true'; vrMsg('');
+      }
+    });
     const mouseRay = (e) => { const b = cv.getBoundingClientRect(); camera.updateMatrixWorld(); XRP.rc.setFromCamera(new T3.Vector2((e.clientX - b.left) / b.width * 2 - 1, -(e.clientY - b.top) / b.height * 2 + 1), camera); return XRP.rc.ray.clone(); };
     cv.addEventListener('pointerdown', (e) => {
       setVRViewOptions(false);
@@ -4666,6 +4768,8 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   function resize360() {
     if (!VR.renderer) return;
     const w = vrStage.clientWidth || window.innerWidth, h = vrStage.clientHeight || window.innerHeight;
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    if (VR.renderer.getPixelRatio() !== ratio) VR.renderer.setPixelRatio(ratio);
     VR.renderer.setSize(w, h); VR.camera.aspect = w / h; VR.camera.updateProjectionMatrix();
     VR.renderer.getDrawingBufferSize(SKY.v2);
     SKY.glow.setSize(Math.max(1, Math.ceil(SKY.v2.x * SKY_GLOW_SCALE)),
@@ -4686,29 +4790,31 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     }
     renderer.render(VR.scene, camera);
   }
+  function frameBudgetText() {
+    if (!SKY_BENCHMARK || VR.frameIntervals.length < 10) return '';
+    const intervals = [...VR.frameIntervals].sort((a, b) => a - b);
+    const p95 = intervals[Math.ceil(0.95 * intervals.length) - 1];
+    const fps = 1000 * intervals.length / intervals.reduce((a, b) => a + b, 0);
+    return ` · ${num(fps, 3)} FPS (callbacks) · p95 ${num(p95, 3)} ms · 120 Hz budget 8.33 ms`;
+  }
   function updateVRInfo() {
     const st = seat(S.tau), T = tauMax(), tr = S.mode === 'transit';
-    if (VR.mode === 'st') { vrInfo.textContent = `Spacetime in 3D · ${ST3_FRAMES.find(f => f[0] === ST3.frame)[1]} · ship time ${yrs(S.tau)} of ${yrs(T)} · speed ${betaF(st.phi)} · ${ST3.count} worldlines · drag to turn, wheel to zoom`;
+    if (VR.mode === 'st') { vrInfo.textContent = `Spacetime in 3D · ${ST3_FRAMES.find(f => f[0] === ST3.frame)[1]} · ship time ${yrs(S.tau)} of ${yrs(T)} · speed ${betaF(st.phi)} · ${ST3.count} worldlines · drag to turn, wheel to zoom` + frameBudgetText();
       const r2 = document.getElementById('vrtau'); if (document.activeElement !== r2) r2.value = String(Math.round(1000 * S.tau / T)); document.getElementById('vrplay').textContent = S.playing ? 'Pause' : 'Play'; return; }
     vrInfo.textContent = `${st.arrived ? (tr && S.rt ? 'Back home and at rest' : `Arrived: at rest at ${dispName(byKey.get(S.sel))}, so the ship frame is the galactic frame`) : S.aberr ? 'Ship frame' : 'Galactic frame (station at rest)'} · ship time ${yrs(S.tau)} of ${yrs(T)} · speed ${betaF(st.phi)} · γ ${num(st.gamma, 3)} · field ${angF(VR.fov * D2R)}`
-      + ` · ${SKY.exposure.mode} exposure ${skyExposureText()} · ${grp(PROC.N + LIGHTS.n + SKY.lodN)} sources on the GPU · ${VR.renderer && VR.renderer.xr.isPresenting ? 'in VR' : VR.gyro ? 'gyro look' : 'drag to look'}`;
+      + ` · ${SKY.exposure.mode} exposure ${skyExposureText()} · ${grp(PROC.N + LIGHTS.n + SKY.lodN)} sources on the GPU · ${VR.renderer && VR.renderer.xr.isPresenting ? `in VR${VR.xr?.frameRate ? ` @ ${VR.xr.frameRate} Hz` : ''}` : VR.gyro ? 'gyro look' : 'drag to look'}`;
     if (!vrViewOptions.hidden && SKY.exposure.mode === 'auto') vrEV.value = skyExposureText();
-    if (SKY_BENCHMARK && VR.frameIntervals.length >= 10) {
-      const intervals = [...VR.frameIntervals].sort((a, b) => a - b);
-      const p95 = intervals[Math.ceil(0.95 * intervals.length) - 1];
-      const fps = 1000 * intervals.length / intervals.reduce((a, b) => a + b, 0);
-      vrInfo.textContent += ` · ${num(fps, 3)} FPS (callbacks) · p95 ${num(p95, 3)} ms · 120 Hz budget 8.33 ms`;
-    }
+    vrInfo.textContent += frameBudgetText();
     const r = document.getElementById('vrtau'); if (document.activeElement !== r) r.value = String(Math.round(1000 * S.tau / T));
     document.getElementById('vrplay').textContent = S.playing ? 'Pause' : 'Play';
   }
   function frame360(time, frame) {
-    if (!VR.open) return;
+    if (!VR.open || VR.contextLost) return;
     const now = performance.now(), r = VR.renderer, xr = r.xr.isPresenting, cam = VR.camera, T3 = VR.T3;
     advancePlay(now);   // a headset's frames drive playback (page frames stop in immersive VR)
     if (xr && frame) { const ref = r.xr.getReferenceSpace(), vp = ref && frame.getViewerPose(ref); if (vp) VR.head = vp.transform; if (ref) xrInputs(frame, ref); }
     const sky = VR.mode === 'sky';
-    if (SKY_BENCHMARK && sky && !xr) {
+    if (SKY_BENCHMARK) {
       const dt = time - VR.lastFrameTime;
       VR.lastFrameTime = time;
       if (dt > 0) {
@@ -4752,43 +4858,94 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     SKY.cpuMs = SKY.cpuMs === undefined ? t1 - now : SKY.cpuMs * 0.9 + (t1 - now) * 0.1; SKY.drawMs = SKY.drawMs === undefined ? t2 - t1 : SKY.drawMs * 0.9 + (t2 - t1) * 0.1;
     if (now - VR.lastInfo > 200) { VR.lastInfo = now; updateVRInfo(); }
   }
+  function lock360(opener) {
+    VR.opener = opener || document.activeElement;
+    VR.overflow = document.documentElement.style.overflow;
+    VR.locked = [...document.querySelectorAll('.wrap, #seatbar')].map(el => [el, el.inert]);
+    for (const [el] of VR.locked) el.inert = true;
+    document.documentElement.style.overflow = 'hidden';
+  }
   async function open360(opts = {}) {
+    const token = ++VR.generation, wasOpen = VR.open;
+    VR.lastFrameTime = undefined; VR.frameIntervals = [];
+    if (!wasOpen) lock360(opts.opener);
     if (opts.mode) setVRMode(opts.mode);
-    VR.open = true; vrBox.hidden = false;
-    vrViewButton.after(vrViewOptions); document.documentElement.style.overflow = 'hidden'; vrMsg('');
-    if (!opts.xr) { try { if (vrBox.requestFullscreen && !document.fullscreenElement) { await vrBox.requestFullscreen(); VR.fs = true; } } catch (e) { VR.fs = false; } }   // full window otherwise
+    VR.open = true; vrBox.hidden = false; vrBox.dataset.ready = 'false';
+    setVRViewOptions(false); vrBox.append(vrViewOptions); vrInfo.textContent = ''; vrMsg('Opening the 3D view…');
+    if (!wasOpen) document.getElementById('vrexit').focus({ preventScroll: true });
+    if (!opts.xr && vrBox.requestFullscreen && !document.fullscreenElement) {
+      try {
+        await vrBox.requestFullscreen();
+        if (token === VR.generation && VR.open) VR.fs = document.fullscreenElement === vrBox;
+        else if (!VR.open && document.fullscreenElement === vrBox) document.exitFullscreen().catch(() => {});
+      } catch (_) { /* full-window fallback */ }
+    }
+    if (!VR.open || token !== VR.generation) return false;
     let T3;
-    try { T3 = await loadThree(); } catch (e) { vrMsg('The 3D library (three.js) could not be loaded from jsDelivr, so the 3D views are unavailable.'); return false; }
-    if (!VR.open) return false;
-    if (!VR.renderer) initThree(T3);
-    resize360(); SKY.scan = null; SKY.exposure.time = undefined; ST3.sig = ''; syncVRBar(); updateVRInfo(); VR.renderer.setAnimationLoop(frame360);
-    setSeg('vrframe', 'x', S.aberr ? 'on' : 'off');
-    return true;
+    try { T3 = await loadThree(); }
+    catch (_) {
+      if (VR.open && token === VR.generation) vrMsg('The 3D library could not load. Check the connection, then exit and reopen the 3D view.');
+      return false;
+    }
+    if (!VR.open || token !== VR.generation) return false;
+    try {
+      if (!VR.renderer) initThree(T3);
+      if (VR.contextLost) { vrMsg('WebGL is still recovering. You can exit to the inline sky.'); return false; }
+      resize360(); SKY.scan = null; SKY.completedScan = null; SKY.exposure.time = undefined; ST3.sig = ''; syncVRBar(); updateVRInfo();
+      VR.renderer.setAnimationLoop(frame360);
+      setSeg('vrframe', 'x', S.aberr ? 'on' : 'off');
+      vrBox.dataset.ready = 'true'; vrMsg('');
+      return true;
+    } catch (_) {
+      if (VR.renderer) { VR.renderer.setAnimationLoop(null); VR.renderer.dispose(); }
+      VR.renderer = null; VR.contextLost = false; vrStage.replaceChildren();
+      vrMsg('WebGL could not start. Try a WebGL-capable browser or enable hardware acceleration. The inline sky still works.');
+      return false;
+    }
   }
   function close360() {
-    setVRViewOptions(false);
-    VR.open = false; vrBox.hidden = true; document.documentElement.style.overflow = '';
+    if (!VR.open) return;
+    ++VR.generation; setVRViewOptions(false);
+    VR.open = false; VR.fs = false; vrBox.hidden = true; vrBox.dataset.ready = 'false';
+    document.documentElement.style.overflow = VR.overflow;
+    for (const [el, inert] of VR.locked) el.inert = inert;
+    VR.locked = [];
     skyViewHost.append(vrViewOptions);
     if (VR.renderer) VR.renderer.setAnimationLoop(null);
     if (VR.xr) VR.xr.end().catch(() => {});
+    VR.ptrs.clear(); XRP.drag = null;
     stopGyro(); vrMsg('');
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    if (S.playing) { rebasePlay(); startPlay(false); }   // page frames take over playback again
-    drawDynamic(true);
+    if (document.fullscreenElement === vrBox) document.exitFullscreen().catch(() => {});
+    if (VR.opener?.isConnected) VR.opener.focus({ preventScroll: true });
+    VR.opener = null;
+    if (S.playing) { rebasePlay(); startPlay(false); }
+    requestAnimationFrame(() => { if (!VR.open) drawDynamic(true); });
   }
   document.addEventListener('fullscreenchange', () => {
-    if (!document.fullscreenElement && VR.open && VR.fs) { VR.fs = false; close360(); }
-    else if (VR.open) setTimeout(resize360, 60);
+    if (!document.fullscreenElement && VR.open && VR.fs) close360();
+    else if (VR.open && document.fullscreenElement === vrBox) VR.fs = true;
   });
   window.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape') return;
-    if (!vrViewOptions.hidden) {
-      e.preventDefault();
-      setVRViewOptions(false);
-      (VR.open ? vrViewButton : skyViewButton).focus();
-    } else if (VR.open && !document.fullscreenElement) close360();
+    if (e.key === 'Escape') {
+      if (!vrViewOptions.hidden) {
+        e.preventDefault(); setVRViewOptions(false);
+        (VR.open ? vrViewButton : skyViewButton).focus({ preventScroll: true });
+      } else if (VR.open && !document.fullscreenElement) { e.preventDefault(); close360(); }
+    } else if (VR.open && e.key === 'Tab') {
+      const controls = [...vrBox.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled)')].filter(el => el.getClientRects().length);
+      if (!controls.length) return;
+      const first = controls[0], last = controls[controls.length - 1], active = document.activeElement;
+      if (!vrBox.contains(active) || active === (e.shiftKey ? first : last)) {
+        e.preventDefault(); (e.shiftKey ? last : first).focus();
+      }
+    }
   });
-  window.addEventListener('resize', () => { if (VR.open) resize360(); });
+  let resizeSkyFrame = 0;
+  window.addEventListener('resize', () => {
+    if (VR.open && !resizeSkyFrame) resizeSkyFrame = requestAnimationFrame(() => {
+      resizeSkyFrame = 0; if (VR.open && !VR.contextLost) resize360();
+    });
+  });
   // phone gyro: device orientation -> camera quaternion; the heading at switch-on becomes "ahead"
   function onOrient(e) {
     if (e.alpha == null || !VR.T3) return;
@@ -4823,23 +4980,29 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     if (!navigator.xr || !navigator.xr.requestSession) { note('This browser has no WebXR. Open the page on its own over HTTPS in a headset\'s browser (Vision Pro, Quest).'); return; }
     let sp; try { sp = navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'hand-tracking'] }); } catch (e) { note('WebXR could not start: ' + (e.message || e)); return; }
     sp.catch(() => {});
-    const wasOpen = VR.open, ok = await open360({ mode, xr: true });
+    const wasOpen = VR.open, opened = open360({ mode, xr: true }), token = VR.generation;
+    const ok = await opened;
     let session; try { session = await sp; } catch (err) {
-      if (!wasOpen) close360();   // no headset: back to the page, with the reason under the button
+      if (!wasOpen && token === VR.generation) close360();   // no headset: back to the page
       note('WebXR could not start here: ' + String(err && err.message ? err.message : err).replace(/\.+$/, '') + '. Open the page on its own over HTTPS in a headset\'s browser (Vision Pro, Quest).'); return; }
-    if (!ok) { session.end().catch(() => {}); return; }
+    if (!ok || !VR.open || token !== VR.generation) { session.end().catch(() => {}); return; }
     let type = 'local'; try { await session.requestReferenceSpace('local-floor'); type = 'local-floor'; } catch (e) { /* seated: the origin is the head */ }
+    if (!VR.open || token !== VR.generation) { session.end().catch(() => {}); return; }
     VR.renderer.xr.setReferenceSpaceType(type);
     try { await VR.renderer.xr.setSession(session); } catch (err) { note('WebXR could not start: ' + (err.message || err)); session.end().catch(() => {}); return; }
+    if (!VR.open || token !== VR.generation) { session.end().catch(() => {}); return; }
+    // Where the browser exposes the rate, request 120 Hz only if the headset supports it.
+    if (session.updateTargetFrameRate && Array.from(session.supportedFrameRates || []).includes(120))
+      session.updateTargetFrameRate(120).catch(() => {});
     VR.xr = session; XRP.visible = true; XRP.placed = false; ST3.placed = false; SKY.scan = null; SKY.root.rotation.y = 0; note('');
     session.addEventListener('selectstart', xrSelectStart); session.addEventListener('selectend', xrSelectEnd);
     session.addEventListener('squeezestart', () => { XRP.visible = !XRP.visible; });
     session.addEventListener('end', () => { VR.xr = null; VR.head = null; XRP.drag = null; XRP.placed = false; ST3.placed = false; SKY.root.rotation.y = 0; XRP.rays.forEach(l => { l.visible = false; }); });
-    setTimeout(faceAhead, 300);   // once the head pose is known, put dead ahead in front of the user
+    setTimeout(() => { if (VR.xr === session) faceAhead(); }, 300);   // once the head pose is known
   }
-  document.getElementById('open360').addEventListener('click', () => open360({ mode: 'sky' }));
+  document.getElementById('open360').addEventListener('click', (e) => open360({ mode: 'sky', opener: e.currentTarget }));
   document.getElementById('openxr').addEventListener('click', () => startXR('sky', 'xrnote'));
-  document.getElementById('st3d').addEventListener('click', () => { ST3.frame = STX.frame === 'acc' || STX.frame === 'ship' ? STX.frame : 'gal'; open360({ mode: 'st' }); });
+  document.getElementById('st3d').addEventListener('click', (e) => { ST3.frame = STX.frame === 'acc' || STX.frame === 'ship' ? STX.frame : 'gal'; open360({ mode: 'st', opener: e.currentTarget }); });
   document.getElementById('st3xr').addEventListener('click', () => { ST3.frame = STX.frame === 'acc' || STX.frame === 'ship' ? STX.frame : 'gal'; startXR('st', 'st3note'); });
   document.getElementById('vrexit').addEventListener('click', close360);
   document.getElementById('vrgyro').addEventListener('click', toggleGyro);
@@ -4847,6 +5010,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     const open = vrViewOptions.hidden;
     if (open) vrEV.value = skyExposureText();
     setVRViewOptions(open);
+    if (open && VR.open) skyRenderer.focus({ preventScroll: true });
     if (open && !VR.open) drawSky();
   });
   skyRenderer.addEventListener('change', () => setSkyRenderer(skyRenderer.value === 'splats'));
@@ -5017,7 +5181,8 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   window.__navigatorTest = Object.freeze({ S, curTrip, trip, at, seat, loopP, observe, basis,
     s1Ship, s1TauU, s1TauV, s1Geom, s1GeomOrbit, s1OrbSt, s1Recv, s1Ping, boostFn,
     shipAt, ownPoint, mcifOf, reachState, reachAS, tauFB,
-    render, byKey, N, PANEL, S1, STX, drawDynamic, s1SetChart, s1SetAcross, stopPlay });
+    render, byKey, N, PANEL, S1, STX, drawDynamic, s1SetChart, s1SetAcross, stopPlay,
+    skyMeter: () => ({ current: skySig(), settled: SKY.exposure.metered, busy: !!inlineMeterFrame || !!SKY.inlineScan }) });
   render();
 })();
 </script>
