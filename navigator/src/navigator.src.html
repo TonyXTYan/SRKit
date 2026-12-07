@@ -306,6 +306,12 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
           </select>
         </label>
         <label class="ctl" for="proc"><input type="checkbox" id="proc" checked> Fill the galaxies</label>
+        <label class="ctl" for="mapgalaxy">Galaxy renderer
+          <select id="mapgalaxy">
+            <option value="points">Points</option>
+            <option value="splats">Gaussian splats</option>
+          </select>
+        </label>
         <label class="ctl" for="nmw">Seeded Milky Way
           <select id="nmw">
             <option value="20000">20,000 points</option>
@@ -338,6 +344,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
           </select>
         </label>
         <span class="note" id="nmwnote"></span>
+        <output class="note" id="map-splat-note" aria-live="off" hidden></output>
         <label class="ctl" for="labels">Labels
           <select id="labels">
             <option value="auto" selected>Auto (priority, no overlap)</option>
@@ -779,7 +786,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
 
   // ================= state =================
   const S = { mode: 'transit', view: 'origin', up: 'gal', radius: 'lin', zoom: 120000, g: 1, cap: Infinity, stops: 0,
-    sel: 'gc', loopSel: null, loopR: 0, tau: null, playing: false, density: 'land', labels: 'auto', proc: true,
+    sel: 'gc', loopSel: null, loopR: 0, tau: null, playing: false, density: 'land', labels: 'auto', proc: true, mapGalaxy: 'points',
     aberr: true, bg: true, yaw: 0, pitch: 0, fov: 100 * D2R, autofit: true, rings: 'normal', depth: 'star', fut: false, c3: false, az3: 0, el3: 0.6, reach: 'round', rt: false, forever: false, speed: 1 };
   // panels the viewer has switched off are not drawn at all (remembered per browser)
   const LZ = { on: true, vis: {}, dirty: {}, stats: {}, frame: null, last: null };
@@ -1107,7 +1114,12 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   }
   function blitBuf(ctx, B) {
     const d = B.img.data, n = B.w * B.h, buf = B.buf;
-    for (let i = 0, j = 0, q = 0; i < n; i++, j += 3, q += 4) { d[q] = 255 * (1 - Math.exp(-buf[j])); d[q + 1] = 255 * (1 - Math.exp(-buf[j + 1])); d[q + 2] = 255 * (1 - Math.exp(-buf[j + 2])); d[q + 3] = 255; }
+    for (let i = 0, j = 0, q = 0; i < n; i++, j += 3, q += 4) {
+      d[q] = buf[j] ? 255 * (1 - Math.exp(-buf[j])) : 0;
+      d[q + 1] = buf[j + 1] ? 255 * (1 - Math.exp(-buf[j + 1])) : 0;
+      d[q + 2] = buf[j + 2] ? 255 * (1 - Math.exp(-buf[j + 2])) : 0;
+      d[q + 3] = 255;
+    }
     ctx.putImageData(B.img, 0, 0);
   }
   function sizeCanvas(cv, aspect) {
@@ -1234,6 +1246,120 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     }
     return out.slice(0, 10);
   }
+  // A tree of mass-preserving Gaussian aggregates. Each group uses the mean and
+  // covariance of its seeded cells, plus a small footprint for each cell's extent.
+  const MAP_SPLAT_BUDGET = 1800, MAP_SPLAT_PREVIEW_BUDGET = 450;
+  const MAP_SPLAT_PROFILE = Float32Array.from({ length: 257 }, (_, i) => Math.exp(-4.5 * i / 256));
+  let mapSplatModel, mapSplatLayers, mapSplatKey, mapSplatCount = 0;
+  function mapGaussianTree(P) {
+    const groups = P.COMPS.map(() => []);
+    for (let i = 0; i < P.N; i++) groups[P.CP[i]].push(i);
+    const makeNode = (indices, depth) => {
+      const n = indices.length, first = indices[0], ox = P.X[first], oy = P.Y[first], oz = P.Z[first];
+      let sx = 0, sy = 0, sz = 0, xx = 0, yy = 0, zz = 0, xy = 0, xz = 0, yz = 0, temp = 0, pad = 0;
+      let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+      for (const i of indices) {
+        const x = P.X[i] - ox, y = P.Y[i] - oy, z = P.Z[i] - oz;
+        sx += x; sy += y; sz += z; xx += x * x; yy += y * y; zz += z * z; xy += x * y; xz += x * z; yz += y * z;
+        x0 = Math.min(x0, x); y0 = Math.min(y0, y); z0 = Math.min(z0, z);
+        x1 = Math.max(x1, x); y1 = Math.max(y1, y); z1 = Math.max(z1, z);
+        temp += P.T[i]; pad += Math.min(30000, P.S[i]) * 0.2;
+      }
+      const x = sx / n, y = sy / n, z = sz / n, variance = Math.max(1, (pad / n) ** 2);
+      const dx = Math.sqrt(Math.max(0, xx / n - x * x) + variance);
+      const dy = Math.sqrt(Math.max(0, yy / n - y * y) + variance);
+      const dz = Math.sqrt(Math.max(0, zz / n - z * z) + variance);
+      const component = P.CP[first];
+      const node = {
+        x: ox + x, y: oy + y, z: oz + z, dx, dy, dz, n,
+        rx: Math.max(x - x0, x1 - x) / dx, ry: Math.max(y - y0, y1 - y) / dy, rz: Math.max(z - z0, z1 - z) / dz,
+        xy: (xy / n - x * y) / (dx * dy), xz: (xz / n - x * z) / (dx * dz), yz: (yz / n - y * z) / (dy * dz),
+        temperature: temp / n,
+        mass: n * P.mPer[component],
+        light: n * (component < 4 ? 0.32 * 60000 / P.NMW : 0.22)
+      };
+      if (n <= 12 || depth >= 11) return node;
+      const mx = ox + (x0 + x1) / 2, my = oy + (y0 + y1) / 2, mz = oz + (z0 + z1) / 2;
+      const bins = Array.from({ length: 8 }, () => []);
+      for (const i of indices) bins[(P.X[i] >= mx ? 1 : 0) + (P.Y[i] >= my ? 2 : 0) + (P.Z[i] >= mz ? 4 : 0)].push(i);
+      node.children = bins.filter(bin => bin.length).map(bin => makeNode(bin, depth + 1));
+      return node;
+    };
+    return groups.filter(group => group.length).map(group => makeNode(group, 0));
+  }
+  function blendMapGaussian(layer, x, y, xx, xy, yy, ci, light) {
+    const det = xx * yy - xy * xy, rx = 3 * Math.sqrt(xx), ry = 3 * Math.sqrt(yy);
+    const x0 = Math.max(0, Math.ceil(x - rx)), x1 = Math.min(layer.w - 1, Math.floor(x + rx));
+    const y0 = Math.max(0, Math.ceil(y - ry)), y1 = Math.min(layer.h - 1, Math.floor(y + ry));
+    if (x0 > x1 || y0 > y1 || !(det > 0)) return false;
+    const inv = 1 / det, density = light * inv ** 0.5 / (2 * Math.PI);
+    const red = LUT[ci] * density, green = LUT[ci + 1] * density, blue = LUT[ci + 2] * density;
+    for (let j = y0; j <= y1; j++) {
+      const v = j - y, a = yy * inv, b = -2 * xy * v * inv, c = xx * v * v * inv;
+      for (let i = x0, q = (j * layer.w + x0) * 3; i <= x1; i++, q += 3) {
+        const u = i - x, d2 = (a * u + b) * u + c;
+        if (d2 >= 9) continue;
+        const profile = MAP_SPLAT_PROFILE[Math.max(0, Math.round(d2 * (256 / 9)))];
+        layer.buf[q] += red * profile; layer.buf[q + 1] += green * profile; layer.buf[q + 2] += blue * profile;
+      }
+    }
+    return true;
+  }
+  function drawMapGaussians(B, w, dpr, project, heightWeight, linear, key, preview) {
+    if (mapSplatModel?.source !== PROC) {
+      const roots = mapGaussianTree(PROC);
+      mapSplatModel = { source: PROC, roots, mass: roots.reduce((sum, n) => sum + n.mass, 0) };
+      mapSplatKey = null;
+    }
+    if (!mapSplatLayers || mapSplatLayers[0].w !== B.w || mapSplatLayers[0].h !== B.h) {
+      mapSplatLayers = makePyr(B.w, B.h);
+      mapSplatKey = null;
+    }
+    if (key && key === mapSplatKey) {
+      B.buf.set(mapSplatLayers[0].buf);
+      return;
+    }
+    for (const layer of mapSplatLayers) layer.buf.fill(0);
+    const queue = [...mapSplatModel.roots], q = {};
+    const budget = preview ? MAP_SPLAT_PREVIEW_BUDGET : MAP_SPLAT_BUDGET;
+    let top = 0, count = 0;
+    for (let i = 0; i < queue.length; i++) {
+      const n = queue[i];
+      project(n.x, n.y, n.z, q);
+      const x = q.x, y = q.y, light = n.light * heightWeight(q), ci = lutIdx(n.temperature * q.D);
+      project(n.x + n.dx, n.y, n.z, q);
+      const ax = q.x - x, ay = q.y - y;
+      project(n.x, n.y + n.dy, n.z, q);
+      const bx = q.x - x, by = q.y - y;
+      project(n.x, n.y, n.z + n.dz, q);
+      const cx = q.x - x, cy = q.y - y;
+      const xx = ax * ax + bx * bx + cx * cx + 2 * (n.xy * ax * bx + n.xz * ax * cx + n.yz * bx * cx);
+      const yy = ay * ay + by * by + cy * cy + 2 * (n.xy * ay * by + n.xz * ay * cy + n.yz * by * cy);
+      const xy = ax * ay + bx * by + cx * cy + n.xy*(ax * by + bx * ay) + n.xz*(ax * cy + cx * ay) + n.yz*(bx * cy + cx * by);
+      const sigmaX = Math.sqrt(Math.max(0, xx)), sigmaY = Math.sqrt(Math.max(0, yy));
+      if (linear) {
+        const paddingX = 4 + Math.max(3 * sigmaX, Math.abs(ax) * n.rx + Math.abs(bx) * n.ry + Math.abs(cx) * n.rz);
+        const paddingY = 4 + Math.max(3 * sigmaY, Math.abs(ay) * n.rx + Math.abs(by) * n.ry + Math.abs(cy) * n.rz);
+        if (x + paddingX < 0 || x - paddingX > w || y + paddingY < 0 || y - paddingY > w) continue;
+      }
+      const sigma = Math.max(sigmaX, sigmaY) * dpr;
+      if (n.children && sigma > 10 * dpr && count + queue.length - i - 1 + n.children.length <= budget) {
+        queue.push(...n.children);
+        continue;
+      }
+      const level = Math.max(preview ? 2 : 1, Math.min(mapSplatLayers.length - 1, Math.floor(Math.log2(Math.max(1, sigma / 5)))));
+      const scale = dpr / 2 ** level, a = scale * scale;
+      if (blendMapGaussian(mapSplatLayers[level], x * scale - 0.5, y * scale - 0.5,
+        Math.max(0, xx) * a + 0.25, xy * a, Math.max(0, yy) * a + 0.25, ci, light)) {
+        top = Math.max(top, level);
+        count++;
+      }
+    }
+    pyrCollapse(mapSplatLayers, false, top);
+    B.buf.set(mapSplatLayers[0].buf);
+    mapSplatCount = count;
+    mapSplatKey = key;
+  }
   function drawMap() {
     if (!PANEL.chart) { TR = null; return; }
     const { w, dpr } = sizeCanvas(map, 1); MAPW = w;
@@ -1252,8 +1378,17 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     // The scale is an eighth of the view's radius on a linear map, and a quarter of the star's distance along the plane otherwise.
     const byH = S.depth === 'height', hEdge = S.radius === 'lin' ? S.zoom / MV.k / 8 : 0;
     const hW = (a) => { if (!byH) return 1; const sc = hEdge || Math.max(0.05, 0.25 * a.rho), u = a.h / sc; return Math.max(0.05, 1 / (1 + u * u)); };
-    // seeded galaxies: one faint pixel each, real colour (Doppler-shifted in the ship frame)
-    if (S.proc) {
+    const splats = S.proc && S.mapGalaxy === 'splats';
+    if (splats) {
+      const linear = !Po && S.radius === 'lin' && S.view !== 'ship';
+      const { view, up, radius, zoom, mk, mu, nrm, c3, az, el } = Pn.pp;
+      // An origin map can keep its galaxy image as ship time changes. Moving
+      // frames also depend on position and the current relativistic transform.
+      const preview = !!mapSplatRestore || !!Po || turning;
+      const key = Po ? null : JSON.stringify([view, up, radius, zoom, mk, mu, nrm, c3, az, el, w, dpr, S.depth, S.g, S.cap, Pn.O, preview,
+        view === 'origin' ? null : [st.phi, st.v, B.f, B.r, B.u]]);
+      drawMapGaussians(Bf, w, dpr, place, hW, linear, key, preview);
+    } else if (S.proc) {
       const P = PROC, mwI = 0.32 * Math.sqrt(60000 / P.NMW);
       for (let i = 0; i < P.N; i++) {
         place(P.X[i], P.Y[i], P.Z[i], q);
@@ -1262,7 +1397,13 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
         addPx(Bf, q.x * dpr, q.y * dpr, lutIdx(P.T[i] * q.D), (P.CP[i] < 4 ? mwI : 0.22) * hW(q));
       }
     }
-    // catalogue stars
+    const splatNote = document.getElementById('map-splat-note');
+    splatNote.hidden = !splats;
+    if (splats) {
+      const text = `${grp(mapSplatCount)} splats in view · ~${Math.round(mapSplatModel.mass / 0.35e9)} billion stars in the galaxy model`;
+      if (splatNote.value !== text) splatNote.value = text;
+    }
+    // Catalogue stars and landmarks keep their individual positions and hit targets.
     HITS = [];
     const pts = [];
     for (const o of list) {
@@ -1474,7 +1615,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     const r = map.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
     let best = null, bd = 12 * 12;
     for (const h of HITS) { const d2 = (h.x - x) ** 2 + (h.y - y) ** 2; if (d2 < bd) { bd = d2; best = h; } }
-    if (best || !S.proc) return { best };
+    if (best || !S.proc || S.mapGalaxy === 'splats') return { best };
     let bi = -1; bd = 6 * 6;
     for (let i = 0; i < PROC.N; i++) { const px = PSX[i]; if (px !== px) continue; const d2 = (px - x) ** 2 + (PSY[i] - y) ** 2; if (d2 < bd) { bd = d2; bi = i; } }
     if (bi < 0) return { best: null };
@@ -1515,8 +1656,17 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   let LAST_HOVER = null;
   // ---- zoom (wheel, pinch, buttons, + and - keys) and pan (drag, two-finger drag, arrow keys); "Reset view" appears once moved
   const MV = { k: 1, ux: 0, uy: 0 }, MV_MIN = 1 / 40, MV_MAX = 1e7, MPTR = new Map();
-  let mapQueued = false, mdrag = null, pinch = null, eatClick = false;
-  function mapRedraw() { TR = null; if (mapQueued) return; mapQueued = true; requestAnimationFrame(() => { mapQueued = false; drawMap(); }); }
+  let mapQueued = false, mdrag = null, pinch = null, eatClick = false, mapSplatRestore = 0;
+  function mapRedraw() {
+    TR = null;
+    if (S.proc && S.mapGalaxy === 'splats') {
+      clearTimeout(mapSplatRestore);
+      mapSplatRestore = setTimeout(() => { mapSplatRestore = 0; drawMap(); }, 140);
+    }
+    if (mapQueued) return;
+    mapQueued = true;
+    requestAnimationFrame(() => { mapQueued = false; drawMap(); });
+  }
   function zoomAbout(k2, sx, sy, base) {   // set the zoom to k2 keeping the chart point under (sx, sy) of the base view fixed
     const b = base || MV, c = MAPW / 2, R = MAPW / 2 - 22; k2 = Math.max(MV_MIN, Math.min(MV_MAX, k2));
     const px = (sx - c) / b.k + b.ux * R, py = (sy - c) / b.k + b.uy * R;
@@ -2185,6 +2335,11 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   document.getElementById('labels').addEventListener('change', (e) => { S.labels = e.target.value; drawMap(); });
   document.getElementById('reach').addEventListener('change', (e) => { S.reach = e.target.value; document.getElementById('reachcap').hidden = S.reach === 'off'; drawMap(); });
   document.getElementById('proc').addEventListener('change', (e) => { S.proc = e.target.checked; drawMap(); });
+  document.getElementById('mapgalaxy').addEventListener('change', (e) => {
+    S.mapGalaxy = e.target.value;
+    LAST_HOVER = null; showTip(null);
+    drawMap();
+  });
   document.getElementById('rings').addEventListener('change', (e) => startTransition(() => { S.rings = e.target.value; }));
   document.getElementById('depth').addEventListener('change', (e) => { S.depth = e.target.value; drawMap(); });
   document.getElementById('futcone').addEventListener('change', (e) => { S.fut = e.target.checked; drawMap(); });
