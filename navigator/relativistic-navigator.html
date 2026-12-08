@@ -2022,6 +2022,8 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       mctx.setTransform(1, 0, 0, 1, 0, 0);
       mctx.drawImage(mapRasterCache.cv, 0, 0);
     } else {
+      // Transition frames can overwrite the point hit coordinates for the cached raster.
+      mapRasterCache.key = null;
       blitBuf(mctx, Bf);
     }
     const ctx = mctx; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -5794,15 +5796,18 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       drawSky();
       return;
     }
-    const E = SKY.exposure;
-    const adapting = E.mode === 'auto' && (E.metered !== skySig() ||
+    const E = SKY.exposure, sig = skySig();
+    const adapting = E.mode === 'auto' && (E.metered !== sig ||
       Math.abs(E.stops - (E.activeTarget ?? E.target)) > 0.03 || Math.abs(E.wholeStops - E.target) > 0.03);
     // Even on a slow renderer a pending turn scan must finish. Give exposure
     // a short settling window when the result arrives.
     if (meteringTurn && !SKY.turnScan && adapting) {
       INLINE_SKY.settleUntil = Math.max(INLINE_SKY.settleUntil, time + 850);
     }
-    if (S.playing || SKY.turnScan || time < INLINE_SKY.settleUntil || ((SKY.lodJob || adapting) && time < INLINE_SKY.maxUntil)) {
+    // Finish scanning and uploading nearby stars for the current ship state before idling.
+    const scanning = SKY.turnScan || SKY.scan || SKY.lodJob || SKY.scannedSig !== sig;
+    if (S.playing || scanning || time < INLINE_SKY.settleUntil ||
+        (adapting && time < INLINE_SKY.maxUntil)) {
       INLINE_SKY.frame = requestAnimationFrame(inlineSkyFrame);
     } else {
       // The CPU panorama can catch up once ship state and whole-sky exposure have settled.
