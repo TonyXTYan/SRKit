@@ -4357,7 +4357,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
         gl_FragColor = vec4(vCol * w, 1.0);
       #endif
     }`;
-  const SKY = { mat: null, main: null, lod: null, proc: null, gs: null, k: 1, wholeK: 1, useSplats: true, exposure: { mode: 'auto', stops: 0, wholeStops: 0, target: 0, activeTarget: 0, manual: null, time: undefined }, amb: [0, 0, 0], maxPt: 64, scan: null, turnScan: null, scannedSig: null, scannedSplats: null, scannedPx: 0, lodSet: new Map(), labels: new Map(), labelSig: null, labelActive: [], ring: null, bgMesh: null, lodN: 0 };
+  const SKY = { mat: null, stars: null, chunks: [], chunkOf: null, slotOf: null, ptsGroup: null, splatGroup: null, splatLayer: -1, activeSplatChunks: 0, lod: null, proc: null, k: 1, wholeK: 1, useSplats: true, exposure: { mode: 'auto', stops: 0, wholeStops: 0, target: 0, activeTarget: 0, manual: null, time: undefined }, amb: [0, 0, 0], maxPt: 64, scan: null, turnScan: null, scannedSig: null, scannedSplats: null, scannedPx: 0, lodSet: new Map(), labels: new Map(), labelSig: null, labelActive: [], ring: null, bgMesh: null, lodN: 0 };
   function skyAttrs(T3, n) {
     const g = new T3.BufferGeometry(), mk = (k) => new Float32Array(k);
     const A = { hi: mk(3 * n), lo: mk(3 * n), meta: mk(3 * n), gs: mk(n).fill(1) };
@@ -4371,29 +4371,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     let h = Math.fround(x); A.hi[k] = h; A.lo[k] = x - h; h = Math.fround(y); A.hi[k + 1] = h; A.lo[k + 1] = y - h;
     h = Math.fround(z); A.hi[k + 2] = h; A.lo[k + 2] = z - h; A.meta[k] = lc; A.meta[k + 1] = T; A.meta[k + 2] = c;
   }
-  function skySplatBuckets(G, fluxes) {
-    // Bucket the shared GPU buffers by peak brightness while keeping the CPU cell order.
-    const refK = 2 / (Math.PI * SKY_REF * SKY_REF), peak = new Float32Array(G.N);
-    let maxPeak = 0;
-    for (let i = 0; i < G.N; i++) {
-      const c = G.S[i];
-      peak[i] = refK * fluxes[i] / (c * c);
-      if (peak[i] > maxPeak) maxPeak = peak[i];
-    }
-    const bucket = new Uint8Array(G.N), maxima = new Float64Array(256), ends = new Int32Array(256), next = new Int32Array(256);
-    const logMax = Math.log2(maxPeak);
-    for (let i = 0; i < G.N; i++) {
-      const v = peak[i], b = v > 0 ? Math.min(255, Math.floor((logMax - Math.log2(v)) * 4)) : 255;
-      bucket[i] = b;
-      ends[b]++;
-      if (v > maxima[b]) maxima[b] = v;
-    }
-    for (let b = 0, off = 0; b < ends.length; b++) { next[b] = off; off += ends[b]; ends[b] = off; }
-    const slotForCell = new Int32Array(G.N);
-    for (let i = 0; i < G.N; i++) slotForCell[i] = next[bucket[i]]++;
-    return { slotForCell, maxima, ends };
-  }
-  function buildSkySplats(T3, points, count) {
+  function buildSkySplats(T3, points, count, parent) {
     const g = new T3.InstancedBufferGeometry();
     // Circumscribing equilateral triangle around the unit disc: 3 vertices instead of 4 (25% fewer vertex runs).
     g.setAttribute('position', new T3.Float32BufferAttribute([-1.7320508, -1, 0, 1.7320508, -1, 0, 0, 2, 0], 3));
@@ -4405,24 +4383,196 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     const mesh = new T3.Mesh(g, SKY.splatMat);
     mesh.frustumCulled = false;
     mesh.renderOrder = 1;
-    mesh.visible = SKY.mat.uniforms.uSplats.value;
-    SKY.root.add(mesh);
+    parent.add(mesh);
     return mesh;
   }
-  function buildSky(T3) {
-    if (SKY.main) {
-      SKY.root.remove(SKY.main.pts, SKY.splats);
-      SKY.main.g.dispose();
-      SKY.splats.geometry.dispose();
+  function buildSkyChunks(T3, G, fluxes, ptsGroup, splatGroup) {
+    // Partition PROC cells by component, log cell size, and 3D space into tight bounding spheres,
+    // then bucket each chunk by descending peak surface brightness while keeping CPU cell order intact.
+    const N = G.N, nComp = G.COMPS.length, GX = G.X, GY = G.Y, GZ = G.Z, GS = G.S, GT = G.T, GCP = G.CP;
+    const targetChunks = Math.max(8, Math.min(80, Math.round(N / 12000)));
+    const order = new Int32Array(N), scratch = new Int32Array(N), logS = new Float32Array(N);
+    const cCount = new Int32Array(nComp), cStart = new Int32Array(nComp), cCur = new Int32Array(nComp);
+    for (let i = 0; i < N; i++) { cCount[GCP[i]]++; logS[i] = Math.log2(GS[i] > 0 ? GS[i] : 1); }
+    for (let c = 0, off = 0; c < nComp; c++) { cStart[c] = cCur[c] = off; off += cCount[c]; }
+    for (let i = 0; i < N; i++) order[cCur[GCP[i]]++] = i;
+    const chunks = [], chunkOf = new Uint16Array(N), slotOf = new Int32Array(N), bIdx = new Uint8Array(N);
+    const refK = 2 / (Math.PI * SKY_REF * SKY_REF), hist = new Int32Array(64);
+    const bCount = new Int32Array(64), bCur = new Int32Array(64);
+    const split = (src, dst, start, end, budget, sizeDepth) => {
+      const n = end - start;
+      if (n === 0) return;
+      if (budget <= 1 || n <= 2048) {
+        let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+        let minC = Infinity, maxC = 0, maxLc = 0, maxS0 = 0;
+        for (let k = start; k < end; k++) {
+          const i = src[k], x = GX[i], y = GY[i], z = GZ[i], c = GS[i], lc = fluxes[i];
+          if (x < x0) x0 = x; if (x > x1) x1 = x;
+          if (y < y0) y0 = y; if (y > y1) y1 = y;
+          if (z < z0) z0 = z; if (z > z1) z1 = z;
+          if (c < minC) minC = c; if (c > maxC) maxC = c;
+          if (lc > maxLc) maxLc = lc;
+          const s0 = refK * lc / (c * c); if (s0 > maxS0) maxS0 = s0;
+        }
+        const cx = 0.5 * (x0 + x1), cy = 0.5 * (y0 + y1), cz = 0.5 * (z0 + z1);
+        let rad2 = 0;
+        const maxima = new Float64Array(64), ends = new Int32Array(64);
+        const logMax = maxS0 > 0 ? Math.log2(maxS0) : 0;
+        bCount.fill(0);
+        for (let k = start; k < end; k++) {
+          const i = src[k], dx = GX[i] - cx, dy = GY[i] - cy, dz = GZ[i] - cz;
+          const d2 = dx * dx + dy * dy + dz * dz; if (d2 > rad2) rad2 = d2;
+          const c = GS[i], v = refK * fluxes[i] / (c * c);
+          let b = v > 0 ? Math.floor((logMax - Math.log2(v)) * 2) : 63;
+          if (b < 0) b = 0; else if (b > 63) b = 63;
+          bIdx[k] = b; bCount[b]++; if (v > maxima[b]) maxima[b] = v;
+        }
+        for (let b = 0, off = 0; b < 64; b++) { bCur[b] = off; off += bCount[b]; ends[b] = off; }
+        const chIdx = chunks.length, m = skyAttrs(T3, n);
+        for (let k = start; k < end; k++) {
+          const i = src[k], slot = bCur[bIdx[k]]++;
+          chunkOf[i] = chIdx; slotOf[i] = slot;
+          skyPut(m.A, slot, GX[i], GY[i], GZ[i], fluxes[i], GT[i], GS[i]);
+        }
+        const pts = new T3.Points(m.g, SKY.mat);
+        pts.frustumCulled = false; pts.renderOrder = 1; ptsGroup.add(pts);
+        const splats = buildSkySplats(T3, m.g, n, splatGroup);
+        chunks.push({ cx, cy, cz, rad: Math.sqrt(rad2), minC, maxC, maxLc, maxima, ends, n, g: m.g, A: m.A, pts, splats });
+        return;
+      }
+      let arr, lo = Infinity, hi = -Infinity;
+      if (sizeDepth > 0) {
+        arr = logS;
+        for (let k = start; k < end; k++) { const v = arr[src[k]]; if (v < lo) lo = v; if (v > hi) hi = v; }
+      } else {
+        let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+        for (let k = start; k < end; k++) {
+          const i = src[k], x = GX[i], y = GY[i], z = GZ[i];
+          if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z;
+        }
+        const sx = x1 - x0, sy = y1 - y0, sz = z1 - z0;
+        if (sx >= sy && sx >= sz) { arr = GX; lo = x0; hi = x1; }
+        else if (sy >= sz) { arr = GY; lo = y0; hi = y1; }
+        else { arr = GZ; lo = z0; hi = z1; }
+      }
+      hist.fill(0);
+      const invSpan = hi > lo ? 63.999 / (hi - lo) : 0;
+      for (let k = start; k < end; k++) hist[((arr[src[k]] - lo) * invSpan) | 0]++;
+      let acc = 0, med = 32, half = n >> 1;
+      for (let b = 0; b < 64; b++) { acc += hist[b]; if (acc >= half) { med = b; break; } }
+      const pivot = invSpan > 0 ? lo + (med + 1) / invSpan : lo;
+      let l = start, r = end;
+      for (let k = start; k < end; k++) { const i = src[k]; if (arr[i] < pivot) dst[l++] = i; else dst[--r] = i; }
+      if (l === start || l === end) { l = (start + end) >> 1; for (let k = start; k < end; k++) dst[k] = src[k]; }
+      const bL = Math.max(1, Math.round(budget * (l - start) / n)), bR = Math.max(1, budget - bL);
+      split(dst, src, start, l, bL, sizeDepth - 1);
+      split(dst, src, l, end, bR, sizeDepth - 1);
+    };
+    for (let c = 0; c < nComp; c++) {
+      if (!cCount[c]) continue;
+      const b = c >= 4 ? Math.max(1, Math.round(targetChunks * cCount[c] / N)) : Math.max(c === 3 ? 2 : 4, Math.round(targetChunks * cCount[c] / N));
+      split(order, scratch, cStart[c], cStart[c] + cCount[c], b, c >= 4 ? 1 : 2);
     }
-    const G = PROC, L = LIGHTS, n = G.N + L.n, m = skyAttrs(T3, n), fluxes = skySourceFluxes();
-    m.splatBuckets = skySplatBuckets(G, fluxes);
-    const { slotForCell } = m.splatBuckets;
-    for (let i = 0; i < G.N; i++) skyPut(m.A, slotForCell[i], G.X[i], G.Y[i], G.Z[i], fluxes[i], G.T[i], G.S[i]);
-    for (let i = 0; i < L.n; i++) skyPut(m.A, G.N + i, L.X[i], L.Y[i], L.Z[i], fluxes[G.N + i], L.T[i], 0);
-    m.pts = new T3.Points(m.g, SKY.mat); m.pts.frustumCulled = false; m.pts.renderOrder = 1; SKY.root.add(m.pts);
-    SKY.splats = buildSkySplats(T3, m.g, G.N);
-    SKY.main = m; SKY.proc = PROC; SKY.lodSet.clear(); SKY.scan = SKY.turnScan = SKY.lodJob = null; SKY.scannedSig = null;
+    return { chunks, chunkOf, slotOf };
+  }
+  function cullSkyChunks(st, B, cam, px, xr, phi, ep) {
+    if (!S.bg) { SKY.activeSplatChunks = 0; return; }
+    const em = Math.exp(-phi), useSplats = SKY.useSplats, k = SKY.k;
+    const x0 = st.X[0], y0 = st.X[1], z0 = st.X[2];
+    const fx = B.f[0], fy = B.f[1], fz = B.f[2];
+    const rx = B.r[0], ry = B.r[1], rz = B.r[2];
+    const ux = B.u[0], uy = B.u[1], uz = B.u[2];
+    let camF = 1, camR = 0, camU = 0, halfDiag = Math.PI;
+    if (!xr) {
+      cam.updateMatrixWorld();
+      const m = cam.matrixWorldInverse.elements;
+      camF = m[10]; camR = -m[2]; camU = -m[6];
+      const tanY = Math.tan(cam.fov * D2R / 2), tanX = tanY * (cam.aspect || 1);
+      halfDiag = Math.atan(Math.hypot(tanX, tanY));
+    }
+    let activeSplats = 0;
+    const chunks = SKY.chunks;
+    for (let ci = 0; ci < chunks.length; ci++) {
+      const ch = chunks[ci];
+      const vx = ch.cx - x0, vy = ch.cy - y0, vz = ch.cz - z0;
+      const dist = Math.sqrt(vx * vx + vy * vy + vz * vz);
+      const Rmin = dist > ch.rad ? dist - ch.rad : 0, Rmax = dist + ch.rad;
+      let dMin = 1, dMax = 1, conePts = true, coneSplats = true;
+      const maxSigR = 0.5 * ch.maxC / Math.sqrt(Rmin * Rmin + 0.25 * ch.maxC * ch.maxC);
+      if (dist > ch.rad) {
+        const invD = 1 / dist;
+        const nf = (vx * fx + vy * fy + vz * fz) * invD;
+        const nr = (vx * rx + vy * ry + vz * rz) * invD;
+        const nu = (vx * ux + vy * uy + vz * uz) * invD;
+        const alpha = Math.asin(Math.min(1, ch.rad * invD));
+        const theta0 = Math.acos(Math.max(-1, Math.min(1, nf)));
+        const thMin = theta0 > alpha ? theta0 - alpha : 0;
+        const thMax = theta0 + alpha < Math.PI ? theta0 + alpha : Math.PI;
+        if (phi > 0) {
+          const cMin = Math.cos(0.5 * thMin), sMin = Math.sin(0.5 * thMin);
+          const cMax = Math.cos(0.5 * thMax), sMax = Math.sin(0.5 * thMax);
+          dMax = ep * cMin * cMin + em * sMin * sMin;
+          dMin = ep * cMax * cMax + em * sMax * sMax;
+        }
+        if (!xr) {
+          // Relativistic aberration is a Möbius transformation on S^2, mapping every bounding cone to an exact cone.
+          const thPMin = phi > 0 ? 2 * Math.atan2(em * Math.sin(0.5 * thMin), Math.cos(0.5 * thMin)) : thMin;
+          const thPMax = phi > 0 ? 2 * Math.atan2(em * Math.sin(0.5 * thMax), Math.cos(0.5 * thMax)) : thMax;
+          let thC, angR, dirR = 0, dirU = 0;
+          if (theta0 <= alpha) { thC = 0; angR = thPMax; }
+          else if (theta0 + alpha >= Math.PI) { thC = Math.PI; angR = Math.PI - thPMin; }
+          else {
+            thC = 0.5 * (thPMin + thPMax); angR = 0.5 * (thPMax - thPMin);
+            const sPerp = Math.sqrt(nr * nr + nu * nu);
+            if (sPerp > 1e-12) { dirR = nr / sPerp; dirU = nu / sPerp; }
+          }
+          const sp = Math.sin(thC), dot = Math.cos(thC) * camF + sp * (dirR * camR + dirU * camU);
+          const sep = Math.acos(Math.max(-1, Math.min(1, dot)));
+          const padSplat = 3 * (maxSigR / dMin) + 0.02;
+          coneSplats = (sep - angR) <= (halfDiag + padSplat);
+          conePts = (sep - angR) <= (halfDiag + (useSplats ? 0.05 : padSplat));
+        }
+      } else if (phi > 0) { dMax = ep; dMin = em; }
+      const maxF = ch.maxLc / (Rmin * Rmin + 0.25 * ch.minC * ch.minC) * dMax * dMax;
+      const passF = maxF >= 2e-5;
+      const maxSigPx = (maxSigR / dMin) * px;
+      const minSigPx = (0.5 * ch.minC / (Math.sqrt(Rmax * Rmax + 0.25 * ch.minC * ch.minC) * dMax)) * px;
+      let instN = 0;
+      if (useSplats && passF && coneSplats && maxSigPx >= 0.79) {
+        const dMax4 = dMax * dMax * dMax * dMax;
+        const minS0 = (0.49 / 255) / Math.max(1e-30, k * dMax4);
+        const maxima = ch.maxima, ends = ch.ends;
+        for (let b = 0; b < 64; b++) {
+          if (maxima[b] >= minS0) instN = ends[b];
+          else if (maxima[b] > 0) break;
+        }
+      }
+      ch.splats.geometry.instanceCount = instN;
+      ch.splats.visible = instN > 0;
+      if (instN > 0) activeSplats++;
+      ch.pts.visible = passF && conePts && (!useSplats || minSigPx < 0.81);
+    }
+    SKY.activeSplatChunks = activeSplats;
+  }
+  function buildSky(T3) {
+    if (SKY.chunks.length) {
+      for (const ch of SKY.chunks) { ch.g.dispose(); ch.splats.geometry.dispose(); }
+      SKY.root.remove(SKY.ptsGroup, SKY.splatGroup);
+      SKY.chunks = [];
+    }
+    const G = PROC, L = LIGHTS, fluxes = skySourceFluxes();
+    if (!SKY.stars) {
+      const s = skyAttrs(T3, L.n);
+      for (let i = 0; i < L.n; i++) skyPut(s.A, i, L.X[i], L.Y[i], L.Z[i], fluxes[G.N + i], L.T[i], 0);
+      s.pts = new T3.Points(s.g, SKY.mat); s.pts.frustumCulled = false; s.pts.renderOrder = 1; SKY.root.add(s.pts);
+      SKY.stars = s;
+    }
+    SKY.ptsGroup = new T3.Group(); SKY.splatGroup = new T3.Group();
+    SKY.root.add(SKY.ptsGroup, SKY.splatGroup);
+    const built = buildSkyChunks(T3, G, fluxes, SKY.ptsGroup, SKY.splatGroup);
+    SKY.chunks = built.chunks; SKY.chunkOf = built.chunkOf; SKY.slotOf = built.slotOf;
+    SKY.splatLayer = -1; SKY.activeSplatChunks = built.chunks.length;
+    SKY.proc = PROC; SKY.lodSet.clear(); SKY.scan = SKY.turnScan = SKY.lodJob = null; SKY.scannedSig = null;
     if (!SKY.lod) { const l = skyAttrs(T3, 60000); l.pts = new T3.Points(l.g, SKY.mat); l.pts.frustumCulled = false; l.pts.renderOrder = 1; l.g.setDrawRange(0, 0); SKY.root.add(l.pts); SKY.lod = l; }
   }
   // one slice of the CPU scan: the same physics in double precision, for the exposure, the ambient glow and the near cells
@@ -4677,33 +4827,27 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       J.keep.set(i, 1 - blend * a2.cum[nUse]); done += nUse;
     }
     if (J.k < J.near.length) return;
-    const gs = SKY.main.A.gs, { slotForCell } = SKY.main.splatBuckets;
-    let minDirty = Infinity, maxDirty = -1;
-    SKY.lodSet.forEach((v, i) => {
-      if (!J.keep.has(i)) {
-        const slot = slotForCell[i];
-        gs[slot] = 1;
-        if (slot < minDirty) minDirty = slot;
-        if (slot > maxDirty) maxDirty = slot;
-      }
-    });
-    J.keep.forEach((v, i) => {
-      const slot = slotForCell[i];
-      if (gs[slot] !== v) {
-        gs[slot] = v;
-        if (slot < minDirty) minDirty = slot;
-        if (slot > maxDirty) maxDirty = slot;
-      }
-    });
+    const chunks = SKY.chunks, chunkOf = SKY.chunkOf, slotOf = SKY.slotOf;
+    const dirty = new Map();
+    const mark = (i, val) => {
+      const ci = chunkOf[i], slot = slotOf[i], ch = chunks[ci];
+      if (ch.A.gs[slot] === val) return;
+      ch.A.gs[slot] = val;
+      const d = dirty.get(ci);
+      if (!d) dirty.set(ci, [slot, slot]);
+      else { if (slot < d[0]) d[0] = slot; if (slot > d[1]) d[1] = slot; }
+    };
+    SKY.lodSet.forEach((v, i) => { if (!J.keep.has(i)) mark(i, 1); });
+    J.keep.forEach((v, i) => mark(i, v));
     const prevN = SKY.lodN;
     SKY.lodSet = J.keep; SKY.lodN = J.n; SKY.lodJob = null;
-    if (maxDirty >= minDirty) {
-      const count = maxDirty - minDirty + 1;
-      for (const at of [SKY.main.g.attributes.gs, SKY.splats.geometry.attributes.gs]) {
+    dirty.forEach(([minDirty, maxDirty], ci) => {
+      const ch = chunks[ci], count = maxDirty - minDirty + 1;
+      for (const at of [ch.g.attributes.gs, ch.splats.geometry.attributes.gs]) {
         at.needsUpdate = true;
         at.updateRange = { offset: minDirty, count };
       }
-    }
+    });
     if (J.n !== prevN || J.n > 0) l.g.setDrawRange(0, J.n);
     if (J.n > 0) {
       for (const nm of ['position', 'lo', 'meta']) {
@@ -5432,9 +5576,14 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     }
   }
   function render360(renderer, camera, sky, xr) {
-    const splats = sky && S.bg && SKY.mat.uniforms.uSplats.value && SKY.splats.geometry.instanceCount > 0;
-    SKY.splats.visible = splats;
-    SKY.splats.layers.set(xr ? 0 : SKY_GLOW_LAYER);
+    const splats = sky && S.bg && SKY.mat.uniforms.uSplats.value && SKY.activeSplatChunks > 0;
+    const layer = xr ? 0 : SKY_GLOW_LAYER;
+    if (SKY.splatLayer !== layer) {
+      SKY.splatLayer = layer;
+      for (const ch of SKY.chunks) ch.splats.layers.set(layer);
+    }
+    SKY.splatGroup.visible = splats;
+    SKY.ptsGroup.visible = sky && S.bg;
     SKY.glowComposite.visible = splats && !xr;
     if (SKY.glowComposite.visible) {
       const mask = camera.layers.mask;
@@ -5538,16 +5687,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       const phi = S.aberr ? st.phi : 0, ep = Math.exp(Math.min(phi, 70));
       U.uPhi.value = phi; U.uEp.value = ep; U.uEm.value = Math.exp(-phi);
       updateSkyExposure(now, st, guard); U.uK.value = SKY.k;
-      if (SKY.useSplats && S.bg) {
-        const { maxima, ends } = SKY.main.splatBuckets;
-        const dMax4 = ep * ep * ep * ep, minS0 = (0.49 / 255) / Math.max(1e-30, SKY.k * dMax4);
-        let instN = 0;
-        for (let b = 0; b < maxima.length; b++) {
-          if (maxima[b] >= minS0) instN = ends[b];
-          else if (maxima[b] > 0) break;
-        }
-        SKY.splats.geometry.instanceCount = instN;
-      }
+      cullSkyChunks(st, B, cam, px, xr, phi, ep);
       U.uViewH.value = viewH; U.uMaxPt.value = SKY.maxPt; U.uBg.value = S.bg ? 1 : 0; U.uPr.value = xr ? Math.max(1, viewH / 1100) : r.getPixelRatio();
       const needScan = !!SKY.scan || !!SKY.lodJob || SKY.scannedSig !== curSig || SKY.scannedSplats !== SKY.useSplats ||
         Math.abs(Math.log(px / (SKY.scannedPx || px || 1))) > 0.15 ||
