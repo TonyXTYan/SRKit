@@ -794,29 +794,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       const ct = 2 * rnd() - 1, st = Math.sqrt(1 - ct * ct), az = twoPi * rnd();
       putA(r * st * Math.cos(az), r * st * Math.sin(az), r * ct, 5, 4000 + 700 * rnd());
     }
-    // Order cells into 256 descending 0.25-stop peak-surface-brightness buckets so
-    // the GPU splat pass can trim below-threshold instances via instanceCount.
-    const refK = 2 * 20 * 32.6156 ** 2 / (Math.PI * (2048 / (2 * Math.PI)) ** 2);
-    const compS0 = compMA.map(m => refK * Math.pow(10, -0.4 * m));
-    const s0 = new Float32Array(N), bIdx = new Uint8Array(N);
-    let maxS0 = 0;
-    for (let k = 0; k < N; k++) { const c = S[k], v = compS0[CP[k]] / (c * c); s0[k] = v; if (v > maxS0) maxS0 = v; }
-    const s0BucketMax = new Float64Array(256), s0BucketEnd = new Int32Array(256), bCur = new Int32Array(256);
-    const logMax = maxS0 > 0 ? Math.log2(maxS0) : 0;
-    for (let k = 0; k < N; k++) {
-      const v = s0[k];
-      let b = v > 0 ? Math.floor((logMax - Math.log2(v)) * 4) : 255;
-      if (b < 0) b = 0; else if (b > 255) b = 255;
-      bIdx[k] = b; s0BucketEnd[b]++; if (v > s0BucketMax[b]) s0BucketMax[b] = v;
-    }
-    for (let b = 0, off = 0; b < 256; b++) { bCur[b] = off; off += s0BucketEnd[b]; s0BucketEnd[b] = off; }
-    const oX = new Float64Array(N), oY = new Float64Array(N), oZ = new Float64Array(N);
-    const oS = new Float32Array(N), oMA = new Float32Array(N), oT = new Float32Array(N), oCP = new Uint8Array(N);
-    for (let k = 0; k < N; k++) {
-      const j = bCur[bIdx[k]]++;
-      oX[j] = X[k]; oY[j] = Y[k]; oZ[j] = Z[k]; oS[j] = S[k]; oMA[j] = MA[k]; oT[j] = T[k]; oCP[j] = CP[k];
-    }
-    return { N, NMW: N_MW, X: oX, Y: oY, Z: oZ, S: oS, MA: oMA, T: oT, CP: oCP, COMPS, mPer: [mMW, mMW, mMW, mMW, mA, mA], s0BucketMax, s0BucketEnd };
+    return { N, NMW: N_MW, X, Y, Z, S, MA, T, CP, COMPS, mPer: [mMW, mMW, mMW, mMW, mA, mA] };
   }
   let PROC = genProc(60000);
   // seeded cells the player picked: kept as fixed records, so they survive a change of point count
@@ -4393,6 +4371,28 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     let h = Math.fround(x); A.hi[k] = h; A.lo[k] = x - h; h = Math.fround(y); A.hi[k + 1] = h; A.lo[k + 1] = y - h;
     h = Math.fround(z); A.hi[k + 2] = h; A.lo[k + 2] = z - h; A.meta[k] = lc; A.meta[k + 1] = T; A.meta[k + 2] = c;
   }
+  function skySplatBuckets(G, fluxes) {
+    // Bucket the shared GPU buffers by peak brightness while keeping the CPU cell order.
+    const refK = 2 / (Math.PI * SKY_REF * SKY_REF), peak = new Float32Array(G.N);
+    let maxPeak = 0;
+    for (let i = 0; i < G.N; i++) {
+      const c = G.S[i];
+      peak[i] = refK * fluxes[i] / (c * c);
+      if (peak[i] > maxPeak) maxPeak = peak[i];
+    }
+    const bucket = new Uint8Array(G.N), maxima = new Float64Array(256), ends = new Int32Array(256), next = new Int32Array(256);
+    const logMax = Math.log2(maxPeak);
+    for (let i = 0; i < G.N; i++) {
+      const v = peak[i], b = v > 0 ? Math.min(255, Math.floor((logMax - Math.log2(v)) * 4)) : 255;
+      bucket[i] = b;
+      ends[b]++;
+      if (v > maxima[b]) maxima[b] = v;
+    }
+    for (let b = 0, off = 0; b < ends.length; b++) { next[b] = off; off += ends[b]; ends[b] = off; }
+    const slotForCell = new Int32Array(G.N);
+    for (let i = 0; i < G.N; i++) slotForCell[i] = next[bucket[i]]++;
+    return { slotForCell, maxima, ends };
+  }
   function buildSkySplats(T3, points, count) {
     const g = new T3.InstancedBufferGeometry();
     // Circumscribing equilateral triangle around the unit disc: 3 vertices instead of 4 (25% fewer vertex runs).
@@ -4416,7 +4416,9 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       SKY.splats.geometry.dispose();
     }
     const G = PROC, L = LIGHTS, n = G.N + L.n, m = skyAttrs(T3, n), fluxes = skySourceFluxes();
-    for (let i = 0; i < G.N; i++) skyPut(m.A, i, G.X[i], G.Y[i], G.Z[i], fluxes[i], G.T[i], G.S[i]);
+    m.splatBuckets = skySplatBuckets(G, fluxes);
+    const { slotForCell } = m.splatBuckets;
+    for (let i = 0; i < G.N; i++) skyPut(m.A, slotForCell[i], G.X[i], G.Y[i], G.Z[i], fluxes[i], G.T[i], G.S[i]);
     for (let i = 0; i < L.n; i++) skyPut(m.A, G.N + i, L.X[i], L.Y[i], L.Z[i], fluxes[G.N + i], L.T[i], 0);
     m.pts = new T3.Points(m.g, SKY.mat); m.pts.frustumCulled = false; m.pts.renderOrder = 1; SKY.root.add(m.pts);
     SKY.splats = buildSkySplats(T3, m.g, G.N);
@@ -4675,20 +4677,22 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       J.keep.set(i, 1 - blend * a2.cum[nUse]); done += nUse;
     }
     if (J.k < J.near.length) return;
-    const gs = SKY.main.A.gs;
+    const gs = SKY.main.A.gs, { slotForCell } = SKY.main.splatBuckets;
     let minDirty = Infinity, maxDirty = -1;
     SKY.lodSet.forEach((v, i) => {
       if (!J.keep.has(i)) {
-        gs[i] = 1;
-        if (i < minDirty) minDirty = i;
-        if (i > maxDirty) maxDirty = i;
+        const slot = slotForCell[i];
+        gs[slot] = 1;
+        if (slot < minDirty) minDirty = slot;
+        if (slot > maxDirty) maxDirty = slot;
       }
     });
     J.keep.forEach((v, i) => {
-      if (gs[i] !== v) {
-        gs[i] = v;
-        if (i < minDirty) minDirty = i;
-        if (i > maxDirty) maxDirty = i;
+      const slot = slotForCell[i];
+      if (gs[slot] !== v) {
+        gs[slot] = v;
+        if (slot < minDirty) minDirty = slot;
+        if (slot > maxDirty) maxDirty = slot;
       }
     });
     const prevN = SKY.lodN;
@@ -5510,6 +5514,8 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       if (jumped || (zoomed && (!S.playing || E.viewFov === undefined) && now - (E.lastGuard ?? -Infinity) > 100)) {
         if (!jumped && guard && E.mode === 'auto' && E.metered === curSig) {
           SKY.turnScan = null;
+          // The new zoom supersedes the viewport sample, and the whole-sky scan can finish.
+          if (SKY.scan) SKY.scan.viewport = null;
           const P = beginSkyScan(px, cam, true);
           sampleSkySlice(P, Infinity, skySourceFluxes(), false, true);
           finishViewportMeter(P);
@@ -5532,13 +5538,13 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       const phi = S.aberr ? st.phi : 0, ep = Math.exp(Math.min(phi, 70));
       U.uPhi.value = phi; U.uEp.value = ep; U.uEm.value = Math.exp(-phi);
       updateSkyExposure(now, st, guard); U.uK.value = SKY.k;
-      const bMax = PROC.s0BucketMax, bEnd = PROC.s0BucketEnd;
-      if (SKY.splats && bMax) {
+      if (SKY.useSplats && S.bg) {
+        const { maxima, ends } = SKY.main.splatBuckets;
         const dMax4 = ep * ep * ep * ep, minS0 = (0.49 / 255) / Math.max(1e-30, SKY.k * dMax4);
         let instN = 0;
-        for (let b = 0; b < bMax.length; b++) {
-          if (bMax[b] >= minS0) instN = bEnd[b];
-          else if (bMax[b] > 0) break;
+        for (let b = 0; b < maxima.length; b++) {
+          if (maxima[b] >= minS0) instN = ends[b];
+          else if (maxima[b] > 0) break;
         }
         SKY.splats.geometry.instanceCount = instN;
       }
