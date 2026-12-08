@@ -4937,7 +4937,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     }
     return { chunks, chunkOf, slotOf };
   }
-  function cullSkyChunks(st, B, cam, px, xr, phi, ep) {
+  function cullSkyChunks(st, B, cam, pxMin, pxMax, xr, phi, ep) {
     if (!S.bg) { SKY.activeSplatChunks = 0; return; }
     const em = Math.exp(-phi), useSplats = SKY.useSplats, k = SKY.k;
     const x0 = st.X[0], y0 = st.X[1], z0 = st.X[2];
@@ -4997,8 +4997,8 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       } else if (phi > 0) { dMax = ep; dMin = em; }
       const maxF = ch.maxLc / (Rmin * Rmin + 0.25 * ch.minC * ch.minC) * dMax * dMax;
       const passF = maxF >= 2e-5;
-      const maxSigPx = (maxSigR / dMin) * px;
-      const minSigPx = (0.5 * ch.minC / (Math.sqrt(Rmax * Rmax + 0.25 * ch.minC * ch.minC) * dMax)) * px;
+      const maxSigPx = (maxSigR / dMin) * pxMax;
+      const minSigPx = (0.5 * ch.minC / (Math.sqrt(Rmax * Rmax + 0.25 * ch.minC * ch.minC) * dMax)) * pxMin;
       let instN = 0;
       if (useSplats && passF && coneSplats && maxSigPx >= 0.79) {
         const dMax4 = dMax * dMax * dMax * dMax;
@@ -5304,10 +5304,15 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     const prevN = SKY.lodN;
     SKY.lodSet = J.keep; SKY.lodN = J.n; SKY.lodJob = null;
     dirty.forEach(([minDirty, maxDirty], ci) => {
-      const ch = chunks[ci], count = maxDirty - minDirty + 1;
+      const ch = chunks[ci];
       for (const at of [ch.g.attributes.gs, ch.splats.geometry.attributes.gs]) {
+        // A culled draw may still have changes waiting for its next upload.
+        const range = at.updateRange;
+        const start = range.count < 0 ? minDirty : Math.min(minDirty, range.offset);
+        const end = range.count < 0 ? maxDirty + 1 : Math.max(maxDirty + 1, range.offset + range.count);
+        range.offset = start;
+        range.count = end - start;
         at.needsUpdate = true;
-        at.updateRange = { offset: minDirty, count };
       }
     });
     if (J.n !== prevN || J.n > 0) l.g.setDrawRange(0, J.n);
@@ -6102,10 +6107,25 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       } else if (sky) { cam.position.set(0, 0, 0); if (VR.gyro && VR.gq) cam.quaternion.copy(VR.gq); else cam.rotation.set(VR.pitch, VR.yaw * -1, 0, 'YXZ'); if (cam.fov !== VR.fov) { cam.fov = VR.fov; cam.updateProjectionMatrix(); } }
       else { const C = ST3.cam, h = (ST3.height || 0.6 * ST3.size) / 2, d = C.dist * ST3.size / 0.8; cam.position.set(d * Math.cos(C.el) * Math.sin(C.az), h + d * Math.sin(C.el), d * Math.cos(C.el) * Math.cos(C.az)); cam.lookAt(0, h, 0); if (cam.fov !== 50) { cam.fov = 50; cam.updateProjectionMatrix(); } }
     }
-    let viewH, P11, labFrac;
-    if (xr) { const s = r.xr.getSession(), bl = s && s.renderState.baseLayer, xc = r.xr.getCamera(cam);
-      viewH = bl ? bl.framebufferHeight : 1600; P11 = xc.cameras && xc.cameras[0] && xc.cameras[0].projectionMatrix.elements[5] > 0 ? xc.cameras[0].projectionMatrix.elements[5] : 0.84; labFrac = 0.022; }
-    else { r.getDrawingBufferSize(SKY.v2); viewH = SKY.v2.y; P11 = 1 / Math.tan(cam.fov * D2R / 2); labFrac = 20 * r.getPixelRatio() / viewH; }
+    let viewH, P11, labFrac, pxMin, pxMax;
+    if (xr) {
+      const s = r.xr.getSession(), bl = s && s.renderState.baseLayer, eyes = r.xr.getCamera(cam).cameras;
+      viewH = bl ? bl.framebufferHeight : 1600;
+      const firstScale = eyes?.[0]?.projectionMatrix.elements[5];
+      P11 = firstScale > 0 ? firstScale : 0.84;
+      labFrac = 0.022;
+      // Each eye classifies a cell using its own projection. Keep both paths if the scales straddle the cutoff.
+      pxMin = Infinity; pxMax = 0;
+      for (const eye of eyes || []) {
+        const px = eye.projectionMatrix.elements[5] * 0.5 * viewH;
+        pxMin = Math.min(pxMin, px);
+        pxMax = Math.max(pxMax, px);
+      }
+      if (!(pxMin > 0 && pxMax > 0 && Number.isFinite(pxMax))) { pxMin = 0; pxMax = Infinity; }
+    } else {
+      r.getDrawingBufferSize(SKY.v2); viewH = SKY.v2.y; P11 = 1 / Math.tan(cam.fov * D2R / 2); labFrac = 20 * r.getPixelRatio() / viewH;
+      pxMin = pxMax = P11 * 0.5 * viewH;
+    }
     if (sky) {
       // a jump in ship time (slider, buttons) restarts the scan, so exposure and resolved stars follow at once
       const E = SKY.exposure, px = P11 * 0.5 * viewH, curSig = skySig();
@@ -6149,7 +6169,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       const phi = S.aberr ? st.phi : 0, ep = Math.exp(Math.min(phi, 70));
       U.uPhi.value = phi; U.uEp.value = ep; U.uEm.value = Math.exp(-phi);
       updateSkyExposure(now, st, guard); U.uK.value = SKY.k;
-      cullSkyChunks(st, B, cam, px, xr, phi, ep);
+      cullSkyChunks(st, B, cam, pxMin, pxMax, xr, phi, ep);
       U.uViewH.value = viewH; U.uMaxPt.value = SKY.maxPt; U.uBg.value = S.bg ? 1 : 0; U.uPr.value = xr ? Math.max(1, viewH / 1100) : r.getPixelRatio();
       const needScan = !!SKY.scan || !!SKY.lodJob || SKY.scannedSig !== curSig || SKY.scannedSplats !== SKY.useSplats ||
         Math.abs(Math.log(px / (SKY.scannedPx || px || 1))) > 0.15 ||
