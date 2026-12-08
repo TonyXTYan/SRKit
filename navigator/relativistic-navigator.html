@@ -1256,7 +1256,29 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       const ct = 2 * rnd() - 1, st = Math.sqrt(1 - ct * ct), az = twoPi * rnd();
       putA(r * st * Math.cos(az), r * st * Math.sin(az), r * ct, 5, 4000 + 700 * rnd());
     }
-    return { N, NMW: N_MW, X, Y, Z, S, MA, T, CP, COMPS, mPer: [mMW, mMW, mMW, mMW, mA, mA] };
+    // Order cells into 256 descending 0.25-stop peak-surface-brightness buckets so
+    // the GPU splat pass can trim below-threshold instances via instanceCount.
+    const refK = 2 * 20 * 32.6156 ** 2 / (Math.PI * (2048 / (2 * Math.PI)) ** 2);
+    const compS0 = compMA.map(m => refK * Math.pow(10, -0.4 * m));
+    const s0 = new Float32Array(N), bIdx = new Uint8Array(N);
+    let maxS0 = 0;
+    for (let k = 0; k < N; k++) { const c = S[k], v = compS0[CP[k]] / (c * c); s0[k] = v; if (v > maxS0) maxS0 = v; }
+    const s0BucketMax = new Float64Array(256), s0BucketEnd = new Int32Array(256), bCur = new Int32Array(256);
+    const logMax = maxS0 > 0 ? Math.log2(maxS0) : 0;
+    for (let k = 0; k < N; k++) {
+      const v = s0[k];
+      let b = v > 0 ? Math.floor((logMax - Math.log2(v)) * 4) : 255;
+      if (b < 0) b = 0; else if (b > 255) b = 255;
+      bIdx[k] = b; s0BucketEnd[b]++; if (v > s0BucketMax[b]) s0BucketMax[b] = v;
+    }
+    for (let b = 0, off = 0; b < 256; b++) { bCur[b] = off; off += s0BucketEnd[b]; s0BucketEnd[b] = off; }
+    const oX = new Float64Array(N), oY = new Float64Array(N), oZ = new Float64Array(N);
+    const oS = new Float32Array(N), oMA = new Float32Array(N), oT = new Float32Array(N), oCP = new Uint8Array(N);
+    for (let k = 0; k < N; k++) {
+      const j = bCur[bIdx[k]]++;
+      oX[j] = X[k]; oY[j] = Y[k]; oZ[j] = Z[k]; oS[j] = S[k]; oMA[j] = MA[k]; oT[j] = T[k]; oCP[j] = CP[k];
+    }
+    return { N, NMW: N_MW, X: oX, Y: oY, Z: oZ, S: oS, MA: oMA, T: oT, CP: oCP, COMPS, mPer: [mMW, mMW, mMW, mMW, mA, mA], s0BucketMax, s0BucketEnd };
   }
   let PROC = genProc(60000);
   // seeded cells the player picked: kept as fixed records, so they survive a change of point count
@@ -4687,7 +4709,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       varying vec2 vSplat;
     #endif
     uniform bool uSplats;
-    attribute vec3 lo; attribute float lc; attribute float temp; attribute float cell; attribute float gs;
+    attribute vec3 lo; attribute vec3 meta; attribute float gs;
     uniform vec3 uSeatHi; uniform vec3 uSeatLo; uniform vec3 uF; uniform vec3 uR; uniform vec3 uU;
     uniform float uPhi; uniform float uEp; uniform float uEm; uniform float uK; uniform float uViewH; uniform float uMaxPt; uniform float uBg; uniform float uPr;
     varying vec3 vCol; varying float vMode; varying float vPeak;
@@ -4700,6 +4722,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     }
     void main() {
       vMode = 0.0; vPeak = 0.0; vCol = vec3(0.0); gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0;
+      float lc = meta.x; float temp = meta.y; float cell = meta.z;
       if (cell != 0.0 && uBg < 0.5) return;
       #ifdef GAUSSIAN_SPLATS
         vSplat = vec2(0.0);
@@ -4708,64 +4731,81 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
         vec3 q = (position - uSeatHi) + (lo - uSeatLo);
       #endif
       float R2 = dot(q, q);
-      float R = sqrt(R2);
-      if (R <= (cell < 0.0 ? 1.0 : (cell == 0.0 ? 0.01 : 0.0))) return;   // inside a star's own system you are not looking at it
-      vec3 n = q / R;
-      float a = dot(n, uF); float br = dot(n, uR); float bu = dot(n, uU); float s = length(vec2(br, bu));
-      float fp = a; float rp = br; float up = bu; float D = 1.0;
-      if (uPhi > 0.0) {   // aberration tan(th'/2) = e^-phi tan(th/2); D = e^phi cos^2(th/2) + e^-phi sin^2(th/2), both stable
-        float t2 = min(a > -0.5 ? s / (1.0 + a) : (1.0 - a) / max(s, 1e-30), 1e18);
-        float tp = uEm * t2; float c2 = 1.0 / (1.0 + t2 * t2);
-        D = uEp * c2 + uEm * (1.0 - c2);
-        float den = 1.0 + tp * tp; float k = s > 0.0 ? (2.0 * tp / den) / s : 0.0;
-        fp = (1.0 - tp * tp) / den; rp = br * k; up = bu * k;
+      if (R2 <= (cell < 0.0 ? 1.0 : (cell == 0.0 ? 1e-4 : 0.0))) return;   // inside a star's own system you are not looking at it
+      float invR = inversesqrt(R2);
+      float R = R2 * invR;
+      vec3 n = q * invR;
+      float a = dot(n, uF);
+      float D = 1.0;
+      float br = 0.0; float bu = 0.0; bool hasBasis = false;
+      if (uPhi > 0.0) {   // D = e^phi cos^2(th/2) + e^-phi sin^2(th/2); exact near a = -1 via 1 + a = (br^2 + bu^2) / (1 - a)
+        if (a > -0.95) {
+          D = 0.5 * (uEp * (1.0 + a) + uEm * (1.0 - a));
+        } else {
+          br = dot(n, uR); bu = dot(n, uU); hasBasis = true;
+          float oma = 1.0 - a;
+          D = 0.5 * (uEp * ((br * br + bu * bu) / oma) + uEm * oma);
+        }
       }
       float Rf2 = cell > 0.0 ? R2 + 0.25 * cell * cell : R2;   // a cell's stars fill its volume
       float Ds = min(D, 1e15);
       float F = min((lc / Rf2) * Ds, 1e20) * Ds * gs;
       if (F < 2e-5) return;
       float Fk = F * uK;
-      vec3 direction = vec3(rp, up, -fp);
-      float sigR = cell > 0.0 ? 0.5 * cell / (sqrt(Rf2) * D) : 0.0;
+      float sigR = cell > 0.0 ? 0.5 * cell * inversesqrt(Rf2) / D : 0.0;
       float sigPx = sigR * projectionMatrix[1][1] * 0.5 * uViewH;
       bool resolved = cell > 0.0 && sigPx >= 0.8;
       #ifdef GAUSSIAN_SPLATS
         if (!resolved || (R < cell && D < 1.5)) return;
+        float area = max(6.2831853 * sigR * sigR * ${(SKY_REF * SKY_REF).toFixed(4)}, 1e-35);
+        float peak = min(Fk / area, 1e20);
+        const float minFlux = 0.5 / 255.0;
+        if (!(peak > minFlux)) return;
+      #else
+        if (resolved && uSplats) return;
+        float size = 6.0 * sigPx;
+        if (resolved && (R < cell || size > uMaxPt) && D < 1.5) return;   // ambient (CPU)
+      #endif
+      if (!hasBasis) { br = dot(n, uR); bu = dot(n, uU); }
+      float fp = a; float rp = br; float up = bu;
+      if (uPhi > 0.0) {   // aberration tan(th'/2) = e^-phi tan(th/2)
+        float s = length(vec2(br, bu));
+        float t2 = min(a > -0.5 ? s / (1.0 + a) : (1.0 - a) / max(s, 1e-30), 1e18);
+        float tp = uEm * t2;
+        float den = 1.0 + tp * tp; float k = s > 0.0 ? (2.0 * tp / den) / s : 0.0;
+        fp = (1.0 - tp * tp) / den; rp = br * k; up = bu * k;
+      }
+      vec3 direction = vec3(rp, up, -fp);
+      #ifdef GAUSSIAN_SPLATS
         vec4 viewC = modelViewMatrix * vec4(450.0 * direction, 1.0);
         float maxR = 1350.0 * sigR;
-        float boundR = 1.414214 * maxR;
+        if (viewC.z > 2.0 * maxR) return;
+        // Trim the three-sigma footprint where even the brightest channel rounds to zero.
+        float support = min(1.0, sqrt(log(peak / minFlux) / 4.5));
+        float radius = maxR * support;
+        float boundR = 2.0 * radius;
         if (viewC.z > boundR) return;
         vec4 centreClip = projectionMatrix * viewC;
         float maxW = centreClip.w + boundR;
         if (maxW <= 0.0 ||
             abs(centreClip.x) > maxW + boundR * (abs(projectionMatrix[0][0]) + abs(projectionMatrix[2][0])) ||
             abs(centreClip.y) > maxW + boundR * (abs(projectionMatrix[1][1]) + abs(projectionMatrix[2][1]))) return;
-        float area = max(6.2831853 * sigR * sigR * ${(SKY_REF * SKY_REF).toFixed(4)}, 1e-35);
-        float peak = min(Fk / area, 1e20);
-        const float minFlux = 0.5 / 255.0;
-        if (!(peak > minFlux)) return;
-        // Trim the three-sigma footprint where even the brightest channel rounds to zero.
-        float support = min(1.0, sqrt(log(peak / minFlux) / 4.5));
         vec3 viewDir = normalize(viewC.xyz);
         vec3 axis = abs(viewDir.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
         vec3 tangent = normalize(cross(viewDir, axis));
-        vec3 bitangent = cross(viewDir, tangent);
-        float radius = maxR * support;
+        vec3 bitangent = cross(tangent, viewDir);
         vec4 dx = projectionMatrix * vec4(radius * tangent, 0.0);
         vec4 dy = projectionMatrix * vec4(radius * bitangent, 0.0);
-        // Conservative homogeneous bounds also cover quads that cross the eye plane.
-        vec3 extent = abs(dx.xyw) + abs(dy.xyw);
+        // Conservative homogeneous bounds for the circumscribing triangle (-sqrt(3),-1), (+sqrt(3),-1), (0,2).
+        vec3 extent = 1.732051 * abs(dx.xyw) + 2.0 * abs(dy.xyw);
         float clipW = centreClip.w + extent.z;
         if (clipW <= 0.0 || any(greaterThan(abs(centreClip.xy), vec2(clipW) + extent.xy))) return;
         vPeak = peak;
         vSplat = position.xy * support;
         vMode = support * support;
         gl_Position = centreClip + position.x * dx + position.y * dy;
-        gl_Position.z = 0.0;   // the additive sky has no depth; the eye plane still clips the quad
+        gl_Position.z = 0.0;   // the additive sky has no depth; the eye plane still clips the triangle
       #else
-        if (resolved && uSplats) return;
-        float size = 6.0 * sigPx;
-        if (resolved && (R < cell || size > uMaxPt) && D < 1.5) return;   // ambient (CPU)
         vec4 viewC = modelViewMatrix * vec4(450.0 * direction, 1.0);
         if (viewC.z >= 0.0) return;
         vec4 clipC = projectionMatrix * viewC;
@@ -4804,21 +4844,21 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   const SKY = { mat: null, main: null, lod: null, proc: null, gs: null, k: 1, wholeK: 1, useSplats: true, exposure: { mode: 'auto', stops: 0, wholeStops: 0, target: 0, activeTarget: 0, manual: null, time: undefined }, amb: [0, 0, 0], maxPt: 64, scan: null, turnScan: null, scannedSig: null, scannedSplats: null, scannedPx: 0, lodSet: new Map(), labels: new Map(), labelSig: null, labelActive: [], ring: null, bgMesh: null, lodN: 0 };
   function skyAttrs(T3, n) {
     const g = new T3.BufferGeometry(), mk = (k) => new Float32Array(k);
-    const A = { hi: mk(3 * n), lo: mk(3 * n), lc: mk(n), temp: mk(n), cell: mk(n), gs: mk(n).fill(1) };
+    const A = { hi: mk(3 * n), lo: mk(3 * n), meta: mk(3 * n), gs: mk(n).fill(1) };
     g.setAttribute('position', new T3.BufferAttribute(A.hi, 3)); g.setAttribute('lo', new T3.BufferAttribute(A.lo, 3));
-    g.setAttribute('lc', new T3.BufferAttribute(A.lc, 1)); g.setAttribute('temp', new T3.BufferAttribute(A.temp, 1));
-    g.setAttribute('cell', new T3.BufferAttribute(A.cell, 1)); g.setAttribute('gs', new T3.BufferAttribute(A.gs, 1));
+    g.setAttribute('meta', new T3.BufferAttribute(A.meta, 3)); g.setAttribute('gs', new T3.BufferAttribute(A.gs, 1));
     g.boundingSphere = new T3.Sphere(new T3.Vector3(), 1e12);
     return { g, A };
   }
   function skyPut(A, j, x, y, z, lc, T, c) {
-    let h = Math.fround(x); A.hi[3 * j] = h; A.lo[3 * j] = x - h; h = Math.fround(y); A.hi[3 * j + 1] = h; A.lo[3 * j + 1] = y - h;
-    h = Math.fround(z); A.hi[3 * j + 2] = h; A.lo[3 * j + 2] = z - h; A.lc[j] = lc; A.temp[j] = T; A.cell[j] = c;
+    const k = 3 * j;
+    let h = Math.fround(x); A.hi[k] = h; A.lo[k] = x - h; h = Math.fround(y); A.hi[k + 1] = h; A.lo[k + 1] = y - h;
+    h = Math.fround(z); A.hi[k + 2] = h; A.lo[k + 2] = z - h; A.meta[k] = lc; A.meta[k + 1] = T; A.meta[k + 2] = c;
   }
   function buildSkySplats(T3, points, count) {
     const g = new T3.InstancedBufferGeometry();
-    g.setAttribute('position', new T3.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
-    g.setIndex([0, 2, 1, 0, 3, 2]);
+    // Circumscribing equilateral triangle around the unit disc: 3 vertices instead of 4 (25% fewer vertex runs).
+    g.setAttribute('position', new T3.Float32BufferAttribute([-1.7320508, -1, 0, 1.7320508, -1, 0, 0, 2, 0], 3));
     for (const [name, attr] of Object.entries(points.attributes)) {
       g.setAttribute(name === 'position' ? 'centre' : name,
         new T3.InstancedBufferAttribute(attr.array.subarray(0, count * attr.itemSize), attr.itemSize));
@@ -4892,7 +4932,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       const yy = ((j - y) * invDy) ** 2, row = j * SKY_VIEW_COLS;
       for (let i = a; i <= b; i++) {
         const r2 = ((i - x) * invDx) ** 2 + yy;
-        if (r2 < 9) grid[row + i] += scale * Math.exp(-0.5 * r2);
+        if (r2 < 9) grid[row + i] += scale * MAP_SPLAT_PROFILE[(r2 * (256 / 9) + 0.5) | 0];
       }
     }
   }
@@ -5085,7 +5125,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     return `${+magnitude === 0 ? '' : stops < 0 ? '−' : '+'}${magnitude} stops`;
   }
   function lodStep(budget) {   // resolve near cells into stars, up to `budget` stars this frame; upload when complete
-    const J = SKY.lodJob, G = PROC, l = SKY.lod, A = l.A, cap = A.lc.length, fluxes = skySourceFluxes();
+    const J = SKY.lodJob, G = PROC, l = SKY.lod, A = l.A, cap = A.gs.length, fluxes = skySourceFluxes();
     let done = 0;
     while (J.k < J.near.length && done < budget) {
       const i = J.near[J.k], R = J.near[J.k + 1], c = G.S[i], blend = Math.min(1, (LOD.K * c - R) / (0.5 * LOD.K * c)); J.k += 2;
@@ -5124,7 +5164,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     }
     if (J.n !== prevN || J.n > 0) l.g.setDrawRange(0, J.n);
     if (J.n > 0) {
-      for (const nm of ['position', 'lo', 'lc', 'temp', 'cell']) {
+      for (const nm of ['position', 'lo', 'meta']) {
         const at = l.g.attributes[nm];
         at.needsUpdate = true;
         at.updateRange = { offset: 0, count: J.n * at.itemSize };
@@ -5786,7 +5826,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   function inlineSkyFrame(time) {
     INLINE_SKY.frame = 0;
     if (!inlineSkyActive() || document.hidden) return;
-    const meteringTurn = !!SKY.turnScan;
+    const hadScan = !!(SKY.turnScan || SKY.scan);
     try { frame360(time, null, true); }
     catch (err) {
       INLINE_SKY.failed = true;
@@ -5799,9 +5839,9 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     const E = SKY.exposure, sig = skySig();
     const adapting = E.mode === 'auto' && (E.metered !== sig ||
       Math.abs(E.stops - (E.activeTarget ?? E.target)) > 0.03 || Math.abs(E.wholeStops - E.target) > 0.03);
-    // Even on a slow renderer a pending turn scan must finish. Give exposure
+    // Even on a slow renderer a pending turn or full-sky scan must finish. Give exposure
     // a short settling window when the result arrives.
-    if (meteringTurn && !SKY.turnScan && adapting) {
+    if (hadScan && !SKY.turnScan && !SKY.scan && adapting) {
       INLINE_SKY.settleUntil = Math.max(INLINE_SKY.settleUntil, time + 850);
     }
     // Finish scanning and uploading nearby stars for the current ship state before idling.
@@ -5850,7 +5890,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     }
   }
   function render360(renderer, camera, sky, xr) {
-    const splats = sky && S.bg && SKY.mat.uniforms.uSplats.value;
+    const splats = sky && S.bg && SKY.mat.uniforms.uSplats.value && SKY.splats.geometry.instanceCount > 0;
     SKY.splats.visible = splats;
     SKY.splats.layers.set(xr ? 0 : SKY_GLOW_LAYER);
     SKY.glowComposite.visible = splats && !xr;
@@ -5930,11 +5970,19 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       let turnMetering = false;
       if (!guard || S.playing) SKY.turnScan = null;
       if (jumped || (zoomed && (!S.playing || E.viewFov === undefined) && now - (E.lastGuard ?? -Infinity) > 100)) {
-        SKY.scan = SKY.turnScan = SKY.lodJob = null;
-        if (jumped) SKY.scannedSig = null;
-        if (E.mode === 'auto') {
-          scanStep(Infinity, px, true, guard ? cam : null);
+        if (!jumped && guard && E.mode === 'auto' && E.metered === curSig) {
+          SKY.turnScan = null;
+          const P = beginSkyScan(px, cam, true);
+          sampleSkySlice(P, Infinity, skySourceFluxes(), false, true);
+          finishViewportMeter(P);
           E.lastGuard = now;
+        } else {
+          SKY.scan = SKY.turnScan = SKY.lodJob = null;
+          if (jumped) SKY.scannedSig = null;
+          if (E.mode === 'auto') {
+            scanStep(Infinity, px, true, guard ? cam : null);
+            E.lastGuard = now;
+          }
         }
       } else if (guard && !S.playing && (turned || SKY.turnScan)) {
         turnMetering = scanTurnViewport(px, cam, turned);
@@ -5943,9 +5991,19 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       const hl = (x) => { const h = Math.fround(x); return [h, x - h]; }, X0 = hl(st.X[0]), X1 = hl(st.X[1]), X2 = hl(st.X[2]);
       U.uSeatHi.value.set(X0[0], X1[0], X2[0]); U.uSeatLo.value.set(X0[1], X1[1], X2[1]);
       U.uF.value.set(B.f[0], B.f[1], B.f[2]); U.uR.value.set(B.r[0], B.r[1], B.r[2]); U.uU.value.set(B.u[0], B.u[1], B.u[2]);
-      const phi = S.aberr ? st.phi : 0;
-      U.uPhi.value = phi; U.uEp.value = Math.exp(Math.min(phi, 70)); U.uEm.value = Math.exp(-phi);
+      const phi = S.aberr ? st.phi : 0, ep = Math.exp(Math.min(phi, 70));
+      U.uPhi.value = phi; U.uEp.value = ep; U.uEm.value = Math.exp(-phi);
       updateSkyExposure(now, st, guard); U.uK.value = SKY.k;
+      const bMax = PROC.s0BucketMax, bEnd = PROC.s0BucketEnd;
+      if (SKY.splats && bMax) {
+        const dMax4 = ep * ep * ep * ep, minS0 = (0.49 / 255) / Math.max(1e-30, SKY.k * dMax4);
+        let instN = 0;
+        for (let b = 0; b < bMax.length; b++) {
+          if (bMax[b] >= minS0) instN = bEnd[b];
+          else if (bMax[b] > 0) break;
+        }
+        SKY.splats.geometry.instanceCount = instN;
+      }
       U.uViewH.value = viewH; U.uMaxPt.value = SKY.maxPt; U.uBg.value = S.bg ? 1 : 0; U.uPr.value = xr ? Math.max(1, viewH / 1100) : r.getPixelRatio();
       const needScan = !!SKY.scan || !!SKY.lodJob || SKY.scannedSig !== curSig || SKY.scannedSplats !== SKY.useSplats ||
         Math.abs(Math.log(px / (SKY.scannedPx || px || 1))) > 0.15 ||
