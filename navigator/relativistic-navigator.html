@@ -319,7 +319,8 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
             <option value="20000">20,000 points</option>
             <option value="60000" selected>60,000 points</option>
             <option value="200000">200,000 points</option>
-            <option value="600000">600,000 points (slow)</option>
+            <option value="600000">600,000 points</option>
+            <option value="1000000">1,000,000 points (heavy)</option>
           </select>
         </label>
         <label class="ctl" for="reach" title="Where a go-flip-burn at the current drive, from where you are and how you are moving now, can bring you to rest">Reach from here
@@ -1179,44 +1180,82 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       { name: 'Milky Way bulge and bar', M: 1.5e10, ML: 3 }, { name: 'Milky Way stellar halo', M: 1e9, ML: 3 },
       { name: 'Andromeda disc', M: 7e10, ML: 2.5 }, { name: 'Andromeda bulge', M: 3e10, ML: 2.5 }];
     const MWtot = 5.75e10, mMW = MWtot / N_MW, mA = 1e11 / N_A;
-    const thin = { hR: 2.6 * KPC, hz: 0.3 * KPC }, thick = { hR: 2.0 * KPC, hz: 0.9 * KPC };
-    const bar = { a: 1.5 * KPC, b: 0.6 * KPC, c: 0.4 * KPC, ang: -27 * D2R }, ca = Math.cos(bar.ang), sa = Math.sin(bar.ang);
-    const halo = { rin: 1 * KPC, rout: 100 * KPC };
-    const ARM = { m: 4, pitch: 12 * D2R, amp: 0.4, Rref: 26000, ph: 0.8 * Math.PI };
-    const armMod = (R, ph) => 1 + ARM.amp * Math.cos(ARM.m * (ph - Math.log(Math.max(R, 1) / ARM.Rref) / Math.tan(ARM.pitch)) + ARM.ph);
-    const rhoDisc = (M, d, R, z) => M / (4 * Math.PI * d.hR * d.hR * d.hz) * Math.exp(-R / d.hR - Math.abs(z) / d.hz);
-    const rhoBar = (x, y, z) => { const xb = x * ca + y * sa, yb = -x * sa + y * ca; return 1.5e10 / (8 * Math.PI * bar.a * bar.b * bar.c) * Math.exp(-Math.sqrt((xb / bar.a) ** 2 + (yb / bar.b) ** 2 + (z / bar.c) ** 2)); };
-    const hk = 1e9 / (8 * Math.PI * (Math.pow(halo.rin, -0.5) - Math.pow(halo.rout, -0.5)));
-    const rhoHalo = (x, y, z) => hk * Math.pow(Math.max(halo.rin, Math.hypot(x, y, z / 0.7)), -3.5);
-    const rhoMW = (x, y, z) => { const R = Math.hypot(x, y); return rhoDisc(3.5e10, thin, R, z) * armMod(R, Math.atan2(y, x)) + rhoDisc(6e9, thick, R, z) + rhoBar(x, y, z) + rhoHalo(x, y, z); };
-    const sphere = () => { const ct = 2 * rnd() - 1, st = Math.sqrt(1 - ct * ct), az = 2 * Math.PI * rnd(); return [st * Math.cos(az), st * Math.sin(az), ct]; };
+    const compMA = COMPS.map((c, idx) => 4.83 - 2.5 * Math.log10((idx < 4 ? mMW : mA) / c.ML));
+    const thinHR = 2.6 * KPC, thinHZ = 0.3 * KPC, invThinHR = 1 / thinHR, invThinHZ = 1 / thinHZ;
+    const thickHR = 2.0 * KPC, thickHZ = 0.9 * KPC, invThickHR = 1 / thickHR, invThickHZ = 1 / thickHZ;
+    const thinC = 3.5e10 / (4 * Math.PI * thinHR * thinHR * thinHZ);
+    const thickC = 6e9 / (4 * Math.PI * thickHR * thickHR * thickHZ);
+    const barA = 1.5 * KPC, barB = 0.6 * KPC, barC = 0.4 * KPC, invBarA = 1 / barA, invBarB = 1 / barB, invBarC = 1 / barC;
+    const barAng = -27 * D2R, ca = Math.cos(barAng), sa = Math.sin(barAng);
+    const barK = 1.5e10 / (8 * Math.PI * barA * barB * barC);
+    const haloRin = 1 * KPC, haloRout = 100 * KPC, inv07 = 1 / 0.7;
+    const hk = 1e9 / (8 * Math.PI * (Math.pow(haloRin, -0.5) - Math.pow(haloRout, -0.5)));
+    const armM = 4, armAmp = 0.4, invArmMax = 1 / (1 + armAmp), invArmRef = 1 / 26000, invTanPitch = 1 / Math.tan(12 * D2R), armPh = 0.8 * Math.PI;
+    const armMod = (R, ph) => 1 + armAmp * Math.cos(armM * (ph - Math.log((R > 1 ? R : 1) * invArmRef) * invTanPitch) + armPh);
+    const rhoMW = (x, y, z) => {
+      const R = Math.sqrt(x * x + y * y), az = z < 0 ? -z : z;
+      const xb = (x * ca + y * sa) * invBarA, yb = (-x * sa + y * ca) * invBarB, zb = z * invBarC;
+      const hz = z * inv07, hr = Math.sqrt(x * x + y * y + hz * hz), hrc = hr > haloRin ? hr : haloRin;
+      return thinC * Math.exp(-R * invThinHR - az * invThinHZ) * armMod(R, Math.atan2(y, x))
+        + thickC * Math.exp(-R * invThickHR - az * invThickHZ)
+        + barK * Math.exp(-Math.sqrt(xb * xb + yb * yb + zb * zb))
+        + hk / (hrc * hrc * hrc * Math.sqrt(hrc));
+    };
     const lap = (h) => (rnd() < 0.5 ? -1 : 1) * -h * Math.log(1 - rnd());
     let i = 0;
     const putMW = (gx, gy, gz, c, Tk) => {
-      if (Math.hypot(gx + 26000, gy, gz) < 300) return false;            // leave the catalogue's own neighbourhood to the catalogue
-      X[i] = gx + 26000; Y[i] = gy; Z[i] = gz; S[i] = Math.cbrt(mMW / rhoMW(gx, gy, gz)); T[i] = Tk; CP[i] = c;
-      MA[i] = 4.83 - 2.5 * Math.log10(mMW / COMPS[c].ML); i++; return true;
+      const dx = gx + 26000;
+      if (dx * dx + gy * gy + gz * gz < 90000) return false;            // leave the catalogue's own neighbourhood to the catalogue
+      X[i] = dx; Y[i] = gy; Z[i] = gz; S[i] = Math.cbrt(mMW / rhoMW(gx, gy, gz)); T[i] = Tk; CP[i] = c;
+      MA[i] = compMA[c]; i++; return true;
     };
     const count = (c) => Math.round(N_MW * COMPS[c].M / MWtot);
-    for (let n = 0; n < count(0);) { const R = -thin.hR * Math.log((1 - rnd()) * (1 - rnd())); if (R > 25 * KPC) continue; const ph = 2 * Math.PI * rnd();
-      if (rnd() > armMod(R, ph) / (1 + ARM.amp)) continue; const young = rnd() < 0.15;
-      if (putMW(R * Math.cos(ph), R * Math.sin(ph), lap(young ? 0.1 * KPC : thin.hz), 0, young ? 7000 + 15000 * rnd() ** 2 : 4300 + 2200 * rnd())) n++; }
-    for (let n = 0; n < count(1);) { const R = -thick.hR * Math.log((1 - rnd()) * (1 - rnd())); if (R > 25 * KPC) continue; const ph = 2 * Math.PI * rnd();
-      if (putMW(R * Math.cos(ph), R * Math.sin(ph), lap(thick.hz), 1, 4000 + 1200 * rnd())) n++; }
-    for (let n = 0; n < count(2);) { const r = -Math.log((1 - rnd()) * (1 - rnd()) * (1 - rnd())), u = sphere();
-      const xb = bar.a * r * u[0], yb = bar.b * r * u[1]; if (putMW(xb * ca - yb * sa, xb * sa + yb * ca, bar.c * r * u[2], 2, 3900 + 900 * rnd())) n++; }
-    const a5 = Math.pow(halo.rin, -0.5), b5 = Math.pow(halo.rout, -0.5);
-    while (i < N_MW) { const r = Math.pow(a5 - rnd() * (a5 - b5), -2), u = sphere(); putMW(r * u[0], r * u[1], 0.7 * r * u[2], 3, 4200 + 800 * rnd()); }
+    const maxR = 25 * KPC, youngHZ = 0.1 * KPC, twoPi = 2 * Math.PI;
+    for (let n = 0, lim = count(0); n < lim;) {
+      const R = -thinHR * Math.log((1 - rnd()) * (1 - rnd())); if (R > maxR) continue;
+      const ph = twoPi * rnd();
+      if (rnd() > armMod(R, ph) * invArmMax) continue;
+      const young = rnd() < 0.15;
+      if (putMW(R * Math.cos(ph), R * Math.sin(ph), lap(young ? youngHZ : thinHZ), 0, young ? 7000 + 15000 * rnd() ** 2 : 4300 + 2200 * rnd())) n++;
+    }
+    for (let n = 0, lim = count(1); n < lim;) {
+      const R = -thickHR * Math.log((1 - rnd()) * (1 - rnd())); if (R > maxR) continue;
+      const ph = twoPi * rnd();
+      if (putMW(R * Math.cos(ph), R * Math.sin(ph), lap(thickHZ), 1, 4000 + 1200 * rnd())) n++;
+    }
+    for (let n = 0, lim = count(2); n < lim;) {
+      const r = -Math.log((1 - rnd()) * (1 - rnd()) * (1 - rnd()));
+      const ct = 2 * rnd() - 1, st = Math.sqrt(1 - ct * ct), az = twoPi * rnd();
+      const ux = st * Math.cos(az), uy = st * Math.sin(az);
+      const xb = barA * r * ux, yb = barB * r * uy;
+      if (putMW(xb * ca - yb * sa, xb * sa + yb * ca, barC * r * ct, 2, 3900 + 900 * rnd())) n++;
+    }
+    const a5 = Math.pow(haloRin, -0.5), b5 = Math.pow(haloRout, -0.5), ab5 = a5 - b5;
+    while (i < N_MW) {
+      const r = Math.pow(a5 - rnd() * ab5, -2);
+      const ct = 2 * rnd() - 1, st = Math.sqrt(1 - ct * ct), az = twoPi * rnd();
+      putMW(r * st * Math.cos(az), r * st * Math.sin(az), 0.7 * r * ct, 3, 4200 + 800 * rnd());
+    }
     // Andromeda: inclination 77 deg, major-axis position angle 38 deg, at (RA, Dec) = (10.6847, +41.2690) deg, 2.5 Mly
     const { cen, A, Bv, Cv } = M31F;
-    const hD = 5.3 * KPC, hzD = 0.3 * KPC, aB = 1.0 * KPC;
-    const rhoA = (R, z, r) => 7e10 / (4 * Math.PI * hD * hD * hzD) * Math.exp(-R / hD - Math.abs(z) / hzD) + 3e10 / (8 * Math.PI * aB ** 3) * Math.exp(-r / aB);
-    const putA = (lx, ly, lz, c, Tk) => { const p = add3(add3(add3(cen, scl(A, lx)), scl(Bv, ly)), scl(Cv, lz)); X[i] = p[0]; Y[i] = p[1]; Z[i] = p[2];
-      S[i] = Math.cbrt(mA / rhoA(Math.hypot(lx, ly), lz, Math.hypot(lx, ly, lz))); T[i] = Tk; CP[i] = c; MA[i] = 4.83 - 2.5 * Math.log10(mA / COMPS[c].ML); i++; };
-    const nAD = Math.round(N_A * 0.7);
-    for (let n = 0; n < nAD; n++) { const R = Math.min(30 * KPC, -hD * Math.log((1 - rnd()) * (1 - rnd()))), ph = 2 * Math.PI * rnd(), young = rnd() < 0.1;
-      putA(R * Math.cos(ph), R * Math.sin(ph), lap(hzD), 4, young ? 8000 + 12000 * rnd() ** 2 : 4600 + 1800 * rnd()); }
-    while (i < N) { const r = -aB * Math.log((1 - rnd()) * (1 - rnd()) * (1 - rnd())), u = sphere(); putA(r * u[0], r * u[1], r * u[2], 5, 4000 + 700 * rnd()); }
+    const cx = cen[0], cy = cen[1], cz = cen[2], Ax = A[0], Ay = A[1], Az = A[2], Bx = Bv[0], By = Bv[1], Bz = Bv[2], Cx = Cv[0], Cy = Cv[1], Cz = Cv[2];
+    const hD = 5.3 * KPC, hzD = 0.3 * KPC, aB = 1.0 * KPC, invHD = 1 / hD, invHzD = 1 / hzD, invAB = 1 / aB;
+    const rhoAD = 7e10 / (4 * Math.PI * hD * hD * hzD), rhoAB = 3e10 / (8 * Math.PI * aB * aB * aB);
+    const putA = (lx, ly, lz, c, Tk) => {
+      X[i] = cx + Ax * lx + Bx * ly + Cx * lz; Y[i] = cy + Ay * lx + By * ly + Cy * lz; Z[i] = cz + Az * lx + Bz * ly + Cz * lz;
+      const R2 = lx * lx + ly * ly, R = Math.sqrt(R2), r = Math.sqrt(R2 + lz * lz), az = lz < 0 ? -lz : lz;
+      S[i] = Math.cbrt(mA / (rhoAD * Math.exp(-R * invHD - az * invHzD) + rhoAB * Math.exp(-r * invAB))); T[i] = Tk; CP[i] = c; MA[i] = compMA[c]; i++;
+    };
+    const nAD = Math.round(N_A * 0.7), maxRA = 30 * KPC;
+    for (let n = 0; n < nAD; n++) {
+      const R = Math.min(maxRA, -hD * Math.log((1 - rnd()) * (1 - rnd()))), ph = twoPi * rnd(), young = rnd() < 0.1;
+      putA(R * Math.cos(ph), R * Math.sin(ph), lap(hzD), 4, young ? 8000 + 12000 * rnd() ** 2 : 4600 + 1800 * rnd());
+    }
+    while (i < N) {
+      const r = -aB * Math.log((1 - rnd()) * (1 - rnd()) * (1 - rnd()));
+      const ct = 2 * rnd() - 1, st = Math.sqrt(1 - ct * ct), az = twoPi * rnd();
+      putA(r * st * Math.cos(az), r * st * Math.sin(az), r * ct, 5, 4000 + 700 * rnd());
+    }
     return { N, NMW: N_MW, X, Y, Z, S, MA, T, CP, COMPS, mPer: [mMW, mMW, mMW, mMW, mA, mA] };
   }
   let PROC = genProc(60000);
@@ -1569,8 +1608,18 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     return { cx, cy, R, rings, projXYZ, rot, O, ship, pp, ox, oy, k, EX, EY, EN, c3, sEl, ringAt, unit: pp.radius === 'seat' ? 'seat' : 'ly' };
   }
   const ease = (f) => f < 0.5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2;
+  const EXP_MAX = 8, EXP_SCALE = 512;
+  const EXP_LUT = Uint8Array.from({ length: EXP_MAX * EXP_SCALE + 1 }, (_, i) => Math.round(255 * (1 - Math.exp(-i / EXP_SCALE))));
+  const LITTLE_ENDIAN = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
+  const toneByte = (x) => (x <= 0 ? 0 : x >= EXP_MAX ? 255 : EXP_LUT[(x * EXP_SCALE + 0.5) | 0]);
   let MB = null;
-  function mapBuffer(w, h) { if (!MB || MB.w !== w || MB.h !== h) MB = { w, h, buf: new Float32Array(w * h * 3), img: mctx.createImageData(w, h) }; else MB.buf.fill(0); return MB; }
+  function mapBuffer(w, h, clear = true) {
+    if (!MB || MB.w !== w || MB.h !== h) {
+      const img = mctx.createImageData(w, h);
+      MB = { w, h, buf: new Float32Array(w * h * 3), img, img32: new Uint32Array(img.data.buffer) };
+    } else if (clear) MB.buf.fill(0);
+    return MB;
+  }
   function addPx(B, x, y, k, v) { const xi = x | 0, yi = y | 0; if (xi < 0 || yi < 0 || xi >= B.w || yi >= B.h) return; const i = (yi * B.w + xi) * 3; B.buf[i] += LUT[k] * v; B.buf[i + 1] += LUT[k + 1] * v; B.buf[i + 2] += LUT[k + 2] * v; }
   function discPx(B, x, y, k, v, rad) {
     if (rad <= 0.9) { addPx(B, x, y, k, v); return; }
@@ -1578,12 +1627,22 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     for (let dx = -n; dx <= n; dx++) for (let dy = -n; dy <= n; dy++) { const d2 = dx * dx + dy * dy; if (d2 <= R2) addPx(B, x + dx, y + dy, k, v * (1 - 0.6 * d2 / R2)); }
   }
   function blitBuf(ctx, B) {
-    const d = B.img.data, n = B.w * B.h, buf = B.buf;
-    for (let i = 0, j = 0, q = 0; i < n; i++, j += 3, q += 4) {
-      d[q] = buf[j] ? 255 * (1 - Math.exp(-buf[j])) : 0;
-      d[q + 1] = buf[j + 1] ? 255 * (1 - Math.exp(-buf[j + 1])) : 0;
-      d[q + 2] = buf[j + 2] ? 255 * (1 - Math.exp(-buf[j + 2])) : 0;
-      d[q + 3] = 255;
+    const n = B.w * B.h, buf = B.buf;
+    if (LITTLE_ENDIAN) {
+      const u32 = B.img32;
+      for (let i = 0, j = 0; i < n; i++, j += 3) {
+        const r = buf[j], g = buf[j + 1], b = buf[j + 2];
+        if ((r + g + b) === 0) { u32[i] = 0xFF000000; continue; }
+        const rb = r >= EXP_MAX ? 255 : r > 0 ? EXP_LUT[(r * EXP_SCALE + 0.5) | 0] : 0;
+        const gb = g >= EXP_MAX ? 255 : g > 0 ? EXP_LUT[(g * EXP_SCALE + 0.5) | 0] : 0;
+        const bb = b >= EXP_MAX ? 255 : b > 0 ? EXP_LUT[(b * EXP_SCALE + 0.5) | 0] : 0;
+        u32[i] = 0xFF000000 | (bb << 16) | (gb << 8) | rb;
+      }
+    } else {
+      const d = B.img.data;
+      for (let i = 0, j = 0, q = 0; i < n; i++, j += 3, q += 4) {
+        d[q] = toneByte(buf[j]); d[q + 1] = toneByte(buf[j + 1]); d[q + 2] = toneByte(buf[j + 2]); d[q + 3] = 255;
+      }
     }
     ctx.putImageData(B.img, 0, 0);
   }
@@ -1716,41 +1775,61 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   const MAP_SPLAT_BUDGET = 1800, MAP_SPLAT_PREVIEW_BUDGET = 450;
   const MAP_SPLAT_PROFILE = Float32Array.from({ length: 257 }, (_, i) => Math.exp(-4.5 * i / 256));
   let mapSplatModel, mapSplatLayers, mapSplatKey, mapSplatCount = 0;
+  const mapRasterCache = { source: null, key: null, cv: null, ctx: null };
   function mapGaussianTree(P) {
-    const groups = P.COMPS.map(() => []);
-    for (let i = 0; i < P.N; i++) groups[P.CP[i]].push(i);
-    const makeNode = (indices, depth) => {
-      const n = indices.length, first = indices[0], ox = P.X[first], oy = P.Y[first], oz = P.Z[first];
+    const N = P.N, nComp = P.COMPS.length, PX = P.X, PY = P.Y, PZ = P.Z, PS = P.S, PT = P.T, PCP = P.CP;
+    const order = new Int32Array(N), scratch = new Int32Array(N);
+    const compCounts = new Int32Array(nComp), compStarts = new Int32Array(nComp), compCur = new Int32Array(nComp);
+    for (let i = 0; i < N; i++) compCounts[PCP[i]]++;
+    for (let c = 0, off = 0; c < nComp; c++) { compStarts[c] = compCur[c] = off; off += compCounts[c]; }
+    for (let i = 0; i < N; i++) order[compCur[PCP[i]]++] = i;
+    const makeNode = (src, dst, start, end, depth) => {
+      const n = end - start, first = src[start], ox = PX[first], oy = PY[first], oz = PZ[first];
       let sx = 0, sy = 0, sz = 0, xx = 0, yy = 0, zz = 0, xy = 0, xz = 0, yz = 0, temp = 0, pad = 0;
       let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
-      for (const i of indices) {
-        const x = P.X[i] - ox, y = P.Y[i] - oy, z = P.Z[i] - oz;
+      for (let k = start; k < end; k++) {
+        const i = src[k];
+        const x = PX[i] - ox, y = PY[i] - oy, z = PZ[i] - oz;
         sx += x; sy += y; sz += z; xx += x * x; yy += y * y; zz += z * z; xy += x * y; xz += x * z; yz += y * z;
-        x0 = Math.min(x0, x); y0 = Math.min(y0, y); z0 = Math.min(z0, z);
-        x1 = Math.max(x1, x); y1 = Math.max(y1, y); z1 = Math.max(z1, z);
-        temp += P.T[i]; pad += Math.min(30000, P.S[i]) * 0.2;
+        if (x < x0) x0 = x; if (x > x1) x1 = x;
+        if (y < y0) y0 = y; if (y > y1) y1 = y;
+        if (z < z0) z0 = z; if (z > z1) z1 = z;
+        temp += PT[i]; const s = PS[i]; pad += (s < 30000 ? s : 30000) * 0.2;
       }
-      const x = sx / n, y = sy / n, z = sz / n, variance = Math.max(1, (pad / n) ** 2);
-      const dx = Math.sqrt(Math.max(0, xx / n - x * x) + variance);
-      const dy = Math.sqrt(Math.max(0, yy / n - y * y) + variance);
-      const dz = Math.sqrt(Math.max(0, zz / n - z * z) + variance);
-      const component = P.CP[first];
+      const invN = 1 / n, x = sx * invN, y = sy * invN, z = sz * invN;
+      const pMean = pad * invN, variance = pMean > 1 ? pMean * pMean : 1;
+      const dx = Math.sqrt(Math.max(0, xx * invN - x * x) + variance);
+      const dy = Math.sqrt(Math.max(0, yy * invN - y * y) + variance);
+      const dz = Math.sqrt(Math.max(0, zz * invN - z * z) + variance);
+      const component = PCP[first];
       const node = {
         x: ox + x, y: oy + y, z: oz + z, dx, dy, dz, n,
         rx: Math.max(x - x0, x1 - x) / dx, ry: Math.max(y - y0, y1 - y) / dy, rz: Math.max(z - z0, z1 - z) / dz,
-        xy: (xy / n - x * y) / (dx * dy), xz: (xz / n - x * z) / (dx * dz), yz: (yz / n - y * z) / (dy * dz),
-        temperature: temp / n,
+        xy: (xy * invN - x * y) / (dx * dy), xz: (xz * invN - x * z) / (dx * dz), yz: (yz * invN - y * z) / (dy * dz),
+        temperature: temp * invN,
         mass: n * P.mPer[component],
         light: n * (component < 4 ? 0.32 * 60000 / P.NMW : 0.22)
       };
       if (n <= 12 || depth >= 11) return node;
-      const mx = ox + (x0 + x1) / 2, my = oy + (y0 + y1) / 2, mz = oz + (z0 + z1) / 2;
-      const bins = Array.from({ length: 8 }, () => []);
-      for (const i of indices) bins[(P.X[i] >= mx ? 1 : 0) + (P.Y[i] >= my ? 2 : 0) + (P.Z[i] >= mz ? 4 : 0)].push(i);
-      node.children = bins.filter(bin => bin.length).map(bin => makeNode(bin, depth + 1));
+      const mx = ox + (x0 + x1) * 0.5, my = oy + (y0 + y1) * 0.5, mz = oz + (z0 + z1) * 0.5;
+      const counts = new Int32Array(8), starts = new Int32Array(8), cur = new Int32Array(8);
+      for (let k = start; k < end; k++) {
+        const i = src[k];
+        counts[(PX[i] >= mx ? 1 : 0) | (PY[i] >= my ? 2 : 0) | (PZ[i] >= mz ? 4 : 0)]++;
+      }
+      for (let b = 0, off = start; b < 8; b++) { starts[b] = cur[b] = off; off += counts[b]; }
+      for (let k = start; k < end; k++) {
+        const i = src[k];
+        dst[cur[(PX[i] >= mx ? 1 : 0) | (PY[i] >= my ? 2 : 0) | (PZ[i] >= mz ? 4 : 0)]++] = i;
+      }
+      const children = [];
+      for (let b = 0; b < 8; b++) if (counts[b]) children.push(makeNode(dst, src, starts[b], starts[b] + counts[b], depth + 1));
+      node.children = children;
       return node;
     };
-    return groups.filter(group => group.length).map(group => makeNode(group, 0));
+    const roots = [];
+    for (let c = 0; c < nComp; c++) if (compCounts[c]) roots.push(makeNode(order, scratch, compStarts[c], compStarts[c] + compCounts[c], 0));
+    return roots;
   }
   function blendMapGaussian(layer, x, y, xx, xy, yy, ci, light) {
     const det = xx * yy - xy * xy, rx = 3 * Math.sqrt(xx), ry = 3 * Math.sqrt(yy);
@@ -1879,28 +1958,36 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
         res.fx = b.fx + (res.fx - b.fx) * e; res.fy = b.fy + (res.fy - b.fy) * e; }
       return res;
     };
-    const Bf = mapBuffer(map.width, map.height), q = { x: 0, y: 0, r: 0, D: 1, dist: 0, h: 0, rho: 0 }, R = Pn.R, cx = Pn.cx, cy = Pn.cy;
+    const q = { x: 0, y: 0, r: 0, D: 1, dist: 0, h: 0, rho: 0 }, R = Pn.R, cx = Pn.cx, cy = Pn.cy;
     // Brightness by height off the plane (option): full near the plane through the map's centre, dimmer above or below it.
     // The scale is an eighth of the view's radius on a linear map, and a quarter of the star's distance along the plane otherwise.
     const byH = S.depth === 'height', hEdge = S.radius === 'lin' ? S.zoom / MV.k / 8 : 0;
     const hW = (a) => { if (!byH) return 1; const sc = hEdge || Math.max(0.05, 0.25 * a.rho), u = a.h / sc; return Math.max(0.05, 1 / (1 + u * u)); };
     const splats = S.proc && S.mapGalaxy === 'splats';
-    if (splats) {
-      const linear = !Po && S.radius === 'lin' && S.view !== 'ship';
-      const { view, up, radius, zoom, mk, mu, nrm, c3, az, el } = Pn.pp;
-      // An origin map can keep its galaxy image as ship time changes. Moving
-      // frames also depend on position and the current relativistic transform.
-      const preview = !!mapSplatRestore || !!Po || turning;
-      const key = Po ? null : JSON.stringify([view, up, radius, zoom, mk, mu, nrm, c3, az, el, w, dpr, S.depth, S.g, S.cap, Pn.O, preview,
-        view === 'origin' ? null : [st.phi, st.v, B.f, B.r, B.u]]);
-      drawMapGaussians(Bf, w, dpr, place, hW, linear, key, preview);
-    } else if (S.proc) {
-      const P = PROC, mwI = 0.32 * Math.sqrt(60000 / P.NMW);
-      for (let i = 0; i < P.N; i++) {
-        place(P.X[i], P.Y[i], P.Z[i], q);
-        if (q.x < -1 || q.y < -1 || q.x > w + 1 || q.y > w + 1) { PSX[i] = NaN; continue; }
-        PSX[i] = q.x; PSY[i] = q.y;
-        addPx(Bf, q.x * dpr, q.y * dpr, lutIdx(P.T[i] * q.D), (P.CP[i] < 4 ? mwI : 0.22) * hW(q));
+    const preview = splats && (!!mapSplatRestore || !!Po || turning);
+    const { view, up, radius, zoom, mk, mu, nrm, c3, az, el } = Pn.pp;
+    // An origin map keeps both its galaxy and catalogue star pixels as ship time changes.
+    // Moving frames also depend on position and the current relativistic transform.
+    const baseState = Po ? null : JSON.stringify([view, up, radius, zoom, mk, mu, nrm, c3, az, el, w, dpr, S.depth, S.g, S.cap, Pn.O,
+      view === 'origin' ? null : [st.phi, st.v, B.f, B.r, B.u]]);
+    const rasterKey = baseState ? `${baseState}|${S.proc ? 1 : 0}|${splats ? 's' : 'p'}|${preview ? 1 : 0}|${S.density}|${S.sel}|${S.loopSel}|${PINNED.length}` : null;
+    const rasterHit = !!(rasterKey && mapRasterCache.source === PROC && mapRasterCache.key === rasterKey &&
+      mapRasterCache.cv?.width === map.width && mapRasterCache.cv?.height === map.height);
+    let Bf = null;
+    if (!rasterHit) {
+      Bf = mapBuffer(map.width, map.height, !splats);
+      if (splats) {
+        const linear = !Po && S.radius === 'lin' && S.view !== 'ship';
+        const key = baseState ? `${baseState}|${preview ? 1 : 0}` : null;
+        drawMapGaussians(Bf, w, dpr, place, hW, linear, key, preview);
+      } else if (S.proc) {
+        const P = PROC, mwI = 0.32 * Math.sqrt(60000 / P.NMW);
+        for (let i = 0; i < P.N; i++) {
+          place(P.X[i], P.Y[i], P.Z[i], q);
+          if (q.x < -1 || q.y < -1 || q.x > w + 1 || q.y > w + 1) { PSX[i] = NaN; continue; }
+          PSX[i] = q.x; PSY[i] = q.y;
+          addPx(Bf, q.x * dpr, q.y * dpr, lutIdx(P.T[i] * q.D), (P.CP[i] < 4 ? mwI : 0.22) * hW(q));
+        }
       }
     }
     const splatNote = document.getElementById('map-splat-note');
@@ -1918,12 +2005,25 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
         if (o.land && !o.earth && !o.minor) { const dx = q.x - cx, dy = q.y - cy, t = (cx - 12) / Math.max(Math.abs(dx), Math.abs(dy)); pts.push({ o, edge: true, x: cx + dx * t, y: cy + dy * t, D: q.D }); }
         continue; }
       const wt = hW(q); pts.push({ o, x: q.x, y: q.y, D: q.D, w: wt, fx: q.fx, fy: q.fy });
-      if (!o.land || o.key === 'lmc' || o.earth) {
+      if (!rasterHit && (!o.land || o.key === 'lmc' || o.earth)) {
         const rad = o.land ? 2.2 : Math.min(2.6, 0.7 + 0.45 * Math.log2(1 + (o.mass || 1)));
         discPx(Bf, q.x * dpr, q.y * dpr, lutIdx((o.T || 5800) * q.D), (o.land ? 1.6 : 1.1 + 0.25 * Math.min(4, o.mass || 1)) * wt, rad * dpr);
       }
     }
-    blitBuf(mctx, Bf);
+    if (rasterHit) {
+      mctx.setTransform(1, 0, 0, 1, 0, 0);
+      mctx.drawImage(mapRasterCache.cv, 0, 0);
+    } else if (rasterKey) {
+      if (!mapRasterCache.cv) { mapRasterCache.cv = document.createElement('canvas'); mapRasterCache.ctx = mapRasterCache.cv.getContext('2d'); }
+      if (mapRasterCache.cv.width !== map.width || mapRasterCache.cv.height !== map.height) { mapRasterCache.cv.width = map.width; mapRasterCache.cv.height = map.height; }
+      blitBuf(mapRasterCache.ctx, Bf);
+      mapRasterCache.source = PROC;
+      mapRasterCache.key = rasterKey;
+      mctx.setTransform(1, 0, 0, 1, 0, 0);
+      mctx.drawImage(mapRasterCache.cv, 0, 0);
+    } else {
+      blitBuf(mctx, Bf);
+    }
     const ctx = mctx; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const col = { ink: css('--space-ink'), muted: css('--space-muted'), grid: 'rgba(150,170,190,0.22)', seat: css('--seat'), home: css('--home'), dest: css('--dest') };
     ctx.font = `10px ${css('--font-data')}`; ctx.lineWidth = 1;
@@ -2463,24 +2563,37 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     const put = (i, j, w) => { if (wrap) i = ((i % l.w) + l.w) % l.w; if (i < 0 || j < 0 || i >= l.w || j >= l.h) return; const q = (j * l.w + i) * 3; l.buf[q] += r * w; l.buf[q + 1] += g * w; l.buf[q + 2] += b * w; };
     put(i0, j0, (1 - fx) * (1 - fy)); put(i0 + 1, j0, fx * (1 - fy)); put(i0, j0 + 1, (1 - fx) * fy); put(i0 + 1, j0 + 1, fx * fy);
   }
-  function pyrCollapse(P, wrap, top) {
-    for (let k = top; k > 0; k--) {
-      const s = P[k], d = P[k - 1], sb = s.buf, db = d.buf;
-      // The horizontal neighbours and weights are the same on every row.
-      const left = new Uint32Array(d.w), right = new Uint32Array(d.w), xWeight = new Float32Array(d.w);
-      for (let i = 0; i < d.w; i++) {
+  const PYR_X = new Map();
+  function pyrXTable(dw, sw, wrap) {
+    const key = `${dw}|${sw}|${wrap ? 1 : 0}`;
+    let tab = PYR_X.get(key);
+    if (!tab) {
+      const left = new Uint32Array(dw), right = new Uint32Array(dw), xWeight = new Float32Array(dw);
+      for (let i = 0; i < dw; i++) {
         const xs = (i + 0.5) / 2 - 0.5, ix = Math.floor(xs);
-        left[i] = 3 * (wrap ? (ix + s.w) % s.w : Math.max(0, ix));
-        right[i] = 3 * (wrap ? (ix + 1) % s.w : Math.min(s.w - 1, ix + 1));
+        left[i] = 3 * (wrap ? (ix + sw) % sw : Math.max(0, ix));
+        right[i] = 3 * (wrap ? (ix + 1) % sw : Math.min(sw - 1, ix + 1));
         xWeight[i] = xs - ix;
       }
-      for (let j = 0; j < d.h; j++) {
-        const ys = (j + 0.5) / 2 - 0.5, jf = Math.floor(ys), fy = ys - jf, ja = Math.max(0, Math.min(s.h - 1, jf)), jb = Math.max(0, Math.min(s.h - 1, jf + 1));
-        for (let i = 0; i < d.w; i++) {
-          const fx = xWeight[i];
-          const a = ja * s.w * 3 + left[i], b = ja * s.w * 3 + right[i];
-          const c = jb * s.w * 3 + left[i], e = jb * s.w * 3 + right[i], q = (j * d.w + i) * 3;
-          const w00 = (1 - fx) * (1 - fy) * 0.25, w10 = fx * (1 - fy) * 0.25, w01 = (1 - fx) * fy * 0.25, w11 = fx * fy * 0.25;
+      tab = { left, right, xWeight };
+      if (PYR_X.size > 64) PYR_X.clear();
+      PYR_X.set(key, tab);
+    }
+    return tab;
+  }
+  function pyrCollapse(P, wrap, top) {
+    for (let k = top; k > 0; k--) {
+      const s = P[k], d = P[k - 1], sb = s.buf, db = d.buf, dw = d.w, dh = d.h, sw3 = s.w * 3, sh1 = s.h - 1;
+      const { left, right, xWeight } = pyrXTable(dw, s.w, wrap);
+      for (let j = 0; j < dh; j++) {
+        const ys = (j + 0.5) / 2 - 0.5, jf = Math.floor(ys), fy = ys - jf;
+        const rowA = (jf < 0 ? 0 : jf > sh1 ? sh1 : jf) * sw3;
+        const rowB = (jf + 1 < 0 ? 0 : jf + 1 > sh1 ? sh1 : jf + 1) * sw3;
+        const fy0 = (1 - fy) * 0.25, fy1 = fy * 0.25;
+        for (let i = 0, q = j * dw * 3; i < dw; i++, q += 3) {
+          const fx = xWeight[i], fx1 = 1 - fx, li = left[i], ri = right[i];
+          const a = rowA + li, b = rowA + ri, c = rowB + li, e = rowB + ri;
+          const w00 = fx1 * fy0, w10 = fx * fy0, w01 = fx1 * fy1, w11 = fx * fy1;
           db[q] += sb[a] * w00 + sb[b] * w10 + sb[c] * w01 + sb[e] * w11;
           db[q + 1] += sb[a + 1] * w00 + sb[b + 1] * w10 + sb[c + 1] * w01 + sb[e + 1] * w11;
           db[q + 2] += sb[a + 2] * w00 + sb[b + 2] * w10 + sb[c + 2] * w01 + sb[e + 2] * w11;
@@ -2492,7 +2605,8 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   function getPyr(key, W, H, ctx) {
     let image = PYRS.get(key);
     if (!image || image.width !== W || image.height !== H) {
-      image = { width: W, height: H, levels: makePyr(W, H), pixels: ctx.createImageData(W, H) };
+      const pixels = ctx.createImageData(W, H);
+      image = { width: W, height: H, levels: makePyr(W, H), pixels, pixels32: new Uint32Array(pixels.data.buffer) };
       PYRS.set(key, image);
     }
     return image;
@@ -2606,14 +2720,28 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     }
     const k = gain;
     if (image.gain !== k) {
-      const dd = image.pixels.data, b0 = P[0].buf, [a0, a1, a2] = image.ambient;
-      const tone = (flux) => 255 * (1 - Math.exp(-flux * k));
-      const r0 = tone(a0), g0 = tone(a1), bkg = tone(a2);
-      for (let j = 0, q = 0; j < b0.length; j += 3, q += 4) {
-        dd[q] = b0[j] ? tone(b0[j] + a0) : r0;
-        dd[q + 1] = b0[j + 1] ? tone(b0[j + 1] + a1) : g0;
-        dd[q + 2] = b0[j + 2] ? tone(b0[j + 2] + a2) : bkg;
-        dd[q + 3] = 255;
+      const b0 = P[0].buf, [a0, a1, a2] = image.ambient;
+      const r0 = toneByte(a0 * k), g0 = toneByte(a1 * k), bkg = toneByte(a2 * k);
+      if (LITTLE_ENDIAN) {
+        const u32 = image.pixels32, bg32 = 0xFF000000 | (bkg << 16) | (g0 << 8) | r0;
+        const ks = k * EXP_SCALE, lim = EXP_MAX / k;
+        for (let i = 0, j = 0, n = W * H; i < n; i++, j += 3) {
+          const r = b0[j], g = b0[j + 1], b = b0[j + 2];
+          if ((r + g + b) === 0) { u32[i] = bg32; continue; }
+          const vr = r + a0, vg = g + a1, vb = b + a2;
+          const rb = vr >= lim ? 255 : vr > 0 ? EXP_LUT[(vr * ks + 0.5) | 0] : 0;
+          const gb = vg >= lim ? 255 : vg > 0 ? EXP_LUT[(vg * ks + 0.5) | 0] : 0;
+          const bb = vb >= lim ? 255 : vb > 0 ? EXP_LUT[(vb * ks + 0.5) | 0] : 0;
+          u32[i] = 0xFF000000 | (bb << 16) | (gb << 8) | rb;
+        }
+      } else {
+        const dd = image.pixels.data;
+        for (let j = 0, q = 0; j < b0.length; j += 3, q += 4) {
+          dd[q] = b0[j] ? toneByte((b0[j] + a0) * k) : r0;
+          dd[q + 1] = b0[j + 1] ? toneByte((b0[j + 1] + a1) * k) : g0;
+          dd[q + 2] = b0[j + 2] ? toneByte((b0[j + 2] + a2) * k) : bkg;
+          dd[q + 3] = 255;
+        }
       }
       image.gain = k;
     }
@@ -2752,7 +2880,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   }));
 
   // ================= playback and hold-to-commit =================
-  let raf = 0, lastSky = 0, lastPlaybackPanels = 0;
+  let raf = 0, lastSky = 0, lastPlaybackPanels = 0, playbackPanelIdx = 0;
   const PLAY = { t0: 0, tau0: 0, r: 1 };
   function playRate() { const T = tauMax(); return T / Math.min(30, Math.max(10, T)) * (S.speed || 1); }
   // ship time follows the wall clock while playing; called from the page's frames and, in a headset, from the XR frame loop
@@ -2777,6 +2905,23 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     syncSeatBar();
     if (inlineSkyActive()) requestAnimationFrame(() => { if (!S.playing && !VR.open) drawDynamic(true); });
   }
+  function drawPlaybackPanelStep() {
+    syncSeatBar();
+    // Spread visible non-sky panels across ticks so inline 120 Hz WebGL never hits a multi-panel spike.
+    const panels = [
+      ['readout', () => drawReadout()],
+      ['strip', () => drawStrip()],
+      ['chart', () => drawMap()],
+      ['plane', () => drawPlane()],
+      ['st', () => drawST()],
+      ['st1', () => drawST1()],
+    ];
+    for (let tried = 0; tried < panels.length; tried++) {
+      const [key, fn] = panels[playbackPanelIdx++ % panels.length];
+      if (!LZ.on || LZ.vis[key] !== false) { fn(); return; }
+      LZ.dirty[key] = true;
+    }
+  }
   function startPlay(fromStart) {
     if (fromStart || (!S.forever && S.tau >= tauMax())) S.tau = 0;
     S.playing = true; document.getElementById('play').textContent = 'Pause'; syncSeatBar();
@@ -2790,7 +2935,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
         if (inlineSkyActive()) {
           INLINE_SKY.panoDirty = true;
           requestInlineSky();
-          if (now - lastPlaybackPanels >= 125) { lastPlaybackPanels = now; drawDynamic(false); }
+          if (now - lastPlaybackPanels >= 125) { lastPlaybackPanels = now; drawPlaybackPanelStep(); }
         } else drawDynamic(now - lastSky > 350 ? (lastSky = now, true) : false);
       }
       if (S.playing) raf = requestAnimationFrame(step);
@@ -4540,9 +4685,9 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       varying vec2 vSplat;
     #endif
     uniform bool uSplats;
-    attribute vec3 lo; attribute float mag; attribute float temp; attribute float cell; attribute float gs;
+    attribute vec3 lo; attribute float lc; attribute float temp; attribute float cell; attribute float gs;
     uniform vec3 uSeatHi; uniform vec3 uSeatLo; uniform vec3 uF; uniform vec3 uR; uniform vec3 uU;
-    uniform float uPhi; uniform float uK; uniform float uViewH; uniform float uMaxPt; uniform float uBg; uniform float uPr;
+    uniform float uPhi; uniform float uEp; uniform float uEm; uniform float uK; uniform float uViewH; uniform float uMaxPt; uniform float uBg; uniform float uPr;
     varying vec3 vCol; varying float vMode; varying float vPeak;
     vec3 bb(float T) {
       T = clamp(T, 1000.0, 40000.0) / 100.0; float r; float g; float b;
@@ -4560,63 +4705,78 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       #else
         vec3 q = (position - uSeatHi) + (lo - uSeatLo);
       #endif
-      float R = length(q);
+      float R2 = dot(q, q);
+      float R = sqrt(R2);
       if (R <= (cell < 0.0 ? 1.0 : (cell == 0.0 ? 0.01 : 0.0))) return;   // inside a star's own system you are not looking at it
       vec3 n = q / R;
       float a = dot(n, uF); float br = dot(n, uR); float bu = dot(n, uU); float s = length(vec2(br, bu));
       float fp = a; float rp = br; float up = bu; float D = 1.0;
       if (uPhi > 0.0) {   // aberration tan(th'/2) = e^-phi tan(th/2); D = e^phi cos^2(th/2) + e^-phi sin^2(th/2), both stable
         float t2 = min(a > -0.5 ? s / (1.0 + a) : (1.0 - a) / max(s, 1e-30), 1e18);
-        float em = exp(-uPhi); float tp = em * t2; float c2 = 1.0 / (1.0 + t2 * t2);
-        D = exp(uPhi) * c2 + em * (1.0 - c2);
+        float tp = uEm * t2; float c2 = 1.0 / (1.0 + t2 * t2);
+        D = uEp * c2 + uEm * (1.0 - c2);
         float den = 1.0 + tp * tp; float k = s > 0.0 ? (2.0 * tp / den) / s : 0.0;
         fp = (1.0 - tp * tp) / den; rp = br * k; up = bu * k;
       }
-      float Rf = cell > 0.0 ? sqrt(R * R + 0.25 * cell * cell) : R;   // a cell's stars fill its volume
-      float F = exp(clamp(2.995732 - 0.921034 * mag + 2.0 * log(32.6156 / Rf) + 2.0 * log(max(D, 1e-30)), -80.0, 80.0)) * gs;
+      float Rf2 = cell > 0.0 ? R2 + 0.25 * cell * cell : R2;   // a cell's stars fill its volume
+      float Ds = min(D, 1e15);
+      float F = min((lc / Rf2) * Ds, 1e20) * Ds * gs;
       if (F < 2e-5) return;
       float Fk = F * uK;
       vec3 direction = vec3(rp, up, -fp);
-      float sigR = cell > 0.0 ? 0.5 * cell / (Rf * D) : 0.0;
+      float sigR = cell > 0.0 ? 0.5 * cell / (sqrt(Rf2) * D) : 0.0;
       float sigPx = sigR * projectionMatrix[1][1] * 0.5 * uViewH;
       bool resolved = cell > 0.0 && sigPx >= 0.8;
-      float size = 6.0 * sigPx;
-      float area = max(6.2831853 * sigR * sigR * ${(SKY_REF * SKY_REF).toFixed(4)}, 1e-35);
-      float peak = resolved ? min(Fk / area, 1e20) : 0.0;
       #ifdef GAUSSIAN_SPLATS
         if (!resolved || (R < cell && D < 1.5)) return;
+        vec4 viewC = modelViewMatrix * vec4(450.0 * direction, 1.0);
+        float maxR = 1350.0 * sigR;
+        float boundR = 1.414214 * maxR;
+        if (viewC.z > boundR) return;
+        vec4 centreClip = projectionMatrix * viewC;
+        float maxW = centreClip.w + boundR;
+        if (maxW <= 0.0 ||
+            abs(centreClip.x) > maxW + boundR * (abs(projectionMatrix[0][0]) + abs(projectionMatrix[2][0])) ||
+            abs(centreClip.y) > maxW + boundR * (abs(projectionMatrix[1][1]) + abs(projectionMatrix[2][1]))) return;
+        float area = max(6.2831853 * sigR * sigR * ${(SKY_REF * SKY_REF).toFixed(4)}, 1e-35);
+        float peak = min(Fk / area, 1e20);
         const float minFlux = 0.5 / 255.0;
         if (!(peak > minFlux)) return;
         // Trim the three-sigma footprint where even the brightest channel rounds to zero.
         float support = min(1.0, sqrt(log(peak / minFlux) / 4.5));
-        vec3 axis = abs(direction.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
-        vec3 tangent = normalize(cross(direction, axis));
-        vec3 bitangent = cross(direction, tangent);
-        mat4 clip = projectionMatrix * modelViewMatrix;
-        vec4 centreClip = clip * vec4(450.0 * direction, 1.0);
-        float radius = 1350.0 * sigR * support;
-        vec4 dx = clip * vec4(radius * tangent, 0.0);
-        vec4 dy = clip * vec4(radius * bitangent, 0.0);
+        vec3 viewDir = normalize(viewC.xyz);
+        vec3 axis = abs(viewDir.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+        vec3 tangent = normalize(cross(viewDir, axis));
+        vec3 bitangent = cross(viewDir, tangent);
+        float radius = maxR * support;
+        vec4 dx = projectionMatrix * vec4(radius * tangent, 0.0);
+        vec4 dy = projectionMatrix * vec4(radius * bitangent, 0.0);
         // Conservative homogeneous bounds also cover quads that cross the eye plane.
         vec3 extent = abs(dx.xyw) + abs(dy.xyw);
-        float maxW = centreClip.w + extent.z;
-        if (maxW <= 0.0 || any(greaterThan(abs(centreClip.xy), vec2(maxW) + extent.xy))) return;
+        float clipW = centreClip.w + extent.z;
+        if (clipW <= 0.0 || any(greaterThan(abs(centreClip.xy), vec2(clipW) + extent.xy))) return;
         vPeak = peak;
         vSplat = position.xy * support;
-        vMode = support;
+        vMode = support * support;
         gl_Position = centreClip + position.x * dx + position.y * dy;
         gl_Position.z = 0.0;   // the additive sky has no depth; the eye plane still clips the quad
       #else
         if (resolved && uSplats) return;
+        float size = 6.0 * sigPx;
         if (resolved && (R < cell || size > uMaxPt) && D < 1.5) return;   // ambient (CPU)
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(450.0 * direction, 1.0);
+        vec4 viewC = modelViewMatrix * vec4(450.0 * direction, 1.0);
+        if (viewC.z >= 0.0) return;
+        vec4 clipC = projectionMatrix * viewC;
+        if (!resolved && (abs(clipC.x) > clipC.w * 1.15 || abs(clipC.y) > clipC.w * 1.15)) return;
+        gl_Position = clipC;
         if (!resolved) {
           vPeak = 1.0 - exp(-2.0 * Fk);
           gl_PointSize = (1.6 + 3.4 * clamp(log(1.0 + 4.0 * Fk) / 2.302585, 0.0, 1.0)) * uPr;
         } else {
+          float area = max(6.2831853 * sigR * sigR * ${(SKY_REF * SKY_REF).toFixed(4)}, 1e-35);
           gl_PointSize = min(size, uMaxPt);
           vMode = 1.0;
-          vPeak = peak;
+          vPeak = min(Fk / area, 1e20);
         }
       #endif
       vCol = bb(temp * D);
@@ -4629,28 +4789,29 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     void main() {
       #ifdef GAUSSIAN_SPLATS
         float r2 = dot(vSplat, vSplat);
-        if (r2 >= vMode * vMode) discard;
+        if (r2 >= vMode) discard;
         float w = 1.0 - exp(-vPeak * exp(-4.5 * r2));
+        gl_FragColor = vec4(vCol * w, 1.0);
       #else
         float r = length(gl_PointCoord - vec2(0.5));
         float w = vMode < 0.5 ? (1.0 - smoothstep(0.12, 0.5, r)) * vPeak : 1.0 - exp(-vPeak * exp(-18.0 * r * r));
+        if (w <= 0.0) discard;
+        gl_FragColor = vec4(vCol * w, 1.0);
       #endif
-      if (w <= 0.0) discard;
-      gl_FragColor = vec4(vCol * w, 1.0);
     }`;
-  const SKY = { mat: null, main: null, lod: null, proc: null, gs: null, k: 1, wholeK: 1, useSplats: true, exposure: { mode: 'auto', stops: 0, wholeStops: 0, target: 0, activeTarget: 0, manual: null, time: undefined }, amb: [0, 0, 0], maxPt: 64, scan: null, turnScan: null, lodSet: new Map(), labels: new Map(), ring: null, bgMesh: null, lodN: 0 };
+  const SKY = { mat: null, main: null, lod: null, proc: null, gs: null, k: 1, wholeK: 1, useSplats: true, exposure: { mode: 'auto', stops: 0, wholeStops: 0, target: 0, activeTarget: 0, manual: null, time: undefined }, amb: [0, 0, 0], maxPt: 64, scan: null, turnScan: null, scannedSig: null, scannedSplats: null, scannedPx: 0, lodSet: new Map(), labels: new Map(), labelSig: null, labelActive: [], ring: null, bgMesh: null, lodN: 0 };
   function skyAttrs(T3, n) {
     const g = new T3.BufferGeometry(), mk = (k) => new Float32Array(k);
-    const A = { hi: mk(3 * n), lo: mk(3 * n), mag: mk(n), temp: mk(n), cell: mk(n), gs: mk(n).fill(1) };
+    const A = { hi: mk(3 * n), lo: mk(3 * n), lc: mk(n), temp: mk(n), cell: mk(n), gs: mk(n).fill(1) };
     g.setAttribute('position', new T3.BufferAttribute(A.hi, 3)); g.setAttribute('lo', new T3.BufferAttribute(A.lo, 3));
-    g.setAttribute('mag', new T3.BufferAttribute(A.mag, 1)); g.setAttribute('temp', new T3.BufferAttribute(A.temp, 1));
+    g.setAttribute('lc', new T3.BufferAttribute(A.lc, 1)); g.setAttribute('temp', new T3.BufferAttribute(A.temp, 1));
     g.setAttribute('cell', new T3.BufferAttribute(A.cell, 1)); g.setAttribute('gs', new T3.BufferAttribute(A.gs, 1));
     g.boundingSphere = new T3.Sphere(new T3.Vector3(), 1e12);
     return { g, A };
   }
-  function skyPut(A, j, x, y, z, M, T, c) {
+  function skyPut(A, j, x, y, z, lc, T, c) {
     let h = Math.fround(x); A.hi[3 * j] = h; A.lo[3 * j] = x - h; h = Math.fround(y); A.hi[3 * j + 1] = h; A.lo[3 * j + 1] = y - h;
-    h = Math.fround(z); A.hi[3 * j + 2] = h; A.lo[3 * j + 2] = z - h; A.mag[j] = M; A.temp[j] = T; A.cell[j] = c;
+    h = Math.fround(z); A.hi[3 * j + 2] = h; A.lo[3 * j + 2] = z - h; A.lc[j] = lc; A.temp[j] = T; A.cell[j] = c;
   }
   function buildSkySplats(T3, points, count) {
     const g = new T3.InstancedBufferGeometry();
@@ -4674,29 +4835,29 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       SKY.main.g.dispose();
       SKY.splats.geometry.dispose();
     }
-    const G = PROC, L = LIGHTS, n = G.N + L.n, m = skyAttrs(T3, n);
-    for (let i = 0; i < G.N; i++) skyPut(m.A, i, G.X[i], G.Y[i], G.Z[i], G.MA[i], G.T[i], G.S[i]);
-    for (let i = 0; i < L.n; i++) skyPut(m.A, G.N + i, L.X[i], L.Y[i], L.Z[i], L.M[i], L.T[i], 0);
+    const G = PROC, L = LIGHTS, n = G.N + L.n, m = skyAttrs(T3, n), fluxes = skySourceFluxes();
+    for (let i = 0; i < G.N; i++) skyPut(m.A, i, G.X[i], G.Y[i], G.Z[i], fluxes[i], G.T[i], G.S[i]);
+    for (let i = 0; i < L.n; i++) skyPut(m.A, G.N + i, L.X[i], L.Y[i], L.Z[i], fluxes[G.N + i], L.T[i], 0);
     m.pts = new T3.Points(m.g, SKY.mat); m.pts.frustumCulled = false; m.pts.renderOrder = 1; SKY.root.add(m.pts);
     SKY.splats = buildSkySplats(T3, m.g, G.N);
-    SKY.main = m; SKY.proc = PROC; SKY.lodSet.clear(); SKY.scan = SKY.turnScan = SKY.lodJob = null;
+    SKY.main = m; SKY.proc = PROC; SKY.lodSet.clear(); SKY.scan = SKY.turnScan = SKY.lodJob = null; SKY.scannedSig = null;
     if (!SKY.lod) { const l = skyAttrs(T3, 60000); l.pts = new T3.Points(l.g, SKY.mat); l.pts.frustumCulled = false; l.pts.renderOrder = 1; l.g.setDrawRange(0, 0); SKY.root.add(l.pts); SKY.lod = l; }
   }
   // one slice of the CPU scan: the same physics in double precision, for the exposure, the ambient glow and the near cells
   const SKY_HB = 480, SKY_H0 = -8, SKY_HW = 0.05;   // point-flux histogram: log10 F from -8 in steps of 0.05 (to 16)
-  const histAdd = (P, F) => { const b = Math.floor((Math.log10(F) - SKY_H0) / SKY_HW); P.hist[b < 0 ? 0 : b >= SKY_HB ? SKY_HB - 1 : b]++; P.nPts++; };
+  const SKY_HINV = Math.LOG10E / SKY_HW;
+  const histAdd = (P, F) => { const b = Math.floor((Math.log(F) * Math.LOG10E - SKY_H0) / SKY_HW); P.hist[b < 0 ? 0 : b >= SKY_HB ? SKY_HB - 1 : b]++; P.nPts++; };
   function skySourceFluxes() {
     const G = PROC, L = LIGHTS, total = G.N + L.n;
     if (SKY.fluxProc !== G) {
       SKY.fluxProc = G;
       SKY.Lc = new Float64Array(total);
       for (let j = 0; j < total; j++) SKY.Lc[j] = GAIN * Math.pow(10, -0.4 * (j < G.N ? G.MA[j] : L.M[j - G.N])) * 32.6156 ** 2;
-      SKY.scan = SKY.turnScan = null;
+      SKY.scan = SKY.turnScan = null; SKY.scannedSig = null;
     }
     return SKY.Lc;
   }
   const SKY_VIEW_COLS = 20, SKY_VIEW_ROWS = 16, SKY_VIEW_MAX_FOV = 60, SKY_VIEW_CELL_BUDGET = 12000;
-  const SKY_TURN_SLICE = 6000;
   function skyViewportSample(camera, pxPerRad) {
     if (!camera || camera.fov > SKY_VIEW_MAX_FOV) return null;
     camera.updateMatrixWorld();
@@ -4724,63 +4885,106 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     // Accumulate linear light. Sub-cell sources contribute in proportion to their
     // footprint, so isolated bright stars don't drive the exposure.
     const scale = peak * (sx / dx) * (sy / dy);
+    const invDx = 1 / dx, invDy = 1 / dy, grid = view.grid;
     for (let j = c; j <= d; j++) {
-      const yy = ((j - y) / dy) ** 2;
+      const yy = ((j - y) * invDy) ** 2, row = j * SKY_VIEW_COLS;
       for (let i = a; i <= b; i++) {
-        const r2 = ((i - x) / dx) ** 2 + yy;
-        if (r2 < 9) view.grid[j * SKY_VIEW_COLS + i] += scale * Math.exp(-0.5 * r2);
+        const r2 = ((i - x) * invDx) ** 2 + yy;
+        if (r2 < 9) grid[row + i] += scale * Math.exp(-0.5 * r2);
       }
     }
   }
-  function beginSkyScan(pxPerRad, camera) {
+  function beginSkyScan(pxPerRad, camera, viewportOnly = false) {
     const st = seat(S.tau), B = basis(st), phi = S.aberr ? st.phi : 0;
     return {
       sig: skySig(), aberr: S.aberr, bg: S.bg, X: st.X, f: B.f, r: B.r, u: B.u, phi,
-      EP: Math.exp(phi), EM: Math.exp(-phi), hist: new Uint32Array(SKY_HB), nPts: 0,
-      grid: new Float32Array(64 * 32), amb: [0, 0, 0], near: [], px: pxPerRad,
+      EP: Math.exp(phi), EM: Math.exp(-phi),
+      hist: viewportOnly ? null : new Uint32Array(SKY_HB), nPts: 0,
+      grid: viewportOnly ? null : new Float32Array(64 * 32), amb: [0, 0, 0], near: [], px: pxPerRad,
       viewport: skyViewportSample(camera, pxPerRad), next: 0
     };
   }
   function sampleSkySlice(P, budget, fluxes, collectLod, viewportOnly = false) {
-    const G = PROC, L = LIGHTS, total = G.N + L.n, end = Math.min(total, P.next + budget);
-    for (let j = P.next; j < end; j++) {
-      const cellIdx = j < G.N ? j : -1, x = cellIdx >= 0 ? G.X[j] : L.X[j - G.N], y = cellIdx >= 0 ? G.Y[j] : L.Y[j - G.N], z = cellIdx >= 0 ? G.Z[j] : L.Z[j - G.N];
-      if (cellIdx >= 0 && !P.bg) continue;
-      const c = cellIdx >= 0 ? G.S[j] : 0;
-      const qx = x - P.X[0], qy = y - P.X[1], qz = z - P.X[2], R2 = qx * qx + qy * qy + qz * qz, R = Math.sqrt(R2);
-      if (R === 0 || (c === 0 && R < 0.01)) continue;
-      let D = 1; if (P.phi > 0) { const a = (qx * P.f[0] + qy * P.f[1] + qz * P.f[2]) / R; D = 0.5 * (P.EP * (1 + a) + P.EM * (1 - a)); }   // gamma (1 + beta cos theta)
-      const Rf2 = c > 0 ? R2 + 0.25 * c * c : R2, F = fluxes[j] / Rf2 * D * D, Rf = Math.sqrt(Rf2);
-      if (F < 2e-5) continue;
-      const sigR = c > 0 ? 0.5 * c / (Rf * D) : 0;
-      const sigPx = sigR * P.px, diffuse = c > 0 && sigPx >= 0.8;
-      const ambient = diffuse && (R < c || (!SKY.useSplats && 6 * sigPx > SKY.maxPt)) && D < 1.5;
-      if (collectLod && c > 0 && R < LOD.K * c && x * x + y * y + z * z > 9e6) P.near.push(j, R);
-      if (ambient) {
-        const ci = lutIdx(G.T[j] * D), w = F / (2048 * 1024);
-        P.amb[0] += LUT[ci] * w; P.amb[1] += LUT[ci + 1] * w; P.amb[2] += LUT[ci + 2] * w;
+    const G = PROC, L = LIGHTS, gn = G.N, total = gn + L.n;
+    if (!P.bg && P.next < gn) P.next = gn;
+    const end = Math.min(total, P.next + budget);
+    const px0 = P.X[0], px1 = P.X[1], px2 = P.X[2];
+    const fx = P.f[0], fy = P.f[1], fz = P.f[2];
+    const rx = P.r[0], ry = P.r[1], rz = P.r[2];
+    const ux = P.u[0], uy = P.u[1], uz = P.u[2];
+    const phi = P.phi, EP = P.EP, EM = P.EM, px = P.px;
+    const viewport = P.viewport, stride = viewport ? viewport.stride : 1, bigSig = viewport ? 0.2 * viewport.fovRad : Infinity;
+    const useSplats = SKY.useSplats, maxPt = SKY.maxPt, amb = P.amb, near = P.near, grid = P.grid;
+    const binA = 2048 * 1024 / (64 * 32), invBinA = 1 / binA, refArea = 2 * Math.PI * SKY_REF * SKY_REF, invAmbArea = 1 / (2048 * 1024);
+    const lodK = LOD.K;
+    const procEnd = Math.min(gn, end);
+    if (P.next < procEnd) {
+      const GX = G.X, GY = G.Y, GZ = G.Z, GS = G.S, GT = G.T;
+      for (let j = P.next; j < procEnd; j++) {
+        const x = GX[j], y = GY[j], z = GZ[j], c = GS[j];
+        const qx = x - px0, qy = y - px1, qz = z - px2, R2 = qx * qx + qy * qy + qz * qz;
+        if (R2 === 0) continue;
+        const R = Math.sqrt(R2), invR = 1 / R;
+        const a = (qx * fx + qy * fy + qz * fz) * invR;
+        const D = phi > 0 ? 0.5 * (EP * (1 + a) + EM * (1 - a)) : 1;
+        const Rf2 = R2 + 0.25 * c * c, F = fluxes[j] / Rf2 * D * D;
+        if (F < 2e-5) continue;
+        const sigR = 0.5 * c / (Math.sqrt(Rf2) * D);
+        const sigPx = sigR * px, diffuse = sigPx >= 0.8;
+        const ambient = diffuse && (R < c || (!useSplats && 6 * sigPx > maxPt)) && D < 1.5;
+        if (collectLod && R < lodK * c && x * x + y * y + z * z > 9e6) near.push(j, R);
+        if (ambient) {
+          const ci = lutIdx(GT[j] * D), w = F * invAmbArea;
+          amb[0] += LUT[ci] * w; amb[1] += LUT[ci + 1] * w; amb[2] += LUT[ci + 2] * w;
+        }
+        const glow = !viewportOnly && sigR * SKY_METER_PX >= 0.8;
+        if (!viewportOnly && !glow) histAdd(P, F);
+        const exactView = viewport !== null && sigR > bigSig;
+        const sampleView = viewport !== null && !ambient && (exactView || j % stride === 0);
+        const needGlow = glow && (R >= c || D >= 1.5);
+        if (needGlow || sampleView) {
+          const br = (qx * rx + qy * ry + qz * rz) * invR, bu = (qx * ux + qy * uy + qz * uz) * invR;
+          let fp = a, rp = br, up = bu;
+          if (phi > 0) {
+            const sn = Math.sqrt(br * br + bu * bu);
+            const t2 = Math.min(a > -0.5 ? sn / (1 + a) : (1 - a) / Math.max(sn, 1e-30), 1e18);
+            const tp = EM * t2, den = 1 + tp * tp, k2 = sn > 0 ? 2 * tp / den / sn : 0;
+            fp = (1 - tp * tp) / den; rp = br * k2; up = bu * k2;
+          }
+          if (needGlow) {
+            const ix = Math.min(63, Math.max(0, Math.floor((Math.atan2(rp, fp) + Math.PI) / (2 * Math.PI) * 64)));
+            const iy = Math.min(31, Math.max(0, Math.floor((Math.asin(Math.max(-1, Math.min(1, up))) + Math.PI / 2) / Math.PI * 32)));
+            const ar = refArea * sigR * sigR;
+            grid[iy * 64 + ix] += F * (binA < ar ? binA / ar : 1) * invBinA;
+          }
+          if (sampleView) meterSkyViewport(viewport, fp, rp, up, sigR, F * (exactView ? 1 : stride), diffuse);
+        }
       }
-      const glow = !viewportOnly && c > 0 && sigR * SKY_METER_PX >= 0.8;
-      if (!viewportOnly && !glow) histAdd(P, F);
-      const viewport = P.viewport;
-      // Always sample large viewport-spanning cells at weight 1 so a single cell cannot
-      // be skipped or overstated by the subsampling stride at tight zoom.
-      const exactView = viewport && (cellIdx < 0 || sigR > 0.2 * viewport.fovRad);
-      const sampleView = viewport && !ambient && (exactView || j % viewport.stride === 0);
-      if ((glow && (R >= c || D >= 1.5)) || sampleView) {
-        const a = (qx * P.f[0] + qy * P.f[1] + qz * P.f[2]) / R, br = (qx * P.r[0] + qy * P.r[1] + qz * P.r[2]) / R, bu = (qx * P.u[0] + qy * P.u[1] + qz * P.u[2]) / R, sn = Math.hypot(br, bu);
-        let fp = a, rp = br, up = bu;
-        if (P.phi > 0) {
-          const t2 = Math.min(a > -0.5 ? sn / (1 + a) : (1 - a) / Math.max(sn, 1e-30), 1e18);
-          const tp = P.EM * t2, den = 1 + tp * tp, k2 = sn > 0 ? 2 * tp / den / sn : 0;
-          fp = (1 - tp * tp) / den; rp = br * k2; up = bu * k2;
+    }
+    const lightStart = Math.max(gn, P.next);
+    if (lightStart < end) {
+      const LX = L.X, LY = L.Y, LZ = L.Z;
+      for (let j = lightStart; j < end; j++) {
+        const idx = j - gn;
+        const qx = LX[idx] - px0, qy = LY[idx] - px1, qz = LZ[idx] - px2, R2 = qx * qx + qy * qy + qz * qz;
+        if (R2 < 1e-4) continue;   // R < 0.01 ly
+        const R = Math.sqrt(R2), invR = 1 / R;
+        const a = (qx * fx + qy * fy + qz * fz) * invR;
+        const D = phi > 0 ? 0.5 * (EP * (1 + a) + EM * (1 - a)) : 1;
+        const F = fluxes[j] / R2 * D * D;
+        if (F < 2e-5) continue;
+        if (!viewportOnly) histAdd(P, F);
+        if (viewport !== null) {
+          const br = (qx * rx + qy * ry + qz * rz) * invR, bu = (qx * ux + qy * uy + qz * uz) * invR;
+          let fp = a, rp = br, up = bu;
+          if (phi > 0) {
+            const sn = Math.sqrt(br * br + bu * bu);
+            const t2 = Math.min(a > -0.5 ? sn / (1 + a) : (1 - a) / Math.max(sn, 1e-30), 1e18);
+            const tp = EM * t2, den = 1 + tp * tp, k2 = sn > 0 ? 2 * tp / den / sn : 0;
+            fp = (1 - tp * tp) / den; rp = br * k2; up = bu * k2;
+          }
+          meterSkyViewport(viewport, fp, rp, up, 0, F, false);
         }
-        if (glow && (R >= c || D >= 1.5)) {
-          const ix = Math.min(63, Math.max(0, Math.floor((Math.atan2(rp, fp) + Math.PI) / (2 * Math.PI) * 64))), iy = Math.min(31, Math.max(0, Math.floor((Math.asin(Math.max(-1, Math.min(1, up))) + Math.PI / 2) / Math.PI * 32)));
-          const binA = 2048 * 1024 / (64 * 32), ar = 2 * Math.PI * sigR * sigR * SKY_REF * SKY_REF;
-          P.grid[iy * 64 + ix] += F * Math.min(1, binA / ar) / binA;
-        }
-        if (sampleView) meterSkyViewport(viewport, fp, rp, up, sigR, F * (exactView ? 1 : viewport.stride), diffuse);
       }
     }
     P.next = end;
@@ -4816,6 +5020,9 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     SKY.dbg = { f995, g997, nPts: P.nPts };
     if (!meterOnly) {
       SKY.amb = P.amb;
+      SKY.scannedSig = P.sig;
+      SKY.scannedSplats = SKY.useSplats;
+      SKY.scannedPx = P.px;
       SKY.lodJob = { near: P.near, k: 0, n: 0, keep: new Map() };   // rebuilt over the next frames
     }
     SKY.scan = null;
@@ -4827,11 +5034,12 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       // Keep a single camera snapshot until it finishes, even while the view
       // keeps turning. Discard only the older viewport sample, not its sky or LOD work.
       if (SKY.scan) SKY.scan.viewport = null;
-      SKY.turnScan = beginSkyScan(px, camera);
+      SKY.turnScan = beginSkyScan(px, camera, true);
     }
     const P = SKY.turnScan;
     if (!P) return false;
-    if (sampleSkySlice(P, SKY_TURN_SLICE, fluxes, false, true)) {
+    const slice = Math.min(30000, Math.max(6000, Math.ceil((PROC.N + LIGHTS.n) / 20)));
+    if (sampleSkySlice(P, slice, fluxes, false, true)) {
       finishViewportMeter(P);
       SKY.turnScan = null;
     }
@@ -4875,25 +5083,51 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     return `${+magnitude === 0 ? '' : stops < 0 ? '−' : '+'}${magnitude} stops`;
   }
   function lodStep(budget) {   // resolve near cells into stars, up to `budget` stars this frame; upload when complete
-    const J = SKY.lodJob, G = PROC, l = SKY.lod, A = l.A, cap = A.mag.length;
+    const J = SKY.lodJob, G = PROC, l = SKY.lod, A = l.A, cap = A.lc.length, fluxes = skySourceFluxes();
     let done = 0;
     while (J.k < J.near.length && done < budget) {
       const i = J.near[J.k], R = J.near[J.k + 1], c = G.S[i], blend = Math.min(1, (LOD.K * c - R) / (0.5 * LOD.K * c)); J.k += 2;
       if (!(blend > 1e-3)) continue;
-      const a2 = subStars(i), lf = -2.5 * Math.log10(blend), nUse = Math.max(20, Math.min(LOD.NMAX, Math.round(60 * a2.massScale * LOD.K * c / (R + 0.5 * c))));
+      const a2 = subStars(i), nUse = Math.max(20, Math.min(LOD.NMAX, Math.round(60 * a2.massScale * LOD.K * c / (R + 0.5 * c))));
       if (J.n + nUse > cap) { J.k = J.near.length; break; }
-      for (let q = 0; q < nUse; q++, J.n++) skyPut(A, J.n, G.X[i] + a2[5 * q] * c, G.Y[i] + a2[5 * q + 1] * c, G.Z[i] + a2[5 * q + 2] * c, G.MA[i] + lf - 2.5 * Math.log10(a2[5 * q + 3]), a2[5 * q + 4], -1);
+      const cellFlux = fluxes[i] * blend;
+      for (let q = 0; q < nUse; q++, J.n++) skyPut(A, J.n, G.X[i] + a2[5 * q] * c, G.Y[i] + a2[5 * q + 1] * c, G.Z[i] + a2[5 * q + 2] * c, cellFlux * a2[5 * q + 3], a2[5 * q + 4], -1);
       J.keep.set(i, 1 - blend * a2.cum[nUse]); done += nUse;
     }
     if (J.k < J.near.length) return;
     const gs = SKY.main.A.gs;
-    SKY.lodSet.forEach((v, i) => { if (!J.keep.has(i)) gs[i] = 1; });
-    J.keep.forEach((v, i) => { gs[i] = v; });
+    let minDirty = Infinity, maxDirty = -1;
+    SKY.lodSet.forEach((v, i) => {
+      if (!J.keep.has(i)) {
+        gs[i] = 1;
+        if (i < minDirty) minDirty = i;
+        if (i > maxDirty) maxDirty = i;
+      }
+    });
+    J.keep.forEach((v, i) => {
+      if (gs[i] !== v) {
+        gs[i] = v;
+        if (i < minDirty) minDirty = i;
+        if (i > maxDirty) maxDirty = i;
+      }
+    });
+    const prevN = SKY.lodN;
     SKY.lodSet = J.keep; SKY.lodN = J.n; SKY.lodJob = null;
-    SKY.main.g.attributes.gs.needsUpdate = true;
-    SKY.splats.geometry.attributes.gs.needsUpdate = true;
-    l.g.setDrawRange(0, J.n);
-    for (const nm of ['position', 'lo', 'mag', 'temp', 'cell']) { const at = l.g.attributes[nm]; at.needsUpdate = true; at.updateRange = { offset: 0, count: J.n * at.itemSize }; }
+    if (maxDirty >= minDirty) {
+      const count = maxDirty - minDirty + 1;
+      for (const at of [SKY.main.g.attributes.gs, SKY.splats.geometry.attributes.gs]) {
+        at.needsUpdate = true;
+        at.updateRange = { offset: minDirty, count };
+      }
+    }
+    if (J.n !== prevN || J.n > 0) l.g.setDrawRange(0, J.n);
+    if (J.n > 0) {
+      for (const nm of ['position', 'lo', 'lc', 'temp', 'cell']) {
+        const at = l.g.attributes[nm];
+        at.needsUpdate = true;
+        at.updateRange = { offset: 0, count: J.n * at.itemSize };
+      }
+    }
   }
   // labels for the few places that matter, as sprites that keep a constant size on screen
   function labelSprite(text, col) {
@@ -4905,21 +5139,29 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     const tex = new T3.CanvasTexture(cv), sp = new T3.Sprite(new T3.SpriteMaterial({ map: tex, depthTest: false, depthWrite: false, transparent: true }));
     sp.center.set(28 / w, 0.5); sp.renderOrder = 5; sp.userData.aspect = w / 64; return sp;
   }
-  function skyLabels3D(st, B, P11, viewHcss) {
+  function skyLabels3D(st, B, P11, viewHcss, sig) {
+    const h = 430 * 2 / P11 * (20 / viewHcss);
+    if (SKY.labelSig === sig) {
+      for (const sp of SKY.labelActive) sp.scale.set(h * sp.userData.aspect, h, 1);
+      return;
+    }
     const want = [];
     if (S.mode === 'transit') { want.push([byKey.get(S.sel), 'destination', 'rgba(245,190,110,0.95)']); want.push([byKey.get('earth'), 'home', 'rgba(110,200,235,0.95)']); }
     else { want.push([byKey.get(loopP().centreKey), 'orbit centre', 'rgba(110,200,235,0.95)']); if (S.loopSel) want.push([byKey.get(S.loopSel), 'followed', 'rgba(245,190,110,0.95)']); }
     ['gc', 'm31', 'lmc'].forEach(k => want.push([byKey.get(k), '', 'rgba(200,215,230,0.7)']));
-    const seen = new Set(), ids = new Set();
+    const seen = new Set(), ids = new Set(), active = [];
     for (const [o, role, col] of want) {
       if (!o || seen.has(o.key)) continue; seen.add(o.key);
       const id = `${o.key}|${role}`; ids.add(id); let sp = SKY.labels.get(id);
       if (!sp) { sp = labelSprite(role ? `${dispName(o)} (${role})` : dispName(o), col); SKY.labels.set(id, sp); SKY.root.add(sp); }
       const ob = observe(o.p, st, B, S.aberr); sp.visible = !!ob; if (!ob) continue;
       sp.position.set(430 * ob.r, 430 * ob.u, -430 * ob.f);
-      const h = 430 * 2 / P11 * (20 / viewHcss); sp.scale.set(h * sp.userData.aspect, h, 1);
+      sp.scale.set(h * sp.userData.aspect, h, 1);
+      active.push(sp);
     }
     SKY.labels.forEach((sp, id) => { if (!ids.has(id)) sp.visible = false; });
+    SKY.labelSig = sig;
+    SKY.labelActive = active;
   }
   // ================= headset (WebXR) and the 3D views: one panel, one input path, two experiences =================
   // VR.mode 'sky': the relativistic sky around you. VR.mode 'st': the 2+1D spacetime diagram as a tabletop model.
@@ -5435,7 +5677,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     SKY.root = new T3.Group(); scene.add(SKY.root); ST3.root = new T3.Group(); ST3.root.visible = false; scene.add(ST3.root);
     const v3 = () => ({ value: new T3.Vector3() });
     SKY.mat = new T3.ShaderMaterial({
-      uniforms: { uSeatHi: v3(), uSeatLo: v3(), uF: v3(), uR: v3(), uU: v3(), uPhi: { value: 0 }, uK: { value: 1 }, uViewH: { value: 1000 }, uMaxPt: { value: SKY.maxPt }, uBg: { value: 1 }, uPr: { value: 1 }, uSplats: { value: SKY.useSplats } },
+      uniforms: { uSeatHi: v3(), uSeatLo: v3(), uF: v3(), uR: v3(), uU: v3(), uPhi: { value: 0 }, uEp: { value: 1 }, uEm: { value: 1 }, uK: { value: 1 }, uViewH: { value: 1000 }, uMaxPt: { value: SKY.maxPt }, uBg: { value: 1 }, uPr: { value: 1 }, uSplats: { value: SKY.useSplats } },
       vertexShader: SKY_VS, fragmentShader: SKY_FS, transparent: true, depthTest: false, depthWrite: false, blending: T3.AdditiveBlending });
     SKY.splatMat = new T3.ShaderMaterial({
       defines: { GAUSSIAN_SPLATS: 1 }, uniforms: SKY.mat.uniforms,
@@ -5556,8 +5798,8 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     const adapting = E.mode === 'auto' && (E.metered !== skySig() ||
       Math.abs(E.stops - (E.activeTarget ?? E.target)) > 0.03 || Math.abs(E.wholeStops - E.target) > 0.03);
     // Even on a slow renderer a pending turn scan must finish. Give exposure
-    // a short settling window if the result arrives after the normal idle deadline.
-    if (meteringTurn && !SKY.turnScan && adapting && time >= INLINE_SKY.maxUntil) {
+    // a short settling window when the result arrives.
+    if (meteringTurn && !SKY.turnScan && adapting) {
       INLINE_SKY.settleUntil = Math.max(INLINE_SKY.settleUntil, time + 850);
     }
     if (S.playing || SKY.turnScan || time < INLINE_SKY.settleUntil || ((SKY.lodJob || adapting) && time < INLINE_SKY.maxUntil)) {
@@ -5648,9 +5890,9 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     if (XRP.cursor && !XRP.drag && XRP.cursorHide && now > XRP.cursorHide) { XRP.cursor.visible = false; XRP.skyCursor.visible = false; XRP.cursorHide = 0; }
     SKY.root.visible = sky; ST3.root.visible = !sky;
     if (SKY.proc !== PROC) buildSky(T3);
+    const st = seat(S.tau), B = basis(st), U = SKY.mat.uniforms;
     if (!xr) {
       if (inline) {
-        const st = seat(S.tau);
         if (S.autofit) {
           S.yaw = S.pitch = 0;
           S.fov = Math.min(120 * D2R, Math.max(1e-9, 2.6 * (S.aberr ? Math.acos(st.beta) : Math.PI / 2)));
@@ -5662,14 +5904,13 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       } else if (sky) { cam.position.set(0, 0, 0); if (VR.gyro && VR.gq) cam.quaternion.copy(VR.gq); else cam.rotation.set(VR.pitch, VR.yaw * -1, 0, 'YXZ'); if (cam.fov !== VR.fov) { cam.fov = VR.fov; cam.updateProjectionMatrix(); } }
       else { const C = ST3.cam, h = (ST3.height || 0.6 * ST3.size) / 2, d = C.dist * ST3.size / 0.8; cam.position.set(d * Math.cos(C.el) * Math.sin(C.az), h + d * Math.sin(C.el), d * Math.cos(C.el) * Math.cos(C.az)); cam.lookAt(0, h, 0); if (cam.fov !== 50) { cam.fov = 50; cam.updateProjectionMatrix(); } }
     }
-    const st = seat(S.tau), B = basis(st), U = SKY.mat.uniforms;
     let viewH, P11, labFrac;
     if (xr) { const s = r.xr.getSession(), bl = s && s.renderState.baseLayer, xc = r.xr.getCamera(cam);
       viewH = bl ? bl.framebufferHeight : 1600; P11 = xc.cameras && xc.cameras[0] && xc.cameras[0].projectionMatrix.elements[5] > 0 ? xc.cameras[0].projectionMatrix.elements[5] : 0.84; labFrac = 0.022; }
     else { r.getDrawingBufferSize(SKY.v2); viewH = SKY.v2.y; P11 = 1 / Math.tan(cam.fov * D2R / 2); labFrac = 20 * r.getPixelRatio() / viewH; }
     if (sky) {
       // a jump in ship time (slider, buttons) restarts the scan, so exposure and resolved stars follow at once
-      const E = SKY.exposure, px = P11 * 0.5 * viewH;
+      const E = SKY.exposure, px = P11 * 0.5 * viewH, curSig = skySig();
       const guard = !xr && E.mode === 'auto' && cam.fov <= SKY_VIEW_MAX_FOV;
       const jumped = SKY.lastTau !== undefined && Math.abs(S.tau - SKY.lastTau) > 0.02 * tauMax() && !S.playing;
       const zoomed = guard && (E.viewFov === undefined ||
@@ -5685,6 +5926,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       if (!guard || S.playing) SKY.turnScan = null;
       if (jumped || (zoomed && (!S.playing || E.viewFov === undefined) && now - (E.lastGuard ?? -Infinity) > 100)) {
         SKY.scan = SKY.turnScan = SKY.lodJob = null;
+        if (jumped) SKY.scannedSig = null;
         if (E.mode === 'auto') {
           scanStep(Infinity, px, true, guard ? cam : null);
           E.lastGuard = now;
@@ -5696,12 +5938,16 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       const hl = (x) => { const h = Math.fround(x); return [h, x - h]; }, X0 = hl(st.X[0]), X1 = hl(st.X[1]), X2 = hl(st.X[2]);
       U.uSeatHi.value.set(X0[0], X1[0], X2[0]); U.uSeatLo.value.set(X0[1], X1[1], X2[1]);
       U.uF.value.set(B.f[0], B.f[1], B.f[2]); U.uR.value.set(B.r[0], B.r[1], B.r[2]); U.uU.value.set(B.u[0], B.u[1], B.u[2]);
-      U.uPhi.value = S.aberr ? st.phi : 0;
+      const phi = S.aberr ? st.phi : 0;
+      U.uPhi.value = phi; U.uEp.value = Math.exp(Math.min(phi, 70)); U.uEm.value = Math.exp(-phi);
       updateSkyExposure(now, st, guard); U.uK.value = SKY.k;
       U.uViewH.value = viewH; U.uMaxPt.value = SKY.maxPt; U.uBg.value = S.bg ? 1 : 0; U.uPr.value = xr ? Math.max(1, viewH / 1100) : r.getPixelRatio();
-      scanStep(xr || turnMetering ? 3000 : 6000, px, false, guard && !turnMetering ? cam : null);
+      const needScan = !!SKY.scan || !!SKY.lodJob || SKY.scannedSig !== curSig || SKY.scannedSplats !== SKY.useSplats ||
+        Math.abs(Math.log(px / (SKY.scannedPx || px || 1))) > 0.15 ||
+        (guard && !turnMetering && (E.viewFov === undefined || zoomed || turned));
+      if (needScan) scanStep(xr || turnMetering ? 3000 : 6000, px, false, guard && !turnMetering ? cam : null);
       const a = SKY.amb, k = SKY.k; SKY.bgMesh.material.color.setRGB(1 - Math.exp(-a[0] * k), 1 - Math.exp(-a[1] * k), 1 - Math.exp(-a[2] * k));
-      skyLabels3D(st, B, P11, 1 / labFrac * 20);
+      skyLabels3D(st, B, P11, 1 / labFrac * 20, curSig);
       const t90 = S.aberr ? Math.acos(Math.min(1, st.beta)) : Math.PI / 2; SKY.ring.scale.set(430 * Math.sin(t90), 430 * Math.sin(t90), 430 * Math.cos(t90)); SKY.ring.visible = st.beta > 1e-9;
       if (XRP.pick) { const ob = observe(XRP.pick.p, st, B, S.aberr), sp = XRP.pickSprite; if (sp && ob) { sp.visible = true; sp.position.set(430 * ob.r, 430 * ob.u, -430 * ob.f); const h = 430 * 2 / P11 * labFrac * 1.15; sp.scale.set(h * sp.userData.aspect, h, 1); } }
       if (XRP.pickSprite && (!XRP.pick || XRP.pickSprite.userData.key !== XRP.pick.key)) { SKY.root.remove(XRP.pickSprite); XRP.pickSprite.material.map.dispose(); XRP.pickSprite.material.dispose(); XRP.pickSprite = null; }
