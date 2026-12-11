@@ -47,7 +47,15 @@ python3 -I navigator/src/build_stars.py build /path/to/empty/dir navigator/src/s
 
 ## Opening it
 
-- **Desktop:** open `relativistic-navigator.html` in a browser. Everything works except the phone gyro and WebXR. The 360° view loads three.js r128 from cdnjs, so it needs a network connection.
+In **Maps → Galaxy renderer**, choose **Gaussian splats** to try the aggregated galaxy layer in both the top-down and **3D** views. The renderer projects Gaussian groups from the existing Milky Way and Andromeda models, with a screen-space detail budget of up to 1,800 splats, with a coarser preview during map gestures. The models account for roughly 450 billion stars using an average stellar mass of 0.35 solar masses. Catalogue stars and landmarks remain individually selectable. Switch to **Points** to select a seeded waypoint.
+
+Open **View options** in the main sky panel, the 360° overlay or the headset panel to switch between **Gaussian splats** and **Points**. The settings are shared. The experiment projects each resolved galaxy cell as a Gaussian on a quad tangent to the sky, so the glow can stretch with perspective and exceed the GPU point-size limit. Catalogue stars and unresolved cells remain point sources. The screen renders only the diffuse glows at half width and height, then composites them with full-resolution stars and labels. WebXR draws glows directly at the headset resolution. Gaussian splats is the default. The inline look-around uses the same WebGL renderer as the 360° view when hardware WebGL is available, with a 640-pixel drawing-buffer limit on its long edge. The flat panorama uses Canvas 2D and catches up after motion stops while the inline GPU view is active. The inline Canvas fallback uses a smaller preview during drag or wheel gestures.
+
+**Auto** exposure meters the whole sky at a fixed reference scale, for the baseline exposure. Narrow WebGL views also meter their visible highlights to protect the forward cone from clipping, while the flat panorama keeps the whole-sky exposure. It adapts in stops using elapsed time, with faster darkening and slower brightening. During playback, it looks 100 ms ahead on the planned ride and limits the predicted highlight correction to 3 stops. Manual exposure stays fixed. Choose **Manual** to hold a fixed exposure from −96 to +8 stops. The first switch to Manual starts from the current exposure, and the manual setting is remembered while the page is open.
+
+To compare performance on a GPU, append `?benchmark=1` and use the inline WebGL view or **Open 360° view**. The readout reports average callback FPS and 95th-percentile callback interval over the last 120 frames, clearing the sample when you toggle renderers. On a 120 Hz display, compare against the 8.33 ms refresh interval at launch, zoomed in, and near the flip. The display reports browser callback cadence.
+
+- **Desktop:** open `relativistic-navigator.html` in a browser. Everything works except the phone gyro and WebXR. The 360° view loads three.js r128 from jsDelivr, so it needs a network connection.
 - **Phone gyro and WebXR headsets:** these need the page served over HTTPS (or `localhost` on the same device) [K: browsers expose device orientation and WebXR only in secure contexts]. Options:
   - serve the folder (`python3 -m http.server 8000`) and put an HTTPS tunnel in front of it;
   - host the file on any HTTPS static host.
@@ -98,5 +106,5 @@ The table under Status records what was checked while the page was a mockup in t
 
 - **Star data:** the SIMBAD database, operated at CDS, Strasbourg, France (Wenger et al. 2000, A&AS 143, 9), under the Open Database License 1.0. Star names: the IAU Catalog of Star Names (IAU Working Group on Star Names), CC BY. Details and terms: [`STAR-DATA.md`](STAR-DATA.md). Masses in the table are a placeholder main-sequence fit from luminosity, used only as label priority.
 - **Seeded galaxies:** the Milky Way and Andromeda are procedural component models (described in the game's design document), with landmarks at rounded literature positions.
-- **3D library:** three.js r128 (MIT), loaded from cdnjs at run time for the 360° view.
+- **3D library:** three.js r128 (MIT), loaded from jsDelivr at run time for the 360° view.
 - **Code:** MIT, as the rest of this repository; written with Claude Code.

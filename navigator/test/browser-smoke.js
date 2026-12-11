@@ -122,6 +122,28 @@ async function main() {
     await page.locator('#loopr').selectOption('1');
     check(await page.evaluate(() => window.__navigatorTest.S.loopR === 1), 'ring selector changes the orbit');
 
+    // Exercise hierarchical map Gaussian splats (linear and nonlinear projections) and shared sky view options.
+    await page.locator('#mapgalaxy').selectOption('splats');
+    check(await page.locator('#map-splat-note').isVisible(), 'map splat note appears in Gaussian splats mode');
+    check((await page.locator('#map-splat-note').innerText()).includes('450 billion'), 'map splat note reports galaxy model stars');
+    await page.locator('#radius').selectOption('log');
+    check((await page.locator('#map-splat-note').innerText()).includes('splats in view'), 'map splats render on log radius projection');
+    await page.locator('#radius').selectOption('lin');
+    await page.locator('#mapgalaxy').selectOption('points');
+    check(!(await page.locator('#map-splat-note').isVisible()), 'map splat note hides in Points mode');
+
+    await page.locator('#skyview').click();
+    check(await page.locator('#vrview-options').isVisible(), 'View options panel opens from sky section');
+    await page.locator('#vrsplat').selectOption('points');
+    await page.locator('#vrsplat').selectOption('splats');
+    await page.locator('#vrexposure').selectOption('manual');
+    check(await page.locator('#vrstops').isVisible(), 'Manual exposure input appears');
+    await page.locator('#vrstops').fill('-6');
+    await page.locator('#vrstops').dispatchEvent('change');
+    await page.locator('#vrexposure').selectOption('auto');
+    await page.locator('#skyview').click();
+    check(!(await page.locator('#vrview-options').isVisible()), 'View options panel closes cleanly');
+
     check(!/\bNaN\b/.test(await page.locator('#facts').innerText()), 'trip/orbit card contains no NaN');
     check(!/\bNaN\b/.test(await page.locator('#readout').innerText()), 'clock readouts contain no NaN');
     check(await page.evaluate(before => window.SRKitNavigator.calls() > before, initialCalls), 'interactive changes continue executing Wasm');
