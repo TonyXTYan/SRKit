@@ -195,7 +195,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
 .vrstage { position: absolute; inset: 0; }
 .vrstage canvas { width: 100% !important; height: 100% !important; display: block; touch-action: none; cursor: grab; }
 .vrbar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
-  padding: 10px max(12px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); background: rgba(0,0,0,0.62); }
+  padding: 10px max(12px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); background: rgba(0,0,0,0.62); max-height: 50%; overflow: auto; overscroll-behavior: contain; }
 .vrbar .btn, .vrbar .seg { background: rgba(8,12,16,0.85); }
 .vrbar .btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .vrbar input[type="range"] { flex: 1 1 160px; min-width: 120px; accent-color: var(--seat); }
@@ -204,6 +204,10 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   width: min(340px, calc(100% - max(12px, env(safe-area-inset-right, 0px)) - max(12px, env(safe-area-inset-left, 0px))));
   max-height: 55vh; overflow: auto; display: grid; gap: 10px; padding: 14px; border: 1px solid #3c4a58;
   border-radius: 8px; background: #101820; color: #eef2f6; box-shadow: 0 8px 24px #0009; }
+/* Keep the picker in the top half even when a short viewport forces the bottom controls to scroll. */
+.vr > .vrview-options { top: max(8px, env(safe-area-inset-top, 0px)); bottom: auto; z-index: 3;
+  max-height: calc(50% - max(8px, env(safe-area-inset-top, 0px)) - 4px); overscroll-behavior: contain; }
+.vr[data-ready="false"] .vrbar > :not(#vrexit) { display: none !important; }
 .vrview-options label { display: grid; grid-template-columns: minmax(0, 1fr) minmax(8rem, 1.2fr); gap: 8px; align-items: center; font-size: 14px; }
 .vrview-options select, .vrview-options input[type="number"] { width: 100%; min-width: 0; padding: 6px;
   border: 1px solid #4a5a6a; border-radius: 4px; background: #18232e; color: inherit; font: inherit; }
@@ -583,10 +587,10 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   </div>
 </div>
 
-<div class="vr" id="vr" hidden role="dialog" aria-label="360-degree sky view">
+<div class="vr" id="vr" hidden role="dialog" aria-modal="true" aria-label="360-degree sky view" data-ready="false">
   <div class="vrstage" id="vrstage"></div>
   <div class="vrinfo" id="vrinfo"></div>
-  <div class="vrmsg" id="vrmsg" hidden title="Click to dismiss"></div>
+  <div class="vrmsg" id="vrmsg" hidden role="status" title="Click to dismiss"></div>
   <div class="vrbar">
     <button class="btn" id="vrexit" type="button">Exit</button>
     <div class="seg" role="group" aria-label="Sky frame" id="vrframe">
@@ -2777,22 +2781,23 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       pen ? ctx.lineTo(xy[0], xy[1]) : ctx.moveTo(xy[0], xy[1]); pen = true; last = xy; }
     ctx.stroke(); ctx.setLineDash([]);
   }
-  function drawPano(st, B) {
-    const W = Math.min(1100, Math.max(400, Math.round(pano.clientWidth || 800)));
-    return drawPanoTo(pano, 'pano', W, Math.round(W / 2), st, B);
+  function drawPano(st, B, preview = false) {
+    const full = Math.min(1100, Math.max(400, Math.round(pano.clientWidth || 800)));
+    const W = preview ? Math.min(340, full) : full;
+    return drawPanoTo(pano, preview ? 'pano-preview' : 'pano', W, Math.round(W / 2), st, B, W / full);
   }
-  function drawPanoTo(cv, key, W, H, st, B) {
-    const fs = Math.max(1, W / 1100);
+  function drawPanoTo(cv, key, W, H, st, B, scale = 1) {
+    const fs = Math.max(1, W / 1100) * scale, inline = key === 'pano' || key === 'pano-preview';
     const toXY = (f, r, u) => [W / 2 + Math.atan2(r, f) / Math.PI * W / 2, H / 2 - Math.asin(Math.max(-1, Math.min(1, u))) / (Math.PI / 2) * H / 2];
-    const ctx = renderSky(cv, key, W, H, toXY, W / (2 * Math.PI), true, st, B, '', 1, SKY.wholeK);
-    if (key === 'pano') {   // grid only on the flat panorama; inside the 360 sphere it would read as blurred bars
+    const ctx = renderSky(cv, key, W, H, toXY, W / (2 * Math.PI), true, st, B, '', scale, SKY.wholeK);
+    if (inline) {   // grid only on the flat panorama; inside the 360 sphere it would read as blurred bars
       ctx.strokeStyle = 'rgba(160,180,200,0.13)'; ctx.lineWidth = 1;
       for (let lon = -150; lon <= 150; lon += 30) { const x = W / 2 + lon / 180 * W / 2; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
       for (const lat of [-60, -30, 0, 30, 60]) { const y = H / 2 - lat / 90 * H / 2; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
     }
     hemiCurve(ctx, toXY, S.aberr ? Math.acos(st.beta) : Math.PI / 2, W, H);
     ctx.fillStyle = css('--space-ink'); ctx.font = `${11 * fs}px ${css('--font-data')}`; ctx.textAlign = 'center';
-    ctx.fillText('AHEAD', W / 2, H - 8 * fs); ctx.textAlign = 'left'; ctx.fillText('ASTERN', 6 * fs, H - 8 * fs); ctx.textAlign = 'right'; ctx.fillText(key === 'pano' ? `${SKY.exposure.mode} ${skyExposureText(SKY.exposure.wholeStops)} · ASTERN` : 'ASTERN', W - 6 * fs, H - 8 * fs); ctx.textAlign = 'left';
+    ctx.fillText('AHEAD', W / 2, H - 8 * fs); ctx.textAlign = 'left'; ctx.fillText('ASTERN', 6 * fs, H - 8 * fs); ctx.textAlign = 'right'; ctx.fillText(inline ? `${SKY.exposure.mode} ${skyExposureText(SKY.exposure.wholeStops)} · ASTERN` : 'ASTERN', W - 6 * fs, H - 8 * fs); ctx.textAlign = 'left';
     skyLabels(ctx, st, B, toXY, W, H, fs);
 
   }
@@ -2816,7 +2821,47 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     ctx.fillStyle = css('--space-ink'); ctx.font = `${11 * fs}px ${css('--font-data')}`;
     ctx.fillText(lookHudText(), 10 * fs, H - 10 * fs);
   }
-  let skyExposureRedraw = 0;
+  const inlineSkyVisible = () => !vrViewOptions.hidden ||
+    (PANEL.pano && (!LZ.on || LZ.vis.pano !== false)) ||
+    (PANEL.look && (!LZ.on || LZ.vis.look !== false));
+  let skyExposureRedraw = 0, inlineMeterFrame = 0, skyDetailTimer = 0;
+  let lastSkyTau, lastSkyMotion = -Infinity, lastSkyPreview = -Infinity;
+  function inlineTimePreview(now) {
+    if (lastSkyTau !== undefined && S.tau !== lastSkyTau) lastSkyMotion = now;
+    lastSkyTau = S.tau;
+    const motion = S.playing || now - lastSkyMotion < 150;
+    clearTimeout(skyDetailTimer);
+    if (motion) {
+      skyDetailTimer = setTimeout(() => { if (!VR.open && !S.playing && inlineSkyVisible()) drawSky(); }, 160);
+    }
+    return motion;
+  }
+  function scheduleInlineExposureRedraw(sig) {
+    clearTimeout(skyExposureRedraw);
+    // Do not add a second paint to a scrub or playback. Let the normal interaction
+    // paint take the new exposure, and only settle once the physical view stops changing.
+    skyExposureRedraw = setTimeout(() => {
+      skyExposureRedraw = 0;
+      if (!VR.open && !S.playing && inlineSkyVisible() && sig === skySig()) drawSky();
+    }, 90);
+  }
+  // The Canvas sky meters the whole sky in slices of about 2 ms a frame, so a scrub or
+  // playback never waits for a full pass. The GPU look-around meters inside its own frames.
+  function queueInlineMeter() {
+    if (inlineMeterFrame || VR.open || SKY.exposure.mode !== 'auto') return;
+    inlineMeterFrame = requestAnimationFrame(() => {
+      inlineMeterFrame = 0;
+      if (VR.open || inlineSkyActive() || SKY.exposure.mode !== 'auto' || !inlineSkyVisible()) { SKY.inlineScan = null; return; }
+      if (SKY.exposure.metered === skySig()) { SKY.inlineScan = null; return; }
+      const begin = performance.now();
+      const complete = meterSkySlice(begin + 2);
+      SKY.meterMs = performance.now() - begin;
+      const E = SKY.exposure;
+      if (complete && !S.playing && E.metered === skySig() &&
+          (Math.abs(E.stops - E.target) > 0.03 || Math.abs(E.wholeStops - E.target) > 0.03)) scheduleInlineExposureRedraw(skySig());
+      if (E.metered !== skySig()) queueInlineMeter();
+    });
+  }
   function drawSky() {
     if (VR.open) return;
     const gpu = inlineSkyActive();
@@ -2825,20 +2870,28 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       clearTimeout(skyExposureRedraw);
       requestInlineSky();
     }
-    if (!gpu && (PANEL.pano || PANEL.look || !vrViewOptions.hidden)) {
+    if (!gpu && inlineSkyVisible()) {
       const E = SKY.exposure, sig = skySig();
-      if (E.mode === 'auto' && E.metered !== sig) scanStep(Infinity, 0, true);
+      if (E.mode === 'auto' && E.metered !== sig) queueInlineMeter();
       updateSkyExposure(performance.now(), seat(S.tau));
       if (!vrViewOptions.hidden && E.mode === 'auto') vrEV.value = skyExposureText();
       clearTimeout(skyExposureRedraw);
-      if (!S.playing && E.mode === 'auto' && (Math.abs(E.stops - E.target) > 0.03 || Math.abs(E.wholeStops - E.target) > 0.03)) {
-        skyExposureRedraw = setTimeout(drawSky, 90);
-      }
+      if (!S.playing && E.mode === 'auto' && E.metered === sig &&
+          (Math.abs(E.stops - E.target) > 0.03 || Math.abs(E.wholeStops - E.target) > 0.03))
+        scheduleInlineExposureRedraw(sig);
     }
     const st = seat(S.tau), B = basis(st);
     if (S.autofit) { S.yaw = 0; S.pitch = 0; S.fov = Math.min(120 * D2R, Math.max(1e-9, 2.6 * (S.aberr ? Math.acos(st.beta) : Math.PI / 2))); }
-    if (PANEL.pano && !gpu) LZ.run('pano', () => drawPano(st, B));
-    if (PANEL.look && !gpu) LZ.run('look', () => drawLook(st, B, !!lookRestore));
+    if (!gpu) {
+      const now = performance.now(), timePreview = inlineTimePreview(now);
+      // Coalesce repeated seat-time changes. Other panels and the clock keep updating,
+      // and the latest sky is painted at full resolution once scrubbing settles.
+      if (!timePreview || now - lastSkyPreview >= 120) {
+        if (timePreview) lastSkyPreview = now;
+        if (PANEL.pano) LZ.run('pano', () => drawPano(st, B, timePreview));
+        if (PANEL.look) LZ.run('look', () => drawLook(st, B, timePreview || !!lookRestore));
+      }
+    }
     const t90 = Math.acos(st.beta);
     document.getElementById('panocap').innerHTML = st.beta < 1e-9
       ? 'At rest the two frames agree: the true sky, facing the way you will go. The dashed line is the edge of the forward hemisphere (90° from dead ahead); the Milky Way band crosses the panorama.'
@@ -2864,7 +2917,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     if (lookFrame) return;
     lookFrame = requestAnimationFrame(() => { lookFrame = 0; drawSkyCamera(!!lookRestore); });
   }
-  look.addEventListener('pointerdown', (e) => { S.autofit = false; ldrag = { x: e.clientX, y: e.clientY, yaw: S.yaw, pitch: S.pitch }; look.setPointerCapture(e.pointerId); });
+  look.addEventListener('pointerdown', (e) => { S.autofit = false; updateLookCap(); ldrag = { x: e.clientX, y: e.clientY, yaw: S.yaw, pitch: S.pitch }; look.setPointerCapture(e.pointerId); });
   look.addEventListener('pointermove', (e) => { if (!ldrag) return; const r = look.getBoundingClientRect(), k = S.fov / r.width;
     S.yaw = ldrag.yaw - (e.clientX - ldrag.x) * k; S.pitch = Math.max(-Math.PI / 2 + 1e-6, Math.min(Math.PI / 2 - 1e-6, ldrag.pitch + (e.clientY - ldrag.y) * k)); queueLookFrame(); });
   const lend = () => { ldrag = null; };
@@ -2906,6 +2959,11 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     document.getElementById('play').textContent = S.mode === 'transit' ? 'Play ride' : 'Play lap';
     syncSeatBar();
     if (inlineSkyActive()) requestAnimationFrame(() => { if (!S.playing && !VR.open) drawDynamic(true); });
+    else if (!VR.open && inlineSkyVisible()) {
+      // The Canvas sky drew previews while playing; paint it at full resolution once playback stops.
+      clearTimeout(skyDetailTimer);
+      skyDetailTimer = setTimeout(() => { if (!S.playing && !VR.open && inlineSkyVisible()) drawSky(); }, 160);
+    }
   }
   function drawPlaybackPanelStep() {
     syncSeatBar();
@@ -4642,24 +4700,27 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   const vrAutoExposure = document.getElementById('vrauto-exposure'), vrManualExposure = document.getElementById('vrmanual-exposure');
   const vrEV = document.getElementById('vrev');
   const vrBox = document.getElementById('vr'), vrStage = document.getElementById('vrstage'), vrInfo = document.getElementById('vrinfo'), vrMsgEl = document.getElementById('vrmsg');
-  const VR = { open: false, mode: 'sky', head: null, floor: false, renderer: null, scene: null, camera: null, tex: null, T3: null, cv: document.createElement('canvas'), yaw: 0, pitch: 0, fov: 75,
+  const VR = { open: false, generation: 0, contextLost: false, opener: null, locked: [], overflow: '', mode: 'sky', head: null, floor: false, renderer: null, scene: null, camera: null, tex: null, T3: null, cv: document.createElement('canvas'), yaw: 0, pitch: 0, fov: 75,
     gyro: false, gq: null, alpha0: null, gyroTimer: 0, xr: null, sig: null, lastInfo: 0, ptrs: new Map(), fs: false, frameIntervals: [], lastFrameTime: undefined };
-  const INLINE_SKY = { host: document.getElementById('look-stage'), visible: false, failed: false, loading: false, frame: 0, settleUntil: 0, maxUntil: 0, panoDirty: false };
+  const INLINE_SKY = { host: document.getElementById('look-stage'), visible: false, failed: false, lostContext: false, loading: false, frame: 0, settleUntil: 0, maxUntil: 0, panoDirty: false };
   const VR_MINFOV = 0.0002;   // degrees (under 1″); stars are GPU points, so they stay sharp at any zoom
   const vrMsg = (s) => { vrMsgEl.textContent = s || ''; vrMsgEl.hidden = !s; };
   vrMsgEl.addEventListener('click', () => vrMsg(''));
-  const skySig = () => [S.tau, S.aberr, S.bg, PROC.N, S.mode, S.sel, S.loopSel, S.loopR, S.g, S.cap, S.stops, S.rt].join('|');
-  let threeLoad;
+  const skyConfigSig = () => [S.aberr, S.bg, PROC.N, S.mode, S.sel, S.loopSel, S.loopR, S.g, S.cap, S.stops, S.rt].join('|');
+  const skySig = () => `${S.tau}|${skyConfigSig()}`;
+  let threePromise = null;
   function loadThree() {
-    threeLoad ??= new Promise((res, rej) => {
-      if (window.THREE) { res(window.THREE); return; }
+    if (window.THREE) return Promise.resolve(window.THREE);
+    if (threePromise) return threePromise;
+    threePromise = new Promise((res, rej) => {
       const sc = document.createElement('script');
+      const fail = () => { sc.remove(); rej(new Error('three.js could not be loaded')); };
       sc.src = 'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js';
-      sc.onload = () => (window.THREE ? res(window.THREE) : rej(new Error('three.js loaded without its global')));
-      sc.onerror = () => rej(new Error('three.js could not be loaded'));
+      sc.onload = () => window.THREE ? res(window.THREE) : fail();
+      sc.onerror = fail;
       document.head.appendChild(sc);
-    }).catch((err) => { threeLoad = null; throw err; });
-    return threeLoad;
+    }).finally(() => { threePromise = null; });
+    return threePromise;
   }
   // ---- the sky on the GPU. Every source's direction, aberration, Doppler factor, flux and colour are computed per frame in a
   // vertex shader, so the 360 view and a headset stay smooth while the ride plays (the old view re-rendered a 2048 x 1024 CPU
@@ -5047,7 +5108,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       SKY.fluxProc = G;
       SKY.Lc = new Float64Array(total);
       for (let j = 0; j < total; j++) SKY.Lc[j] = GAIN * Math.pow(10, -0.4 * (j < G.N ? G.MA[j] : L.M[j - G.N])) * 32.6156 ** 2;
-      SKY.scan = SKY.turnScan = null; SKY.scannedSig = null;
+      SKY.scan = SKY.turnScan = SKY.inlineScan = null; SKY.scannedSig = null;
     }
     return SKY.Lc;
   }
@@ -5203,7 +5264,11 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     }
     const P = SKY.scan;
     if (!sampleSkySlice(P, budget, fluxes, !meterOnly)) return;
-    // A pass is complete: whole-sky exposure, ambient light and the stars in nearby cells.
+    finishSkyPass(P, meterOnly);
+    SKY.scan = null;
+  }
+  // A pass is complete: whole-sky exposure, ambient light and the stars in nearby cells.
+  function finishSkyPass(P, meterOnly) {
     // glows: the brightness exceeded on 0.3 % of the sky (the old panorama's pixel percentile, on a coarse grid)
     let f995 = 0; { let acc = 0; const want = 0.005 * P.nPts; for (let b = SKY_HB - 1; b >= 0; b--) { acc += P.hist[b]; if (acc > want) { f995 = Math.pow(10, SKY_H0 + (b + 0.5) * SKY_HW); break; } } }
     const g997 = skyPercentile(P.grid, 0.997);
@@ -5219,7 +5284,23 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       SKY.scannedPx = P.px;
       SKY.lodJob = { near: P.near, k: 0, n: 0, keep: new Map() };   // rebuilt over the next frames
     }
-    SKY.scan = null;
+  }
+  // A resumable whole-sky meter for the Canvas sky: it keeps its own scan, so it never
+  // disturbs the GPU scan, and restarts only on a new configuration or a jump in ship time.
+  function meterSkySlice(deadline) {
+    const config = skyConfigSig(), fluxes = skySourceFluxes();
+    let P = SKY.inlineScan;
+    if (!P || P.config !== config || (!S.playing && Math.abs(P.tau - S.tau) > 0.02 * tauMax())) {
+      P = SKY.inlineScan = beginSkyScan(0, null);
+      P.config = config; P.tau = S.tau;
+    }
+    let complete = false;
+    do complete = sampleSkySlice(P, 2048, fluxes, false);
+    while (!complete && performance.now() < deadline);
+    if (!complete) return false;
+    finishSkyPass(P, true);
+    SKY.inlineScan = null;
+    return true;
   }
   function scanTurnViewport(px, camera, turned) {
     const fluxes = skySourceFluxes();
@@ -5817,6 +5898,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     skyViewButton.setAttribute('aria-expanded', String(open && !VR.open));
   }
   function setSkyRenderer(useSplats) {
+    if (SKY.useSplats !== useSplats) SKY.amb = [0, 0, 0];   // rescanned for the new renderer
     SKY.useSplats = useSplats;
     skyRenderer.value = useSplats ? 'splats' : 'points';
     if (SKY.mat) SKY.mat.uniforms.uSplats.value = useSplats;
@@ -5827,6 +5909,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   function setSkyExposureMode(mode) {
     const E = SKY.exposure, manual = mode === 'manual';
     E.mode = mode;
+    if (manual) SKY.inlineScan = null;
     vrExposure.value = mode;
     if (manual) {
       E.manual ??= Math.round(E.stops * 10) / 10;
@@ -5898,17 +5981,37 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     SKY.glowComposite.visible = false;
     scene.add(SKY.glowComposite);
     const cv = r.domElement;
-    cv.addEventListener('webglcontextlost', () => {
-      if (cv.parentNode !== INLINE_SKY.host) return;
-      INLINE_SKY.failed = true;
-      lookHudEl.hidden = true;
-      vrStage.append(cv);
-      drawSky();
+    cv.addEventListener('webglcontextlost', (event) => {
+      if (VR.renderer !== r) return;
+      event.preventDefault();   // ask the browser to restore the context
+      VR.contextLost = true;
+      if (cv.parentNode === INLINE_SKY.host) {
+        // The inline look-around falls back to Canvas until the context comes back.
+        INLINE_SKY.failed = INLINE_SKY.lostContext = true;
+        lookHudEl.hidden = true;
+        vrStage.append(cv);
+        drawSky();
+      }
+      if (VR.open) {
+        vrBox.dataset.ready = 'false';
+        setVRViewOptions(false);
+        vrMsg('The graphics context was lost. Waiting for WebGL to recover. You can exit to the inline sky.');
+        document.getElementById('vrexit').focus({ preventScroll: true });
+      }
     });
     cv.addEventListener('webglcontextrestored', () => {
-      if (!INLINE_SKY.failed) return;
-      INLINE_SKY.failed = false;
-      attachInlineSky();
+      if (VR.renderer !== r) return;
+      VR.contextLost = false;
+      SKY.scan = SKY.turnScan = null; SKY.scannedSig = null; resetSkyViewportExposure(); ST3.sig = '';
+      if (VR.open) {
+        resize360(); syncVRBar(); updateVRInfo();
+        r.setAnimationLoop(frame360);
+        vrBox.dataset.ready = 'true'; vrMsg('');
+      }
+      if (INLINE_SKY.lostContext) {
+        INLINE_SKY.failed = INLINE_SKY.lostContext = false;
+        attachInlineSky();
+      }
     });
     const mouseRay = (e) => { const b = cv.getBoundingClientRect(); camera.updateMatrixWorld(); XRP.rc.setFromCamera(new T3.Vector2((e.clientX - b.left) / b.width * 2 - 1, -(e.clientY - b.top) / b.height * 2 + 1), camera); return XRP.rc.ray.clone(); };
     cv.addEventListener('pointerdown', (e) => {
@@ -6062,27 +6165,28 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     }
     renderer.render(VR.scene, camera);
   }
+  function frameBudgetText() {
+    const cadence = SKY_BENCHMARK ? skyCadence() : '';
+    return cadence ? ` · ${cadence}` : '';
+  }
   function updateVRInfo() {
     const st = seat(S.tau), T = tauMax(), tr = S.mode === 'transit';
-    if (VR.mode === 'st') { vrInfo.textContent = `Spacetime in 3D · ${ST3_FRAMES.find(f => f[0] === ST3.frame)[1]} · ship time ${yrs(S.tau)} of ${yrs(T)} · speed ${betaF(st.phi)} · ${ST3.count} worldlines · drag to turn, wheel to zoom`;
+    if (VR.mode === 'st') { vrInfo.textContent = `Spacetime in 3D · ${ST3_FRAMES.find(f => f[0] === ST3.frame)[1]} · ship time ${yrs(S.tau)} of ${yrs(T)} · speed ${betaF(st.phi)} · ${ST3.count} worldlines · drag to turn, wheel to zoom` + frameBudgetText();
       const r2 = document.getElementById('vrtau'); if (document.activeElement !== r2) r2.value = String(Math.round(1000 * S.tau / T)); document.getElementById('vrplay').textContent = S.playing ? 'Pause' : 'Play'; return; }
     vrInfo.textContent = `${st.arrived ? (tr && S.rt ? 'Back home and at rest' : `Arrived: at rest at ${dispName(byKey.get(S.sel))}, so the ship frame is the galactic frame`) : S.aberr ? 'Ship frame' : 'Galactic frame (station at rest)'} · ship time ${yrs(S.tau)} of ${yrs(T)} · speed ${betaF(st.phi)} · γ ${num(st.gamma, 3)} · field ${angF(VR.fov * D2R)}`
-      + ` · ${SKY.exposure.mode} exposure ${skyExposureText()} · ${grp(PROC.N + LIGHTS.n + SKY.lodN)} sources on the GPU · ${VR.renderer && VR.renderer.xr.isPresenting ? 'in VR' : VR.gyro ? 'gyro look' : 'drag to look'}`;
+      + ` · ${SKY.exposure.mode} exposure ${skyExposureText()} · ${grp(PROC.N + LIGHTS.n + SKY.lodN)} sources on the GPU · ${VR.renderer && VR.renderer.xr.isPresenting ? `in VR${VR.xr?.frameRate ? ` @ ${VR.xr.frameRate} Hz` : ''}` : VR.gyro ? 'gyro look' : 'drag to look'}`;
     if (!vrViewOptions.hidden && SKY.exposure.mode === 'auto') vrEV.value = skyExposureText();
-    if (SKY_BENCHMARK) {
-      const cadence = skyCadence();
-      if (cadence) vrInfo.textContent += ` · ${cadence}`;
-    }
+    vrInfo.textContent += frameBudgetText();
     const r = document.getElementById('vrtau'); if (document.activeElement !== r) r.value = String(Math.round(1000 * S.tau / T));
     document.getElementById('vrplay').textContent = S.playing ? 'Pause' : 'Play';
   }
   function frame360(time, frame, inline = false) {
-    if (!VR.open && !inline) return;
+    if ((!VR.open && !inline) || VR.contextLost) return;
     const now = performance.now(), r = VR.renderer, xr = !inline && r.xr.isPresenting, cam = VR.camera, T3 = VR.T3;
     if (!inline) advancePlay(now);   // page playback owns ship time while the renderer is inline
     if (xr && frame) { const ref = r.xr.getReferenceSpace(), vp = ref && frame.getViewerPose(ref); if (vp) VR.head = vp.transform; if (ref) xrInputs(frame, ref); }
     const sky = inline || VR.mode === 'sky';
-    if (SKY_BENCHMARK && sky && !xr) {
+    if (SKY_BENCHMARK) {
       const dt = time - VR.lastFrameTime;
       VR.lastFrameTime = time;
       if (dt > 0) {
@@ -6203,50 +6307,100 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       } else updateVRInfo();
     }
   }
+  function lock360(opener) {
+    VR.opener = opener || document.activeElement;
+    VR.overflow = document.documentElement.style.overflow;
+    VR.locked = [...document.querySelectorAll('.wrap, #seatbar')].map(el => [el, el.inert]);
+    for (const [el] of VR.locked) el.inert = true;
+    document.documentElement.style.overflow = 'hidden';
+  }
   async function open360(opts = {}) {
+    const token = ++VR.generation, wasOpen = VR.open;
+    VR.lastFrameTime = undefined; VR.frameIntervals = [];
+    if (!wasOpen) lock360(opts.opener);
     if (opts.mode) setVRMode(opts.mode);
-    VR.open = true; vrBox.hidden = false; lookHudEl.hidden = true;
-    vrViewButton.after(vrViewOptions); document.documentElement.style.overflow = 'hidden'; vrMsg('');
-    if (!opts.xr) { try { if (vrBox.requestFullscreen && !document.fullscreenElement) { await vrBox.requestFullscreen(); VR.fs = true; } } catch (e) { VR.fs = false; } }   // full window otherwise
+    VR.open = true; vrBox.hidden = false; vrBox.dataset.ready = 'false'; lookHudEl.hidden = true;
+    setVRViewOptions(false); vrBox.append(vrViewOptions); vrInfo.textContent = ''; vrMsg('Opening the 3D view…');
+    if (!wasOpen) document.getElementById('vrexit').focus({ preventScroll: true });
+    if (!opts.xr && vrBox.requestFullscreen && !document.fullscreenElement) {
+      try {
+        await vrBox.requestFullscreen();
+        if (token === VR.generation && VR.open) VR.fs = document.fullscreenElement === vrBox;
+        else if (!VR.open && document.fullscreenElement === vrBox) document.exitFullscreen().catch(() => {});
+      } catch (_) { /* full-window fallback */ }
+    }
+    if (!VR.open || token !== VR.generation) return false;
     let T3;
-    try { T3 = await loadThree(); } catch (e) { vrMsg('The 3D library (three.js) could not be loaded from jsDelivr, so the 3D views are unavailable.'); return false; }
-    if (!VR.open) return false;
-    try { if (!VR.renderer) initThree(T3); }
-    catch (err) { vrMsg('A WebGL renderer could not be started in this browser.'); return false; }
-    vrStage.append(VR.renderer.domElement);
-    VR.renderer.domElement.removeAttribute('aria-hidden');
-    resize360(); SKY.scan = null;
-    resetSkyViewportExposure();
-    ST3.sig = ''; syncVRBar(); updateVRInfo(); VR.renderer.setAnimationLoop(frame360);
-    setSeg('vrframe', 'x', S.aberr ? 'on' : 'off');
-    return true;
+    try { T3 = await loadThree(); }
+    catch (_) {
+      if (VR.open && token === VR.generation) vrMsg('The 3D library could not load. Check the connection, then exit and reopen the 3D view.');
+      return false;
+    }
+    if (!VR.open || token !== VR.generation) return false;
+    try {
+      if (!VR.renderer) initThree(T3);
+      if (VR.contextLost) { vrMsg('WebGL is still recovering. You can exit to the inline sky.'); return false; }
+      vrStage.append(VR.renderer.domElement);
+      VR.renderer.domElement.removeAttribute('aria-hidden');
+      resize360(); SKY.scan = null;
+      resetSkyViewportExposure();
+      ST3.sig = ''; syncVRBar(); updateVRInfo(); VR.renderer.setAnimationLoop(frame360);
+      setSeg('vrframe', 'x', S.aberr ? 'on' : 'off');
+      vrBox.dataset.ready = 'true'; vrMsg('');
+      return true;
+    } catch (_) {
+      // The renderer is shared with the inline look-around, so that falls back to Canvas too.
+      if (VR.renderer) { VR.renderer.setAnimationLoop(null); VR.renderer.domElement.remove(); VR.renderer.dispose(); }
+      VR.renderer = null; VR.contextLost = false; INLINE_SKY.failed = true; vrStage.replaceChildren();
+      vrMsg('WebGL could not start. Try a WebGL-capable browser or enable hardware acceleration. The inline sky still works.');
+      return false;
+    }
   }
   function close360() {
-    setVRViewOptions(false);
-    VR.open = false; vrBox.hidden = true; document.documentElement.style.overflow = '';
+    if (!VR.open) return;
+    ++VR.generation; setVRViewOptions(false);
+    VR.open = false; VR.fs = false; vrBox.hidden = true; vrBox.dataset.ready = 'false';
+    document.documentElement.style.overflow = VR.overflow;
+    for (const [el, inert] of VR.locked) el.inert = inert;
+    VR.locked = [];
     skyViewHost.append(vrViewOptions);
     if (VR.renderer) VR.renderer.setAnimationLoop(null);
     if (VR.xr) VR.xr.end().catch(() => {});
+    VR.ptrs.clear(); XRP.drag = null;
     stopGyro(); vrMsg('');
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    if (document.fullscreenElement === vrBox) document.exitFullscreen().catch(() => {});
     SKY.scan = null; resetSkyViewportExposure();
+    if (VR.opener?.isConnected) VR.opener.focus({ preventScroll: true });
+    VR.opener = null;
     if (S.playing) { rebasePlay(); startPlay(false); }   // page frames take over playback again
     attachInlineSky();
-    drawDynamic(true);
+    requestAnimationFrame(() => { if (!VR.open) drawDynamic(true); });
   }
   document.addEventListener('fullscreenchange', () => {
-    if (!document.fullscreenElement && VR.open && VR.fs) { VR.fs = false; close360(); }
-    else if (VR.open) setTimeout(resize360, 60);
+    if (!document.fullscreenElement && VR.open && VR.fs) close360();
+    else if (VR.open && document.fullscreenElement === vrBox) VR.fs = true;
   });
   window.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape') return;
-    if (!vrViewOptions.hidden) {
-      e.preventDefault();
-      setVRViewOptions(false);
-      (VR.open ? vrViewButton : skyViewButton).focus();
-    } else if (VR.open && !document.fullscreenElement) close360();
+    if (e.key === 'Escape') {
+      if (!vrViewOptions.hidden) {
+        e.preventDefault(); setVRViewOptions(false);
+        (VR.open ? vrViewButton : skyViewButton).focus({ preventScroll: true });
+      } else if (VR.open && !document.fullscreenElement) { e.preventDefault(); close360(); }
+    } else if (VR.open && e.key === 'Tab') {
+      const controls = [...vrBox.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled)')].filter(el => el.getClientRects().length);
+      if (!controls.length) return;
+      const first = controls[0], last = controls[controls.length - 1], active = document.activeElement;
+      if (!vrBox.contains(active) || active === (e.shiftKey ? first : last)) {
+        e.preventDefault(); (e.shiftKey ? last : first).focus();
+      }
+    }
   });
-  window.addEventListener('resize', () => { if (VR.open) resize360(); });
+  let resizeSkyFrame = 0;
+  window.addEventListener('resize', () => {
+    if (VR.open && !resizeSkyFrame) resizeSkyFrame = requestAnimationFrame(() => {
+      resizeSkyFrame = 0; if (VR.open && !VR.contextLost) resize360();
+    });
+  });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) requestInlineSky(); });
   // phone gyro: device orientation -> camera quaternion; the heading at switch-on becomes "ahead"
   function onOrient(e) {
@@ -6282,23 +6436,29 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     if (!navigator.xr || !navigator.xr.requestSession) { note('This browser has no WebXR. Open the page on its own over HTTPS in a headset\'s browser (Vision Pro, Quest).'); return; }
     let sp; try { sp = navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'hand-tracking'] }); } catch (e) { note('WebXR could not start: ' + (e.message || e)); return; }
     sp.catch(() => {});
-    const wasOpen = VR.open, ok = await open360({ mode, xr: true });
+    const wasOpen = VR.open, opened = open360({ mode, xr: true }), token = VR.generation;
+    const ok = await opened;
     let session; try { session = await sp; } catch (err) {
-      if (!wasOpen) close360();   // no headset: back to the page, with the reason under the button
+      if (!wasOpen && token === VR.generation) close360();   // no headset: back to the page
       note('WebXR could not start here: ' + String(err && err.message ? err.message : err).replace(/\.+$/, '') + '. Open the page on its own over HTTPS in a headset\'s browser (Vision Pro, Quest).'); return; }
-    if (!ok) { session.end().catch(() => {}); return; }
+    if (!ok || !VR.open || token !== VR.generation) { session.end().catch(() => {}); return; }
     let type = 'local'; try { await session.requestReferenceSpace('local-floor'); type = 'local-floor'; } catch (e) { /* seated: the origin is the head */ }
+    if (!VR.open || token !== VR.generation) { session.end().catch(() => {}); return; }
     VR.renderer.xr.setReferenceSpaceType(type);
     try { await VR.renderer.xr.setSession(session); } catch (err) { note('WebXR could not start: ' + (err.message || err)); session.end().catch(() => {}); return; }
+    if (!VR.open || token !== VR.generation) { session.end().catch(() => {}); return; }
+    // Where the browser exposes the rate, request 120 Hz only if the headset supports it.
+    if (session.updateTargetFrameRate && Array.from(session.supportedFrameRates || []).includes(120))
+      session.updateTargetFrameRate(120).catch(() => {});
     VR.xr = session; XRP.visible = true; XRP.placed = false; ST3.placed = false; SKY.scan = null; SKY.root.rotation.y = 0; note('');
     session.addEventListener('selectstart', xrSelectStart); session.addEventListener('selectend', xrSelectEnd);
     session.addEventListener('squeezestart', () => { XRP.visible = !XRP.visible; });
     session.addEventListener('end', () => { VR.xr = null; VR.head = null; XRP.drag = null; XRP.placed = false; ST3.placed = false; SKY.root.rotation.y = 0; XRP.rays.forEach(l => { l.visible = false; }); if (!VR.open) attachInlineSky(); });
-    setTimeout(faceAhead, 300);   // once the head pose is known, put dead ahead in front of the user
+    setTimeout(() => { if (VR.xr === session) faceAhead(); }, 300);   // once the head pose is known
   }
-  document.getElementById('open360').addEventListener('click', () => open360({ mode: 'sky' }));
+  document.getElementById('open360').addEventListener('click', (e) => open360({ mode: 'sky', opener: e.currentTarget }));
   document.getElementById('openxr').addEventListener('click', () => startXR('sky', 'xrnote'));
-  document.getElementById('st3d').addEventListener('click', () => { ST3.frame = STX.frame === 'acc' || STX.frame === 'ship' ? STX.frame : 'gal'; open360({ mode: 'st' }); });
+  document.getElementById('st3d').addEventListener('click', (e) => { ST3.frame = STX.frame === 'acc' || STX.frame === 'ship' ? STX.frame : 'gal'; open360({ mode: 'st', opener: e.currentTarget }); });
   document.getElementById('st3xr').addEventListener('click', () => { ST3.frame = STX.frame === 'acc' || STX.frame === 'ship' ? STX.frame : 'gal'; startXR('st', 'st3note'); });
   document.getElementById('vrexit').addEventListener('click', close360);
   document.getElementById('vrgyro').addEventListener('click', toggleGyro);
@@ -6306,6 +6466,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     const open = vrViewOptions.hidden;
     if (open) vrEV.value = skyExposureText();
     setVRViewOptions(open);
+    if (open && VR.open) skyRenderer.focus({ preventScroll: true });
     if (open && !VR.open) drawSky();
   });
   skyRenderer.addEventListener('change', () => setSkyRenderer(skyRenderer.value === 'splats'));
@@ -6486,7 +6647,8 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   window.__navigatorTest = Object.freeze({ S, curTrip, trip, at, seat, loopP, observe, basis,
     s1Ship, s1TauU, s1TauV, s1Geom, s1GeomOrbit, s1OrbSt, s1Recv, s1Ping, boostFn,
     shipAt, ownPoint, mcifOf, reachState, reachAS, tauFB,
-    render, byKey, N, PANEL, S1, STX, drawDynamic, s1SetChart, s1SetAcross, stopPlay });
+    render, byKey, N, PANEL, S1, STX, drawDynamic, s1SetChart, s1SetAcross, stopPlay,
+    skyMeter: () => ({ current: skySig(), settled: SKY.exposure.metered, busy: !!inlineMeterFrame || !!SKY.inlineScan }) });
   render();
 })();
 </script>

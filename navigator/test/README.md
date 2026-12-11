@@ -6,6 +6,7 @@ Build the page first (the commands are in the Navigator's [README](../README.md)
 node navigator/test/backend-parity.js
 node navigator/test/reach-traveller.js
 node navigator/test/browser-smoke.js
+node navigator/test/sky-smoke.js
 ```
 
 The browser test needs Playwright and uses its own Chromium; set `SRG_CHROMIUM` to use another browser, and `NODE_PATH` if Playwright is installed outside the checkout.
@@ -38,3 +39,16 @@ The comparison tolerances accommodate binary64 differences between native
 JavaScript transcendental functions and Rust `libm`, especially null-coordinate
 inversion at high gamma. They are regression tolerances rather than certified
 physical error bounds or a frozen bitwise determinism contract.
+
+`sky-smoke.js` exercises the inline and full-window sky controls independently
+of the backend suite: no-WebGL fallback, unavailable-CDN retry, focus
+containment and restoration, 320 × 240 layout, renderer state, context
+restoration (when `WEBGL_lose_context` is exposed), and a switch to 3D spacetime.
+Set `SRG_THREE` to a local copy of three.js r128 for an offline run.
+
+Use `?benchmark=1` to display rolling animation callback FPS and p95 frame
+interval in 360° and 3D spacetime. Compare matched camera, DPR, scene, and
+exposure with warm shaders. The target is 8.33 ms at 120 Hz. Headless
+SwiftShader and a 60 Hz display cannot certify the target or headset
+performance. Callback intervals aren't GPU timing; confirm on the intended
+display/headset with the performance tools for that platform.
