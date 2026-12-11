@@ -4,7 +4,7 @@
 
 Two independent things reproduce it:
 
-- `oracle_check.py` computes every row from its formula with mpmath, NumPy and SciPy, and reports each as MATCH, ROUNDED, AMBIGUOUS or MISMATCH. It shares no code with the crates, and fails if a row has no check.
+- `oracle_check.py` computes every row from its formula with mpmath, NumPy and SciPy, and reports each as MATCH, ROUNDED, CITED, AMBIGUOUS or MISMATCH. It shares no code with the crates, and fails if a row has no check.
 
   ```sh
   python oracle/oracle_check.py        # needs numpy, scipy and mpmath
@@ -17,6 +17,7 @@ Two independent things reproduce it:
 ## Rules
 
 - **Columns:** `id`, `group`, `quantity`, `stated`, `unit`, `tolerance` (relative; 0.01 means ±1%).
+- **Citations:** a row whose `group` starts with `published-` (`published-places`, `published-dates`, `published-energy`) restates a literature value rather than deriving one. The check restates the source's number, with any unit conversion, and reports CITED when the row agrees with it (MISMATCH when it does not): it guards the transcription, not the physics, and the note names the source.
 - A stated value carries at least three significant figures, so that it can meet a 1% tolerance.
 - Constants are the official ones: exact `c`, the Julian year, CODATA `G`, the IAU nominal `GM☉`. The cosmology is Planck 2018 (`H0` = 67.4 km/s/Mpc, `Ω_m` = 0.315, flat).
 - A stated value is never edited to make a test pass. A disagreement is settled by a derivation, and the row and both checks change together.
