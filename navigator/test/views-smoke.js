@@ -16,7 +16,9 @@ const { chromium } = require('playwright');
 const root = path.resolve(__dirname, '..');
 const shots = process.env.VIEWS_SHOTS || '';
 let checks = 0;
+const failures = [];
 function check(condition, message) { assert.ok(condition, message); checks++; }
+function soft(condition, message) { if (condition) checks++; else { failures.push(message); console.log(`FAIL ${message}`); } }   // go on, to see the rest
 
 const TEST_PAGE = `<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#fff}
 .box{position:relative;margin:8px;border:1px solid #ccc}</style></head><body>
@@ -60,6 +62,7 @@ async function main() {
     const errors = [];
     const views = await context.newPage();
     views.on('pageerror', (e) => errors.push(e.message));
+    views.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log(`views console ${m.type()}: ${m.text()}`); });
     await views.goto(`${base}/views-test.html`, { waitUntil: 'load', timeout: 120000 });
     await views.waitForFunction(() => window.SRKitViews, null, { timeout: 120000 });
     check(await views.evaluate(() => window.SRKitViews.panels.join()) === 'sky,look,map,spacetime,spacetime3d', 'the five panels are offered');
@@ -79,21 +82,24 @@ async function main() {
         window[`view_${c.panel}`] = window.SRKitViews.mount(box, { panel: c.panel, ...c.p });
         await new Promise((r) => setTimeout(r, 300));
         const cv = box.querySelector('.srkit-views').shadowRoot.querySelector('canvas');
-        const s = (new Function(`return ${f}`))()(cv); return { lit: s.lit, w: s.w, h: s.h, sum: s.data.reduce((a, b) => a + b, 0) };
+        const s = (new Function(`return ${f}`))()(cv); return { lit: s.lit, w: s.w, h: s.h, cw: cv.clientWidth, ch: cv.clientHeight, sum: s.data.reduce((a, b) => a + b, 0) };
       }, { c, f: canvasPixels.toString() });
-      check(before.w > 0 && before.h > 0, `${c.panel}: the canvas has a size (${before.w} x ${before.h})`);
-      check(before.lit > 0.001, `${c.panel}: something is drawn (${(100 * before.lit).toFixed(2)}% of pixels lit)`);
-      check(before.w <= c.w + 1 && before.h <= c.h + 1, `${c.panel}: the canvas fits its box`);
       if (shots) await views.locator(`#v-${c.panel}`).screenshot({ path: path.join(shots, `view-${c.panel}.png`) });
+      console.log(`${c.panel}: canvas ${before.w} x ${before.h}, ${(100 * before.lit).toFixed(2)}% lit; state`, await views.evaluate((k) => {
+        const v = window[`view_${k}`], S = v.navigator.S; return JSON.stringify({ tau: S.tau, mode: S.mode, sel: S.sel, panels: v.navigator.PANEL });
+      }, c.panel), errors.length ? `errors: ${errors.join('; ')}` : '');
+      soft(before.w > 0 && before.h > 0, `${c.panel}: the canvas has a size (${before.w} x ${before.h})`);
+      soft(before.lit > 0.001, `${c.panel}: something is drawn (${(100 * before.lit).toFixed(2)}% of pixels lit)`);
+      soft(before.cw > 0 && before.ch > 0 && before.cw <= c.w + 1 && before.ch <= c.h + 1, `${c.panel}: the canvas fits its box (${before.cw} x ${before.ch} in ${c.w} x ${c.h})`);
       const after = await views.evaluate(async ({ c, f }) => {
         window[`view_${c.panel}`].update({ tau: 0.1 });
         await new Promise((r) => setTimeout(r, 300));
         const cv = document.querySelector(`#v-${c.panel} .srkit-views`).shadowRoot.querySelector('canvas');
         const s = (new Function(`return ${f}`))()(cv); return s.data.reduce((a, b) => a + b, 0);
       }, { c, f: canvasPixels.toString() });
-      check(after !== before.sum, `${c.panel}: moving ship time changes the drawing`);
+      soft(after !== before.sum, `${c.panel}: moving ship time changes the drawing`);
     }
-    check(errors.length === 0, `no page errors in views: ${errors.join('; ')}`);
+    soft(errors.length === 0, `no page errors in views: ${errors.join('; ')}`);
 
     // a view draws what the page draws: the same panel, ride and size
     const navPage = await context.newPage();
@@ -120,11 +126,11 @@ async function main() {
         const cv = box.querySelector('.srkit-views').shadowRoot.querySelector('canvas');
         return (new Function(`return ${f}`))()(cv);
       }, { panel, preset, cw: pageShot.cw, ch: pageShot.ch, f: canvasPixels.toString() });
-      check(viewShot.w === pageShot.w && viewShot.h === pageShot.h, `${panel}: same canvas size as the page (${viewShot.w} x ${viewShot.h} and ${pageShot.w} x ${pageShot.h})`);
+      soft(viewShot.w === pageShot.w && viewShot.h === pageShot.h, `${panel}: same canvas size as the page (${viewShot.w} x ${viewShot.h} and ${pageShot.w} x ${pageShot.h})`);
       let diff = 0, n = 0;
       for (let i = 0; i < pageShot.data.length; i += 4) { const d = Math.abs(pageShot.data[i] - viewShot.data[i]) + Math.abs(pageShot.data[i + 1] - viewShot.data[i + 1]) + Math.abs(pageShot.data[i + 2] - viewShot.data[i + 2]); if (d > 24) diff++; n++; }
       console.log(`${panel}: ${(100 * diff / n).toFixed(3)}% of pixels differ from the page`);
-      check(diff / n < 0.01, `${panel}: the view draws what the page draws (${(100 * diff / n).toFixed(3)}% of pixels differ)`);
+      soft(diff / n < 0.01, `${panel}: the view draws what the page draws (${(100 * diff / n).toFixed(3)}% of pixels differ)`);
       if (shots) {
         await navPage.locator(`#${id}`).screenshot({ path: path.join(shots, `page-${panel}.png`) });
         await views.locator(`#same-${panel}`).screenshot({ path: path.join(shots, `same-${panel}.png`) });
@@ -135,6 +141,7 @@ async function main() {
     const left = await views.evaluate(() => { window.view_sky.destroy(); return document.querySelectorAll('#v-sky .srkit-views').length; });
     check(left === 0, 'destroy removes the view');
     check(errors.length === 0, `no page errors: ${errors.join('; ')}`);
+    check(failures.length === 0, `${failures.length} checks failed:\n${failures.join('\n')}`);
     console.log(`SRKit views browser smoke: ${checks} checks passed.`);
   } finally {
     await browser.close();

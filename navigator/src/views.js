@@ -105,6 +105,7 @@
           ...(now.frame != null ? { view: now.frame } : {}), s1, panel: null, tau: now.tau != null ? +now.tau : base.tau });
       }
       if ('theme' in p) { host.dataset.theme = p.theme || 'dark'; nav.theme(p.theme || 'dark'); }
+      if (now.yaw != null || now.pitch != null || now.fov != null) nav.S.autofit = false;   // else the view fits itself to the sky
       if (now.yaw != null) nav.S.yaw = +now.yaw * D2R;
       if (now.pitch != null) nav.S.pitch = +now.pitch * D2R;
       if (now.fov != null) nav.S.fov = +now.fov * D2R;
