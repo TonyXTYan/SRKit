@@ -6,6 +6,7 @@ Build the page first (the commands are in the Navigator's [README](../README.md)
 node navigator/test/backend-parity.js
 node navigator/test/reach-traveller.js
 node navigator/test/browser-smoke.js
+node navigator/test/views-smoke.js
 ```
 
 The browser test needs Playwright and uses its own Chromium; set `SRG_CHROMIUM` to use another browser, and `NODE_PATH` if Playwright is installed outside the checkout.
@@ -33,6 +34,8 @@ file navigation is unavailable and instead boots the same standalone HTML with
 all HTTP requests blocked. Other navigation failures remain failures. It checks
 page errors and visible numerical readouts. Device sensors, headset hardware and the optional external three.js
 renderer are outside this backend-port smoke test.
+
+`views-smoke.js` checks `srkit-views.js` in a browser: every panel mounts, draws, follows ship time and fits its box, with no page errors; for the sky, the map and the spacetime chart, a view draws the same pixels as the same panel of a freshly loaded Navigator page, given the same ride and size (under 1% may differ); `destroy()` removes a view. With `VIEWS_SHOTS=<dir>` it saves screenshots.
 
 The comparison tolerances accommodate binary64 differences between native
 JavaScript transcendental functions and Rust `libm`, especially null-coordinate

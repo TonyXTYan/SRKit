@@ -15,7 +15,11 @@ The page began as a design mockup for *The Special Relativity Game* (`docs/desig
 | File | What it is |
 | --- | --- |
 | `relativistic-navigator.html` | The built page, standalone. Committed so that it can be opened or served directly; CI checks that it is exactly what the sources build |
-| `src/navigator.src.html` | Its source: page, styles and script, with placeholders for the star list and the engine |
+| `srkit-views.js` | The Navigator's panels as components for other pages: one script, built from the same sources ([Views](#views)). Committed, checked like the page |
+| `src/navigator.src.html` | The page's source: styles and markup, with placeholders for the star list, the engine and the page logic |
+| `src/navigator-core.js` | The page logic: controls, charts, sampling and drawing, as one function that the page calls with its document and a view calls with its own |
+| `src/views.js` | `SRKitViews`: mounts one panel of the core in a shadow root |
+| `src/build_views.py` | Builds `srkit-views.js` from the engine, the star list, the page's styles and markup, the core and `views.js` |
 | `src/srkit-navigator.js` | The adapter: the Navigator's calls mapped onto SRKit's general API |
 | `src/build_srkit.py` | Builds SRKit and joins it with the adapter into the generated `src/srkit-backend.js` (not tracked) |
 | `src/build_nav.py` | Injects the star list and the backend; `--standalone` adds the HTML skeleton |
@@ -34,6 +38,9 @@ python3 -I navigator/src/build_nav.py navigator/src/navigator.src.html navigator
 node navigator/test/backend-parity.js
 node navigator/test/reach-traveller.js
 node navigator/test/browser-smoke.js        # needs Playwright
+python3 -I navigator/src/build_views.py navigator/src/navigator.src.html navigator/src/stars.json \
+  navigator/srkit-views.js
+node navigator/test/views-smoke.js          # needs Playwright
 ```
 
 `tools/check_all.sh --navigator` does the same after the engine's own checks, and fails if the committed page is not what the sources build. Options of `build_nav.py`: without `--standalone` it writes the page body alone, for a viewer that adds its own HTML skeleton; `--stamp VERSION` writes a build stamp for the Debug panel (version, source commit and branch, build time, source hash; commit the source first so that the stamp names the commit).
@@ -44,6 +51,30 @@ To rebuild the star table from fresh downloads (about 4 MB; the second SIMBAD ad
 python3 -I navigator/src/build_stars.py fetch /path/to/empty/dir
 python3 -I navigator/src/build_stars.py build /path/to/empty/dir navigator/src/stars.json
 ```
+
+## Views
+
+`srkit-views.js` puts single panels of the Navigator in other pages: slides, lessons, articles. It is one script (about 1.5 MB, with the engine and the star table inside) and needs nothing else:
+
+```html
+<div id="sky" style="width: 640px; height: 320px"></div>
+<script src="srkit-views.js"></script>
+<script>
+  const view = SRKitViews.mount(document.getElementById('sky'), { panel: 'sky', preset: 1, tau: 0.1 });
+  view.update({ tau: 0.5 });   // fly on to the turn-round
+  // view.destroy() removes it
+</script>
+```
+
+The panels are `sky` (the 360° panorama), `look` (look-around), `map` (the maps), `spacetime` (the spacetime chart), `spacetime3d` (the classic 2+1D chart) and `histories` (the ride strip). A view opens on one of the Navigator's "Things to try" presets, or on a ride given by its parts (`dest`, `mode`, `g`, `rt`, `frame`, and the chart's `chart`, `across`, `scale`, `grid`, `target`). `tau` is ship time as a fraction of the ride, 0 at launch and 1 on arrival: moving it smoothly flies the ship. `theme` is `dark` (the default) or `light`. The full list is at the top of [`src/views.js`](src/views.js).
+
+How it is built, and why:
+
+- **One drawing code.** The page's script is `src/navigator-core.js`, a function of a document and options. The page calls it with its own document; a view calls it with a document of its own, which finds elements in the view's shadow root, and moves the one panel it shows out of the hidden rest of the page. So a view is drawn by exactly the code that draws the Navigator, and the two cannot drift apart. CI checks that the page's build is unchanged in behaviour (the 61 browser checks) and that a view draws the same pixels as the page's panel for the same ride and size.
+- **Shadow roots.** Each view has its own copy of the page's state, element ids and styles, so any number of views can share a page, and the page's styles do not leak out. The other panels are switched off and never drawn.
+- **No storage, no global keys.** A view does not read or write the Navigator's saved settings, and its listeners go when it is destroyed.
+- **Versioned with the engine.** `SRKitViews.version` is SRKit's version; the views change when the Navigator does. Pages that use them pin a commit of this repository (or, once there are releases, a version) and copy the file.
+- **Licences.** The script is MIT, like the rest of the code, but carries the star table, which is ODbL: the notice is at its top, and a page that shows a view should credit SIMBAD as [`STAR-DATA.md`](STAR-DATA.md) says.
 
 ## Opening it
 

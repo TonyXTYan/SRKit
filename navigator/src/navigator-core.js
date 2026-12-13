@@ -2707,6 +2707,7 @@
     setCap(chartTxt + ` <b>Across: the 2D plane</b>, the map's plane through you (${orbit ? 'your orbit' : 'it holds your line of flight'}), seen obliquely: drag to turn it, Shift-drag to pan, wheel to zoom, double-click to fit. Each event sits at this chart's distance from you, in that direction, split into its two components in the plane; its height off the plane fades it. The rings are this chart's own distances on its "now" slice; the other grids and "now"s are drawn on their own "now"s (rings and spokes). The scales act on distance and time about you, so light stays at 45°.`);
     if (A && S1.fz == null) requestAnimationFrame(drawST1);
   }
+  const s1Sig = () => (S.mode !== 'transit' ? ['loop', S.loopR, S.g, S.loopSel].join('|') : [S.sel, S.g, S.cap, S.stops, S.rt].join('|'));   // the ride the chart shows
   function drawST1() {
     if (!PANEL.st1) return;
     const cw = s1c.clientWidth || 600, ch = s1c.clientHeight || 400, { w, h, dpr } = sizeCanvas(s1c, cw / ch), ctx = s1c.getContext('2d');
@@ -2717,8 +2718,9 @@
     // a transit runs along one straight line (closed forms on it); a circular orbit is charted from its closed-form state, with each
     // event's reception and ping found by Newton, and the grids and "now"s laid along your heading now
     const orbit = S.mode !== 'transit', p = orbit ? null : curTrip(), LO = orbit ? loopP() : null;
-    const sig = orbit ? ['loop', S.loopR, S.g, S.loopSel].join('|') : [S.sel, S.g, S.cap, S.stops, S.rt].join('|');
+    const sig = s1Sig();
     if (sig !== S1.sig) { S1.sig = sig; S1.vmode = 'fit'; S1.anim = null; s1Options(); }
+    if (S1.nearFor) { if (S1.nearFor === sig) { S1.vmode = 'near'; S1.view = { cx: 0, cy: 0, k: s1NearK(S.g * G_LY, PL) }; } S1.nearFor = null; }   // a preset's close-up, once the chart has a size
     const G = orbit ? s1GeomOrbit() : s1Geom(p, s1Q(p)), Q = G.Q, mode = G.mode, dist = mode === 'dist', c1 = S1.chart, tName = orbit && G.tk === 'earth' && LO.centreKey === 'earth' ? 'the Sun' : dispName(byKey.get(G.tk));
     const o = orbit ? byKey.get(LO.centreKey) : byKey.get(S.sel), d = orbit ? 0 : o.d, dName = orbit ? (LO.centreKey === 'earth' ? 'the Sun' : dispName(o)) : dispName(o);
     const fol = orbit ? byKey.get(S.loopSel) : null, sideName = (sd) => (orbit ? (sd > 0 ? 'ahead, along your heading now' : 'astern') : sd > 0 ? `toward ${dName}` : 'toward home');
@@ -4075,7 +4077,7 @@
     s1SetChart(q.chart || 'gal'); S1.anim = null; S1.vmode = 'fit';
     const pk = { chart: 'chart', sky: 'pano', strip: 'strip', st1: 'st1' }[P.panel]; if (pk && !PANEL[pk]) { PANEL[pk] = true; applyPanels(); }
     S.tau = Math.max(0, Math.min(1, P.tau || 0)) * tauMax();
-    if (q.near && S1.PL) { S1.vmode = 'near'; S1.view = { cx: 0, cy: 0, k: s1NearK(S.g * G_LY, S1.PL) }; }
+    S1.nearFor = q.near ? s1Sig() : null;   // applied by the chart's next drawing: before it is first drawn it has no size
     syncDests(); drawDynamic(true);
     const el = document.querySelector({ chart: '[data-panel="chart"]', sky: '.panel.sky', strip: '[data-panel="strip"]', st1: '[data-panel="st1"]' }[P.panel]);
     if (el && opts.page) el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });

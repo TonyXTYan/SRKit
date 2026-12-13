@@ -156,7 +156,7 @@ crates/            the seven crates
 js/                srkit.src.js (the loader) and srkit.d.ts
 tools/             build_js.py, test_js.js, bits.js, bench_clocks.js, golden_core.py, check_all.sh
 oracle/            the physics oracle: oracle.csv, oracle_check.py and the reference scripts the tests cite
-navigator/         the Relativistic Navigator: source, star table, tests and the built single-file page
+navigator/         the Relativistic Navigator: source, star table, tests, the built single-file page and its panels as components
 dist/              built output (not tracked)
 ```
 

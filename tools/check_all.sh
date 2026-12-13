@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Everything that must pass before a change is committed.
 #     tools/check_all.sh                the engine: format, lint, tests, the JavaScript build and its tests
-#     tools/check_all.sh --navigator    also the Navigator: its build, the committed page, parity and browser checks
+#     tools/check_all.sh --navigator    also the Navigator: its build, the committed page and views, parity and browser checks
 # Run from anywhere. Needs the pinned Rust toolchain, Python 3 and Node; --navigator also needs Playwright.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -22,5 +22,7 @@ if [[ "${1:-}" == "--navigator" ]]; then
   step "Navigator: the committed page is this build"; cmp "$check" navigator/relativistic-navigator.html
   step "Navigator: parity"; node navigator/test/backend-parity.js; node navigator/test/reach-traveller.js
   step "Navigator: browser"; node navigator/test/browser-smoke.js
+  step "Navigator: views"; python3 -I navigator/src/build_views.py navigator/src/navigator.src.html navigator/src/stars.json "${TMPDIR:-/tmp}/srkit-views.js"
+  cmp "${TMPDIR:-/tmp}/srkit-views.js" navigator/srkit-views.js; node navigator/test/views-smoke.js
 fi
 printf '\nall checks passed\n'
