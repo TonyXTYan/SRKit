@@ -111,9 +111,10 @@ async function main() {
     // a view draws what the page draws: the same panel, ride and size
     const navPage = await context.newPage();
     navPage.on('pageerror', (e) => errors.push(e.message));
-    await navPage.goto(`${base}/`, { waitUntil: 'load', timeout: 120000 });
-    await navPage.waitForFunction(() => window.__navigatorTest, null, { timeout: 120000 });
     for (const [panel, id, preset] of [['sky', 'pano', 1], ['map', 'map', 0], ['spacetime', 's1c', 9]]) {
+      // a fresh page each time: a preset leaves some settings (such as the chart's zoom) as the ride before had them
+      await navPage.goto(`${base}/`, { waitUntil: 'load', timeout: 120000 });
+      await navPage.waitForFunction(() => window.__navigatorTest, null, { timeout: 120000 });
       const pageShot = await navPage.evaluate(async ({ id, preset, f }) => {
         const H = window.__navigatorTest; H.stopPlay();
         document.querySelector(`[data-preset="${preset}"]`).click();
