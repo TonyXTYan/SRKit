@@ -134,6 +134,9 @@ async function main() {
       if (shots) {
         await navPage.locator(`#${id}`).screenshot({ path: path.join(shots, `page-${panel}.png`) });
         await views.locator(`#same-${panel}`).screenshot({ path: path.join(shots, `same-${panel}.png`) });
+        if (diff / n >= 0.01 && process.env.VIEWS_SHOTS_LOG) {   // for runs whose artifacts can't be downloaded
+          for (const k of ['page', 'same']) console.log(`SHOT ${k}-${panel} ${fs.readFileSync(path.join(shots, `${k}-${panel}.png`)).toString('base64')}`);
+        }
       }
     }
 

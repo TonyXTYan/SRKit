@@ -61,7 +61,7 @@ jobs:
           npx playwright install --with-deps chromium
           node navigator/test/browser-smoke.js
       - name: Views in a browser
-        run: VIEWS_SHOTS="$RUNNER_TEMP/views-shots" node navigator/test/views-smoke.js
+        run: VIEWS_SHOTS="$RUNNER_TEMP/views-shots" VIEWS_SHOTS_LOG=1 node navigator/test/views-smoke.js
       - name: Upload the views' screenshots
         if: always()
         uses: actions/upload-artifact@v4
