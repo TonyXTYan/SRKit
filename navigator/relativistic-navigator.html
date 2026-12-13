@@ -1036,10 +1036,22 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   root.SRKitNavigator = Object.freeze(api);
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
-<script>
-(() => {
+<script>/* The Relativistic Navigator's page logic: controls, charts, sampling and drawing. AI-generated code.
+
+   SRKitNavigatorCore(document, opts) runs the Navigator against a document: the page itself calls it with the real
+   document; srkit-views.js calls it with a document scoped to one view's shadow root, so the same code draws the same
+   panels wherever they appear. All physics is in SRKitNavigator (srkit-navigator.js, on SRKit's WebAssembly engine).
+   opts: page (the full page: test hooks, scrolling to a preset's panel), persist (false: remember nothing in local
+   storage), panels (which panels to draw), lazy (false: draw panels even when they are off screen), signal (an
+   AbortSignal that removes the window listeners). Returns the handles a view needs. */
+(function (root) {
   'use strict';
+  function SRKitNavigatorCore(document, opts = {}) {
   const N = window.SRKitNavigator;
+  // a view (opts.persist === false) remembers nothing between visits; the page keeps its panels, theme and settings
+  const localStorage = opts.persist === false ? { getItem: () => null, setItem() {} }
+    : { getItem: (k) => window.localStorage.getItem(k), setItem: (k, v) => window.localStorage.setItem(k, v) };
+  const SIG = opts.signal ? { signal: opts.signal } : undefined;   // removes the window listeners when a view is destroyed
   if (!N) {
     const error = document.createElement('p');
     error.setAttribute('role', 'alert');
@@ -1229,6 +1241,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   };
   const PANEL = { chart: true, card: true, strip: true, st: false, st1: true, pano: true, look: true, plane: true, notes: true, debug: true };
   try { const saved = JSON.parse(localStorage.getItem('nav.panels') || 'null'); if (saved) for (const k in PANEL) if (k in saved) PANEL[k] = !!saved[k]; } catch (e) { /* storage unavailable */ }
+  if (opts.panels) for (const k in PANEL) PANEL[k] = !!opts.panels[k];
   function applyPanels() {
     document.querySelectorAll('[data-panel]').forEach(el2 => {
       const k = el2.dataset.panel;
@@ -4918,9 +4931,9 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   document.addEventListener('fullscreenchange', () => {
     if (!document.fullscreenElement && VR.open && VR.fs) { VR.fs = false; close360(); }
     else if (VR.open) setTimeout(resize360, 60);
-  });
-  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && VR.open && !document.fullscreenElement) close360(); });
-  window.addEventListener('resize', () => { if (VR.open) resize360(); });
+  }, SIG);
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && VR.open && !document.fullscreenElement) close360(); }, SIG);
+  window.addEventListener('resize', () => { if (VR.open) resize360(); }, SIG);
   // phone gyro: device orientation -> camera quaternion; the heading at switch-on becomes "ahead"
   function onOrient(e) {
     if (e.alpha == null || !VR.T3) return;
@@ -5003,6 +5016,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   const LZ_NAME = { chart: 'Maps', card: 'Trip preview', strip: 'Ride strip', readout: 'Strip readout and gauge', st: 'Spacetime 2+1D (classic)', st1: 'Spacetime', pano: 'Panorama', look: 'Look-around', plane: 'Knowledge plane' };
   const LZ_REDRAW = { chart: () => drawMap(), card: () => drawCard(), strip: () => drawStrip(), readout: () => drawReadout(), st: () => drawST(), st1: () => drawST1(), pano: () => drawSky(), look: () => drawSky(), plane: () => drawPlane() };
   try { LZ.on = localStorage.getItem('nav.lazy') !== '0'; } catch (e) { /* storage unavailable */ }
+  if (opts.lazy === false) LZ.on = false;
   for (const [k, f] of [['chart', 'drawMap'], ['card', 'drawCard'], ['strip', 'drawStrip'], ['readout', 'drawReadout'], ['plane', 'drawPlane'], ['st', 'drawST'], ['st1', 'drawST1']]) {
     const fn = { drawMap, drawCard, drawStrip, drawReadout, drawPlane, drawST, drawST1 }[f], w2 = function (...a) { let r; LZ.run(k, () => { r = fn.apply(this, a); }); return r; };
     if (f === 'drawMap') drawMap = w2; else if (f === 'drawCard') drawCard = w2; else if (f === 'drawStrip') drawStrip = w2; else if (f === 'drawReadout') drawReadout = w2; else if (f === 'drawPlane') drawPlane = w2; else if (f === 'drawST') drawST = w2; else drawST1 = w2;
@@ -5102,7 +5116,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     if (q.near && S1.PL) { S1.vmode = 'near'; S1.view = { cx: 0, cy: 0, k: s1NearK(S.g * G_LY, S1.PL) }; }
     syncDests(); drawDynamic(true);
     const el = document.querySelector({ chart: '[data-panel="chart"]', sky: '.panel.sky', strip: '[data-panel="strip"]', st1: '[data-panel="st1"]' }[P.panel]);
-    if (el) el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    if (el && opts.page) el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
   }
   { const ul = document.getElementById('tries');
     PRESETS.forEach((P, i) => { const li = document.createElement('li'); li.innerHTML = `<b>${P.t}.</b><p>${P.d}</p>`;
@@ -5131,13 +5145,19 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     if (S.tau === null) S.tau = 0;   // every new ride or lap starts at the beginning
     syncControls(); syncDests(); drawCard(); drawDynamic(true);
   }
-  let rsz = 0; window.addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(() => drawDynamic(true), 120); });
-  // Inspection surface for numerical and browser integration tests.
-  window.__navigatorTest = Object.freeze({ S, curTrip, trip, at, seat, loopP, observe, basis,
+  let rsz = 0; window.addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(() => drawDynamic(true), 120); }, SIG);
+  // Inspection surface for numerical and browser integration tests (the page only).
+  if (opts.page) window.__navigatorTest = Object.freeze({ S, curTrip, trip, at, seat, loopP, observe, basis,
     s1Ship, s1TauU, s1TauV, s1Geom, s1GeomOrbit, s1OrbSt, s1Recv, s1Ping, boostFn,
     shipAt, ownPoint, mcifOf, reachState, reachAS, tauFB,
     render, byKey, N, PANEL, S1, STX, drawDynamic, s1SetChart, s1SetAcross, stopPlay });
   render();
-})();
+  // what a view needs: set up a ride, move ship time, change the theme, stop
+  const theme = (v) => { const sel = document.getElementById('theme'); if (sel.value !== v) { sel.value = v; sel.dispatchEvent(new Event('change')); } };
+  return Object.freeze({ S, PANEL, PRESETS, S1, STX, applyPreset, render, drawDynamic, stopPlay, tauMax, s1SetChart, s1SetAcross, stSwitch, theme });
+  }
+  root.SRKitNavigatorCore = SRKitNavigatorCore;
+})(typeof window !== 'undefined' ? window : globalThis);
 </script>
+<script>SRKitNavigatorCore(document, { page: true });</script>
 </body></html>

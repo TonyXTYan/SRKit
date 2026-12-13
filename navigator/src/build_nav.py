@@ -2,7 +2,7 @@
 
 Usage: python3 -I build_nav.py <navigator.src.html> <stars.json> <out.html> [--standalone] [--stamp VERSION]
 
-Injects the star list into the template. With --standalone, wraps the page in its own HTML skeleton so it runs as an
+Injects the star list, the engine (srkit-backend.js) and the page logic (navigator-core.js) into the template. With --standalone, wraps the page in its own HTML skeleton so it runs as an
 ordinary web page (needed for phone gyro and WebXR, which the claude.ai artifact viewer blocks).
 
 With --stamp VERSION, writes a build stamp that the page's Debug panel shows: the artifact version it is published as,
@@ -26,8 +26,10 @@ s = raw.decode('utf-8')
 backend_path = os.path.join(os.path.dirname(os.path.abspath(src)), 'srkit-backend.js')
 with open(backend_path, encoding='utf-8') as backend_file:
     backend = backend_file.read()
-assert s.count('/*SRKIT_BACKEND*/') == 1
-s = s.replace('/*SRKIT_BACKEND*/', backend.replace('</', '<\\/'))
+core = open(os.path.join(os.path.dirname(os.path.abspath(src)), 'navigator-core.js'), encoding='utf-8').read()
+assert '</script' not in core.lower()
+assert s.count('/*SRKIT_BACKEND*/') == 1 and s.count('/*NAVIGATOR_CORE*/') == 1
+s = s.replace('/*SRKIT_BACKEND*/', backend.replace('</', '<\\/')).replace('/*NAVIGATOR_CORE*/', core)
 j = open(data, encoding='utf-8').read().replace('</', '<\\/')
 assert s.count('/*STARS_JSON*/') == 1 and s.count('/*BUILD_INFO*/') == 1
 info = None
@@ -40,7 +42,7 @@ if version is not None:
     remote = git('config', '--get', 'remote.origin.url')
     info = {'version': version, 'commit': commit or None, 'branch': branch or None, 'clean': at_head,
             'built': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M UTC'),
-            'src': hashlib.sha256(raw + backend.encode('utf-8') + j.encode('utf-8')).hexdigest()[:12], 'path': rel,
+            'src': hashlib.sha256(raw + core.encode('utf-8') + backend.encode('utf-8') + j.encode('utf-8')).hexdigest()[:12], 'path': rel,
             'repo': remote.split('@')[-1].replace(':', '/').removesuffix('.git').split('github.com/')[-1] if 'github.com' in remote else None}
 page = s.replace('/*STARS_JSON*/', j).replace('/*BUILD_INFO*/null', json.dumps(info).replace('</', '<\\/'))
 if standalone:

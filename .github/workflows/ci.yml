@@ -47,6 +47,10 @@ jobs:
           python3 -I navigator/src/build_srkit.py
           python3 -I navigator/src/build_nav.py navigator/src/navigator.src.html navigator/src/stars.json "$RUNNER_TEMP/navigator.html" --standalone
           cmp "$RUNNER_TEMP/navigator.html" navigator/relativistic-navigator.html
+      - name: The committed views package is this build
+        run: |
+          python3 -I navigator/src/build_views.py navigator/src/navigator.src.html navigator/src/stars.json "$RUNNER_TEMP/srkit-views.js"
+          cmp "$RUNNER_TEMP/srkit-views.js" navigator/srkit-views.js
       - name: Navigator against its original equations
         run: |
           node navigator/test/backend-parity.js
@@ -56,6 +60,15 @@ jobs:
           npm install --no-save --no-audit --no-fund playwright@1
           npx playwright install --with-deps chromium
           node navigator/test/browser-smoke.js
+      - name: Views in a browser
+        run: VIEWS_SHOTS="$RUNNER_TEMP/views-shots" node navigator/test/views-smoke.js
+      - name: Upload the views' screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: views-screenshots
+          path: ${{ runner.temp }}/views-shots
+          if-no-files-found: ignore
 
   python:
     name: Python binding and the oracle

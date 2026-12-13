@@ -1,0 +1,145 @@
+#!/usr/bin/env node
+'use strict';
+
+// Browser checks for srkit-views.js, the Navigator's panels as components:
+//  - every panel mounts, draws something and updates as ship time moves, with no page errors;
+//  - a view draws the same pixels as the same panel in the Navigator page, given the same ride and size;
+//  - destroy() removes the view.
+// Run after building navigator/srkit-views.js and navigator/relativistic-navigator.html. Needs Playwright, as
+// browser-smoke.js does (SRG_CHROMIUM selects a browser executable). With VIEWS_SHOTS=<dir> it saves screenshots.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+const root = path.resolve(__dirname, '..');
+const shots = process.env.VIEWS_SHOTS || '';
+let checks = 0;
+function check(condition, message) { assert.ok(condition, message); checks++; }
+
+const TEST_PAGE = `<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#fff}
+.box{position:relative;margin:8px;border:1px solid #ccc}</style></head><body>
+<div id="views"></div><script src="/srkit-views.js"></script></body></html>`;
+
+function startServer() {
+  const server = http.createServer((request, response) => {
+    const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
+    if (pathname === '/views-test.html') { response.setHeader('Content-Type', 'text/html'); response.end(TEST_PAGE); return; }
+    const requested = path.resolve(root, `.${pathname === '/' ? '/relativistic-navigator.html' : pathname}`);
+    if (!requested.startsWith(root + path.sep)) { response.writeHead(403).end(); return; }
+    fs.readFile(requested, (error, content) => {
+      if (error) { response.writeHead(404).end(); return; }
+      response.setHeader('Content-Type', { '.html': 'text/html', '.js': 'text/javascript' }[path.extname(requested)] || 'application/octet-stream');
+      response.end(content);
+    });
+  });
+  return new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', () => resolve(server)); });
+}
+
+// statistics of a canvas: how much of it is lit, and its pixels for comparison
+const canvasPixels = (cv) => {
+  const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height;
+  const x = c.getContext('2d'); x.drawImage(cv, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height).data;
+  let lit = 0; for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 60) lit++;
+  return { w: c.width, h: c.height, lit: lit / (d.length / 4), data: Array.from(d) };
+};
+
+async function main() {
+  for (const f of ['srkit-views.js', 'relativistic-navigator.html']) check(fs.existsSync(path.join(root, f)), `build ${f} first`);
+  if (shots) fs.mkdirSync(shots, { recursive: true });
+  const server = await startServer(), base = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({
+    ...(process.env.SRG_CHROMIUM ? { executablePath: process.env.SRG_CHROMIUM } : {}),
+    headless: true, args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  });
+  try {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
+    await context.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.abort());   // the same fallback fonts in both
+    const errors = [];
+    const views = await context.newPage();
+    views.on('pageerror', (e) => errors.push(e.message));
+    await views.goto(`${base}/views-test.html`, { waitUntil: 'load', timeout: 120000 });
+    await views.waitForFunction(() => window.SRKitViews, null, { timeout: 120000 });
+    check(await views.evaluate(() => window.SRKitViews.panels.join()) === 'sky,look,map,spacetime,spacetime3d', 'the five panels are offered');
+
+    // every panel: mounts, draws, follows ship time
+    const cases = [
+      { panel: 'sky', w: 640, h: 320, p: { preset: 1, tau: 0.5 } },
+      { panel: 'look', w: 360, h: 360, p: { preset: 1, tau: 0.5, yaw: 0, pitch: 0, fov: 100 } },
+      { panel: 'map', w: 400, h: 400, p: { preset: 0, tau: 0.5 } },
+      { panel: 'spacetime', w: 640, h: 380, p: { preset: 9, tau: 0.5 } },
+      { panel: 'spacetime3d', w: 640, h: 400, p: { preset: 13, tau: 0.6 } },
+    ];
+    for (const c of cases) {
+      const before = await views.evaluate(async ({ c, f }) => {
+        const box = document.createElement('div'); box.className = 'box'; box.id = `v-${c.panel}`;
+        box.style.width = `${c.w}px`; box.style.height = `${c.h}px`; document.getElementById('views').appendChild(box);
+        window[`view_${c.panel}`] = window.SRKitViews.mount(box, { panel: c.panel, ...c.p });
+        await new Promise((r) => setTimeout(r, 300));
+        const cv = box.querySelector('.srkit-views').shadowRoot.querySelector('canvas');
+        const s = (new Function(`return ${f}`))()(cv); return { lit: s.lit, w: s.w, h: s.h, sum: s.data.reduce((a, b) => a + b, 0) };
+      }, { c, f: canvasPixels.toString() });
+      check(before.w > 0 && before.h > 0, `${c.panel}: the canvas has a size (${before.w} x ${before.h})`);
+      check(before.lit > 0.001, `${c.panel}: something is drawn (${(100 * before.lit).toFixed(2)}% of pixels lit)`);
+      check(before.w <= c.w + 1 && before.h <= c.h + 1, `${c.panel}: the canvas fits its box`);
+      if (shots) await views.locator(`#v-${c.panel}`).screenshot({ path: path.join(shots, `view-${c.panel}.png`) });
+      const after = await views.evaluate(async ({ c, f }) => {
+        window[`view_${c.panel}`].update({ tau: 0.1 });
+        await new Promise((r) => setTimeout(r, 300));
+        const cv = document.querySelector(`#v-${c.panel} .srkit-views`).shadowRoot.querySelector('canvas');
+        const s = (new Function(`return ${f}`))()(cv); return s.data.reduce((a, b) => a + b, 0);
+      }, { c, f: canvasPixels.toString() });
+      check(after !== before.sum, `${c.panel}: moving ship time changes the drawing`);
+    }
+    check(errors.length === 0, `no page errors in views: ${errors.join('; ')}`);
+
+    // a view draws what the page draws: the same panel, ride and size
+    const navPage = await context.newPage();
+    navPage.on('pageerror', (e) => errors.push(e.message));
+    await navPage.goto(`${base}/`, { waitUntil: 'load', timeout: 120000 });
+    await navPage.waitForFunction(() => window.__navigatorTest, null, { timeout: 120000 });
+    for (const [panel, id, preset] of [['sky', 'pano', 1], ['map', 'map', 0], ['spacetime', 's1c', 9]]) {
+      const pageShot = await navPage.evaluate(async ({ id, preset, f }) => {
+        const H = window.__navigatorTest; H.stopPlay();
+        document.querySelector(`[data-preset="${preset}"]`).click();
+        await new Promise((r) => setTimeout(r, 1500)); H.stopPlay();
+        document.getElementById(id).scrollIntoView({ block: 'center' });   // off-screen panels are not drawn
+        await new Promise((r) => setTimeout(r, 500)); H.drawDynamic(true);
+        await new Promise((r) => setTimeout(r, 300));
+        const cv = document.getElementById(id), s = (new Function(`return ${f}`))()(cv);
+        return { cw: cv.clientWidth, ch: cv.clientHeight, ...s };
+      }, { id, preset, f: canvasPixels.toString() });
+      const viewShot = await views.evaluate(async ({ panel, preset, cw, ch, f }) => {
+        const box = document.createElement('div'); box.className = 'box'; box.id = `same-${panel}`;
+        box.style.cssText = `width:${cw}px;height:${ch}px;border:0`; document.getElementById('views').appendChild(box);
+        const v = window.SRKitViews.mount(box, { panel, preset });
+        await new Promise((r) => setTimeout(r, 1500)); v.navigator.drawDynamic(true);
+        await new Promise((r) => setTimeout(r, 300));
+        const cv = box.querySelector('.srkit-views').shadowRoot.querySelector('canvas');
+        return (new Function(`return ${f}`))()(cv);
+      }, { panel, preset, cw: pageShot.cw, ch: pageShot.ch, f: canvasPixels.toString() });
+      check(viewShot.w === pageShot.w && viewShot.h === pageShot.h, `${panel}: same canvas size as the page (${viewShot.w} x ${viewShot.h} and ${pageShot.w} x ${pageShot.h})`);
+      let diff = 0, n = 0;
+      for (let i = 0; i < pageShot.data.length; i += 4) { const d = Math.abs(pageShot.data[i] - viewShot.data[i]) + Math.abs(pageShot.data[i + 1] - viewShot.data[i + 1]) + Math.abs(pageShot.data[i + 2] - viewShot.data[i + 2]); if (d > 24) diff++; n++; }
+      console.log(`${panel}: ${(100 * diff / n).toFixed(3)}% of pixels differ from the page`);
+      check(diff / n < 0.01, `${panel}: the view draws what the page draws (${(100 * diff / n).toFixed(3)}% of pixels differ)`);
+      if (shots) {
+        await navPage.locator(`#${id}`).screenshot({ path: path.join(shots, `page-${panel}.png`) });
+        await views.locator(`#same-${panel}`).screenshot({ path: path.join(shots, `same-${panel}.png`) });
+      }
+    }
+
+    // destroy removes the view
+    const left = await views.evaluate(() => { window.view_sky.destroy(); return document.querySelectorAll('#v-sky .srkit-views').length; });
+    check(left === 0, 'destroy removes the view');
+    check(errors.length === 0, `no page errors: ${errors.join('; ')}`);
+    console.log(`SRKit views browser smoke: ${checks} checks passed.`);
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+
+main().catch((error) => { console.error(error.stack || error); process.exitCode = 1; });
