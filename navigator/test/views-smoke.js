@@ -119,24 +119,28 @@ async function main() {
         document.querySelector(`[data-preset="${preset}"]`).click();
         await new Promise((r) => setTimeout(r, 1500)); H.stopPlay();
         document.getElementById(id).scrollIntoView({ block: 'center' });   // off-screen panels are not drawn
-        await new Promise((r) => setTimeout(r, 500)); H.S1.snap = null; H.S1.anim = null; H.drawDynamic(true);   // no fading frame from the ride before
+        for (let i = 0; i < 50 && (H.S1.snap || H.S1.anim || H.S1.anim3); i++) { H.drawDynamic(true); await new Promise((r) => setTimeout(r, 100)); }   // the change of chart has finished
+        H.drawDynamic(true);
         await new Promise((r) => setTimeout(r, 300));
         const cv = document.getElementById(id), s = (new Function(`return ${f}`))()(cv);
-        const r = cv.getBoundingClientRect(); return { cw: r.width, ch: r.height, ...s };   // fractional: a chart is laid out to its exact box
+        const r = cv.getBoundingClientRect(), X = H.S1; return { cw: r.width, ch: r.height, s1: JSON.stringify(Object.fromEntries(['view', 'vmode', 'chart', 'across', 'lock', 'stretch', 'target', 'only1D'].map((k) => [k, X[k]]))), ...s };   // fractional: a chart is laid out to its exact box
       }, { id, preset, f: canvasPixels.toString() });
       const viewShot = await views.evaluate(async ({ panel, preset, cw, ch, f }) => {
         const box = document.createElement('div'); box.className = 'box'; box.id = `same-${panel}`;
         box.style.cssText = `width:${cw}px;height:${ch}px;border:0`; document.getElementById('views').appendChild(box);
         const v = window.SRKitViews.mount(box, { panel, preset });
-        await new Promise((r) => setTimeout(r, 1500)); v.navigator.S1.snap = null; v.navigator.S1.anim = null; v.navigator.drawDynamic(true);
+        const S1 = v.navigator.S1;
+        for (let i = 0; i < 50 && (S1.snap || S1.anim || S1.anim3); i++) { v.navigator.drawDynamic(true); await new Promise((r) => setTimeout(r, 100)); }
+        v.navigator.drawDynamic(true);
         await new Promise((r) => setTimeout(r, 300));
-        const cv = box.querySelector('.srkit-views').shadowRoot.querySelector('.srkit-view canvas');
-        return (new Function(`return ${f}`))()(cv);
+        const cv = box.querySelector('.srkit-views').shadowRoot.querySelector('.srkit-view canvas'), X = S1;
+        return { s1: JSON.stringify(Object.fromEntries(['view', 'vmode', 'chart', 'across', 'lock', 'stretch', 'target', 'only1D'].map((k) => [k, X[k]]))), ...(new Function(`return ${f}`))()(cv) };
       }, { panel, preset, cw: pageShot.cw, ch: pageShot.ch, f: canvasPixels.toString() });
       soft(viewShot.w === pageShot.w && viewShot.h === pageShot.h, `${panel}: same canvas size as the page (${viewShot.w} x ${viewShot.h} and ${pageShot.w} x ${pageShot.h})`);
       let diff = 0, n = 0;
       for (let i = 0; i < pageShot.data.length; i += 4) { const d = Math.abs(pageShot.data[i] - viewShot.data[i]) + Math.abs(pageShot.data[i + 1] - viewShot.data[i + 1]) + Math.abs(pageShot.data[i + 2] - viewShot.data[i + 2]); if (d > 24) diff++; n++; }
       console.log(`${panel}: ${(100 * diff / n).toFixed(3)}% of pixels differ from the page`);
+      if (panel === 'spacetime') console.log(`spacetime chart state: page ${pageShot.s1}; view ${viewShot.s1}`);
       soft(diff / n < 0.01, `${panel}: the view draws what the page draws (${(100 * diff / n).toFixed(3)}% of pixels differ)`);
       if (shots) {
         await navPage.locator(`#${id}`).screenshot({ path: path.join(shots, `page-${panel}.png`) });

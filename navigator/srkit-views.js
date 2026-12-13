@@ -4643,6 +4643,7 @@
 .srkit-view > * { display: block; margin: 0; min-width: 0; max-width: none; border-radius: 0; }`;
   const fitCSS = (P) => P.aspect ? `.srkit-view > * { width: min(100cqw, ${100 * P.aspect}cqh); height: auto; aspect-ratio: ${P.aspect}; }`
     : '.srkit-view > * { width: 100%; height: 100%; aspect-ratio: auto; }';
+  const fixCSS = '.srkit-view #strip { min-width: 0; }';   // the page's own rules that would not fit a box
 
   let fontsAdded = false;
   function addFonts() {   // the page's fonts; a shadow root cannot load fonts itself
@@ -4675,7 +4676,7 @@
     host.style.cssText = 'position:relative;width:100%;height:100%';
     element.appendChild(host);
     const shadow = host.attachShadow({ mode: 'open' });
-    shadow.innerHTML = `<style>${hostCSS}\n${viewCSS}\n${fitCSS(P)}</style><div class="srkit-page">${MARKUP}</div><div class="srkit-view"></div>`;
+    shadow.innerHTML = `<style>${hostCSS}\n${viewCSS}\n${fitCSS(P)}\n${fixCSS}</style><div class="srkit-page">${MARKUP}</div><div class="srkit-view"></div>`;
     const page = shadow.querySelector('.srkit-page'), view = shadow.querySelector('.srkit-view');
     view.appendChild(shadow.getElementById(P.id));   // the one panel shown; the rest of the page stays hidden
     host.dataset.theme = params.theme || 'dark';
