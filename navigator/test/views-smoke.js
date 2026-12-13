@@ -112,7 +112,7 @@ async function main() {
         document.querySelector(`[data-preset="${preset}"]`).click();
         await new Promise((r) => setTimeout(r, 1500)); H.stopPlay();
         document.getElementById(id).scrollIntoView({ block: 'center' });   // off-screen panels are not drawn
-        await new Promise((r) => setTimeout(r, 500)); H.drawDynamic(true);
+        await new Promise((r) => setTimeout(r, 500)); H.S1.snap = null; H.S1.anim = null; H.drawDynamic(true);   // no fading frame from the ride before
         await new Promise((r) => setTimeout(r, 300));
         const cv = document.getElementById(id), s = (new Function(`return ${f}`))()(cv);
         return { cw: cv.clientWidth, ch: cv.clientHeight, ...s };
@@ -121,7 +121,7 @@ async function main() {
         const box = document.createElement('div'); box.className = 'box'; box.id = `same-${panel}`;
         box.style.cssText = `width:${cw}px;height:${ch}px;border:0`; document.getElementById('views').appendChild(box);
         const v = window.SRKitViews.mount(box, { panel, preset });
-        await new Promise((r) => setTimeout(r, 1500)); v.navigator.drawDynamic(true);
+        await new Promise((r) => setTimeout(r, 1500)); v.navigator.S1.snap = null; v.navigator.S1.anim = null; v.navigator.drawDynamic(true);
         await new Promise((r) => setTimeout(r, 300));
         const cv = box.querySelector('.srkit-views').shadowRoot.querySelector('.srkit-view canvas');
         return (new Function(`return ${f}`))()(cv);
