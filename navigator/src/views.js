@@ -7,7 +7,8 @@
 
    params (all optional; update() takes any of them and leaves the rest as they are):
      panel   'sky' (the 360-degree panorama), 'look' (look-around), 'map' (the maps), 'spacetime' (the spacetime
-             chart with light cones, worldlines and grids) or 'spacetime3d' (the classic 2+1D chart). Fixed at mount.
+             chart with light cones, worldlines and grids), 'spacetime3d' (the classic 2+1D chart) or 'histories'
+             (the ride strip: what you see of home and the destination, day by day aboard). Fixed at mount.
      preset  one of the Navigator's "Things to try", by its place in that list from 0
      dest    a destination by name ('Proxima Centauri', 'Galactic centre', 'Andromeda', ...) or catalogue key
      mode    'transit' (a ride) or 'loop' (a circular orbit); loopR the orbit (0, 1, 2)
@@ -30,6 +31,7 @@
     map: { id: 'map', key: 'chart', aspect: 1 },
     spacetime: { id: 's1c', key: 'st1', aspect: null },
     spacetime3d: { id: 'stc', key: 'st', aspect: 16 / 10 },
+    histories: { id: 'strip', key: 'strip', aspect: 1000 / 330 },   // an SVG, not a canvas
   };
   const RIDE = ['preset', 'dest', 'mode', 'loopR', 'g', 'rt', 'frame', 'chart', 'across', 'scale', 'grid', 'target'];
   const STYLE = root.SRKitViewsPage.css, MARKUP = root.SRKitViewsPage.html, STARS = root.SRKitViewsPage.stars;
@@ -41,10 +43,10 @@
     .replace(/:root/g, ':host');
   const viewCSS = `:host { display: block; position: relative; width: 100%; height: 100%; overflow: hidden; }
 .srkit-page { display: none; }
-.srkit-view { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; container-type: size; }
-.srkit-view canvas { display: block; margin: 0; max-width: none; border-radius: 0; }`;
-  const fitCSS = (P) => P.aspect ? `.srkit-view canvas { width: min(100cqw, ${100 * P.aspect}cqh); height: auto; aspect-ratio: ${P.aspect}; }`
-    : '.srkit-view canvas { width: 100%; height: 100%; aspect-ratio: auto; }';
+.srkit-view { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; container-type: size; background: var(--bg); }
+.srkit-view > * { display: block; margin: 0; min-width: 0; max-width: none; border-radius: 0; }`;
+  const fitCSS = (P) => P.aspect ? `.srkit-view > * { width: min(100cqw, ${100 * P.aspect}cqh); height: auto; aspect-ratio: ${P.aspect}; }`
+    : '.srkit-view > * { width: 100%; height: 100%; aspect-ratio: auto; }';
 
   let fontsAdded = false;
   function addFonts() {   // the page's fonts; a shadow root cannot load fonts itself

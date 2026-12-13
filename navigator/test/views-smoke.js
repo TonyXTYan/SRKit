@@ -47,6 +47,12 @@ const canvasPixels = (cv) => {
   let lit = 0; for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 60) lit++;
   return { w: c.width, h: c.height, lit: lit / (d.length / 4), data: Array.from(d) };
 };
+// the same for an SVG panel: its size on screen, whether it has a drawing, and a checksum of it
+const svgShape = (sv) => {
+  const r = sv.getBoundingClientRect(), n = sv.querySelectorAll('*').length, t = sv.innerHTML;
+  let sum = 0; for (let i = 0; i < t.length; i++) sum = (sum * 31 + t.charCodeAt(i)) | 0;
+  return { w: Math.round(r.width), h: Math.round(r.height), lit: n > 20 ? 1 : 0, data: [sum] };
+};
 
 async function main() {
   for (const f of ['srkit-views.js', 'relativistic-navigator.html']) check(fs.existsSync(path.join(root, f)), `build ${f} first`);
@@ -65,7 +71,7 @@ async function main() {
     views.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log(`views console ${m.type()}: ${m.text()}`); });
     await views.goto(`${base}/views-test.html`, { waitUntil: 'load', timeout: 120000 });
     await views.waitForFunction(() => window.SRKitViews, null, { timeout: 120000 });
-    check(await views.evaluate(() => window.SRKitViews.panels.join()) === 'sky,look,map,spacetime,spacetime3d', 'the five panels are offered');
+    check(await views.evaluate(() => window.SRKitViews.panels.join()) === 'sky,look,map,spacetime,spacetime3d,histories', 'the six panels are offered');
 
     // every panel: mounts, draws, follows ship time
     const cases = [
@@ -74,16 +80,17 @@ async function main() {
       { panel: 'map', w: 400, h: 400, p: { preset: 0, tau: 0.5 } },
       { panel: 'spacetime', w: 640, h: 380, p: { preset: 9, tau: 0.5 } },
       { panel: 'spacetime3d', w: 640, h: 400, p: { preset: 13, tau: 0.6 } },
+      { panel: 'histories', w: 640, h: 220, p: { preset: 2, tau: 0.5 } },
     ];
     for (const c of cases) {
-      const before = await views.evaluate(async ({ c, f }) => {
+      const before = await views.evaluate(async ({ c, f, g }) => {
         const box = document.createElement('div'); box.className = 'box'; box.id = `v-${c.panel}`;
         box.style.width = `${c.w}px`; box.style.height = `${c.h}px`; document.getElementById('views').appendChild(box);
         window[`view_${c.panel}`] = window.SRKitViews.mount(box, { panel: c.panel, ...c.p });
         await new Promise((r) => setTimeout(r, 300));
-        const cv = box.querySelector('.srkit-views').shadowRoot.querySelector('.srkit-view canvas');
-        const s = (new Function(`return ${f}`))()(cv); return { lit: s.lit, w: s.w, h: s.h, cw: cv.clientWidth, ch: cv.clientHeight, sum: s.data.reduce((a, b) => a + b, 0) };
-      }, { c, f: canvasPixels.toString() });
+        const cv = box.querySelector('.srkit-views').shadowRoot.querySelector('.srkit-view > *');
+        const s = (new Function(`return ${cv.tagName === 'svg' ? g : f}`))()(cv); return { lit: s.lit, w: s.w, h: s.h, cw: cv.clientWidth, ch: cv.clientHeight, sum: s.data.reduce((a, b) => a + b, 0) };
+      }, { c, f: canvasPixels.toString(), g: svgShape.toString() });
       if (shots) await views.locator(`#v-${c.panel}`).screenshot({ path: path.join(shots, `view-${c.panel}.png`) });
       console.log(`${c.panel}: canvas ${before.w} x ${before.h}, ${(100 * before.lit).toFixed(2)}% lit; state`, await views.evaluate((k) => {
         const v = window[`view_${k}`], S = v.navigator.S; return JSON.stringify({ tau: S.tau, mode: S.mode, sel: S.sel, panels: v.navigator.PANEL });
@@ -91,12 +98,12 @@ async function main() {
       soft(before.w > 0 && before.h > 0, `${c.panel}: the canvas has a size (${before.w} x ${before.h})`);
       soft(before.lit > 0.001, `${c.panel}: something is drawn (${(100 * before.lit).toFixed(2)}% of pixels lit)`);
       soft(before.cw > 0 && before.ch > 0 && before.cw <= c.w + 1 && before.ch <= c.h + 1, `${c.panel}: the canvas fits its box (${before.cw} x ${before.ch} in ${c.w} x ${c.h})`);
-      const after = await views.evaluate(async ({ c, f }) => {
+      const after = await views.evaluate(async ({ c, f, g }) => {
         window[`view_${c.panel}`].update({ tau: 0.1 });
         await new Promise((r) => setTimeout(r, 300));
-        const cv = document.querySelector(`#v-${c.panel} .srkit-views`).shadowRoot.querySelector('.srkit-view canvas');
-        const s = (new Function(`return ${f}`))()(cv); return s.data.reduce((a, b) => a + b, 0);
-      }, { c, f: canvasPixels.toString() });
+        const cv = document.querySelector(`#v-${c.panel} .srkit-views`).shadowRoot.querySelector('.srkit-view > *');
+        const s = (new Function(`return ${cv.tagName === 'svg' ? g : f}`))()(cv); return s.data.reduce((a, b) => a + b, 0);
+      }, { c, f: canvasPixels.toString(), g: svgShape.toString() });
       soft(after !== before.sum, `${c.panel}: moving ship time changes the drawing`);
     }
     soft(errors.length === 0, `no page errors in views: ${errors.join('; ')}`);
@@ -115,7 +122,7 @@ async function main() {
         await new Promise((r) => setTimeout(r, 500)); H.S1.snap = null; H.S1.anim = null; H.drawDynamic(true);   // no fading frame from the ride before
         await new Promise((r) => setTimeout(r, 300));
         const cv = document.getElementById(id), s = (new Function(`return ${f}`))()(cv);
-        return { cw: cv.clientWidth, ch: cv.clientHeight, ...s };
+        const r = cv.getBoundingClientRect(); return { cw: r.width, ch: r.height, ...s };   // fractional: a chart is laid out to its exact box
       }, { id, preset, f: canvasPixels.toString() });
       const viewShot = await views.evaluate(async ({ panel, preset, cw, ch, f }) => {
         const box = document.createElement('div'); box.className = 'box'; box.id = `same-${panel}`;
