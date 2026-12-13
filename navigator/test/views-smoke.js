@@ -81,7 +81,7 @@ async function main() {
         box.style.width = `${c.w}px`; box.style.height = `${c.h}px`; document.getElementById('views').appendChild(box);
         window[`view_${c.panel}`] = window.SRKitViews.mount(box, { panel: c.panel, ...c.p });
         await new Promise((r) => setTimeout(r, 300));
-        const cv = box.querySelector('.srkit-views').shadowRoot.querySelector('canvas');
+        const cv = box.querySelector('.srkit-views').shadowRoot.querySelector('.srkit-view canvas');
         const s = (new Function(`return ${f}`))()(cv); return { lit: s.lit, w: s.w, h: s.h, cw: cv.clientWidth, ch: cv.clientHeight, sum: s.data.reduce((a, b) => a + b, 0) };
       }, { c, f: canvasPixels.toString() });
       if (shots) await views.locator(`#v-${c.panel}`).screenshot({ path: path.join(shots, `view-${c.panel}.png`) });
@@ -94,7 +94,7 @@ async function main() {
       const after = await views.evaluate(async ({ c, f }) => {
         window[`view_${c.panel}`].update({ tau: 0.1 });
         await new Promise((r) => setTimeout(r, 300));
-        const cv = document.querySelector(`#v-${c.panel} .srkit-views`).shadowRoot.querySelector('canvas');
+        const cv = document.querySelector(`#v-${c.panel} .srkit-views`).shadowRoot.querySelector('.srkit-view canvas');
         const s = (new Function(`return ${f}`))()(cv); return s.data.reduce((a, b) => a + b, 0);
       }, { c, f: canvasPixels.toString() });
       soft(after !== before.sum, `${c.panel}: moving ship time changes the drawing`);
@@ -123,7 +123,7 @@ async function main() {
         const v = window.SRKitViews.mount(box, { panel, preset });
         await new Promise((r) => setTimeout(r, 1500)); v.navigator.drawDynamic(true);
         await new Promise((r) => setTimeout(r, 300));
-        const cv = box.querySelector('.srkit-views').shadowRoot.querySelector('canvas');
+        const cv = box.querySelector('.srkit-views').shadowRoot.querySelector('.srkit-view canvas');
         return (new Function(`return ${f}`))()(cv);
       }, { panel, preset, cw: pageShot.cw, ch: pageShot.ch, f: canvasPixels.toString() });
       soft(viewShot.w === pageShot.w && viewShot.h === pageShot.h, `${panel}: same canvas size as the page (${viewShot.w} x ${viewShot.h} and ${pageShot.w} x ${pageShot.h})`);
