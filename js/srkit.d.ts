@@ -270,6 +270,8 @@ export interface ShootApi {
   lightIntercept(t: number, X: Vec3, tb: number, Xb: Vec3, v: Vec3): { t: number; X: Vec3 };
   /** A pulse from (t, X) along n, scattered by a medium at rest, as the observer at (T, Xo) sees it: the distance s along the beam of the lit front (Infinity: all at once) and the speed it is seen to move at; null before its start is seen. */
   scatterFront(t: number, X: Vec3, n: Vec3, T: number, Xo: Vec3): { s: number; speed: number } | null;
+  /** A shot from (t, X) at world velocity v (|v| <= 1) entering a sphere of rest radius r whose centre is at (tc, Xc) with proper velocity u, solved in the sphere's rest frame (it is contracted in the world); null on a miss. */
+  sphereEntry(t: number, X: Vec3, v: Vec3, tc: number, Xc: Vec3, u: Vec3, r: number): { t: number; X: Vec3 } | null;
 }
 /** A ball for collide.contact: an event (t, X) on its straight worldline, proper velocity u = gamma v, rest mass m, rest radius r (c = 1). */
 export interface Ball { t: number; X: Vec3; u: Vec3; m: number; r: number }

@@ -1939,6 +1939,31 @@ pub extern "C" fn shoot_scatter() -> u32 {
     }
 }
 
+/// Where a shot meets a sphere of rest radius r moving uniformly, solved in the sphere's rest frame. In: the shot's
+/// start t, x (0..4), its world velocity (4..7, |v| <= 1), the centre's event t, x (7..11), its proper velocity
+/// (11..14), r (14). out = the entry event t, x (4). NONE on a miss.
+#[no_mangle]
+pub extern "C" fn shoot_sphere() -> u32 {
+    let (a, v, b, u, r) = IN.with(|i| {
+        let i = i.borrow();
+        (
+            Event::new(i[0], v3(&i[..], 1)),
+            v3(&i[..], 4),
+            Event::new(i[7], v3(&i[..], 8)),
+            v3(&i[..], 11),
+            i[14],
+        )
+    });
+    match srkit_core::shoot::sphere_entry(a, v, b, u, r) {
+        Ok(Some(e)) => {
+            out(&[e.t, e.x.x, e.x.y, e.x.z]);
+            OK
+        }
+        Ok(None) => NONE,
+        Err(e) => status(e),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

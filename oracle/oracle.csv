@@ -254,3 +254,5 @@ SR-146,shots,"gun fired straight back at 0.5 c (ship frame) from a ship moving f
 SR-147,shots,"laser fired at a target 1 light-second away moving across the line of sight at 0.6 c: time until it hits",1.25,s,0.001
 SR-148,shots,"light pulse along +x from (-1, 1, 0) ls at t = 0, scattered by air at rest; observer at the origin at t = 3 s: distance along the beam of the front they see",1.75,ls,0.001
 SR-149,shots,"same pulse and observer: speed at which they see the lit front move along the beam",0.625,c,0.001
+SR-150,shots,"light along -x from x = 10 ls at t = 0 at a sphere of rest radius 1 ls moving +x at gamma = 2, centred at the origin at t = 0: world time it enters (invariant rule, rest-frame entry)",5.0910,s,0.001
+SR-151,shots,"same shot: how much earlier the world-sphere rule (within 1 ls of the centre at the same world time) puts the entry",0.26795,s,0.001

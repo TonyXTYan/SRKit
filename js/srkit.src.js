@@ -477,6 +477,8 @@
       lightIntercept(t, X, tb, Xb, v) { live(); I[0] = t; put3(1, X); I[4] = tb; put3(5, Xb); put3(8, v); calls++; status(x.shoot_intercept(), 'shoot.lightIntercept'); return { t: O[0], X: [O[1], O[2], O[3]] }; },
       /** The pulse from (t, X) along n as the observer at (T, Xo) sees it: { s, speed } (s infinite: all at once), or null before its start is seen. */
       scatterFront(t, X, n, T, Xo) { live(); I[0] = t; put3(1, X); put3(4, n); I[7] = T; put3(8, Xo); calls++; const r = x.shoot_scatter(); if (r === 1) return null; status(r, 'shoot.scatterFront'); return { s: O[0], speed: O[1] }; },
+      /** A shot from (t, X) at world velocity v (|v| <= 1) entering a sphere of rest radius r whose centre is at (tc, Xc) with proper velocity u, solved in its rest frame: { t, X }, or null on a miss. */
+      sphereEntry(t, X, v, tc, Xc, u, r) { live(); I[0] = t; put3(1, X); put3(4, v); I[7] = tc; put3(8, Xc); put3(11, u); I[14] = r; calls++; const k = x.shoot_sphere(); if (k === 1) return null; status(k, 'shoot.sphereEntry'); return { t: O[0], X: [O[1], O[2], O[3]] }; },
     });
     return Object.freeze({
       info: Object.freeze({ backend: 'srkit-wasm', version: META.version, abi: ABI, sha256: META.sha256, bytes: META.bytes || bytes.length }),

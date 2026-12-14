@@ -293,6 +293,13 @@ function finish() {
     g.free();
   }
 
+  // ---- shots: a sphere entered in its rest frame (oracle SR-150) ----
+  {
+    const b = Math.sqrt(0.75), hit = SRKit.shoot.sphereEntry(0, [10, 0, 0], [-1, 0, 0], 0, [0, 0, 0], [2 * b, 0, 0], 1);
+    near(hit.t, 9.5 / (1 + b), 'shoot.sphereEntry: the contracted front', 1e-13);
+    ok(SRKit.shoot.sphereEntry(0, [10, 1.5, 0], [-1, 0, 0], 0, [0, 0, 0], [2 * b, 0, 0], 1) === null, 'shoot.sphereEntry: a miss is null');
+  }
+
   // ---- other hosts ----
   const src = fs.readFileSync(path.join(dist, 'srkit.js'), 'utf8');
   const bare = vm.createContext({}); vm.runInContext(src, bare);   // no console, no Buffer, no atob, no require

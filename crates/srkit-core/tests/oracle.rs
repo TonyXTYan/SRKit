@@ -416,7 +416,7 @@ fn collision_rows() {
 fn shot_rows() {
     use srkit_core::collide::gamma_of;
     use srkit_core::shoot::{
-        front_speed, light_direction, light_intercept, projectile, scatter_front,
+        front_speed, light_direction, light_intercept, projectile, scatter_front, sphere_entry,
     };
     use srkit_core::Event;
     let mut rows: Vec<(&str, f64)> = Vec::new();
@@ -444,6 +444,16 @@ fn shot_rows() {
         "SR-149",
         front_speed(from.x, Vec3::X, s, Vec3::ZERO).unwrap(),
     ));
+    // SR-150/151: a sphere of rest radius 1 at gamma = 2, and the world-sphere rule it replaces
+    let b = 0.75f64.sqrt();
+    let (from, c0) = (Event::new(0.0, Vec3::X * 10.0), Event::new(0.0, Vec3::ZERO));
+    let inv = sphere_entry(from, -Vec3::X, c0, Vec3::X * (2.0 * b), 1.0)
+        .unwrap()
+        .unwrap();
+    rows.push(("SR-150", inv.t));
+    // the world-sphere rule: |10 - t - b t| = 1 at the same world time, with no contraction
+    let naive_t = (10.0 - 1.0) / (1.0 + b);
+    rows.push(("SR-151", inv.t - naive_t));
     common::check(&rows);
-    assert_eq!(rows.len(), 5);
+    assert_eq!(rows.len(), 7);
 }

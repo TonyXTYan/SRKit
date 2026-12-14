@@ -17,6 +17,12 @@
 //!   `n` and the direction from the point to the observer), so the lit front is seen to move along the beam at
 //!   `1 / (1 - cos theta)`: `c / 2` for a beam going straight away, `c` across the line of sight, without bound
 //!   for a beam coming straight at the observer, which is seen all at once when it arrives.
+//! - Hitting a moving sphere. A target that is a sphere of radius `R` in its own rest frame is contracted along its
+//!   motion in the world, so "within `R` of the centre at the same world time" is the wrong test: it puts the entry
+//!   up to `R (1 - 1/gamma)` too early in position. The invariant test boosts the shot's straight worldline into
+//!   the target's rest frame (where the target is the sphere `|x'| = R`), solves the line-sphere entry there,
+//!   and maps the entry event back. For light or a projectile on a line `x0' + w' s'` the entry is the first
+//!   `s' >= 0` with `|x0' + w' s'| = R`; starting inside counts as `s' = 0`.
 
 use libm::sqrt;
 
@@ -102,6 +108,46 @@ pub fn front_speed(from_x: Vec3, n: Vec3, s: f64, obs_x: Vec3) -> Result<f64, Er
     }
     let k = 1.0 - n.dot(r) / rn;
     Ok(if k > 0.0 { 1.0 / k } else { f64::INFINITY })
+}
+
+/// Where a shot meets a target that is a sphere of radius `r` in its own rest frame. The shot starts at `from` and
+/// moves with world velocity `v` (`|v| <= 1`, light included); the target's centre is at `centre` and moves with
+/// world proper velocity `u`. The entry is found in the target's rest frame and returned as a world event; `None`
+/// if the shot misses (or is moving away from a sphere it is outside of). A shot that starts inside enters at once.
+pub fn sphere_entry(
+    from: Event,
+    v: Vec3,
+    centre: Event,
+    u: Vec3,
+    r: f64,
+) -> Result<Option<Event>, Error> {
+    if !(v.norm_squared() <= 1.0 + 1e-12)
+        || !u.is_finite()
+        || !(r >= 0.0)
+        || !from.x.is_finite()
+        || !centre.x.is_finite()
+        || !from.t.is_finite()
+        || !centre.t.is_finite()
+    {
+        return Err(Error::OutOfRange);
+    }
+    let (dt, dx) = (from.t - centre.t, from.x - centre.x);
+    let (t0, x0) = boost_event(u, dt, dx);
+    let (t1, x1) = boost_event(u, dt + 1.0, dx + v);
+    let w = (x1 - x0) * (1.0 / (t1 - t0));
+    let (a, b, c) = (w.norm_squared(), x0.dot(w), x0.norm_squared() - r * r);
+    let s = if c <= 0.0 {
+        0.0
+    } else {
+        let disc = b * b - a * c;
+        if !(a > 0.0) || b >= 0.0 || disc < 0.0 {
+            return Ok(None);
+        }
+        // smaller root of a s^2 + 2 b s + c = 0, in the form that does not cancel
+        c / (-b + sqrt(disc))
+    };
+    let (t, x) = boost_event(-u, t0 + s, x0 + w * s);
+    Ok(Some(Event::new(centre.t + t, centre.x + x)))
 }
 
 #[cfg(test)]
@@ -194,5 +240,73 @@ mod tests {
             0.5,
             1e-14
         ));
+    }
+
+    #[test]
+    fn a_moving_sphere_is_entered_at_its_contracted_surface() {
+        // rest radius 1 at gamma = 2 along +x, centred at the origin at t = 0; light from x = 10 along -x
+        let b = sqrt(0.75);
+        let u = Vec3::X * (b * 2.0);
+        let hit = sphere_entry(
+            Event::new(0.0, Vec3::X * 10.0),
+            -Vec3::X,
+            Event::new(0.0, Vec3::ZERO),
+            u,
+            1.0,
+        )
+        .unwrap()
+        .unwrap();
+        assert!(close(hit.t, 9.5 / (1.0 + b), 1e-14));
+        // the world event is on the shot and on the contracted front x = 0.5 + b t
+        assert!(close(hit.x.x, 10.0 - hit.t, 1e-14) && close(hit.x.x, 0.5 + b * hit.t, 1e-14));
+        // across the motion the sphere keeps its full radius: light along -y that crosses the centre's path at t = 9
+        let side = sphere_entry(
+            Event::new(0.0, Vec3::new(9.0 * b, 10.0, 0.0)),
+            -Vec3::Y,
+            Event::new(0.0, Vec3::ZERO),
+            u,
+            1.0,
+        )
+        .unwrap()
+        .unwrap();
+        assert!(close(side.x.y, 1.0, 1e-13) && close(side.t, 9.0, 1e-13));
+        // moving away, or passing wide, misses; starting inside enters at once
+        let away = sphere_entry(
+            Event::new(0.0, Vec3::X * 10.0),
+            Vec3::X,
+            Event::new(0.0, Vec3::ZERO),
+            Vec3::ZERO,
+            1.0,
+        );
+        assert!(away.unwrap().is_none());
+        let wide = sphere_entry(
+            Event::new(0.0, Vec3::new(10.0, 1.5, 0.0)),
+            -Vec3::X,
+            Event::new(0.0, Vec3::ZERO),
+            u,
+            1.0,
+        );
+        assert!(wide.unwrap().is_none());
+        let inside = sphere_entry(
+            Event::new(3.0, Vec3::X * (3.0 * b)),
+            Vec3::Y * 0.5,
+            Event::new(0.0, Vec3::ZERO),
+            u,
+            1.0,
+        )
+        .unwrap()
+        .unwrap();
+        assert!(close(inside.t, 3.0, 1e-14));
+        // at rest it is the plain sphere
+        let rest = sphere_entry(
+            Event::new(0.0, Vec3::X * 10.0),
+            -Vec3::X * 0.5,
+            Event::new(0.0, Vec3::ZERO),
+            Vec3::ZERO,
+            1.0,
+        )
+        .unwrap()
+        .unwrap();
+        assert!(close(rest.t, 18.0, 1e-14));
     }
 }
