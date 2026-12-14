@@ -38,6 +38,7 @@ pub mod causal;
 pub mod frames;
 pub mod kepler;
 pub mod kinematics;
+pub mod lorentz;
 pub mod optics;
 pub mod orbit;
 pub mod plan;
