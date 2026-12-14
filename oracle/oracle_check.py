@@ -679,6 +679,47 @@ row('SR-128', float(mp.degrees((_fp_seen(_b9, mp.radians(100)) - _fp_seen(_b9, m
 row('SR-129', float(5800 * _fp_D(mp.mpf('0.5'), 0)), 'black body: T D = 5800 sqrt(3)')
 row('SR-130', float(10 * _fp_D(mp.mpf('0.6'), mp.pi / 2)), 'R D, D = gamma at 90 deg (rest frame)')
 
+# ---- Lorentz composition, bodies seen and slow light (SR-131..SR-140) ----
+# Wigner rotations from 4x4 boost matrices multiplied in mpmath and split by hand (the rotation is B(w12)^-1 times the
+# product, its angle from the trace); srkit-core gets them from SL(2,C) and the closed-form angle.
+def _lz_boost(w):
+    phi = mp.sqrt(sum(c * c for c in w))
+    L = mp.eye(4)
+    if phi == 0:
+        return L
+    n = [c / phi for c in w]
+    ch, sh = mp.cosh(phi), mp.sinh(phi)
+    L[0, 0] = ch
+    for i in range(3):
+        L[0, i + 1] = L[i + 1, 0] = sh * n[i]
+        for j in range(3):
+            L[i + 1, j + 1] = (1 if i == j else 0) + (ch - 1) * n[i] * n[j]
+    return L
+def _lz_split(L):
+    u = [L[i, 0] for i in range(4)]
+    us = mp.sqrt(u[1] ** 2 + u[2] ** 2 + u[3] ** 2)
+    w = [mp.asinh(us) * u[i + 1] / us for i in range(3)] if us != 0 else [0, 0, 0]
+    R = _lz_boost([-c for c in w]) * L
+    return w, mp.acos((R[1, 1] + R[2, 2] + R[3, 3] - 1) / 2)
+row('SR-131', float(mp.degrees(_lz_split(_lz_boost([1, 0, 0]) * _lz_boost([0, 1, 0]))[1])), '4x4 boosts multiplied; angle from the trace of the rotation')
+_p9 = mp.atanh(_b9)
+row('SR-132', float(mp.degrees(_lz_split(_lz_boost([_p9, 0, 0]) * _lz_boost([0, _p9, 0]))[1])), '4x4 boosts multiplied; angle from the trace of the rotation')
+_L = mp.eye(4)
+for _d in ([1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0]):
+    _L = _L * _lz_boost(_d)   # each thrust in the body's axes: multiply on the right
+_w, _a = _lz_split(_L)
+row('SR-133', float(mp.degrees(_a)), 'L B(d1) B(d2) B(d3) B(d4), body-axis thrusts on the right')
+row('SR-134', float(mp.tanh(mp.sqrt(sum(c * c for c in _w)))), 'speed of the boost part of the same product')
+row('SR-135', float(mp.degrees(2 * mp.pi * (1 / mp.sqrt(1 - mp.mpf('0.36')) - 1))), 'Thomas: 2 pi (gamma - 1) per lap; srkit-core integrates 20,000 boosts')
+# a rod's image along the line of sight: contracted to L/gamma, then stretched by 1/(1 - beta) coming, 1/(1 + beta) going
+row('SR-136', float(mp.sqrt((1 + _b9) / (1 - _b9))), '(L / gamma) / (1 - beta)')
+row('SR-137', float(mp.sqrt((1 - _b9) / (1 + _b9))), '(L / gamma) / (1 + beta)')
+# Born rigidity: a point a distance rho from the horizon has proper acceleration 1/rho and clock rho q
+row('SR-138', 2.0, 'tail rho = 1, nose rho = 2: clocks rho q, so the nose reads 2 when the tail reads 1')
+# x = sqrt(1 + t^2) - 1; light from (t, x) reaches x = 0 at t + x = 3, so t = 15/8 and tau = asinh(15/8) = ln 4
+row('SR-139', float(mp.asinh(mp.mpf(15) / 8)), 't + sqrt(1 + t^2) - 1 = 3: t = 15/8, tau = asinh t = ln 4')
+row('SR-140', 650.0, '|(3, 4, 12)| = 13 m at 20 m/s')
+
 # ---- print ----
 w = max(len(r[2]) for r in rows)
 for st, key, name, stated, comp, rel, note in rows:

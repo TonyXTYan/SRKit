@@ -328,3 +328,64 @@ fn first_person_optics_rows() {
 fn libm_atanh(x: f64) -> f64 {
     x.atanh()
 }
+
+/// The rows on composing boosts, bodies seen and slow light (SR-131 to SR-140), through `lorentz`, `body`,
+/// `Segment::send` and the exact clock. `oracle_check.py` multiplies 4x4 matrices in mpmath; here the rotations
+/// come from SL(2,C), the attitude's closed-form Wigner rotation and 20,000 Fermi-Walker steps.
+#[test]
+fn first_person_motion_rows() {
+    use srkit_core::{
+        body::RigidBody,
+        lorentz::{wigner, Attitude, Lorentz, Quat},
+    };
+    let deg = |x: f64| x.to_degrees();
+    let mut rows: Vec<(&str, f64)> = Vec::new();
+    rows.push(("SR-131", deg(wigner(Vec3::X, Vec3::Y).1.norm())));
+    let p9 = 0.9f64.atanh();
+    let (_, r) = Lorentz::boost(Vec3::X * p9)
+        .then_after(Lorentz::boost(Vec3::Y * p9))
+        .split();
+    rows.push(("SR-132", deg(r.norm())));
+    let mut a = Attitude::default();
+    for d in [Vec3::X, Vec3::Y, -Vec3::X, -Vec3::Y] {
+        a = a.thrust(d);
+    }
+    rows.push(("SR-133", deg(a.rotation.rotation_vector().norm())));
+    rows.push(("SR-134", a.rapidity.norm().tanh()));
+    // a lap at 0.6 c in 20,000 boosts, each pure in the gyroscope's own frame
+    let phi = 0.6f64.atanh();
+    let mut g = Attitude::default().thrust(Vec3::X * phi);
+    let steps = 20_000;
+    for k in 1..=steps {
+        let ang = std::f64::consts::TAU * k as f64 / steps as f64;
+        let want = Lorentz::boost(Vec3::new(ang.cos(), ang.sin(), 0.0) * phi).four_velocity();
+        let u = g.to_lorentz().inverse().apply(want);
+        g = g.thrust(u.x.normalized_or(Vec3::X) * u.t.max(1.0).acosh());
+    }
+    rows.push(("SR-135", deg(g.rotation.rotation_vector().norm())));
+    // a rod along x at 0.9 c; the observer on the x axis ahead (coming) or behind (going)
+    let rod = RigidBody::inertial(0.0, Vec3::ZERO, Vec3::X * p9, Quat::IDENTITY);
+    let image = |x: f64| {
+        let e = Event::new(100.0, Vec3::new(x, 0.0, 0.0));
+        let (a, b) = (rod.seen(Vec3::ZERO, e).unwrap(), rod.seen(Vec3::X, e).unwrap());
+        (b.at.x.x - a.at.x.x).abs()
+    };
+    rows.push(("SR-136", image(500.0)));
+    rows.push(("SR-137", image(-500.0)));
+    // Born rocket: tail at rho = 1 (offset 0, alpha 1), nose one length ahead
+    let rocket =
+        RigidBody::born_from_rest(0.0, Vec3::ZERO, Vec3::X, 1.0, f64::INFINITY, Quat::IDENTITY)
+            .unwrap();
+    // the tail reads 1 at q = 1: t = pivot.t + sinh 1; the nose's event at q = 1 is at t = 2 sinh 1
+    let nose = rocket.point_at(Vec3::X, 2.0 * 1f64.sinh()).unwrap();
+    rows.push(("SR-138", nose.tau));
+    let ship = Segment::hyperbolic(0.0, f64::INFINITY, Vec3::ZERO, Vec3::X, 1.0, 0.0);
+    let t = ship.send(Event::new(3.0, Vec3::ZERO), 0.0, 3.0).unwrap();
+    rows.push(("SR-139", ship.dtau(t)));
+    let slow = causal::Resolution::MILLISECOND_METRE.with_c(20).unwrap();
+    let ticks: srkit_core::time::Duration384 =
+        causal::light_ticks_at(slow, GridVec::new(3, 4, 12)).unwrap();
+    rows.push(("SR-140", ticks.to_string().parse::<f64>().unwrap()));
+    common::check(&rows);
+    assert_eq!(rows.len(), 10);
+}

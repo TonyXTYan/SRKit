@@ -235,3 +235,13 @@ DT-103,published-dates,"galaxy sheds its stars (published, Adams & Laughlin 1997
 DT-104,published-dates,"stelliferous era end / degenerate era start (published decade 15, Adams & Laughlin 1997)",1e15,yr,0
 DT-105,published-dates,"degenerate era end / black-hole era start (published decade 38, Adams & Laughlin 1997)",1e38,yr,0
 DT-106,published-dates,"black-hole era end (published decade 100, Adams & Laughlin 1997)",1e100,yr,0
+SR-131,first-person,"Wigner rotation: two perpendicular boosts of rapidity 1, composed; angle of the rotation left over",24.11,deg,0.001
+SR-132,first-person,"Wigner rotation: two perpendicular boosts of 0.9 c, composed; angle of the rotation left over",42.90,deg,0.001
+SR-133,first-person,"thrust loop: four thrusts of rapidity 1 each held in the ship's own axes, along +x, +y, -x, -y; angle the ship ends turned by",78.01,deg,0.001
+SR-134,first-person,"thrust loop of SR-133: speed left over",0.7036,c,0.001
+SR-135,first-person,"Thomas precession: a gyroscope carried once round a circle at 0.6 c by boosts with no turning in its own frame; angle it ends turned by",90.00,deg,0.001
+SR-136,first-person,"a rod of rest length 1 at 0.9 c coming head-on: length of its image along the line of sight (the two ends' retarded positions)",4.359,length,0.001
+SR-137,first-person,"a rod of rest length 1 at 0.9 c going away: length of its image along the line of sight",0.2294,length,0.001
+SR-138,first-person,"Born-rigid rocket of rest length 1, tail at proper acceleration 1 (c = 1): nose clock when the tail clock reads 1",2.000,,0.001
+SR-139,first-person,"ship from rest at proper acceleration 1 (c = 1) seen from its start point at t = 3: proper time on the ship's clock in the image",1.386,,0.001
+SR-140,first-person,"slow light at c = 20 m/s on a millisecond clock: light-travel time over a displacement of (3, 4, 12) m",650,ms,0.001
