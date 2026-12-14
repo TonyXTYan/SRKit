@@ -263,3 +263,10 @@ SR-155,track,"same trip: home time swept by the traveller's line of simultaneity
 SR-156,track,"Bell's spaceships 40 m apart in the world frame, same proper acceleration, coasting at rapidity 1.5: their separation in their own frame",94.096,m,0.0001
 SR-157,track,"train with posts 39.4 m apart (rest) at 0.6 c, a flash from the middle reaches both together on the train: how much earlier the rear catches it in the ground frame, c times",29.55,m,0.0001
 SR-158,track,"light clock with mirrors 6 m apart across the motion, on a train at 0.6 c: one tick (there and back) on the ground, c times",15.0,m,0.0001
+SR-159,ring,"ring station of radius 30 m turning with rim speed 0.5 c, light sent both ways round from a point on the rim: how much later the co-rotating pulse gets back (world time, Sagnac), at c = 20 m/s",12.566,s,0.001
+SR-160,ring,"same ring: the Sagnac delay on the emitter's own clock",10.883,s,0.001
+SR-161,ring,"same ring: rim clocks Einstein-synchronised neighbour to neighbour once round: how far the last disagrees with the first, rim proper time, at c = 20 m/s",5.4414,s,0.001
+SR-162,ring,"same ring: that synchronisation gap in world time",6.2832,s,0.001
+SR-163,ring,"same ring: proper acceleration felt standing on the rim, at c = 20 m/s",4.4444,m/s^2,0.001
+SR-164,ring,"same ring: rim circumference measured by rulers riding the rim (Ehrenfest)",217.66,m,0.001
+SR-165,ring,"same ring: Thomas precession of a gyroscope carried once round on the rim",55.692,deg,0.001

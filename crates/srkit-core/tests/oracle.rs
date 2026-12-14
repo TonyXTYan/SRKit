@@ -529,3 +529,96 @@ fn track_rows() {
     common::check(&rows);
     assert_eq!(rows.len(), 7);
 }
+
+/// SR-159..165: the demo's ring station (radius 30 m, rim speed 0.5 c), c = 1 in metres, rows at c = 20 m/s.
+/// Nothing here uses the closed forms: the light runs straight between N mirrors riding the rim (a ring laser),
+/// each hop found by the light-cone solver on the next mirror's circular worldline, and the clocks are
+/// synchronised by radar between neighbours.
+#[test]
+fn ring_rows() {
+    use srkit_core::{
+        kinematics::boost_rapidity,
+        lorentz::{Attitude, Lorentz},
+    };
+    use std::f64::consts::TAU;
+    let mut rows: Vec<(&str, f64)> = Vec::new();
+    let (c, r, b, n) = (20.0, 30.0, 0.5f64, 720usize);
+    let gamma = 1.0 / (1.0 - b * b).sqrt();
+    let om = b / r;
+    // a circular segment is at angle a0 at its t0, so every rim point here shares t0 = -1e4
+    let mirror = |k: usize| {
+        Segment::circular(
+            -1e4,
+            1e4,
+            Vec3::ZERO,
+            r,
+            om,
+            Vec3::X,
+            Vec3::Y,
+            TAU * (k % n) as f64 / n as f64,
+        )
+    };
+    let ev = |k: usize, t: f64| Event {
+        t,
+        x: mirror(k).at(t).x,
+    };
+    // SR-159, SR-160: from mirror 0 at t = 0, hop by hop round each way
+    let lap = |dir: isize| {
+        let (mut k, mut t) = (0usize, 0.0);
+        for _ in 0..n {
+            let next = ((k as isize + dir).rem_euclid(n as isize)) as usize;
+            t = mirror(next).recv(ev(k, t), t, 1e4).unwrap();
+            k = next;
+        }
+        t
+    };
+    let (tp, tm) = (lap(1), lap(-1));
+    rows.push(("SR-159", (tp - tm) / c));
+    let m0 = mirror(0);
+    rows.push(("SR-160", (m0.dtau(tp) - m0.dtau(tm)) / c));
+    // SR-161, SR-162: radar from clock k to k + 1; clock k + 1 is set to read clock k's midpoint at the bounce
+    let (mut off, mut t) = (0.0f64, 0.0f64); // offset of clock k, and the lab time of its event
+    for k in 0..n {
+        let (mk, mn) = (mirror(k), mirror(k + 1));
+        let tb = mn.recv(ev(k, t), t, 1e4).unwrap();
+        let tr = mk.recv(ev(k + 1, tb), tb, 1e4).unwrap();
+        let mid = off + 0.5 * (mk.dtau(t) + mk.dtau(tr));
+        off = mid - mn.dtau(tb);
+        t = tb;
+    }
+    // back at clock 0: its own reading against the one the chain hands it; rim time and, times gamma, lab time
+    rows.push(("SR-161", -off / c));
+    rows.push(("SR-162", -off * gamma / c));
+    // SR-163: dU/dtau of the rim's four-velocity, by central differences of its velocity
+    let h = 1e-3;
+    let u = |t: f64| {
+        let v = m0.at(t).v;
+        v / (1.0 - v.dot(v)).sqrt()
+    };
+    let du = (u(h) - u(-h)) / (2.0 * h) * gamma;
+    rows.push(("SR-163", du.norm() * c * c));
+    // SR-164: each chord at one lab time, boosted into the rest frame of the rim at its midpoint
+    let mut len = 0.0;
+    for k in 0..n {
+        let a = TAU * (k as f64 + 0.5) / n as f64;
+        let mid = Segment::circular(-1e4, 1e4, Vec3::ZERO, r, om, Vec3::X, Vec3::Y, a); // angle a at t0, as the mirrors
+        let v = mid.at(0.0).v;
+        let d = mirror(k + 1).at(0.0).x - mirror(k).at(0.0).x;
+        let (_, dx) = boost_rapidity(v.normalized_or(Vec3::X) * v.norm().atanh(), 0.0, d);
+        len += dx.norm();
+    }
+    rows.push(("SR-164", len));
+    // SR-165: a gyroscope carried round by boosts that are pure in its own frame (as SR-135)
+    let phi = b.atanh();
+    let mut g = Attitude::default().thrust(Vec3::X * phi);
+    let steps = 20_000;
+    for k in 1..=steps {
+        let ang = TAU * k as f64 / steps as f64;
+        let want = Lorentz::boost(Vec3::new(ang.cos(), ang.sin(), 0.0) * phi).four_velocity();
+        let w = g.to_lorentz().inverse().apply(want);
+        g = g.thrust(w.x.normalized_or(Vec3::X) * w.t.max(1.0).acosh());
+    }
+    rows.push(("SR-165", g.rotation.rotation_vector().norm().to_degrees()));
+    common::check(&rows);
+    assert_eq!(rows.len(), 7);
+}

@@ -757,6 +757,17 @@ _b6 = mp.mpf('0.6'); _g6 = 1 / mp.sqrt(1 - _b6 ** 2)
 row('SR-157', float(_g6 * _b6 * mp.mpf('39.4')), "dt = gamma (dt' + beta dx'), dt' = 0, dx' = 39.4 m")
 row('SR-158', float(_g6 * 2 * 6), 'proper tick 2 h, dilated by gamma')
 
+# ---- Ring (SR-159..SR-165): the demo's ring station, R = 30 m, rim speed 0.5 c, c = 1 in metres ----
+_R, _br = mp.mpf(30), mp.mpf('0.5'); _gr = 1 / mp.sqrt(1 - _br ** 2)
+_tp, _tm = 2 * mp.pi * _R / (1 - _br), 2 * mp.pi * _R / (1 + _br)   # c t round the loop with and against the turn
+row('SR-159', float((_tp - _tm) / 20), 'lab: c t = 2 pi R / (1 -+ beta); difference 4 pi R beta gamma^2')
+row('SR-160', float((_tp - _tm) / _gr / 20), 'the emitter ticks at 1 / gamma: 4 pi R beta gamma')
+row('SR-161', float(2 * mp.pi * _R * _br * _gr / 20), 'local simultaneity dt = gamma^2 beta dl in lab time per element, dl = R dtheta; over gamma for rim time: 2 pi R beta gamma')
+row('SR-162', float(2 * mp.pi * _R * _br * _gr ** 2 / 20), 'the same in lab time: 2 pi R beta gamma^2, half the Sagnac delay')
+row('SR-163', float(_gr ** 2 * _br ** 2 / _R * 400), 'gamma^2 v^2 / R, times c^2 = 400')
+row('SR-164', float(2 * mp.pi * _R * _gr), 'each rim element Lorentz contracted in the lab: proper length gamma times 2 pi R')
+row('SR-165', float(mp.degrees(2 * mp.pi * (_gr - 1))), 'Thomas precession per lap 2 pi (gamma - 1)')
+
 # ---- print ----
 w = max(len(r[2]) for r in rows)
 for st, key, name, stated, comp, rel, note in rows:
