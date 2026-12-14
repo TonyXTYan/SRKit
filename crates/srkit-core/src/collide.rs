@@ -124,10 +124,16 @@ pub struct Contact {
     pub u2: Vec3,
     pub normal: Vec3,
     pub cm_time: f64,
+    /// True when the bodies were already closer than `r1 + r2` in the zero-momentum frame at the start (the later
+    /// of the two given events, in that frame's time) and closing: they collide at once, at that start, with the
+    /// normal along their separation there. This happens when one of them has just changed velocity: the new
+    /// zero-momentum frame sees a gap that was wide enough in the old one contracted below `r1 + r2`.
+    pub immediate: bool,
 }
 
 /// The first contact of two bodies on straight worldlines, no earlier along either worldline than its given
-/// event. `Ok(None)` when they never touch, are already overlapping at those events, or are not closing.
+/// event. `Ok(None)` when they never touch or are not closing. If they are already within `r1 + r2` (in the
+/// zero-momentum frame) at the start and closing, the contact is at the start ([`Contact::immediate`]).
 pub fn contact(a: Ball, b: Ball) -> Result<Option<Contact>, Error> {
     if !(a.radius >= 0.0) || !(b.radius >= 0.0) || !a.at.is_finite() || !b.at.is_finite() {
         return Err(Error::InvalidInput);
@@ -146,19 +152,26 @@ pub fn contact(a: Ball, b: Ball) -> Result<Option<Contact>, Error> {
     let qa = dv.norm_squared();
     let qb = d0.dot(dv);
     let qc = d0.norm_squared() - reach * reach;
-    if !(qa > 0.0) || !(qb < 0.0) || !(qc > 0.0) {
+    if !(qa > 0.0) || !(qb < 0.0) {
         return Ok(None);
     }
-    let disc = qb * qb - qa * qc;
-    if !(disc >= 0.0) {
-        return Ok(None);
-    }
-    // The smaller root of qa s^2 + 2 qb s + qc = 0, written without cancellation (qb < 0).
-    let s = qc / (-qb + sqrt(disc));
+    let immediate = !(qc > 0.0);
+    let s = if immediate {
+        0.0
+    } else {
+        let disc = qb * qb - qa * qc;
+        if !(disc >= 0.0) {
+            return Ok(None);
+        }
+        // The smaller root of qa s^2 + 2 qb s + qc = 0, written without cancellation (qb < 0).
+        qc / (-qb + sqrt(disc))
+    };
     let at = start + s;
     let ya = xa + va * (at - ta);
     let yb = xb + vb * (at - tb);
-    let n = (yb - ya).normalized()?;
+    let Ok(n) = (yb - ya).normalized() else {
+        return Ok(None);
+    };
     let r1 = ua - n * (2.0 * ua.dot(n));
     let r2 = ub - n * (2.0 * ub.dot(n));
     let (t1, x1) = boost_event(-w, at, ya);
@@ -170,6 +183,7 @@ pub fn contact(a: Ball, b: Ball) -> Result<Option<Contact>, Error> {
         u2: from_frame(w, r2),
         normal: n,
         cm_time: at,
+        immediate,
     }))
 }
 
@@ -296,6 +310,7 @@ mod tests {
             radius: 1.0,
         };
         let c = contact(a, b).unwrap().unwrap();
+        assert!(!c.immediate);
         // The kink events lie on the incoming worldlines.
         for (ball, e) in [(a, c.e1), (b, c.e2)] {
             let vel = ball.u / gamma_of(ball.u);
@@ -323,6 +338,34 @@ mod tests {
         // Swapping the roles finds the same events.
         let s = contact(b, a).unwrap().unwrap();
         assert!((s.e1.t - c.e2.t).abs() < 1e-12 && (s.e2.t - c.e1.t).abs() < 1e-12);
+    }
+
+    #[test]
+    fn contact_already_within_reach_is_immediate() {
+        // 0.165 apart in the rest frame of b, reach 0.15: within reach in the zero-momentum frame of a at 0.89 c.
+        let a = Ball {
+            at: Event::new(0.0, Vec3::ZERO),
+            u: v(0.0, 0.0, -2.0),
+            mass: 1.0,
+            radius: 0.075,
+        };
+        let b = Ball {
+            at: Event::new(0.0, v(-0.0825, 0.0, -0.143)),
+            u: Vec3::ZERO,
+            mass: 1.0,
+            radius: 0.075,
+        };
+        let c = contact(a, b).unwrap().unwrap();
+        assert!(c.immediate);
+        assert!(conserved(1.0, a.u, 1.0, b.u, c.u1, c.u2) < 1e-14);
+        // the start is a's event (the later one in the zero-momentum frame)
+        assert!((c.e1.t - 0.0).abs() < 1e-15 && c.e1.x.norm() < 1e-15);
+        // and moving apart already: no contact
+        let away = Ball {
+            u: v(0.0, 0.0, 2.0),
+            ..a
+        };
+        assert_eq!(contact(away, b).unwrap(), None);
     }
 
     #[test]

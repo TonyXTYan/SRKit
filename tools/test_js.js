@@ -267,7 +267,8 @@ function finish() {
     const C = SRKit.collide, gam = (u) => Math.sqrt(1 + u[0] * u[0] + u[1] * u[1] + u[2] * u[2]);
     const a = { t: 0, X: [0, 0, 0], u: [2, 0.3, 0], m: 1, r: 0.5 }, b = { t: 1, X: [10, 1, 0.2], u: [-0.5, 0, 0], m: 3, r: 1 };
     const c = C.contact(a, b);
-    ok(c && c.ea.X.length === 3 && c.ua.length === 3 && Number.isFinite(c.cmTime), 'contact gives both kink events and velocities');
+    ok(c && c.ea.X.length === 3 && c.ua.length === 3 && Number.isFinite(c.cmTime) && c.immediate === false, 'contact gives both kink events and velocities');
+    ok(C.contact({ t: 0, X: [0, 0, 0], u: [0, 0, -2], m: 1, r: 0.075 }, { t: 0, X: [-0.0825, 0, -0.143], u: [0, 0, 0], m: 1, r: 0.075 }).immediate === true, 'contact reports an immediate contact');
     for (const k of [0, 1, 2]) near(a.m * a.u[k] + b.m * b.u[k], a.m * c.ua[k] + b.m * c.ub[k], `contact conserves momentum ${k}`, 1e-13);
     near(a.m * gam(a.u) + b.m * gam(b.u), a.m * gam(c.ua) + b.m * gam(c.ub), 'contact conserves energy', 1e-13);
     ok(C.contact({ ...a, t: c.ea.t, X: c.ea.X, u: c.ua }, { ...b, t: c.eb.t, X: c.eb.X, u: c.ub }) === null, 'no second contact after the bounce');

@@ -449,10 +449,10 @@
     const putBall = (o, b) => { I[o] = b.t; put3(o + 1, b.X); put3(o + 4, b.u); I[o + 7] = b.m; I[o + 8] = b.r; };
     const collide = Object.freeze({
       /* contact(a, b): balls { t, X, u, m, r } on straight worldlines from event (t, X). The first touch (centres r_a + r_b
-         apart in the pair's zero-momentum frame, closing), or null: { ea: {t, X}, eb, ua, ub, normal, cmTime } */
+         apart in the pair's zero-momentum frame, closing), or null: { ea: {t, X}, eb, ua, ub, normal, cmTime, immediate }; immediate: already within reach at the start and closing, so at once */
       contact(a, b) {
         live(); putBall(0, a); putBall(9, b); calls++; const r = x.collide_contact(); if (r === 1) return null; status(r, 'collide.contact');
-        return { ea: { t: O[0], X: [O[1], O[2], O[3]] }, eb: { t: O[4], X: [O[5], O[6], O[7]] }, ua: [O[8], O[9], O[10]], ub: [O[11], O[12], O[13]], normal: [O[14], O[15], O[16]], cmTime: O[17] };
+        return { ea: { t: O[0], X: [O[1], O[2], O[3]] }, eb: { t: O[4], X: [O[5], O[6], O[7]] }, ua: [O[8], O[9], O[10]], ub: [O[11], O[12], O[13]], normal: [O[14], O[15], O[16]], cmTime: O[17], immediate: O[18] === 1 };
       },
       /* elastic(m1, u1, m2, u2, n): new proper velocities [u1', u2'] for zero-momentum-frame normal n (1 towards 2), or null if not closing */
       elastic(m1, u1, m2, u2, n) {

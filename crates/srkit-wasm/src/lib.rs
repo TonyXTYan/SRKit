@@ -1789,7 +1789,8 @@ fn ball_from(a: &[f64], o: usize) -> srkit_core::collide::Ball {
 
 /// The first contact of two bodies on straight worldlines. In: body a at 0..9 and body b at 9..18, each
 /// t, x (3), proper velocity (3), mass, radius. out = event a (4), event b (4), new u a (3), new u b (3), the
-/// contact normal in the zero-momentum frame (3), the time of that frame.
+/// contact normal in the zero-momentum frame (3), the time of that frame, 1 if the contact was immediate (already
+/// within reach at the start) else 0.
 #[no_mangle]
 pub extern "C" fn collide_contact() -> u32 {
     let (a, b) = IN.with(|i| {

@@ -265,7 +265,7 @@ export interface Ball { t: number; X: Vec3; u: Vec3; m: number; r: number }
 /** Elastic collisions conserving four-momentum (srkit_core::collide). Proper velocities, c = 1. */
 export interface CollideApi {
   /** First touch: centres r_a + r_b apart in the pair's zero-momentum frame, closing. Each ball kinks at its own event. */
-  contact(a: Ball, b: Ball): { ea: { t: number; X: Vec3 }; eb: { t: number; X: Vec3 }; ua: Vec3; ub: Vec3; normal: Vec3; cmTime: number } | null;
+  contact(a: Ball, b: Ball): { ea: { t: number; X: Vec3 }; eb: { t: number; X: Vec3 }; ua: Vec3; ub: Vec3; normal: Vec3; cmTime: number; immediate: boolean } | null;
   /** New proper velocities for a zero-momentum-frame normal n (from 1 towards 2); null if the bodies are not closing along n. */
   elastic(m1: number, u1: Vec3, m2: number, u2: Vec3, n: Vec3): [Vec3, Vec3] | null;
   /** A world proper velocity as measured in the frame moving with proper velocity w. */
