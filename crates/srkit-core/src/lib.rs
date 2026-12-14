@@ -36,6 +36,7 @@ extern crate alloc;
 
 pub mod body;
 pub mod causal;
+pub mod collide;
 pub mod frames;
 pub mod kepler;
 pub mod kinematics;

@@ -1776,6 +1776,78 @@ pub extern "C" fn body_seen_batch(n: u32, te: f64, ex: f64, ey: f64, ez: f64) ->
     })
 }
 
+// ---- collisions (srkit_core::collide): proper velocities u = gamma v, c = 1 ----
+
+fn ball_from(a: &[f64], o: usize) -> srkit_core::collide::Ball {
+    srkit_core::collide::Ball {
+        at: Event::new(a[o], v3(a, o + 1)),
+        u: v3(a, o + 4),
+        mass: a[o + 7],
+        radius: a[o + 8],
+    }
+}
+
+/// The first contact of two bodies on straight worldlines. In: body a at 0..9 and body b at 9..18, each
+/// t, x (3), proper velocity (3), mass, radius. out = event a (4), event b (4), new u a (3), new u b (3), the
+/// contact normal in the zero-momentum frame (3), the time of that frame.
+#[no_mangle]
+pub extern "C" fn collide_contact() -> u32 {
+    let (a, b) = IN.with(|i| {
+        let i = i.borrow();
+        (ball_from(&i[..], 0), ball_from(&i[..], 9))
+    });
+    match srkit_core::collide::contact(a, b) {
+        Ok(Some(c)) => {
+            out(&[
+                c.e1.t, c.e1.x.x, c.e1.x.y, c.e1.x.z, c.e2.t, c.e2.x.x, c.e2.x.y, c.e2.x.z, c.u1.x,
+                c.u1.y, c.u1.z, c.u2.x, c.u2.y, c.u2.z, c.normal.x, c.normal.y, c.normal.z,
+                c.cm_time,
+            ]);
+            OK
+        }
+        Ok(None) => NONE,
+        Err(e) => status(e),
+    }
+}
+
+/// The elastic exchange for masses m1, m2. In: u1 (0..3), u2 (3..6), the zero-momentum-frame normal from 1 to 2
+/// (6..9). out = new u1 (3), new u2 (3). NONE when the bodies are not closing along the normal.
+#[no_mangle]
+pub extern "C" fn collide_elastic(m1: f64, m2: f64) -> u32 {
+    let (u1, u2, n) = IN.with(|i| {
+        let i = i.borrow();
+        (v3(&i[..], 0), v3(&i[..], 3), v3(&i[..], 6))
+    });
+    match srkit_core::collide::elastic(m1, u1, m2, u2, n) {
+        Ok((a, b)) => {
+            out(&[a.x, a.y, a.z, b.x, b.y, b.z]);
+            OK
+        }
+        Err(Error::OutOfRange) => NONE,
+        Err(e) => status(e),
+    }
+}
+
+/// A proper velocity between the world and the frame moving with proper velocity w. In: w (0..3), u (3..6).
+/// `into` = 1: u is a world value, the answer is measured in that frame; 0: the reverse (velocity composition).
+#[no_mangle]
+pub extern "C" fn collide_frame(into: u32) -> u32 {
+    let (w, u) = IN.with(|i| {
+        let i = i.borrow();
+        (v3(&i[..], 0), v3(&i[..], 3))
+    });
+    if !w.is_finite() || !u.is_finite() {
+        return INVALID;
+    }
+    let r = if into == 1 {
+        srkit_core::collide::to_frame(w, u)
+    } else {
+        srkit_core::collide::from_frame(w, u)
+    };
+    out(&[r.x, r.y, r.z]);
+    OK
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

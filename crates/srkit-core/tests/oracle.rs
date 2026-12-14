@@ -392,3 +392,22 @@ fn first_person_motion_rows() {
     common::check(&rows);
     assert_eq!(rows.len(), 10);
 }
+
+#[test]
+fn collision_rows() {
+    use srkit_core::collide::{elastic, from_frame, gamma_of};
+    let speed = |u: Vec3| u.norm() / gamma_of(u);
+    let mut rows: Vec<(&str, f64)> = Vec::new();
+    let u8 = Vec3::X * (0.8 / 0.6);
+    // CM scattering by 90 degrees: the CM normal bisects the incoming and outgoing CM directions
+    let (a, b) = elastic(1.0, u8, 1.0, Vec3::ZERO, Vec3::new(1.0, -1.0, 0.0)).unwrap();
+    let open = a.normalized().unwrap().dot(b.normalized().unwrap()).acos();
+    rows.push(("SR-141", open.to_degrees()));
+    let (_, t) = elastic(1.0, u8, 2.0, Vec3::ZERO, Vec3::X).unwrap();
+    rows.push(("SR-142", speed(t)));
+    let u6 = 0.6 / 0.8;
+    rows.push(("SR-143", speed(from_frame(u8, Vec3::X * u6))));
+    rows.push(("SR-144", speed(from_frame(u8, Vec3::Y * u6))));
+    common::check(&rows);
+    assert_eq!(rows.len(), 4);
+}

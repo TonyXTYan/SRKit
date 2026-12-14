@@ -245,3 +245,7 @@ SR-137,first-person,"a rod of rest length 1 at 0.9 c going away: length of its i
 SR-138,first-person,"Born-rigid rocket of rest length 1, tail at proper acceleration 1 (c = 1): nose clock when the tail clock reads 1",2.000,,0.001
 SR-139,first-person,"ship from rest at proper acceleration 1 (c = 1) seen from its start point at t = 3: proper time on the ship's clock in the image",1.386,,0.001
 SR-140,first-person,"slow light at c = 20 m/s on a millisecond clock: light-travel time over a displacement of (3, 4, 12) m",650,ms,0.001
+SR-141,collisions,"equal masses, target at rest, projectile at 0.8 c, symmetric elastic scattering: opening angle between the outgoing paths",81.79,deg,0.001
+SR-142,collisions,"head-on elastic collision, mass 1 at 0.8 c into mass 2 at rest: speed of the target afterwards",0.6423,c,0.001
+SR-143,collisions,"projectile fired forward at 0.6 c from a ship moving at 0.8 c: its speed in the world",0.9459,c,0.001
+SR-144,collisions,"projectile fired sideways at 0.6 c (ship frame) from a ship moving at 0.8 c: its speed in the world",0.8773,c,0.001

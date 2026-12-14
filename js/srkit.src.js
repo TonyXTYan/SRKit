@@ -445,9 +445,30 @@
       },
     });
 
+    // ---- collisions: proper velocities u = gamma v (c = 1) ----
+    const putBall = (o, b) => { I[o] = b.t; put3(o + 1, b.X); put3(o + 4, b.u); I[o + 7] = b.m; I[o + 8] = b.r; };
+    const collide = Object.freeze({
+      /* contact(a, b): balls { t, X, u, m, r } on straight worldlines from event (t, X). The first touch (centres r_a + r_b
+         apart in the pair's zero-momentum frame, closing), or null: { ea: {t, X}, eb, ua, ub, normal, cmTime } */
+      contact(a, b) {
+        live(); putBall(0, a); putBall(9, b); calls++; const r = x.collide_contact(); if (r === 1) return null; status(r, 'collide.contact');
+        return { ea: { t: O[0], X: [O[1], O[2], O[3]] }, eb: { t: O[4], X: [O[5], O[6], O[7]] }, ua: [O[8], O[9], O[10]], ub: [O[11], O[12], O[13]], normal: [O[14], O[15], O[16]], cmTime: O[17] };
+      },
+      /* elastic(m1, u1, m2, u2, n): new proper velocities [u1', u2'] for zero-momentum-frame normal n (1 towards 2), or null if not closing */
+      elastic(m1, u1, m2, u2, n) {
+        live(); put3(0, u1); put3(3, u2); put3(6, n); calls++; const r = x.collide_elastic(m1, m2); if (r === 1) return null; status(r, 'collide.elastic');
+        return [[O[0], O[1], O[2]], [O[3], O[4], O[5]]];
+      },
+      /* toFrame(w, u): world proper velocity u as measured in the frame with proper velocity w */
+      toFrame(w, u) { live(); put3(0, w); put3(3, u); calls++; status(x.collide_frame(1), 'collide.toFrame'); return [O[0], O[1], O[2]]; },
+      /* fromFrame(w, u): proper velocity u measured in the frame with proper velocity w, in the world (velocity composition) */
+      fromFrame(w, u) { live(); put3(0, w); put3(3, u); calls++; status(x.collide_frame(0), 'collide.fromFrame'); return [O[0], O[1], O[2]]; },
+      /* reflect(u, n): bounce off a wall at rest with normal n */
+      reflect(u, n) { const l = Math.hypot(n[0], n[1], n[2]), d = 2 * (u[0] * n[0] + u[1] * n[1] + u[2] * n[2]) / (l * l); return [u[0] - d * n[0], u[1] - d * n[1], u[2] - d * n[2]]; },
+    });
     return Object.freeze({
       info: Object.freeze({ backend: 'srkit-wasm', version: META.version, abi: ABI, sha256: META.sha256, bytes: META.bytes || bytes.length }),
-      calls: () => calls, units, seg, wl, Worldline, plan, trip, orbit, optics, rocket, kepler, lorentz, body,
+      calls: () => calls, units, seg, wl, Worldline, plan, trip, orbit, optics, rocket, kepler, lorentz, body, collide,
       time: Object.freeze(Object.assign(exact(384), { u384: clock({ bits: 384 }), u512: clock({ bits: 512 }), u768: clock({ bits: 768 }), u1024: clock({ bits: 1024 }), clock })),
       flrw, gr,
       raw: x, create,

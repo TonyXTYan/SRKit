@@ -720,6 +720,15 @@ row('SR-138', 2.0, 'tail rho = 1, nose rho = 2: clocks rho q, so the nose reads 
 row('SR-139', float(mp.asinh(mp.mpf(15) / 8)), 't + sqrt(1 + t^2) - 1 = 3: t = 15/8, tau = asinh t = ln 4')
 row('SR-140', 650.0, '|(3, 4, 12)| = 13 m at 20 m/s')
 
+# ---- Elastic collisions and launches (SR-141..SR-144) ----
+g = mp.mpf(5) / 3
+row('SR-141', float(mp.degrees(mp.acos((g - 1) / (g + 3)))), 'symmetric: cos = (gamma - 1)/(gamma + 3) = 1/7')
+E_, P_ = mp.mpf(1) * g + 2, mp.mpf(1) * g * mp.mpf('0.8')
+b = P_ / E_
+row('SR-142', float(2 * b / (1 + b * b)), 'beta_cm = P/E = 4/11; the target leaves at 2 beta_cm/(1 + beta_cm^2) = 88/137')
+row('SR-143', float((mp.mpf('0.6') + mp.mpf('0.8')) / (1 + mp.mpf('0.48'))), 'collinear: (u + v)/(1 + u v)')
+row('SR-144', float(mp.sqrt(mp.mpf('0.64') + (mp.mpf('0.6') * mp.mpf('0.6')) ** 2)), 'transverse: v_x = 0.8, v_y = 0.6/gamma = 0.36')
+
 # ---- print ----
 w = max(len(r[2]) for r in rows)
 for st, key, name, stated, comp, rel, note in rows:

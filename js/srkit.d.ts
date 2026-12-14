@@ -260,6 +260,22 @@ export interface BodyApi {
 
 /** A flat universe of matter and a cosmological constant, seen from inside. Times in years since the Big Bang, lengths in
  *  light-years; comoving lengths are proper lengths today. Radiation is not included. */
+/** A ball for collide.contact: an event (t, X) on its straight worldline, proper velocity u = gamma v, rest mass m, rest radius r (c = 1). */
+export interface Ball { t: number; X: Vec3; u: Vec3; m: number; r: number }
+/** Elastic collisions conserving four-momentum (srkit_core::collide). Proper velocities, c = 1. */
+export interface CollideApi {
+  /** First touch: centres r_a + r_b apart in the pair's zero-momentum frame, closing. Each ball kinks at its own event. */
+  contact(a: Ball, b: Ball): { ea: { t: number; X: Vec3 }; eb: { t: number; X: Vec3 }; ua: Vec3; ub: Vec3; normal: Vec3; cmTime: number } | null;
+  /** New proper velocities for a zero-momentum-frame normal n (from 1 towards 2); null if the bodies are not closing along n. */
+  elastic(m1: number, u1: Vec3, m2: number, u2: Vec3, n: Vec3): [Vec3, Vec3] | null;
+  /** A world proper velocity as measured in the frame moving with proper velocity w. */
+  toFrame(w: Vec3, u: Vec3): Vec3;
+  /** A proper velocity measured in the frame moving with w, in the world: relativistic velocity composition. */
+  fromFrame(w: Vec3, u: Vec3): Vec3;
+  /** Bounce off a wall at rest with normal n. */
+  reflect(u: Vec3, n: Vec3): Vec3;
+}
+
 export interface Cosmology {
   h0: number; omegaM: number;
   age(): number; scaleFactor(t: number): number; timeAtScaleFactor(a: number): number; hubble(t: number): number;
@@ -320,6 +336,7 @@ export interface SRKitApi {
   optics: OpticsApi;
   lorentz: LorentzApi;
   body: BodyApi;
+  collide: CollideApi;
   rocket: RocketApi;
   kepler(meanAnomaly: number, e: number): number;
   /** Exact time. The object itself is the default clock (384 bits, milliseconds, metres); `u384` to `u1024` are the four

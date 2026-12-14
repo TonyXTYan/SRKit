@@ -262,6 +262,25 @@ function finish() {
     near(s[6] , Math.asinh(s[0] / 1) , 'the origin is seen while accelerating, at rapidity asinh(t)', 1e-12);
     ok(B.pointAt(rocket, [-1.5, 0, 0], 1) === null, 'pointAt is null beyond the horizon');
   }
+  // ---- collisions ----
+  {
+    const C = SRKit.collide, gam = (u) => Math.sqrt(1 + u[0] * u[0] + u[1] * u[1] + u[2] * u[2]);
+    const a = { t: 0, X: [0, 0, 0], u: [2, 0.3, 0], m: 1, r: 0.5 }, b = { t: 1, X: [10, 1, 0.2], u: [-0.5, 0, 0], m: 3, r: 1 };
+    const c = C.contact(a, b);
+    ok(c && c.ea.X.length === 3 && c.ua.length === 3 && Number.isFinite(c.cmTime), 'contact gives both kink events and velocities');
+    for (const k of [0, 1, 2]) near(a.m * a.u[k] + b.m * b.u[k], a.m * c.ua[k] + b.m * c.ub[k], `contact conserves momentum ${k}`, 1e-13);
+    near(a.m * gam(a.u) + b.m * gam(b.u), a.m * gam(c.ua) + b.m * gam(c.ub), 'contact conserves energy', 1e-13);
+    ok(C.contact({ ...a, t: c.ea.t, X: c.ea.X, u: c.ua }, { ...b, t: c.eb.t, X: c.eb.X, u: c.ub }) === null, 'no second contact after the bounce');
+    const [, t2] = C.elastic(1, [4 / 3, 0, 0], 2, [0, 0, 0], [1, 0, 0]);
+    near(t2[0] / gam(t2), 88 / 137, 'head-on: the target leaves at 88/137 c', 1e-14);
+    ok(C.elastic(1, [-1, 0, 0], 1, [0, 0, 0], [1, 0, 0]) === null, 'elastic is null when not closing');
+    const w = [4 / 3, 0, 0], f = C.fromFrame(w, [0.75, 0, 0]);
+    near(f[0] / gam(f), 1.4 / 1.48, 'fromFrame composes velocities', 1e-14);
+    const back = C.toFrame(w, f);
+    near(back[0], 0.75, 'toFrame inverts fromFrame', 1e-14);
+    ok(C.reflect([1, -2, 0], [0, 2, 0])[1] === 2, 'reflect flips the normal component');
+    assert.throws(() => C.contact({ ...a, m: -1 }, b), RangeError); checks++;
+  }
   // ---- worldlines that grow and forget ----
   {
     const g = SRKit.Worldline.from([mk.rest(0, 1, [0, 0, 0])]);
