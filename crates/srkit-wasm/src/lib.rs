@@ -1800,9 +1800,25 @@ pub extern "C" fn collide_contact() -> u32 {
     match srkit_core::collide::contact(a, b) {
         Ok(Some(c)) => {
             out(&[
-                c.e1.t, c.e1.x.x, c.e1.x.y, c.e1.x.z, c.e2.t, c.e2.x.x, c.e2.x.y, c.e2.x.z, c.u1.x,
-                c.u1.y, c.u1.z, c.u2.x, c.u2.y, c.u2.z, c.normal.x, c.normal.y, c.normal.z,
+                c.e1.t,
+                c.e1.x.x,
+                c.e1.x.y,
+                c.e1.x.z,
+                c.e2.t,
+                c.e2.x.x,
+                c.e2.x.y,
+                c.e2.x.z,
+                c.u1.x,
+                c.u1.y,
+                c.u1.z,
+                c.u2.x,
+                c.u2.y,
+                c.u2.z,
+                c.normal.x,
+                c.normal.y,
+                c.normal.z,
                 c.cm_time,
+                if c.immediate { 1.0 } else { 0.0 },
             ]);
             OK
         }
