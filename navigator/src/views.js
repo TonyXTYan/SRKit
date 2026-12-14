@@ -21,6 +21,13 @@
              the page's buttons do; any other change of the ride (preset, dest, ...) sets it up at once.
      yaw, pitch (degrees), fov (degrees)   where the look-around view looks
      theme   'dark' (default) or 'light'
+     marks   'off': the spacetime chart leaves out its own names of the Penrose diagram's corners and edges, for a page
+             that puts its own there (see points() below)
+
+   The object mount returns also has points(): where the spacetime chart's Penrose diagram has its corners and edges
+   now, as fractions of the element's width and height from its top left: { iplus, iminus, izero, izeroleft, scriplus,
+   scriminus, scripleft, scrimleft } (those drawn; none when the scale is not Penrose). Read it each frame to keep a
+   label on a corner while the chart moves or morphs.
 
    The fonts are the page's own; without them a view uses the system's. This file is built by build_views.py, which
    puts SRKit's engine, the star table, the page's styles and markup and navigator-core.js in front of it. */
@@ -117,6 +124,7 @@
           ...(now.frame != null ? { view: now.frame } : {}), s1, panel: null, tau: now.tau != null ? +now.tau : base.tau });
       }
       if ('theme' in p) { host.dataset.theme = p.theme || 'dark'; nav.theme(p.theme || 'dark'); }
+      if ('marks' in p) nav.S1.quiet = p.marks === 'off' || p.marks === false || p.marks === 0;
       if (now.yaw != null || now.pitch != null || now.fov != null) nav.S.autofit = false;   // else the view fits itself to the sky
       if (now.yaw != null) nav.S.yaw = +now.yaw * D2R;
       if (now.pitch != null) nav.S.pitch = +now.pitch * D2R;
@@ -129,6 +137,14 @@
     return {
       update,
       destroy() { nav.stopPlay(); stop.abort(); if (ro) ro.disconnect(); host.remove(); },
+      points() {   // the Penrose diagram's corners and edges, as fractions of the element from its top left
+        const cv = shadow.getElementById(P.id), m = nav.S1.marks || {}, out = {};
+        if (!cv || !cv.clientWidth) return out;
+        const hr = host.getBoundingClientRect(), cr = cv.getBoundingClientRect(), k = cr.width / cv.clientWidth;
+        if (!hr.width || !hr.height) return out;
+        for (const [n, q] of Object.entries(m)) out[n] = [(cr.left - hr.left + q[0] * k) / hr.width, (cr.top - hr.top + q[1] * k) / hr.height];
+        return out;
+      },
       navigator: nav,
     };
   }

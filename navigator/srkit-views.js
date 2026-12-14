@@ -3196,7 +3196,7 @@
     const cw = s1c.clientWidth || 600, ch = s1c.clientHeight || 400, { w, h, dpr } = sizeCanvas(s1c, cw / ch), ctx = s1c.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); if (S1.only1D) ctx.clearRect(0, 0, w, h); else { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h); }
     const fd = css('--font-data'), NAR = w < 560, PL = { l: NAR ? 40 : 50, t: NAR ? 44 : 30, r: w - (NAR ? 6 : 10), b: h - 40 }; PL.w = PL.r - PL.l; PL.h = PL.b - PL.t; PL.cx = PL.l + PL.w / 2; PL.cy = PL.t + PL.h / 2;
-    S1.PL = PL; S1.w = w; S1.h = h; S1.dots = []; S1.hits = [];
+    S1.PL = PL; S1.w = w; S1.h = h; S1.dots = []; S1.hits = []; S1.marks = {};
     const capEl = document.getElementById('s1cap'), setCap = (s) => { if (s !== S1.cap) { capEl.innerHTML = s; S1.cap = s; } };
     // a transit runs along one straight line (closed forms on it); a circular orbit is charted from its closed-form state, with each
     // event's reception and ping found by Newton, and the grids and "now"s laid along your heading now
@@ -3326,8 +3326,11 @@
       if (isFinite(Wf.bt)) { ctx.fillText('time → +∞', yx + 6, scr(v1, [0, YQ(c1) + Wf.bt])[1] + 13); ctx.fillText('time → −∞', yx + 6, scr(v1, [0, YQ(c1) - Wf.bt])[1] - 5); } }
     if (isFinite(Wf.bound)) {   // the edge of a Penrose diagram: null infinity, with timelike infinity above and below you and spacelike infinity across
       const b = Wf.bound * v1.k; ctx.strokeStyle = 'rgba(200,212,224,0.45)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(yx, yy - b * sY); ctx.lineTo(yx + b, yy); ctx.lineTo(yx, yy + b * sY); if (!dist) { ctx.lineTo(yx - b, yy); ctx.closePath(); } ctx.stroke();
-      ctx.fillStyle = 'rgba(200,212,224,0.7)'; ctx.font = `11px ${fd}`; ctx.fillText('i⁺ (future timelike infinity)', yx + 6, yy - b * sY + 12); ctx.fillText('i⁻', yx + 6, yy + b * sY - 4); ctx.fillText('i⁰', yx + b + 4, yy + 4); if (!dist) ctx.fillText('i⁰', yx - b - 16, yy + 4);
-      ctx.fillText('ℐ⁺', yx + b / 2 + 6, yy - b * sY / 2); ctx.fillText('ℐ⁻', yx + b / 2 + 6, yy + b * sY / 2 + 8);
+      // where its corners and edges are, for a page that names them itself (S1.quiet: the names are left to it)
+      Object.assign(S1.marks, { iplus: [yx, yy - b * sY], iminus: [yx, yy + b * sY], izero: [yx + b, yy], scriplus: [yx + b / 2, yy - b * sY / 2], scriminus: [yx + b / 2, yy + b * sY / 2] });
+      if (!dist) Object.assign(S1.marks, { izeroleft: [yx - b, yy], scripleft: [yx - b / 2, yy - b * sY / 2], scrimleft: [yx - b / 2, yy + b * sY / 2] });
+      if (!S1.quiet) { ctx.fillStyle = 'rgba(200,212,224,0.7)'; ctx.font = `11px ${fd}`; ctx.fillText('i⁺ (future timelike infinity)', yx + 6, yy - b * sY + 12); ctx.fillText('i⁻', yx + 6, yy + b * sY - 4); ctx.fillText('i⁰', yx + b + 4, yy + 4); if (!dist) ctx.fillText('i⁰', yx - b - 16, yy + 4);
+        ctx.fillText('ℐ⁺', yx + b / 2 + 6, yy - b * sY / 2); ctx.fillText('ℐ⁻', yx + b / 2 + 6, yy + b * sY / 2 + 8); }
       hit([[yx, yy - b * sY], [yx + b, yy], [yx, yy + b * sY]], () => ['The edge of the Penrose diagram', 'Null infinity, where light ends up: the scale carries the whole of spacetime into this diamond, keeping every light ray at 45°.'], 1); }
     { const dk = dist ? (fromD ? 1 : e) : (fromD ? 1 - e : 0); if (dk > 0) { ctx.fillStyle = `rgba(0,0,0,${0.55 * dk})`; ctx.fillRect(PL.l, PL.t, Math.max(0, yx - PL.l), PL.h); } }   // left of your worldline: no distance
     // grids: the galactic grid (beacons at rest, galactic time; dashed blue-grey) and your radar grid (amber), as contours. Along your
@@ -4632,6 +4635,13 @@
              the page's buttons do; any other change of the ride (preset, dest, ...) sets it up at once.
      yaw, pitch (degrees), fov (degrees)   where the look-around view looks
      theme   'dark' (default) or 'light'
+     marks   'off': the spacetime chart leaves out its own names of the Penrose diagram's corners and edges, for a page
+             that puts its own there (see points() below)
+
+   The object mount returns also has points(): where the spacetime chart's Penrose diagram has its corners and edges
+   now, as fractions of the element's width and height from its top left: { iplus, iminus, izero, izeroleft, scriplus,
+   scriminus, scripleft, scrimleft } (those drawn; none when the scale is not Penrose). Read it each frame to keep a
+   label on a corner while the chart moves or morphs.
 
    The fonts are the page's own; without them a view uses the system's. This file is built by build_views.py, which
    puts SRKit's engine, the star table, the page's styles and markup and navigator-core.js in front of it. */
@@ -4728,6 +4738,7 @@
           ...(now.frame != null ? { view: now.frame } : {}), s1, panel: null, tau: now.tau != null ? +now.tau : base.tau });
       }
       if ('theme' in p) { host.dataset.theme = p.theme || 'dark'; nav.theme(p.theme || 'dark'); }
+      if ('marks' in p) nav.S1.quiet = p.marks === 'off' || p.marks === false || p.marks === 0;
       if (now.yaw != null || now.pitch != null || now.fov != null) nav.S.autofit = false;   // else the view fits itself to the sky
       if (now.yaw != null) nav.S.yaw = +now.yaw * D2R;
       if (now.pitch != null) nav.S.pitch = +now.pitch * D2R;
@@ -4740,6 +4751,14 @@
     return {
       update,
       destroy() { nav.stopPlay(); stop.abort(); if (ro) ro.disconnect(); host.remove(); },
+      points() {   // the Penrose diagram's corners and edges, as fractions of the element from its top left
+        const cv = shadow.getElementById(P.id), m = nav.S1.marks || {}, out = {};
+        if (!cv || !cv.clientWidth) return out;
+        const hr = host.getBoundingClientRect(), cr = cv.getBoundingClientRect(), k = cr.width / cv.clientWidth;
+        if (!hr.width || !hr.height) return out;
+        for (const [n, q] of Object.entries(m)) out[n] = [(cr.left - hr.left + q[0] * k) / hr.width, (cr.top - hr.top + q[1] * k) / hr.height];
+        return out;
+      },
       navigator: nav,
     };
   }

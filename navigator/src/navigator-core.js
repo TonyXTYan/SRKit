@@ -2722,7 +2722,7 @@
     const cw = s1c.clientWidth || 600, ch = s1c.clientHeight || 400, { w, h, dpr } = sizeCanvas(s1c, cw / ch), ctx = s1c.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); if (S1.only1D) ctx.clearRect(0, 0, w, h); else { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h); }
     const fd = css('--font-data'), NAR = w < 560, PL = { l: NAR ? 40 : 50, t: NAR ? 44 : 30, r: w - (NAR ? 6 : 10), b: h - 40 }; PL.w = PL.r - PL.l; PL.h = PL.b - PL.t; PL.cx = PL.l + PL.w / 2; PL.cy = PL.t + PL.h / 2;
-    S1.PL = PL; S1.w = w; S1.h = h; S1.dots = []; S1.hits = [];
+    S1.PL = PL; S1.w = w; S1.h = h; S1.dots = []; S1.hits = []; S1.marks = {};
     const capEl = document.getElementById('s1cap'), setCap = (s) => { if (s !== S1.cap) { capEl.innerHTML = s; S1.cap = s; } };
     // a transit runs along one straight line (closed forms on it); a circular orbit is charted from its closed-form state, with each
     // event's reception and ping found by Newton, and the grids and "now"s laid along your heading now
@@ -2852,8 +2852,11 @@
       if (isFinite(Wf.bt)) { ctx.fillText('time → +∞', yx + 6, scr(v1, [0, YQ(c1) + Wf.bt])[1] + 13); ctx.fillText('time → −∞', yx + 6, scr(v1, [0, YQ(c1) - Wf.bt])[1] - 5); } }
     if (isFinite(Wf.bound)) {   // the edge of a Penrose diagram: null infinity, with timelike infinity above and below you and spacelike infinity across
       const b = Wf.bound * v1.k; ctx.strokeStyle = 'rgba(200,212,224,0.45)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(yx, yy - b * sY); ctx.lineTo(yx + b, yy); ctx.lineTo(yx, yy + b * sY); if (!dist) { ctx.lineTo(yx - b, yy); ctx.closePath(); } ctx.stroke();
-      ctx.fillStyle = 'rgba(200,212,224,0.7)'; ctx.font = `11px ${fd}`; ctx.fillText('i⁺ (future timelike infinity)', yx + 6, yy - b * sY + 12); ctx.fillText('i⁻', yx + 6, yy + b * sY - 4); ctx.fillText('i⁰', yx + b + 4, yy + 4); if (!dist) ctx.fillText('i⁰', yx - b - 16, yy + 4);
-      ctx.fillText('ℐ⁺', yx + b / 2 + 6, yy - b * sY / 2); ctx.fillText('ℐ⁻', yx + b / 2 + 6, yy + b * sY / 2 + 8);
+      // where its corners and edges are, for a page that names them itself (S1.quiet: the names are left to it)
+      Object.assign(S1.marks, { iplus: [yx, yy - b * sY], iminus: [yx, yy + b * sY], izero: [yx + b, yy], scriplus: [yx + b / 2, yy - b * sY / 2], scriminus: [yx + b / 2, yy + b * sY / 2] });
+      if (!dist) Object.assign(S1.marks, { izeroleft: [yx - b, yy], scripleft: [yx - b / 2, yy - b * sY / 2], scrimleft: [yx - b / 2, yy + b * sY / 2] });
+      if (!S1.quiet) { ctx.fillStyle = 'rgba(200,212,224,0.7)'; ctx.font = `11px ${fd}`; ctx.fillText('i⁺ (future timelike infinity)', yx + 6, yy - b * sY + 12); ctx.fillText('i⁻', yx + 6, yy + b * sY - 4); ctx.fillText('i⁰', yx + b + 4, yy + 4); if (!dist) ctx.fillText('i⁰', yx - b - 16, yy + 4);
+        ctx.fillText('ℐ⁺', yx + b / 2 + 6, yy - b * sY / 2); ctx.fillText('ℐ⁻', yx + b / 2 + 6, yy + b * sY / 2 + 8); }
       hit([[yx, yy - b * sY], [yx + b, yy], [yx, yy + b * sY]], () => ['The edge of the Penrose diagram', 'Null infinity, where light ends up: the scale carries the whole of spacetime into this diamond, keeping every light ray at 45°.'], 1); }
     { const dk = dist ? (fromD ? 1 : e) : (fromD ? 1 - e : 0); if (dk > 0) { ctx.fillStyle = `rgba(0,0,0,${0.55 * dk})`; ctx.fillRect(PL.l, PL.t, Math.max(0, yx - PL.l), PL.h); } }   // left of your worldline: no distance
     // grids: the galactic grid (beacons at rest, galactic time; dashed blue-grey) and your radar grid (amber), as contours. Along your
