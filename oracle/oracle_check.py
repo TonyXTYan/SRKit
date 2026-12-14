@@ -656,6 +656,29 @@ row('DT-104', 10.0 ** 15, 'published: cosmological decade 15 (10^15 yr), Adams &
 row('DT-105', 10.0 ** 38, 'published: cosmological decade 38 (10^38 yr), Adams & Laughlin 1997 section VI.B')
 row('DT-106', 10.0 ** 100, 'published: cosmological decade 100 (10^100 yr), Adams & Laughlin 1997 section VI.B')
 
+# ---- first-person optics (SR-123..SR-130): what a moving observer sees of a world at rest ----
+# A source in rest-frame direction n at angle theta from the observer's velocity beta: cos theta' = (cos theta + beta)
+# / (1 + beta cos theta), D = gamma (1 + beta cos theta). I_nu / nu^3 is invariant, so specific intensity scales as
+# D^3, bolometric surface brightness as D^4, solid angle as D^-2 and point-source flux as D^2. Computed here from the
+# angle formula with mpmath; srkit-core reproduces them through optics::aberrate (a vector form) and Searchlight.
+def _fp_seen(beta, th):
+    return mp.acos((mp.cos(th) + beta) / (1 + beta * mp.cos(th)))
+def _fp_D(beta, th):
+    return (1 + beta * mp.cos(th)) / mp.sqrt(1 - beta ** 2)
+_b9 = mp.mpf('0.9')
+row('SR-123', float(mp.degrees(_fp_seen(_b9, mp.radians(120)))), "cos theta' = (cos theta + beta) / (1 + beta cos theta)")
+row('SR-124', float(_fp_D(_b9, 0) ** 4), 'D^4 = ((1 + beta) / (1 - beta))^2')
+row('SR-125', float(_fp_D(_b9, 0) ** 2), 'D^2 = (1 + beta) / (1 - beta)')
+row('SR-126', float(_fp_D(_b9, mp.pi / 2) ** 4), 'D = gamma at theta = 90 deg (rest frame)')
+# seen at 90 deg: cos theta = -beta, so D = gamma (1 - beta^2) = 1 / gamma
+row('SR-127', float(_fp_D(_b9, mp.acos(-_b9)) ** 4), "D = 1/gamma at theta' = 90 deg (seen)")
+# the image of a circle is a circle symmetric about the plane of the velocity and the centre, so the two limb points
+# in that plane are ends of a diameter of the image
+row('SR-128', float(mp.degrees((_fp_seen(_b9, mp.radians(100)) - _fp_seen(_b9, mp.radians(80))) / 2)),
+    'half the seen angle between the limb points at 80 and 100 deg; Penrose-Terrell circle')
+row('SR-129', float(5800 * _fp_D(mp.mpf('0.5'), 0)), 'black body: T D = 5800 sqrt(3)')
+row('SR-130', float(10 * _fp_D(mp.mpf('0.6'), mp.pi / 2)), 'R D, D = gamma at 90 deg (rest frame)')
+
 # ---- print ----
 w = max(len(r[2]) for r in rows)
 for st, key, name, stated, comp, rel, note in rows:

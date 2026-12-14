@@ -149,6 +149,15 @@ export interface OrbitApi {
 export interface OpticsApi {
   /** Aberration and Doppler for a source in direction (a, br, bu) in the observer's forward, right and up axes. */
   observe(phi: number, a: number, br: number, bu: number, aberration?: boolean): { D: number; th: number; thp: number; f: number; r: number; u: number };
+  /** An observer of rapidity vector w (along its velocity, length its rapidity) sees a source in rest-frame direction n
+   *  along the returned unit `n`, with Doppler factor D. Axes are carried over by the pure boost. */
+  aberrate(w: Vec3, n: Vec3): { n: Vec3; D: number };
+  /** The inverse: the rest-frame direction of the ray seen along `seen`, and the Doppler factor it arrives with. */
+  deaberrate(w: Vec3, seen: Vec3): { n: Vec3; D: number };
+  /** The searchlight laws for Doppler factor D. */
+  searchlight(D: number): { frequency: number; specificIntensity: number; surfaceBrightness: number; pointFlux: number; solidAngle: number };
+  /** light age x D: the observer-frame time back to, and distance of, the emission of light received now. */
+  emissionDistance(lightAge: number, D: number): number;
   playback(V: Vec3, n: Vec3, VB: Vec3): number;
   basis(V: Vec3): { f: Vec3; u: Vec3; r: Vec3 };
   /** Boost (dt, dX) into the frame whose velocity points along w with rapidity |w|. */

@@ -1012,6 +1012,28 @@ pub extern "C" fn observe(phi: f64, a: f64, br: f64, bu: f64, aberration: u32) -
         Err(e) => status(e),
     }
 }
+/// Aberration and Doppler for an observer moving in any direction. In: 0..3 rapidity vector, 3..6 direction towards
+/// the source (rest frame; for the inverse, as seen). out = direction x, y, z, Doppler factor. With `inverse` != 0
+/// the inverse: from the seen direction to the rest-frame one.
+#[no_mangle]
+pub extern "C" fn aberrate(inverse: u32) -> u32 {
+    let (w, n) = IN.with(|i| {
+        let i = i.borrow();
+        (v3(&i[..], 0), v3(&i[..], 3))
+    });
+    let r = if inverse != 0 {
+        optics::deaberrate(w, n)
+    } else {
+        optics::aberrate(w, n)
+    };
+    match r {
+        Ok(s) => {
+            out(&[s.dir.x, s.dir.y, s.dir.z, s.doppler]);
+            OK
+        }
+        Err(e) => status(e),
+    }
+}
 /// Rate at which an observer sees a source's clock run. In: 0..3 observer velocity, 3..6 unit vector to the
 /// source, 6..9 source velocity.
 #[no_mangle]

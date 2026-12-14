@@ -92,6 +92,117 @@ pub fn observe(phi: f64, a: f64, br: f64, bu: f64, aberration: bool) -> Result<S
     })
 }
 
+/// Where a source appears to a moving observer, as a vector, and how its light is shifted.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SeenDirection {
+    /// Unit direction towards the source in the observer's frame. Its axes are the rest frame's axes carried over
+    /// by the pure boost: no rotation is added, so for an observer at rest it is the rest-frame direction.
+    pub dir: Vec3,
+    /// Doppler factor of the source's light as the observer receives it: `gamma (1 + beta·n)` for a source in
+    /// rest-frame direction `n`. Above 1 is a blueshift.
+    pub doppler: f64,
+}
+
+/// Aberration and Doppler for an observer moving in any direction: [`observe`] with the axes built from the
+/// velocity.
+///
+/// `rapidity` points along the observer's velocity with length its rapidity (as [`crate::kinematics::boost_rapidity`]
+/// takes it), in the rest frame of the sources. `toward` is the direction towards the source in that frame; it need
+/// not be a unit vector. The result is the direction the observer sees and the Doppler factor.
+///
+/// This is what a first-person view of a world at rest needs: every ray reaching the observer left a source at rest
+/// in that frame, so the observer's image is the rest-frame camera's image at the same event, remapped pixel by
+/// pixel. [`deaberrate`] is the remap.
+pub fn aberrate(rapidity: Vec3, toward: Vec3) -> Result<SeenDirection, Error> {
+    if !rapidity.is_finite() || !toward.is_finite() {
+        return Err(Error::InvalidInput);
+    }
+    let scale = toward.x.abs().max(toward.y.abs()).max(toward.z.abs());
+    if scale == 0.0 {
+        return Err(Error::InvalidInput);
+    }
+    let n = toward / scale;
+    let n = n / n.norm();
+    let phi = rapidity.norm();
+    if phi == 0.0 {
+        return Ok(SeenDirection {
+            dir: n,
+            doppler: 1.0,
+        });
+    }
+    let f = rapidity / phi;
+    let along = n.dot(f);
+    let perp = n - f * along;
+    let across = perp.norm();
+    let seen = observe(phi, along, across, 0.0, true)?;
+    let dir = if across > 0.0 {
+        f * seen.forward + perp * (seen.right / across)
+    } else {
+        f * seen.forward
+    };
+    Ok(SeenDirection {
+        dir,
+        doppler: seen.doppler,
+    })
+}
+
+/// The inverse of [`aberrate`]: from the direction `seen` in which the observer sees a source, the direction
+/// towards it in the rest frame and the Doppler factor the observer receives it with.
+///
+/// It is `aberrate` with the opposite rapidity, and the Doppler factor is the reciprocal of that call's:
+/// `gamma (1 + beta·n) gamma (1 - beta·n') = 1` for the same ray seen as `n` at rest and `n'` aboard. A renderer
+/// calls it once per pixel to find which rest-frame ray, and with what shift, lands there.
+pub fn deaberrate(rapidity: Vec3, seen: Vec3) -> Result<SeenDirection, Error> {
+    let back = aberrate(-rapidity, seen)?;
+    Ok(SeenDirection {
+        dir: back.dir,
+        doppler: 1.0 / back.doppler,
+    })
+}
+
+/// How a source's light changes for an observer who receives it with Doppler factor `D`: the searchlight laws.
+///
+/// `I_nu / nu^3` is the same in every frame (it is the photon phase-space density), so specific intensity at the
+/// shifted frequency scales as `D^3` and, integrated over a band that also stretches by `D`, the bolometric surface
+/// brightness of an extended source as `D^4`. A small patch's solid angle scales as `D^-2` (aberration is
+/// conformal on the sky), so the flux of a point source, brightness times solid angle, scales as `D^2`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Searchlight {
+    /// Frequency (and colour temperature of a black body): `D`.
+    pub frequency: f64,
+    /// Specific intensity at the shifted frequency: `D^3`.
+    pub specific_intensity: f64,
+    /// Bolometric surface brightness of an extended source: `D^4`.
+    pub surface_brightness: f64,
+    /// Flux of a point source: `D^2`.
+    pub point_flux: f64,
+    /// Solid angle of a small patch of sky: `D^-2`.
+    pub solid_angle: f64,
+}
+
+impl Searchlight {
+    pub fn new(doppler: f64) -> Self {
+        let d2 = doppler * doppler;
+        Self {
+            frequency: doppler,
+            specific_intensity: d2 * doppler,
+            surface_brightness: d2 * d2,
+            point_flux: d2,
+            solid_angle: 1.0 / d2,
+        }
+    }
+}
+
+/// How long ago, and how far away, the observer's own frame puts the emission of light it receives now, given the
+/// light's age `light_age` in the rest frame of the source and the Doppler factor `doppler` it is received with:
+/// `light_age * D`. A renderer can sort depth by it.
+///
+/// The emission event lies at `(-R, R n)` from the observer in the rest frame; its time in the observer's frame is
+/// `-gamma (R + beta·n R) = -R D`, and, the separation being null, its distance is `R D` too.
+pub fn emission_distance(light_age: f64, doppler: f64) -> f64 {
+    light_age * doppler
+}
+
 /// The rate at which an observer moving at velocity `v` sees a source's clock run, the source having had
 /// velocity `v_source` when the light left, and `n` the unit vector from observer to source:
 /// `sqrt((1 - v_source²) / (1 - v²)) (1 + n·v) / (1 + n·v_source)`.

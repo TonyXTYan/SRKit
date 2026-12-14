@@ -159,6 +159,14 @@ SR-119,black-holes,"Eddington mass e-fold time, spin 0.9 (efficiency 15.58%)",8.
 SR-120,black-holes,"Eddington mass doubling time, spin 0.9",5.761e7,yr,0.001
 SR-121,black-holes,"Kerr spin-energy drain time at fixed Eddington ceiling, spin 0.9",6.878e7,yr,0.001
 SR-122,published-energy,"world primary energy mean power (published Energy Institute 2023, ~620 EJ/yr; game 1.9e13 W)",1.96e13,W,0.05
+SR-123,first-person,"aberration at 0.9 c: seen angle from the bow of a source 120 deg off the bow in the rest frame",43.34,deg,0.001
+SR-124,first-person,"searchlight at 0.9 c: surface brightness factor D^4 dead ahead",361.0,,0.001
+SR-125,first-person,"searchlight at 0.9 c: point-source flux factor D^2 dead ahead",19.00,,0.001
+SR-126,first-person,"searchlight at 0.9 c: surface brightness factor of a surface 90 deg off the bow in the rest frame (gamma^4)",27.70,,0.001
+SR-127,first-person,"searchlight at 0.9 c: surface brightness factor of a surface seen 90 deg off the bow (gamma^-4)",0.03610,,0.001
+SR-128,first-person,"Penrose-Terrell at 0.9 c: angular radius of the circular image of a sphere of angular radius 10 deg centred 90 deg off the bow in the rest frame",4.395,deg,0.001
+SR-129,first-person,"Doppler colour at 0.5 c: colour temperature of a 5800 K black body dead ahead",10046,K,0.001
+SR-130,first-person,"observer-frame distance to the emission of light 10 light-units old from a source 90 deg off the bow in the rest frame, at 0.6 c",12.50,light-units,0.001
 DT-39,cosmology,"edge of reach today, comoving (Planck 2018)",1.668e10,ly,0.001
 DT-40,cosmology,share of observable universe within reach today,0.0447,,0.01
 DT-41,cosmology,"M87 (16.8 Mpc): last moment to send, from now",9.995e10,yr,0.001

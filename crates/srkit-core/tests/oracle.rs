@@ -262,3 +262,69 @@ fn causal_failures() -> usize {
     println!("causal rounding: plain ceil() of the float was a tick early {naive_early} times in 100,000; settled exactly: {failures} failures");
     failures
 }
+
+/// The first-person optics rows (SR-123 to SR-130): what an observer moving through a world at rest sees, through
+/// `optics::aberrate`, `Searchlight` and `emission_distance`. `oracle_check.py` computes them from the angle form
+/// with mpmath; here they come from the vector form, and SR-128 from a plane fitted to the image of a whole limb.
+#[test]
+fn first_person_optics_rows() {
+    use optics::{aberrate, emission_distance, Searchlight};
+    let deg = |x: f64| x.to_degrees();
+    let rapidity = |beta: f64| Vec3::new(libm_atanh(beta), 0.0, 0.0);
+    let toward = |theta_deg: f64| {
+        let t = theta_deg.to_radians();
+        Vec3::new(t.cos(), t.sin(), 0.0)
+    };
+    let w9 = rapidity(0.9);
+    let mut rows: Vec<(&str, f64)> = Vec::new();
+    let s = aberrate(w9, toward(120.0)).unwrap();
+    rows.push(("SR-123", deg(s.dir.x.acos())));
+    let ahead = Searchlight::new(aberrate(w9, Vec3::X).unwrap().doppler);
+    rows.push(("SR-124", ahead.surface_brightness));
+    rows.push(("SR-125", ahead.point_flux));
+    let abeam = Searchlight::new(aberrate(w9, toward(90.0)).unwrap().doppler);
+    rows.push(("SR-126", abeam.surface_brightness));
+    // seen 90 deg off the bow: find the rest-frame ray that lands there
+    let seen_abeam = optics::deaberrate(w9, Vec3::Y).unwrap();
+    assert!(seen_abeam.dir.x < 0.0); // it left from behind the beam: cos theta = -beta
+    rows.push((
+        "SR-127",
+        Searchlight::new(seen_abeam.doppler).surface_brightness,
+    ));
+    // Penrose-Terrell: image of a 10 deg sphere at 90 deg; fit the plane of the image circle
+    let c = toward(90.0);
+    let (e1, e2) = (Vec3::X, Vec3::Z);
+    let half = 10f64.to_radians();
+    let pts: Vec<Vec3> = (0..72)
+        .map(|k| {
+            let a = (k as f64 + 0.25) * std::f64::consts::TAU / 72.0;
+            aberrate(
+                w9,
+                c * half.cos() + (e1 * a.cos() + e2 * a.sin()) * half.sin(),
+            )
+            .unwrap()
+            .dir
+        })
+        .collect();
+    let nrm = (pts[24] - pts[0])
+        .cross(pts[48] - pts[0])
+        .normalized()
+        .unwrap();
+    let off = nrm.dot(pts[0]).abs();
+    assert!(pts.iter().all(|p| (nrm.dot(*p).abs() - off).abs() < 1e-14));
+    rows.push(("SR-128", deg(off.acos())));
+    rows.push((
+        "SR-129",
+        5800.0 * aberrate(rapidity(0.5), Vec3::X).unwrap().doppler,
+    ));
+    rows.push((
+        "SR-130",
+        emission_distance(10.0, aberrate(rapidity(0.6), toward(90.0)).unwrap().doppler),
+    ));
+    common::check(&rows);
+    assert_eq!(rows.len(), 8);
+}
+
+fn libm_atanh(x: f64) -> f64 {
+    x.atanh()
+}

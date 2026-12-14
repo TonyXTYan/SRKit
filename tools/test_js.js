@@ -139,6 +139,16 @@ function finish() {
   const b = SRKit.optics.boost([0, 0, 1.5], 3, [1, 2, 0.5]), bb = SRKit.optics.boost([0, 0, -1.5], b.t, b.X); near(bb.t, 3, 'a boost and its inverse', 1e-13); near(bb.X[2], 0.5, 'a boost and its inverse (z)', 1e-13);
   near(SRKit.optics.compose([0.5, 0, 0], [0.5, 0, 0])[0], 0.8, 'velocities compose: 0.5 c and 0.5 c make 0.8 c');
   near(SRKit.optics.playback([0, 0, 0], [1, 0, 0], [0, 0, 0]), 1, 'two bodies at rest see each other in real time');
+  { // first-person optics: aberrate as a vector, its inverse, and the oracle rows SR-123 to SR-127
+    const w9 = [Math.atanh(0.9), 0, 0], th = 120 * Math.PI / 180;
+    const s = SRKit.optics.aberrate(w9, [Math.cos(th), Math.sin(th), 0]); near(Math.acos(s.n[0]) * 180 / Math.PI, 43.3417582272, 'oracle SR-123: aberration of a source 120 deg off the bow at 0.9 c', 1e-11);
+    near(SRKit.optics.searchlight(SRKit.optics.aberrate(w9, [1, 0, 0]).D).surfaceBrightness, 361, 'oracle SR-124: D^4 dead ahead at 0.9 c', 1e-12);
+    const back = SRKit.optics.deaberrate(w9, s.n); near(back.n[0], Math.cos(th), 'deaberrate inverts aberrate', 1e-14); near(back.D, s.D, 'deaberrate returns the Doppler factor of the same ray', 1e-14);
+    near(SRKit.optics.searchlight(SRKit.optics.deaberrate(w9, [0, 1, 0]).D).surfaceBrightness, 0.0361, 'oracle SR-127: seen abeam, D^4 = gamma^-4', 1e-12);
+    const tilt = [0.3, -0.7, 1.1], n = [0.2, 0.5, -0.8], a = SRKit.optics.aberrate(tilt, n), k = SRKit.optics.boost(tilt, 1, n.map(c => -c / Math.hypot(...n)));
+    near(a.D, k.t, 'aberrate: Doppler is the boosted photon energy', 1e-13); near(a.n[2], -k.X[2] / Math.hypot(...k.X), 'aberrate: direction is the boosted photon momentum', 1e-13);
+    near(SRKit.optics.emissionDistance(10, SRKit.optics.aberrate([Math.atanh(0.6), 0, 0], [0, 1, 0]).D), 12.5, 'oracle SR-130: light age times D', 1e-13);
+  }
   const basis = SRKit.optics.basis([0.5, 0, 0]); ok(basis.f[0] === 0.5 && basis.u[2] === 1 && Math.abs(basis.r[1] + 0.5) < 1e-15, 'basis');
   near(SRKit.rocket.massRatio(2), Math.exp(2), 'photon rocket'); near(SRKit.rocket.phiOf(SRKit.rocket.massRatio(1.3, 0.1), 0.1), 1.3, 'the rocket equation inverts');
   near(SRKit.rocket.energy(1, 1, 0.5), 2 * Math.expm1(1), 'propellant energy'); near(SRKit.rocket.sailPhi(0.5), Math.log(2), 'sail');

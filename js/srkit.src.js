@@ -281,6 +281,14 @@
     const optics = {
       /* observe(phi, a, br, bu, aberration): direction towards the source in the observer's forward, right, up axes */
       observe(phi, a, br, bu, aberration = true) { calls++; status(x.observe(phi, a, br, bu, aberration ? 1 : 0), 'optics.observe'); return { D: O[0], th: O[1], thp: O[2], f: O[3], r: O[4], u: O[5] }; },
+      /* aberrate(w, n): an observer of rapidity vector w sees a source in rest-frame direction n along the returned n, Doppler factor D */
+      aberrate(w, n) { live(); put3(0, w); put3(3, n); calls++; status(x.aberrate(0), 'optics.aberrate'); return { n: [O[0], O[1], O[2]], D: O[3] }; },
+      /* deaberrate(w, seen): the rest-frame direction of the ray seen along `seen`, and the Doppler factor it arrives with */
+      deaberrate(w, seen) { live(); put3(0, w); put3(3, seen); calls++; status(x.aberrate(1), 'optics.deaberrate'); return { n: [O[0], O[1], O[2]], D: O[3] }; },
+      /* searchlight(D): frequency D, specific intensity D^3, surface brightness D^4, point flux D^2, solid angle D^-2 */
+      searchlight(D) { const D2 = D * D; return { frequency: D, specificIntensity: D2 * D, surfaceBrightness: D2 * D2, pointFlux: D2, solidAngle: 1 / D2 }; },
+      /* emissionDistance(lightAge, D): how far back, and how far away, the observer's own frame puts the emission */
+      emissionDistance: (lightAge, D) => lightAge * D,
       playback(V, n, VB) { live(); put3(0, V); put3(3, n); put3(6, VB); calls++; return x.playback(); },
       basis(V) { live(); put3(0, V); calls++; x.basis(); return { f: [O[0], O[1], O[2]], u: [O[3], O[4], O[5]], r: [O[6], O[7], O[8]] }; },
       boost(w, dt, dX) { calls++; x.boost(w[0], w[1], w[2] || 0, dt, dX[0], dX[1], dX[2] || 0); return { t: O[3], X: [O[0], O[1], O[2]] }; },
