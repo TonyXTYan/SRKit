@@ -2784,7 +2784,16 @@
   document.getElementById('s1axis').addEventListener('change', (e) => s1SetTarget(e.target.value));
   for (const id of ['s1grid', 's1now', 's1flash', 's1fade', 's1stars']) document.getElementById(id).addEventListener('change', () => drawST1());
   const s1ScaleUI = () => { document.getElementById('s1mixctl').hidden = S1.scale !== 'mixed'; document.getElementById('s1corectl').hidden = S1.scale === 'lin' || (S1.scale === 'mixed' && S1.sx === 'lin' && S1.stm === 'lin'); };
-  document.getElementById('s1scale').addEventListener('change', (e) => { S1.scale = e.target.value; s1ScaleUI(); S1.vmode = S1.vmode === 'near' ? 'near' : 'fit'; S1.anim = null; drawST1(); });
+  // a change of scale morphs point by point from the old warp and view to the new ones, as a change of chart does (not in the
+  // 2+1D plane, and not before the chart has been drawn)
+  const s1WarpAnim = (was) => {
+    if (!S1.view || !S1.PL || S1.across === 'plane' || was.scale === S1.scale) return null;
+    const orbit = S.mode !== 'transit', p = orbit ? null : curTrip(), G = orbit ? s1GeomOrbit() : s1Geom(p, s1Q(p));
+    return G.mode === 'plane' ? null : { from: S1.chart, v0: { ...S1.view }, t0: performance.now(), mode: G.mode, warp: was };
+  };
+  document.getElementById('s1scale').addEventListener('change', (e) => { const was = { scale: S1.scale, sx: S1.sx, stm: S1.stm, core: S1.core };
+    S1.scale = e.target.value; s1ScaleUI(); S1.vmode = S1.vmode === 'near' ? 'near' : 'fit'; S1.anim = s1WarpAnim(was); drawST1(); });
+  function s1SetScale(v) { const el = document.getElementById('s1scale'); if (el.value !== v && [...el.options].some(o => o.value === v)) { el.value = v; el.dispatchEvent(new Event('change')); } }
   for (const [id, k] of [['s1sx', 'sx'], ['s1stm', 'stm']]) document.getElementById(id).addEventListener('change', (e) => { S1[k] = e.target.value; s1ScaleUI(); if (S1.vmode !== 'near') S1.vmode = 'fit'; S1.anim = null; drawST1(); });
   for (const id of ['s1fh', 's1fd']) document.getElementById(id).addEventListener('change', () => drawST1());
   document.getElementById('s1core').addEventListener('change', (e) => { S1.core = +e.target.value; if (S1.vmode !== 'near') S1.vmode = 'fit'; drawST1(); });
@@ -3235,10 +3244,14 @@
     if (A && !A.G && A.mode !== mode) S1.anim = A = null;   // A.G: switching the way across (the old way's geometry)
     if (A) { const f = S1.fz != null ? S1.fz : reduce ? 1 : Math.min(1, (performance.now() - A.t0) / 900); e = ease(f); if (f >= 1 && S1.fz == null) { S1.anim = A = null; e = 1; } }   // S1.fz: a test hook's frozen fraction
     const scr = (vw, m) => [PL.cx + (m[0] - vw.cx) * vw.k, PL.cy - (m[1] - vw.cy) * KY(vw)];   // m: warped coordinates
-    const toChart = (c, vw) => (sx, sy) => uw(c, vw.cx + (sx - PL.cx) / vw.k, vw.cy - (sy - PL.cy) / KY(vw));   // screen -> the chart's own coordinates
+    // while a change of scale morphs, the old view (A.v0) is seen through the old warp
+    const W0 = A && A.warp ? s1WarpFns(A.warp.scale, A.warp.core / (orbit ? LO.a : p.a), A.warp.sx, A.warp.stm) : null, old = (vw) => W0 && vw === A.v0;
+    const wpV = (vw, c, m) => (old(vw) ? (W0.kind === 'lin' ? m : s1W(W0, m[0], m[1], YQ(c))) : wp(c, m));
+    const uwV = (vw, c, X, Y) => (old(vw) ? (W0.kind === 'lin' ? [X, Y] : s1Wi(W0, X, Y, YQ(c))) : uw(c, X, Y));
+    const toChart = (c, vw) => (sx, sy) => uwV(vw, c, vw.cx + (sx - PL.cx) / vw.k, vw.cy - (sy - PL.cy) / KY(vw));   // screen -> the chart's own coordinates
     const mix = (a0, a1) => [a0[0] + (a1[0] - a0[0]) * e, a0[1] + (a1[1] - a0[1]) * e];
     // P: an event on the line of flight to the screen; PO: any event (t, X in 3D). While switching charts both move from the old chart to the new
-    const SC = (vw, c, m) => scr(vw, wp(c, m));   // chart coordinates to the screen
+    const SC = (vw, c, m) => scr(vw, wpV(vw, c, m));   // chart coordinates to the screen
     S1.fwd = (X, Y) => SC(v1, c1, [X, Y]);   // for the hover's inverse (and its tests)
     const GA = A && A.G ? A.G : G;   // the geometry the animation starts from
     const P = orbit ? null : A ? (U, V) => mix(SC(A.v0, A.from, s1LineXY(GA, A.from, U, V)), SC(v1, c1, s1LineXY(G, c1, U, V))) : (U, V) => SC(v1, c1, s1LineXY(G, c1, U, V));
@@ -3246,7 +3259,7 @@
     // own worldline in the galactic frame, the other frames' grids and "now"s) stop where one lap, in time (cutT) or in distance
     // (cutX), is under 6 px: beyond that the wiggles are a hatching no budget can draw, and an undersampled one looks like noise.
     const lapC = (c) => (c === 'gal' ? LO.lapT : LO.lapTau);
-    const cutMk = (dir) => (orbit && Wf.kind !== 'lin' ? (vw, c, m) => { const L = lapC(c), a = wp(c, m), b = dir === 't' ? wp(c, [m[0], m[1] + L]) : wp(c, [m[0] + (m[0] < 0 ? -0.5 : 0.5) * L, m[1]]);
+    const cutMk = (dir) => (orbit && (Wf.kind !== 'lin' || (W0 && W0.kind !== 'lin')) ? (vw, c, m) => { const L = lapC(c), a = wpV(vw, c, m), b = dir === 't' ? wpV(vw, c, [m[0], m[1] + L]) : wpV(vw, c, [m[0] + (m[0] < 0 ? -0.5 : 0.5) * L, m[1]]);
       return !(Math.hypot((b[0] - a[0]) * vw.k, (b[1] - a[1]) * KY(vw)) >= 6); } : null);
     const cutT = cutMk('t'), cutX = cutMk('x');
     const POk = (cut) => (A ? (t, X, kn) => { const m0 = s1Obj(GA, A.from, t, X, kn), m1 = s1Obj(G, c1, t, X, kn); return cut && (cut(A.v0, A.from, m0) || cut(v1, c1, m1)) ? null : mix(SC(A.v0, A.from, m0), SC(v1, c1, m1)); }
@@ -4592,7 +4605,7 @@
   render();
   // what a view needs: set up a ride, move ship time, change the theme, stop
   const theme = (v) => { const sel = document.getElementById('theme'); if (sel.value !== v) { sel.value = v; sel.dispatchEvent(new Event('change')); } };
-  return Object.freeze({ S, PANEL, PRESETS, S1, STX, applyPreset, render, drawDynamic, stopPlay, tauMax, s1SetChart, s1SetAcross, stSwitch, theme });
+  return Object.freeze({ S, PANEL, PRESETS, S1, STX, applyPreset, render, drawDynamic, stopPlay, tauMax, s1SetChart, s1SetAcross, s1SetScale, stSwitch, theme });
   }
   root.SRKitNavigatorCore = SRKitNavigatorCore;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -4615,6 +4628,8 @@
      chart, across, scale, grid, target   the spacetime chart's settings ('gal', 'mcrf', 'lc', 'radar'; 'dist',
              'axis', 'plane'; 'lin', 'log', 'mixed', 'penrose'; ...), as in the Navigator's presets
      tau     ship time as a fraction of the ride (or of one lap): 0 at launch, 1 on arrival. Tween it to fly the ride.
+             After the first update, a change of chart, across or scale alone morphs from the old chart to the new one, as
+             the page's buttons do; any other change of the ride (preset, dest, ...) sets it up at once.
      yaw, pitch (degrees), fov (degrees)   where the look-around view looks
      theme   'dark' (default) or 'light'
 
@@ -4632,6 +4647,7 @@
     histories: { id: 'strip', key: 'strip', aspect: 1000 / 330 },   // an SVG, not a canvas
   };
   const RIDE = ['preset', 'dest', 'mode', 'loopR', 'g', 'rt', 'frame', 'chart', 'across', 'scale', 'grid', 'target'];
+  const LIVE = ['across', 'scale', 'chart'];   // switches that morph on the same ride, in this order
   const STYLE = root.SRKitViewsPage.css, MARKUP = root.SRKitViewsPage.html, STARS = root.SRKitViewsPage.stars;
 
   // the page's styles, aimed at the shadow root's host instead of the document
@@ -4691,10 +4707,16 @@
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => nav.drawDynamic(true)) : null;
     if (ro) ro.observe(view);
 
+    let drawn = false;
     function update(p) {
-      let ride = false;
-      for (const k of RIDE) if (k in p && p[k] !== now[k]) ride = true;
+      // a new ride (or the first update) is set up at once; on the same ride, a change of chart, way across or scale morphs
+      // as it does on the page, so a tweened step that switches one of them animates
+      let ride = false; const live = [];
+      for (const k of RIDE) if (k in p && p[k] !== now[k]) { if (drawn && LIVE.includes(k)) live.push(k); else ride = true; }
       Object.assign(now, p);
+      if (!ride) for (const k of LIVE.filter((q) => live.includes(q))) {
+        if (k === 'across') nav.s1SetAcross(now.across); else if (k === 'scale') nav.s1SetScale(now.scale); else nav.s1SetChart(now.chart);
+      }
       if (ride) {
         const base = now.preset != null && now.preset !== '' ? nav.PRESETS[+now.preset] : {};
         if (!base) throw new Error(`SRKit views: no preset ${now.preset}`);
@@ -4712,6 +4734,7 @@
       if (now.fov != null) nav.S.fov = +now.fov * D2R;
       if (now.tau != null) { const f = Math.max(0, Math.min(1, +now.tau)); nav.S.tau = f * nav.tauMax(); }
       nav.drawDynamic(true);
+      drawn = true;
     }
     update(params);
     return {

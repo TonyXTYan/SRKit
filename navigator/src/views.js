@@ -17,6 +17,8 @@
      chart, across, scale, grid, target   the spacetime chart's settings ('gal', 'mcrf', 'lc', 'radar'; 'dist',
              'axis', 'plane'; 'lin', 'log', 'mixed', 'penrose'; ...), as in the Navigator's presets
      tau     ship time as a fraction of the ride (or of one lap): 0 at launch, 1 on arrival. Tween it to fly the ride.
+             After the first update, a change of chart, across or scale alone morphs from the old chart to the new one, as
+             the page's buttons do; any other change of the ride (preset, dest, ...) sets it up at once.
      yaw, pitch (degrees), fov (degrees)   where the look-around view looks
      theme   'dark' (default) or 'light'
 
@@ -34,6 +36,7 @@
     histories: { id: 'strip', key: 'strip', aspect: 1000 / 330 },   // an SVG, not a canvas
   };
   const RIDE = ['preset', 'dest', 'mode', 'loopR', 'g', 'rt', 'frame', 'chart', 'across', 'scale', 'grid', 'target'];
+  const LIVE = ['across', 'scale', 'chart'];   // switches that morph on the same ride, in this order
   const STYLE = root.SRKitViewsPage.css, MARKUP = root.SRKitViewsPage.html, STARS = root.SRKitViewsPage.stars;
 
   // the page's styles, aimed at the shadow root's host instead of the document
@@ -93,10 +96,16 @@
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => nav.drawDynamic(true)) : null;
     if (ro) ro.observe(view);
 
+    let drawn = false;
     function update(p) {
-      let ride = false;
-      for (const k of RIDE) if (k in p && p[k] !== now[k]) ride = true;
+      // a new ride (or the first update) is set up at once; on the same ride, a change of chart, way across or scale morphs
+      // as it does on the page, so a tweened step that switches one of them animates
+      let ride = false; const live = [];
+      for (const k of RIDE) if (k in p && p[k] !== now[k]) { if (drawn && LIVE.includes(k)) live.push(k); else ride = true; }
       Object.assign(now, p);
+      if (!ride) for (const k of LIVE.filter((q) => live.includes(q))) {
+        if (k === 'across') nav.s1SetAcross(now.across); else if (k === 'scale') nav.s1SetScale(now.scale); else nav.s1SetChart(now.chart);
+      }
       if (ride) {
         const base = now.preset != null && now.preset !== '' ? nav.PRESETS[+now.preset] : {};
         if (!base) throw new Error(`SRKit views: no preset ${now.preset}`);
@@ -114,6 +123,7 @@
       if (now.fov != null) nav.S.fov = +now.fov * D2R;
       if (now.tau != null) { const f = Math.max(0, Math.min(1, +now.tau)); nav.S.tau = f * nav.tauMax(); }
       nav.drawDynamic(true);
+      drawn = true;
     }
     update(params);
     return {

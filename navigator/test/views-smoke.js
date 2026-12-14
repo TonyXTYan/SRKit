@@ -4,6 +4,7 @@
 // Browser checks for srkit-views.js, the Navigator's panels as components:
 //  - every panel mounts, draws something and updates as ship time moves, with no page errors;
 //  - a view draws the same pixels as the same panel in the Navigator page, given the same ride and size;
+//  - on the same ride, a change of chart or scale morphs and ends where a fresh view starts;
 //  - destroy() removes the view.
 // Run after building navigator/srkit-views.js and navigator/relativistic-navigator.html. Needs Playwright, as
 // browser-smoke.js does (SRG_CHROMIUM selects a browser executable). With VIEWS_SHOTS=<dir> it saves screenshots.
@@ -150,6 +151,38 @@ async function main() {
           for (const k of ['page', 'same']) console.log(`SHOT ${k}-${panel} ${fs.readFileSync(path.join(shots, `${k}-${panel}.png`)).toString('base64')}`);
         }
       }
+    }
+
+    // on the same ride, a change of chart or scale morphs (frozen halfway with the test hook S1.fz), and ends where a fresh view
+    // with those settings starts
+    const morph = await views.evaluate(async ({ f }) => {
+      const mk = (id, p) => { const box = document.createElement('div'); box.className = 'box'; box.id = id; box.style.cssText = 'width:640px;height:380px;border:0';
+        document.getElementById('views').appendChild(box); return [box, window.SRKitViews.mount(box, { panel: 'spacetime', ...p })]; };
+      const px = (box) => (new Function(`return ${f}`))()(box.querySelector('.srkit-views').shadowRoot.querySelector('.srkit-view canvas'));
+      const wait = () => new Promise((r) => setTimeout(r, 300));
+      const out = {};
+      for (const [k, a, b] of [['scale', 'lin', 'penrose'], ['chart', 'gal', 'mcrf']]) {
+        const [box, v] = mk(`morph-${k}`, { preset: 11, [k]: a }); await wait();
+        const S1 = v.navigator.S1, p0 = px(box);
+        S1.fz = 0.5; v.update({ [k]: b }); const A = S1.anim; v.navigator.drawDynamic(true); await wait();
+        const pm = px(box);
+        S1.fz = null; for (let i = 0; i < 50 && (S1.anim || S1.snap); i++) { v.navigator.drawDynamic(true); await wait(); }
+        v.navigator.drawDynamic(true); await wait();
+        const p1 = px(box);
+        const [box2, v2] = mk(`fresh-${k}`, { preset: 11, [k]: b }); await wait(); v2.navigator.drawDynamic(true); await wait();
+        const p2 = px(box2);
+        const d = (x, y) => { let n = 0; for (let i = 0; i < x.data.length; i += 4) if (Math.abs(x.data[i] - y.data[i]) + Math.abs(x.data[i + 1] - y.data[i + 1]) + Math.abs(x.data[i + 2] - y.data[i + 2]) > 24) n++; return n / (x.data.length / 4); };
+        out[k] = { anim: !!A, warp: !!(A && A.warp), state: S1[k], midFromStart: d(pm, p0), midFromEnd: d(pm, p1), endFromFresh: d(p1, p2) };
+        v.destroy(); v2.destroy();
+      }
+      return out;
+    }, { f: canvasPixels.toString() });
+    console.log('morphs:', JSON.stringify(morph));
+    soft(morph.scale.anim && morph.scale.warp && morph.scale.state === 'penrose', 'a change of scale on the same ride morphs from the old warp');
+    soft(morph.chart.anim && morph.chart.state === 'mcrf', 'a change of chart on the same ride morphs');
+    for (const k of ['scale', 'chart']) {
+      soft(morph[k].midFromStart > 0.005 && morph[k].midFromEnd > 0.005, `${k}: halfway through, the chart is neither the old one nor the new one`);
+      soft(morph[k].endFromFresh < 0.01, `${k}: after the morph the view draws what a fresh view does (${(100 * morph[k].endFromFresh).toFixed(3)}% differ)`);
     }
 
     // destroy removes the view
