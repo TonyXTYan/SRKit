@@ -367,7 +367,10 @@ fn first_person_motion_rows() {
     let rod = RigidBody::inertial(0.0, Vec3::ZERO, Vec3::X * p9, Quat::IDENTITY);
     let image = |x: f64| {
         let e = Event::new(100.0, Vec3::new(x, 0.0, 0.0));
-        let (a, b) = (rod.seen(Vec3::ZERO, e).unwrap(), rod.seen(Vec3::X, e).unwrap());
+        let (a, b) = (
+            rod.seen(Vec3::ZERO, e).unwrap(),
+            rod.seen(Vec3::X, e).unwrap(),
+        );
         (b.at.x.x - a.at.x.x).abs()
     };
     rows.push(("SR-136", image(500.0)));
