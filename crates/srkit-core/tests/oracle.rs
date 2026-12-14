@@ -411,3 +411,39 @@ fn collision_rows() {
     common::check(&rows);
     assert_eq!(rows.len(), 4);
 }
+
+#[test]
+fn shot_rows() {
+    use srkit_core::collide::gamma_of;
+    use srkit_core::shoot::{
+        front_speed, light_direction, light_intercept, projectile, scatter_front,
+    };
+    use srkit_core::Event;
+    let mut rows: Vec<(&str, f64)> = Vec::new();
+    let u6 = Vec3::X * (0.6 / 0.8);
+    rows.push((
+        "SR-145",
+        light_direction(u6, Vec3::Y).unwrap().x.acos().to_degrees(),
+    ));
+    let u8 = Vec3::X * (0.8 / 0.6);
+    let p = projectile(u8, -Vec3::X, 0.5).unwrap();
+    rows.push(("SR-146", p.x / gamma_of(p)));
+    let hit = light_intercept(
+        Event::new(0.0, Vec3::ZERO),
+        Event::new(0.0, Vec3::Y),
+        Vec3::X * 0.6,
+    )
+    .unwrap();
+    rows.push(("SR-147", hit.t));
+    let from = Event::new(0.0, Vec3::new(-1.0, 1.0, 0.0));
+    let s = scatter_front(from, Vec3::X, Event::new(3.0, Vec3::ZERO))
+        .unwrap()
+        .unwrap();
+    rows.push(("SR-148", s));
+    rows.push((
+        "SR-149",
+        front_speed(from.x, Vec3::X, s, Vec3::ZERO).unwrap(),
+    ));
+    common::check(&rows);
+    assert_eq!(rows.len(), 5);
+}

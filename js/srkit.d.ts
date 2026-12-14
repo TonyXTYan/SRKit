@@ -260,6 +260,17 @@ export interface BodyApi {
 
 /** A flat universe of matter and a cosmological constant, seen from inside. Times in years since the Big Bang, lengths in
  *  light-years; comoving lengths are proper lengths today. Radiation is not included. */
+/** Shots (srkit_core::shoot), c = 1. */
+export interface ShootApi {
+  /** World proper velocity of a projectile fired at speed w (0 <= w < 1) along dir in the frame of proper velocity u. */
+  projectile(u: Vec3, dir: Vec3, w: number): Vec3;
+  /** World unit direction of light sent along dir in the frame of proper velocity u. */
+  lightDirection(u: Vec3, dir: Vec3): Vec3;
+  /** Light from event (t, X) meeting the body at (tb, Xb) moving with velocity v (|v| < 1). */
+  lightIntercept(t: number, X: Vec3, tb: number, Xb: Vec3, v: Vec3): { t: number; X: Vec3 };
+  /** A pulse from (t, X) along n, scattered by a medium at rest, as the observer at (T, Xo) sees it: the distance s along the beam of the lit front (Infinity: all at once) and the speed it is seen to move at; null before its start is seen. */
+  scatterFront(t: number, X: Vec3, n: Vec3, T: number, Xo: Vec3): { s: number; speed: number } | null;
+}
 /** A ball for collide.contact: an event (t, X) on its straight worldline, proper velocity u = gamma v, rest mass m, rest radius r (c = 1). */
 export interface Ball { t: number; X: Vec3; u: Vec3; m: number; r: number }
 /** Elastic collisions conserving four-momentum (srkit_core::collide). Proper velocities, c = 1. */
@@ -337,6 +348,7 @@ export interface SRKitApi {
   lorentz: LorentzApi;
   body: BodyApi;
   collide: CollideApi;
+  shoot: ShootApi;
   rocket: RocketApi;
   kepler(meanAnomaly: number, e: number): number;
   /** Exact time. The object itself is the default clock (384 bits, milliseconds, metres); `u384` to `u1024` are the four

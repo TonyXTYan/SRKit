@@ -249,3 +249,8 @@ SR-141,collisions,"equal masses, target at rest, projectile at 0.8 c, symmetric 
 SR-142,collisions,"head-on elastic collision, mass 1 at 0.8 c into mass 2 at rest: speed of the target afterwards",0.6423,c,0.001
 SR-143,collisions,"projectile fired forward at 0.6 c from a ship moving at 0.8 c: its speed in the world",0.9459,c,0.001
 SR-144,collisions,"projectile fired sideways at 0.6 c (ship frame) from a ship moving at 0.8 c: its speed in the world",0.8773,c,0.001
+SR-145,shots,"laser fired sideways (ship frame) from a ship moving at 0.6 c: angle in the world between the beam and the ship's motion",53.13,deg,0.001
+SR-146,shots,"gun fired straight back at 0.5 c (ship frame) from a ship moving forward at 0.8 c: the bullet's world velocity along the motion",0.5,c,0.001
+SR-147,shots,"laser fired at a target 1 light-second away moving across the line of sight at 0.6 c: time until it hits",1.25,s,0.001
+SR-148,shots,"light pulse along +x from (-1, 1, 0) ls at t = 0, scattered by air at rest; observer at the origin at t = 3 s: distance along the beam of the front they see",1.75,ls,0.001
+SR-149,shots,"same pulse and observer: speed at which they see the lit front move along the beam",0.625,c,0.001

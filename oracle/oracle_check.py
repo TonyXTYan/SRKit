@@ -729,6 +729,16 @@ row('SR-142', float(2 * b / (1 + b * b)), 'beta_cm = P/E = 4/11; the target leav
 row('SR-143', float((mp.mpf('0.6') + mp.mpf('0.8')) / (1 + mp.mpf('0.48'))), 'collinear: (u + v)/(1 + u v)')
 row('SR-144', float(mp.sqrt(mp.mpf('0.64') + (mp.mpf('0.6') * mp.mpf('0.6')) ** 2)), 'transverse: v_x = 0.8, v_y = 0.6/gamma = 0.36')
 
+# ---- Shots (SR-145..SR-149) ----
+row('SR-145', float(mp.degrees(mp.acos(mp.mpf('0.6')))), 'wave vector (1, 0, 1, 0) boosted along x: k0 = gamma, kx = gamma beta, so cos = beta')
+row('SR-146', float((mp.mpf('0.8') - mp.mpf('0.5')) / (1 - mp.mpf('0.8') * mp.mpf('0.5'))), 'collinear: (u - w)/(1 - u w)')
+row('SR-147', float(1 / mp.sqrt(1 - mp.mpf('0.36'))), 't^2 = 1 + (0.6 t)^2')
+_L, _D = mp.mpf(3), [mp.mpf(1), mp.mpf(-1), mp.mpf(0)]
+_s = mp.findroot(lambda s: s + mp.sqrt((_D[0] - s) ** 2 + _D[1] ** 2) - _L, 1)
+row('SR-148', float(_s), 'root of s + |D - n s| = L found numerically (D = (1, -1, 0), L = 3)')
+_r = [_D[0] - _s, _D[1], 0]
+row('SR-149', float(1 / (1 - _r[0] / mp.sqrt(_r[0] ** 2 + _r[1] ** 2))), '1/(1 - cos theta) at that point')
+
 # ---- print ----
 w = max(len(r[2]) for r in rows)
 for st, key, name, stated, comp, rel, note in rows:

@@ -1865,6 +1865,80 @@ pub extern "C" fn collide_frame(into: u32) -> u32 {
     OK
 }
 
+// ---- shots (srkit_core::shoot): c = 1 ----
+
+/// A projectile or a light pulse from a moving shooter. In: the shooter's proper velocity (0..3), the direction in
+/// its frame (3..6). `w` < 1: a projectile at speed w, out = its world proper velocity (3). `w` >= 1: light, out = its
+/// world direction (3).
+#[no_mangle]
+pub extern "C" fn shoot_fire(w: f64) -> u32 {
+    let (u, d) = IN.with(|i| {
+        let i = i.borrow();
+        (v3(&i[..], 0), v3(&i[..], 3))
+    });
+    let r = if w >= 1.0 {
+        srkit_core::shoot::light_direction(u, d)
+    } else {
+        srkit_core::shoot::projectile(u, d, w)
+    };
+    match r {
+        Ok(r) => {
+            out(&[r.x, r.y, r.z]);
+            OK
+        }
+        Err(e) => status(e),
+    }
+}
+
+/// Light from an event meeting a uniformly moving body. In: the event t, x (0..4), the body's event t, x (4..8),
+/// its velocity (8..11). out = the meeting event t, x (4).
+#[no_mangle]
+pub extern "C" fn shoot_intercept() -> u32 {
+    let (a, b, v) = IN.with(|i| {
+        let i = i.borrow();
+        (
+            Event::new(i[0], v3(&i[..], 1)),
+            Event::new(i[4], v3(&i[..], 5)),
+            v3(&i[..], 8),
+        )
+    });
+    match srkit_core::shoot::light_intercept(a, b, v) {
+        Ok(e) => {
+            out(&[e.t, e.x.x, e.x.y, e.x.z]);
+            OK
+        }
+        Err(e) => status(e),
+    }
+}
+
+/// What an observer sees of a pulse scattered by a medium at rest. In: the pulse's start t, x (0..4), its direction
+/// (4..7), the observer's event t, x (7..11). out = the distance along the beam of the front seen now (infinite when
+/// the observer is on the beam ahead) and the speed it is seen to move at. NONE before the start is seen.
+#[no_mangle]
+pub extern "C" fn shoot_scatter() -> u32 {
+    let (a, n, o) = IN.with(|i| {
+        let i = i.borrow();
+        (
+            Event::new(i[0], v3(&i[..], 1)),
+            v3(&i[..], 4),
+            Event::new(i[7], v3(&i[..], 8)),
+        )
+    });
+    match srkit_core::shoot::scatter_front(a, n, o) {
+        Ok(Some(s)) => {
+            let v = if s.is_finite() {
+                srkit_core::shoot::front_speed(a.x, n, s, o.x).unwrap_or(f64::INFINITY)
+            } else {
+                f64::INFINITY
+            };
+            out(&[s, v]);
+            OK
+        }
+        Ok(None) => NONE,
+        Err(e) => status(e),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

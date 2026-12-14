@@ -49,6 +49,7 @@ pub mod rindler;
 pub mod rocket;
 pub mod roots;
 pub mod segment;
+pub mod shoot;
 pub mod time;
 pub mod trip;
 pub mod units;

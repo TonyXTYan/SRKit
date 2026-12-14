@@ -1,0 +1,198 @@
+//! Shots: projectiles and light pulses fired from a moving shooter, where a light pulse meets a moving body, and
+//! what an observer sees of a pulse that lights the air it passes through.
+//!
+//! Natural units (`c = 1`). Velocities of shooters are proper velocities `u = gamma v`.
+//!
+//! - A projectile fired at speed `w` along `dir` in the shooter's frame has world proper velocity
+//!   `from_frame(u, dir w / sqrt(1 - w^2))`: relativistic velocity composition (see [`crate::collide`]).
+//! - Light sent along `dir` in the shooter's frame has the wave vector `(1, dir)` there; boosted to the world it is
+//!   `(k0, k)` with `|k| = k0`, so it travels along `k / k0` (aberration of the emitted ray).
+//! - Light from event `e` meets a body moving uniformly at velocity `v` at the earliest `t >= e.t` with
+//!   `|x_b(t) - e.x| = t - e.t`: a quadratic, `s^2 (1 - v^2) - 2 s (d.v) - d^2 = 0` with `s = t - e.t` and `d`
+//!   the body's place at `e.t` relative to `e.x`. For `|v| < 1` it has exactly one root `s >= 0`.
+//! - Scattering. A pulse leaving `e` along unit `n` reaches the point `s` along its path at `e.t + s`. If the
+//!   medium (at rest in the world) scatters a little of it in every direction, the observer at `(T, X)` sees the
+//!   point `s` lit when `e.t + s + |X - e.x - n s| = T`. With `L = T - e.t` and `D = X - e.x` this gives
+//!   `s = (L^2 - D^2) / (2 (L - n.D))`. The left side grows with `s` at the rate `1 - cos theta` (`theta` between
+//!   `n` and the direction from the point to the observer), so the lit front is seen to move along the beam at
+//!   `1 / (1 - cos theta)`: `c / 2` for a beam going straight away, `c` across the line of sight, without bound
+//!   for a beam coming straight at the observer, which is seen all at once when it arrives.
+
+use libm::sqrt;
+
+use crate::{
+    collide::{boost_event, from_frame},
+    kinematics::Event,
+    vec3::Vec3,
+    Error,
+};
+
+/// World proper velocity of a projectile fired at speed `w` (fraction of c, `0 <= w < 1`) along `dir`, measured
+/// in the frame moving with proper velocity `u_shooter`.
+pub fn projectile(u_shooter: Vec3, dir: Vec3, w: f64) -> Result<Vec3, Error> {
+    if !(0.0..1.0).contains(&w) || !u_shooter.is_finite() {
+        return Err(Error::OutOfRange);
+    }
+    let n = dir.normalized()?;
+    Ok(from_frame(u_shooter, n * (w / sqrt(1.0 - w * w))))
+}
+
+/// World direction (unit) of light sent along `dir` in the frame moving with proper velocity `u_shooter`.
+pub fn light_direction(u_shooter: Vec3, dir: Vec3) -> Result<Vec3, Error> {
+    if !u_shooter.is_finite() {
+        return Err(Error::OutOfRange);
+    }
+    let n = dir.normalized()?;
+    let (_, k) = boost_event(-u_shooter, 1.0, n);
+    k.normalized()
+}
+
+/// Where light sent from `from` meets a body that is at `at.x` at time `at.t` and moves with constant velocity `v`
+/// (units of c, `|v| < 1`): the meeting event, the earliest at or after `from.t`.
+pub fn light_intercept(from: Event, at: Event, v: Vec3) -> Result<Event, Error> {
+    let v2 = v.norm_squared();
+    if !(v2 < 1.0) || !from.x.is_finite() || !at.x.is_finite() {
+        return Err(Error::OutOfRange);
+    }
+    let d = at.x + v * (from.t - at.t) - from.x;
+    let (dd, dv) = (d.norm_squared(), d.dot(v));
+    let sq = sqrt(dv * dv + (1.0 - v2) * dd);
+    // the root s >= 0 of s^2 (1 - v^2) - 2 s dv - dd = 0, in the form that does not cancel
+    let s = if dd == 0.0 {
+        0.0
+    } else if dv > 0.0 {
+        (dv + sq) / (1.0 - v2)
+    } else {
+        dd / (sq - dv)
+    };
+    let t = from.t + s;
+    Ok(Event::new(t, at.x + v * (t - at.t)))
+}
+
+/// A pulse leaves `from` along `n` through a medium at rest in the world that scatters it: the distance `s` along
+/// the path of the point the observer at `obs` sees lit by the pulse's front right now. `None` while the light from
+/// the start has not reached the observer; infinite when the observer is on the beam ahead (every point between is
+/// seen at once).
+pub fn scatter_front(from: Event, n: Vec3, obs: Event) -> Result<Option<f64>, Error> {
+    let n = n.normalized()?;
+    let l = obs.t - from.t;
+    let d = obs.x - from.x;
+    let dn = d.norm();
+    if !l.is_finite() || !dn.is_finite() {
+        return Err(Error::OutOfRange);
+    }
+    if l < dn {
+        return Ok(None);
+    }
+    let den = l - n.dot(d);
+    if !(den > 1e-15 * (1.0 + l)) {
+        return Ok(Some(f64::INFINITY));
+    }
+    Ok(Some((l - dn) * (l + dn) / (2.0 * den)))
+}
+
+/// The speed (units of c) at which the observer at `obs_x` sees the lit front move along a beam that left `from_x`
+/// along `n`, when it is at distance `s`: `1 / (1 - cos theta)`. Infinite for a point coming straight at them.
+pub fn front_speed(from_x: Vec3, n: Vec3, s: f64, obs_x: Vec3) -> Result<f64, Error> {
+    let n = n.normalized()?;
+    let r = obs_x - from_x - n * s;
+    let rn = r.norm();
+    if !(rn > 0.0) {
+        return Ok(f64::INFINITY);
+    }
+    let k = 1.0 - n.dot(r) / rn;
+    Ok(if k > 0.0 { 1.0 / k } else { f64::INFINITY })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::collide::gamma_of;
+
+    fn close(a: f64, b: f64, tol: f64) -> bool {
+        (a - b).abs() <= tol * (1.0 + b.abs())
+    }
+
+    #[test]
+    fn a_projectile_is_composed_and_never_reaches_c() {
+        let u = Vec3::X * (0.9 / sqrt(1.0 - 0.81));
+        for dir in [Vec3::X, Vec3::Y, -Vec3::X, Vec3::new(1.0, 2.0, -3.0)] {
+            let p = projectile(u, dir, 0.99).unwrap();
+            assert!(p.norm() / gamma_of(p) < 1.0);
+        }
+        // forward: (0.9 + 0.5)/(1 + 0.45)
+        let p = projectile(u, Vec3::X, 0.5).unwrap();
+        assert!(close(p.norm() / gamma_of(p), 1.4 / 1.45, 1e-14));
+        assert!(projectile(u, Vec3::X, 1.0).is_err());
+    }
+
+    #[test]
+    fn light_is_aberrated_toward_the_motion_and_back() {
+        let b: f64 = 0.6;
+        let u = Vec3::X * (b / sqrt(1.0 - b * b));
+        let n = light_direction(u, Vec3::Y).unwrap();
+        assert!(close(n.x, b, 1e-14) && close(n.norm(), 1.0, 1e-14));
+        // sent backward along the motion it stays backward
+        let m = light_direction(u, -Vec3::X).unwrap();
+        assert!(close(m.x, -1.0, 1e-14));
+        // the frame's own view of the world direction is the direction it was sent in
+        let back = light_direction(-u, n).unwrap();
+        assert!(close(back.y, 1.0, 1e-13));
+    }
+
+    #[test]
+    fn the_intercept_is_on_both_the_light_cone_and_the_body() {
+        let from = Event::new(2.0, Vec3::new(1.0, -1.0, 0.5));
+        let at = Event::new(0.0, Vec3::new(5.0, 3.0, -2.0));
+        for v in [
+            Vec3::new(0.6, 0.0, 0.0),
+            Vec3::new(-0.7, 0.3, 0.1),
+            Vec3::ZERO,
+            Vec3::new(0.0, 0.0, 0.99),
+        ] {
+            let e = light_intercept(from, at, v).unwrap();
+            assert!(e.t >= from.t);
+            assert!(close((e.x - from.x).norm(), e.t - from.t, 1e-12));
+            let body = at.x + v * (e.t - at.t);
+            assert!((body - e.x).norm() < 1e-12);
+        }
+    }
+
+    #[test]
+    fn the_scatter_front_is_on_the_observers_past_light_cone() {
+        let from = Event::new(0.0, Vec3::new(-1.0, 1.0, 0.0));
+        let obs = Event::new(3.0, Vec3::ZERO);
+        let s = scatter_front(from, Vec3::X, obs).unwrap().unwrap();
+        assert!(close(s, 1.75, 1e-14));
+        let p = from.x + Vec3::X * s;
+        assert!(close(from.t + s + (obs.x - p).norm(), obs.t, 1e-14));
+        assert!(close(
+            front_speed(from.x, Vec3::X, s, obs.x).unwrap(),
+            0.625,
+            1e-14
+        ));
+        // not yet seen: the start's own light is still on its way
+        assert!(scatter_front(from, Vec3::X, Event::new(1.0, Vec3::ZERO))
+            .unwrap()
+            .is_none());
+        // a beam straight at the observer: seen all at once
+        let at_me = scatter_front(
+            Event::new(0.0, Vec3::X * -2.0),
+            Vec3::X,
+            Event::new(2.0, Vec3::ZERO),
+        )
+        .unwrap();
+        assert_eq!(at_me, Some(f64::INFINITY));
+        // across the line of sight the front is seen at c; straight away at c / 2
+        assert!(close(
+            front_speed(Vec3::ZERO, Vec3::X, 0.0, Vec3::Y).unwrap(),
+            1.0,
+            1e-14
+        ));
+        assert!(close(
+            front_speed(Vec3::ZERO, Vec3::X, 0.0, -Vec3::X).unwrap(),
+            0.5,
+            1e-14
+        ));
+    }
+}
