@@ -256,3 +256,10 @@ SR-148,shots,"light pulse along +x from (-1, 1, 0) ls at t = 0, scattered by air
 SR-149,shots,"same pulse and observer: speed at which they see the lit front move along the beam",0.625,c,0.001
 SR-150,shots,"light along -x from x = 10 ls at t = 0 at a sphere of rest radius 1 ls moving +x at gamma = 2, centred at the origin at t = 0: world time it enters (invariant rule, rest-frame entry)",5.0910,s,0.001
 SR-151,shots,"same shot: how much earlier the world-sphere rule (within 1 ls of the centre at the same world time) puts the entry",0.26795,s,0.001
+SR-152,track,"barn 15 m long, both doors shut together in the barn frame; in the frame of a pole at 0.8 c: how much earlier the exit door shuts, c times",20.0,m,0.001
+SR-153,track,"twin trip: burn at proper acceleration c^2 / 15 m to 0.8 c, coast 100 m, turn round (0.8 c to 0.8 c back, same acceleration), coast, burn to rest at home; the traveller's clock at c = 20 m/s",10.7958,s,0.0001
+SR-154,track,"same trip: home's clock at c = 20 m/s",16.5,s,0.0001
+SR-155,track,"same trip: home time swept by the traveller's line of simultaneity during the turnaround, at c = 20 m/s",10.8,s,0.0001
+SR-156,track,"Bell's spaceships 40 m apart in the world frame, same proper acceleration, coasting at rapidity 1.5: their separation in their own frame",94.096,m,0.0001
+SR-157,track,"train with posts 39.4 m apart (rest) at 0.6 c, a flash from the middle reaches both together on the train: how much earlier the rear catches it in the ground frame, c times",29.55,m,0.0001
+SR-158,track,"light clock with mirrors 6 m apart across the motion, on a train at 0.6 c: one tick (there and back) on the ground, c times",15.0,m,0.0001

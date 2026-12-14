@@ -10,7 +10,7 @@ Two independent things reproduce it:
   python oracle/oracle_check.py        # needs numpy, scipy and mpmath
   ```
 
-- The crates' `tests/oracle.rs` read the same file at build time and recompute their rows through the public API: `srkit-core` 76 rows (47, the first-person optics rows SR-123 to SR-130, the motion rows SR-131 to SR-140, the collision rows SR-141 to SR-144 and the shot rows SR-145 to SR-151 in tests of their own), `srkit-flrw` the cosmology rows, `srkit-gr` the gravity rows. The Python binding's tests do the same for the core's rows. Rows that are game design (megastructures, power budgets) and the navigation rows (SR-74 to SR-79 and SR-88 to SR-110, which the Navigator's page quotes) belong to no crate yet and are left to `oracle_check.py`.
+- The crates' `tests/oracle.rs` read the same file at build time and recompute their rows through the public API: `srkit-core` 83 rows (47, the first-person optics rows SR-123 to SR-130, the motion rows SR-131 to SR-140, the collision rows SR-141 to SR-144, the shot rows SR-145 to SR-151 and the Track rows SR-152 to SR-158 in tests of their own), `srkit-flrw` the cosmology rows, `srkit-gr` the gravity rows. The Python binding's tests do the same for the core's rows. Rows that are game design (megastructures, power budgets) and the navigation rows (SR-74 to SR-79 and SR-88 to SR-110, which the Navigator's page quotes) belong to no crate yet and are left to `oracle_check.py`.
 
 `scripts/` holds the four reference scripts that crate tests cite by name and reproduce to the digits the scripts print (`srkit-flrw/tests/scripts.rs`, `srkit-gr/tests/oracle.rs`). The game's repository keeps the scripts behind its design numbers (`tools/physics-checks/` there).
 

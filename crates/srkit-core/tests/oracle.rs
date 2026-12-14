@@ -457,3 +457,75 @@ fn shot_rows() {
     common::check(&rows);
     assert_eq!(rows.len(), 7);
 }
+
+/// The Track setting's textbook rows (SR-152..158), c = 1 in metres: events boosted with `boost_rapidity`, the twin
+/// trip built from segments and read back through a worldline, Bell's ships as two hyperbolic segments.
+#[test]
+fn track_rows() {
+    use srkit_core::kinematics::boost_rapidity;
+    use srkit_core::worldline::WorldlineBuf;
+    let mut rows: Vec<(&str, f64)> = Vec::new();
+    let c = 20.0; // the demo's speed of light, m/s, for the rows stated in seconds
+                  // SR-152: doors at x = 0 and 15 m shut at the same barn time; the pole frame moves +x at 0.8 c
+    let w8 = Vec3::X * 0.8f64.atanh();
+    let (dt, _) = boost_rapidity(w8, 0.0, Vec3::X * 15.0);
+    rows.push(("SR-152", -dt));
+    // SR-153..155: the twin trip
+    let (b, la) = (0.8f64, 15.0);
+    let (phi, al) = (b.atanh(), 1.0 / la);
+    let (ta, tc) = (phi.sinh() / al, 100.0 / b);
+    // each piece: (direction of the acceleration or the velocity, rapidity at its start, duration); none for a coast
+    let pieces: [(Vec3, Option<f64>, f64); 5] = [
+        (Vec3::X, Some(0.0), ta),
+        (Vec3::X * b, None, tc),
+        (-Vec3::X, Some(-phi), 2.0 * ta),
+        (-Vec3::X * b, None, tc),
+        (Vec3::X, Some(-phi), ta),
+    ];
+    let mut segs: Vec<Segment> = Vec::new();
+    let (mut t, mut p, mut turn0, mut turn1) = (0.0, Vec3::ZERO, 0.0, 0.0);
+    for (i, &(n, ph0, d)) in pieces.iter().enumerate() {
+        let g = match ph0 {
+            Some(ph0) => Segment::hyperbolic(t, t + d, p, n, al, ph0),
+            None => Segment::inertial(t, t + d, p, n),
+        };
+        if i == 2 {
+            turn0 = t;
+            turn1 = t + d;
+        }
+        t += d;
+        p = g.at(t).x;
+        segs.push(g);
+    }
+    let end = t;
+    assert!(p.norm() < 1e-9, "the trip ends at home: {p:?}");
+    let wl = WorldlineBuf::new(segs, 0.0, 0.0).unwrap();
+    let v = wl.view();
+    rows.push(("SR-153", v.tau(end) / c));
+    rows.push(("SR-154", end / c));
+    let home = |t: f64| {
+        let s = v.at(t);
+        t - s.v.x * s.x.x
+    };
+    rows.push(("SR-155", (home(turn1) - home(turn0)) / c));
+    // SR-156: two ships with the same proper acceleration from rest, 40 m apart, read after the burn
+    let (a, q) = (1.0 / 30.0, 1.5f64);
+    let ship = |x0: f64| Segment::hyperbolic(0.0, f64::INFINITY, Vec3::X * x0, Vec3::X, a, 0.0);
+    let (sa, sb) = (ship(-20.0), ship(20.0));
+    let burn = q.sinh() / a;
+    let (ea, eb) = (sa.at(burn), sb.at(burn));
+    assert!(
+        ((eb.x - ea.x).x - 40.0).abs() < 1e-9,
+        "world separation stays 40 m"
+    );
+    let (_, dx) = boost_rapidity(Vec3::X * q, 0.0, eb.x - ea.x);
+    rows.push(("SR-156", dx.x));
+    // SR-157, SR-158: from the train frame to the ground, which moves -x at 0.6 c relative to the train
+    let w6 = -Vec3::X * 0.6f64.atanh();
+    let (dt, _) = boost_rapidity(w6, 0.0, Vec3::X * 39.4);
+    rows.push(("SR-157", dt));
+    let (dt, _) = boost_rapidity(w6, 12.0, Vec3::ZERO);
+    rows.push(("SR-158", dt));
+    common::check(&rows);
+    assert_eq!(rows.len(), 7);
+}

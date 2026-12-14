@@ -743,6 +743,20 @@ _b = mp.sqrt(mp.mpf(3)) / 2
 row('SR-150', float(mp.findroot(lambda t: (10 - t) - (mp.mpf(1) / 2 + _b * t), 5)), 'light meets the contracted front: 10 - t = 1/2 + b t, b = sqrt(3)/2')
 row('SR-151', float((10 - 1 / mp.mpf(2)) / (1 + _b) - 9 / (1 + _b)), 'contracted front minus uncontracted front 10 - t = 1 + b t: (1 - 1/gamma)/(1 + b)')
 
+# ---- Track (SR-152..SR-158): the textbook experiments of the demo's Track setting, c = 1 in metres ----
+_b8 = mp.mpf('0.8'); _g8 = 1 / mp.sqrt(1 - _b8 ** 2)
+row('SR-152', float(_g8 * _b8 * 15), "Lorentz: dt' = gamma (dt - beta dx), dt = 0, dx = 15 m")
+_La, _ph = mp.mpf(15), mp.atanh(_b8)
+_Ta, _Tc = _La * mp.sinh(_ph), 100 / _b8   # burn and coast, c t in metres
+row('SR-153', float((4 * _La * _ph + 2 * _Tc / _g8) / 20), 'four burns of La phi, two coasts of c t / gamma, at c = 20')
+row('SR-154', float((4 * _Ta + 2 * _Tc) / 20), 'c t of four burns La sinh phi and two coasts 100 m / 0.8')
+_x1 = _La * (mp.cosh(_ph) - 1) + 100   # where the turnaround starts and ends
+row('SR-155', float(((_Ta + _Tc + 2 * _Ta + _b8 * _x1) - (_Ta + _Tc - _b8 * _x1)) / 20), 'home time on the line t - beta x: from t1 - 0.8 x1 to t2 + 0.8 x1, t2 - t1 = 2 La sinh phi')
+row('SR-156', float(40 * mp.cosh(mp.mpf('1.5'))), 'equal world separation of parallel worldlines: rest separation gamma times it')
+_b6 = mp.mpf('0.6'); _g6 = 1 / mp.sqrt(1 - _b6 ** 2)
+row('SR-157', float(_g6 * _b6 * mp.mpf('39.4')), "dt = gamma (dt' + beta dx'), dt' = 0, dx' = 39.4 m")
+row('SR-158', float(_g6 * 2 * 6), 'proper tick 2 h, dilated by gamma')
+
 # ---- print ----
 w = max(len(r[2]) for r in rows)
 for st, key, name, stated, comp, rel, note in rows:
