@@ -31,10 +31,14 @@
 
 use std::cell::RefCell;
 
+use std::cell::Cell;
+
 use srkit_core::{
+    body::{Motion, RigidBody},
     causal::{self, Clock, GridVec, Resolution},
     frames, kepler,
     kinematics::{self, Event},
+    lorentz::{self, Attitude, Quat},
     optics,
     orbit::CircularOrbit,
     plan::{self, EntryOptions, Phase, Piece, Pieces, Start},
@@ -63,6 +67,7 @@ thread_local! {
     static BATCH: RefCell<Vec<f64>> = const { RefCell::new(Vec::new()) };
     static WORLDLINES: RefCell<Arena> = const { RefCell::new(Arena { items: Vec::new(), free: Vec::new(), building: Vec::new() }) };
     static LAST_TRIP: RefCell<Option<([f64; 5], Trip)>> = const { RefCell::new(None) };
+    static CLOCK_C: Cell<u64> = const { Cell::new(causal::C_METRES_PER_SECOND) };
 }
 
 struct Arena {
@@ -332,6 +337,43 @@ pub extern "C" fn wl_finish(anchor: u32, anchor_t: f64, anchor_tau: f64) -> u32 
         } else {
             w.items.push(Some(buf));
             w.items.len() as u32
+        }
+    })
+}
+/// Append the input segment to a finished worldline; it must start no earlier than the last one, and its
+/// proper-time anchor comes from the chain. Returns the new number of segments, or 0 if it was refused.
+#[no_mangle]
+pub extern "C" fn wl_append(handle: u32) -> u32 {
+    let Some(seg) = IN.with(|i| segment_from(&i.borrow()[..SEG_SLOTS])) else {
+        return 0;
+    };
+    WORLDLINES.with(|w| {
+        let mut w = w.borrow_mut();
+        match w
+            .items
+            .get_mut(handle.wrapping_sub(1) as usize)
+            .and_then(|i| i.as_mut())
+        {
+            Some(buf) => match buf.push(seg) {
+                Ok(()) => buf.segments().len() as u32,
+                Err(_) => 0,
+            },
+            None => 0,
+        }
+    })
+}
+/// Drop the segments of a worldline that end before `t`, keeping at least one. Returns how many were dropped.
+#[no_mangle]
+pub extern "C" fn wl_prune(handle: u32, t: f64) -> u32 {
+    WORLDLINES.with(|w| {
+        let mut w = w.borrow_mut();
+        match w
+            .items
+            .get_mut(handle.wrapping_sub(1) as usize)
+            .and_then(|i| i.as_mut())
+        {
+            Some(buf) => buf.prune_before(t) as u32,
+            None => 0,
         }
     })
 }
@@ -1175,7 +1217,21 @@ fn resolution(ticks_per_second: f64, grid_per_metre: f64) -> Result<Resolution, 
     if !(whole(ticks_per_second) && whole(grid_per_metre)) {
         return Err(Error::InvalidInput);
     }
-    Resolution::new(ticks_per_second as u64, grid_per_metre as u64)
+    Resolution::new(ticks_per_second as u64, grid_per_metre as u64)?
+        .with_c(CLOCK_C.with(|c| c.get()))
+}
+
+/// Set the speed of light the exact clock calls enforce, in whole metres per second (1 to 299 792 458), until
+/// it is set again. Every call made through the JS `time.clock` sets it first.
+#[no_mangle]
+pub extern "C" fn srkit_clock_set_c(c_metres_per_second: f64) -> u32 {
+    let whole = (1.0..=causal::C_METRES_PER_SECOND as f64).contains(&c_metres_per_second)
+        && c_metres_per_second.fract() == 0.0;
+    if !whole {
+        return INVALID;
+    }
+    CLOCK_C.with(|c| c.set(c_metres_per_second as u64));
+    OK
 }
 
 /// A call's displacement. With `len_d = 0` it is three floats of metres, rounded to the grid; otherwise it is
@@ -1541,6 +1597,183 @@ pub extern "C" fn srkit_bench_clock(
         1024 => run::<16>(res, n),
         _ => f64::NAN,
     }
+}
+
+// ---------------------------------------------------------------------------------------------- lorentz, bodies
+
+fn quat_from(a: &[f64], i: usize) -> Quat {
+    Quat {
+        w: a[i],
+        v: v3(a, i + 1),
+    }
+    .normalized()
+}
+fn put_quat(q: Quat) -> [f64; 4] {
+    [q.w, q.v.x, q.v.y, q.v.z]
+}
+
+/// Compose two boosts. In: 0..3 rapidity vector w1, 3..6 w2. out = w12 (3), Wigner rotation vector (3), for
+/// `B(w1) B(w2) = B(w12) R`.
+#[no_mangle]
+pub extern "C" fn lorentz_wigner() -> u32 {
+    let (a, b) = IN.with(|i| {
+        let i = i.borrow();
+        (v3(&i[..], 0), v3(&i[..], 3))
+    });
+    if !(a.is_finite() && b.is_finite()) {
+        return INVALID;
+    }
+    let (w, r) = lorentz::wigner(a, b);
+    out(&[w.x, w.y, w.z, r.x, r.y, r.z]);
+    OK
+}
+
+/// Change an attitude. In: 0..3 rapidity vector, 3..7 rotation quaternion (w, x, y, z), 7..10 the change in
+/// body axes. `op` 0: thrust (a rapidity vector), 1: turn (a rotation vector). out = rapidity (3), quaternion (4).
+#[no_mangle]
+pub extern "C" fn attitude_change(op: u32) -> u32 {
+    let (att, d) = IN.with(|i| {
+        let i = i.borrow();
+        (
+            Attitude {
+                rapidity: v3(&i[..], 0),
+                rotation: quat_from(&i[..], 3),
+            },
+            v3(&i[..], 7),
+        )
+    });
+    if !(att.rapidity.is_finite() && d.is_finite() && att.rotation.w.is_finite()) {
+        return INVALID;
+    }
+    let a = match op {
+        0 => att.thrust(d),
+        1 => att.turn(d),
+        _ => return INVALID,
+    };
+    let q = put_quat(a.rotation);
+    out(&[
+        a.rapidity.x,
+        a.rapidity.y,
+        a.rapidity.z,
+        q[0],
+        q[1],
+        q[2],
+        q[3],
+    ]);
+    OK
+}
+
+/// A four-vector in an attitude's body axes, in world axes. In: 0..3 rapidity, 3..7 quaternion, 7 t, 8..11 x.
+/// out = t, x (3).
+#[no_mangle]
+pub extern "C" fn attitude_to_world() -> u32 {
+    let (att, t, x) = IN.with(|i| {
+        let i = i.borrow();
+        (
+            Attitude {
+                rapidity: v3(&i[..], 0),
+                rotation: quat_from(&i[..], 3),
+            },
+            i[7],
+            v3(&i[..], 8),
+        )
+    });
+    let p = att.to_world(kinematics::FourVector::new(t, x));
+    out(&[p.t, p.x.x, p.x.y, p.x.z]);
+    OK
+}
+
+/// A rigid body from the input. 0: kind (0 inertial, 1 Born); 1..5 rotation quaternion. Inertial: 5 t0, 6..9
+/// x0, 9..12 rapidity vector. Born: 5 pivot t, 6..9 pivot x, 9..12 unit n, 12 alpha, 13 qa, 14 qb.
+fn body_from(a: &[f64]) -> Option<RigidBody> {
+    let rotation = quat_from(a, 1);
+    let motion = match a[0] as u32 {
+        0 => Motion::Inertial {
+            t0: a[5],
+            x0: v3(a, 6),
+            w: v3(a, 9),
+        },
+        1 => {
+            let n = v3(a, 9).normalized().ok()?;
+            if a[12].is_nan() || a[12] <= 0.0 || a[13].is_nan() || a[14].is_nan() || a[14] < a[13] {
+                return None;
+            }
+            Motion::Born {
+                pivot: Event::new(a[5], v3(a, 6)),
+                n,
+                alpha: a[12],
+                qa: a[13],
+                qb: a[14],
+            }
+        }
+        _ => return None,
+    };
+    Some(RigidBody { motion, rotation })
+}
+
+/// Where a body point is at world time `t`. In: the body (slots 0..15), 15..18 the point's body offset.
+/// out = x (3), rapidity vector (3), proper time.
+#[no_mangle]
+pub extern "C" fn body_point_at(t: f64) -> u32 {
+    let Some((b, xi)) = IN.with(|i| {
+        let i = i.borrow();
+        body_from(&i[..]).map(|b| (b, v3(&i[..], 15)))
+    }) else {
+        return INVALID;
+    };
+    match b.point_at(xi, t) {
+        Some(p) => {
+            out(&[p.x.x, p.x.y, p.x.z, p.w.x, p.w.y, p.w.z, p.tau]);
+            OK
+        }
+        None => NONE,
+    }
+}
+
+/// Retarded events of many body points seen from one event. In: the body (slots 0..15). The batch holds `n`
+/// body offsets (3 numbers each); each becomes 8 numbers: emission t, x (3), Doppler factor for an observer at
+/// rest in the world frame, the point's proper time, the point's rapidity along the body's motion, and 1 (or a
+/// row of NaN with 0 last if the point is out of sight).
+#[no_mangle]
+pub extern "C" fn body_seen_batch(n: u32, te: f64, ex: f64, ey: f64, ez: f64) -> u32 {
+    let Some(b) = IN.with(|i| body_from(&i.borrow()[..])) else {
+        return INVALID;
+    };
+    let e = Event::new(te, Vec3::new(ex, ey, ez));
+    BATCH.with(|buf| {
+        let mut buf = buf.borrow_mut();
+        let n = n as usize;
+        if buf.len() < 8 * n {
+            return INVALID;
+        }
+        for i in (0..n).rev() {
+            let xi = Vec3::new(buf[3 * i], buf[3 * i + 1], buf[3 * i + 2]);
+            let row = match b.seen(xi, e) {
+                Some(s) => [
+                    s.at.t,
+                    s.at.x.x,
+                    s.at.x.y,
+                    s.at.x.z,
+                    s.doppler,
+                    s.at.tau,
+                    s.at.w.norm(),
+                    1.0,
+                ],
+                None => [
+                    f64::NAN,
+                    f64::NAN,
+                    f64::NAN,
+                    f64::NAN,
+                    f64::NAN,
+                    f64::NAN,
+                    f64::NAN,
+                    0.0,
+                ],
+            };
+            buf[8 * i..8 * i + 8].copy_from_slice(&row);
+        }
+        OK
+    })
 }
 
 #[cfg(test)]

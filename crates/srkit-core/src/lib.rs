@@ -34,6 +34,7 @@
 #[cfg(feature = "alloc")]
 extern crate alloc;
 
+pub mod body;
 pub mod causal;
 pub mod frames;
 pub mod kepler;

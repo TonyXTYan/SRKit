@@ -75,6 +75,10 @@ export declare class Worldline {
   static fromAnchored(segs: Segment[]): Worldline;
   readonly length: number;
   free(): void;
+  /** Append a segment starting no earlier than the last; proper time carries on along the chain. */
+  push(g: Segment): this;
+  /** Drop the segments that end before t, keeping at least one; returns how many went. */
+  prune(t: number): number;
   at(t: number): State & { tau: number };
   tau(t: number): number;
   tOfTau(tau: number): number;
@@ -189,6 +193,8 @@ export interface ExactTime {
   ticksPerSecond: number;
   /** Grid steps to the metre: 1 for a metre grid. */
   gridPerMetre: number;
+  /** The speed of light this clock enforces, metres per second: 299792458 unless the clock was made for a slow-c world. */
+  cMetresPerSecond: number;
   /** Grid steps light covers in one tick. Keep it in the hundreds or more: a nanosecond tick needs a millimetre grid. */
   lightStepsPerTick: number;
   /** log10 of the longest time the clock holds, in years: 105.1 for 384 bits of milliseconds. */
@@ -217,6 +223,39 @@ export interface ClockOptions {
   ticksPerSecond?: number;
   /** A whole number from 1 to 1e6. */
   gridPerMetre?: number;
+  /** A slower speed of light for a slow-c world, in whole metres per second from 1 to 299792458 (the default). */
+  cMetresPerSecond?: number;
+}
+
+/** A body's velocity and orientation: B(w) R, the boost and the rotation held apart. */
+export interface Attitude {
+  /** Rapidity vector in world axes: velocity tanh|w| along w. */
+  w: Vec3;
+  /** Unit quaternion [w, x, y, z]: body axes to world axes, after the boost. */
+  q: [number, number, number, number];
+}
+export interface LorentzApi {
+  /** B(w1) B(w2) = B(w) R: the composed rapidity vector and the Wigner rotation vector r. */
+  wigner(w1: Vec3, w2: Vec3): { w: Vec3; r: Vec3 };
+  rest(): Attitude;
+  /** Change velocity by the rapidity vector d in body axes (a thrust a held for proper time tau along n is d = a tau n). */
+  thrust(att: Attitude, d: Vec3): Attitude;
+  /** Rotate the body by the rotation vector r in body axes. */
+  turn(att: Attitude, r: Vec3): Attitude;
+  /** A four-vector in body axes, in world axes. */
+  toWorld(att: Attitude, t: number, X: Vec3): { t: number; X: Vec3 };
+}
+export type RigidBody =
+  | { kind: 'inertial'; t0: number; X0: Vec3; w: Vec3; q?: [number, number, number, number] }
+  | { kind: 'born'; pivot: { t: number; X: Vec3 }; n: Vec3; alpha: number; qa: number; qb: number; q?: [number, number, number, number] };
+export interface BodyApi {
+  /** At rest until t0, then Born-rigid acceleration (the origin's proper acceleration alpha along n) until rapidity phiEnd. */
+  bornFromRest(t0: number, X0: Vec3, n: Vec3, alpha: number, phiEnd?: number, q?: [number, number, number, number]): RigidBody;
+  /** Where the point with body offset xi is at world time t; null beyond a Born horizon. */
+  pointAt(b: RigidBody, xi: Vec3, t: number): { X: Vec3; w: Vec3; tau: number } | null;
+  /** Retarded events of many points seen from (tE, XE): 8 numbers per point, emission t, x, y, z, Doppler factor,
+   *  proper time, rapidity, and 1 (0 with NaN if out of sight). */
+  seenBatch(b: RigidBody, xis: Float64Array | number[], tE: number, XE: Vec3): Float64Array;
 }
 
 /** A flat universe of matter and a cosmological constant, seen from inside. Times in years since the Big Bang, lengths in
@@ -279,6 +318,8 @@ export interface SRKitApi {
   trip: TripApi;
   orbit: OrbitApi;
   optics: OpticsApi;
+  lorentz: LorentzApi;
+  body: BodyApi;
   rocket: RocketApi;
   kepler(meanAnomaly: number, e: number): number;
   /** Exact time. The object itself is the default clock (384 bits, milliseconds, metres); `u384` to `u1024` are the four
