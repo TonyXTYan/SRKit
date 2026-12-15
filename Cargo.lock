@@ -311,6 +311,7 @@ dependencies = [
  "srkit-core",
  "srkit-flrw",
  "srkit-gr",
+ "srkit-gravity",
 ]
 
 [[package]]

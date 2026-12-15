@@ -1547,6 +1547,317 @@ pub extern "C" fn gr(code: u32, a: f64, b: f64, c: f64, d: f64) -> f64 {
     }
 }
 
+// ---------------------------------------------------------------------------------------------- dynamics
+
+/// A gravitating system (`srkit-gravity`) with its recorded history, behind a handle.
+struct Sim {
+    system: srkit_gravity::System,
+    history: srkit_gravity::view::History,
+}
+
+thread_local! {
+    static SIMS: RefCell<Vec<Option<Sim>>> = const { RefCell::new(Vec::new()) };
+}
+
+fn with_sim<R>(handle: u32, none: R, f: impl FnOnce(&mut Sim) -> R) -> R {
+    SIMS.with(|s| {
+        match s
+            .borrow_mut()
+            .get_mut(handle.wrapping_sub(1) as usize)
+            .and_then(|i| i.as_mut())
+        {
+            Some(sim) => f(sim),
+            None => none,
+        }
+    })
+}
+
+/// A new, empty gravitating system: gravitational constant `g`, speed of light `c` (any consistent units),
+/// Plummer softening length `softening` (0 for Newtonian gravity) and `order` (0 Newtonian, 1 with the first
+/// post-Newtonian terms). Returns a handle (0 for invalid input).
+#[no_mangle]
+pub extern "C" fn grav_new(g: f64, c: f64, softening: f64, order: u32) -> u32 {
+    use srkit_gravity::{Order, Params};
+    if !(g >= 0.0 && g.is_finite() && c > 0.0 && c.is_finite() && softening >= 0.0 && order <= 1) {
+        return 0;
+    }
+    let params = Params {
+        g,
+        c,
+        softening,
+        order: if order == 1 {
+            Order::OnePn
+        } else {
+            Order::Newtonian
+        },
+    };
+    let sim = Sim {
+        system: srkit_gravity::System::new(params, Vec::new()),
+        history: srkit_gravity::view::History::new(0),
+    };
+    SIMS.with(|s| {
+        let mut s = s.borrow_mut();
+        if let Some(slot) = s.iter().position(|i| i.is_none()) {
+            s[slot] = Some(sim);
+            slot as u32 + 1
+        } else {
+            s.push(Some(sim));
+            s.len() as u32
+        }
+    })
+}
+/// Release a system.
+#[no_mangle]
+pub extern "C" fn grav_free(handle: u32) {
+    SIMS.with(|s| {
+        if let Some(slot) = s.borrow_mut().get_mut(handle.wrapping_sub(1) as usize) {
+            *slot = None;
+        }
+    });
+}
+/// How many systems are alive (for leak checks).
+#[no_mangle]
+pub extern "C" fn grav_live() -> u32 {
+    SIMS.with(|s| s.borrow().iter().filter(|i| i.is_some()).count() as u32)
+}
+/// Add a body of mass `m` at `(x, y, z)` with velocity `(vx, vy, vz)`. Returns its index, or `u32::MAX` if
+/// the input is invalid. Adding a body clears the recorded history.
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub extern "C" fn grav_add(
+    handle: u32,
+    m: f64,
+    x: f64,
+    y: f64,
+    z: f64,
+    vx: f64,
+    vy: f64,
+    vz: f64,
+) -> u32 {
+    let (p, v) = (Vec3::new(x, y, z), Vec3::new(vx, vy, vz));
+    if !(m >= 0.0 && m.is_finite() && p.is_finite() && v.is_finite()) {
+        return u32::MAX;
+    }
+    with_sim(handle, u32::MAX, |s| {
+        s.system.bodies.push(srkit_gravity::Body::new(m, p, v));
+        s.history = srkit_gravity::view::History::new(s.system.bodies.len());
+        s.system.bodies.len() as u32 - 1
+    })
+}
+/// Number of bodies.
+#[no_mangle]
+pub extern "C" fn grav_len(handle: u32) -> u32 {
+    with_sim(handle, 0, |s| s.system.bodies.len() as u32)
+}
+/// Coordinate time of the current state.
+#[no_mangle]
+pub extern "C" fn grav_time(handle: u32) -> f64 {
+    with_sim(handle, f64::NAN, |s| s.system.t)
+}
+/// Advance `steps` steps of `dt` with `scheme` (0 leapfrog, 1 Yoshida fourth order). With `record != 0` the
+/// state after each step is appended to the history (and the starting state first, if the history is empty).
+#[no_mangle]
+pub extern "C" fn grav_step(handle: u32, dt: f64, steps: u32, scheme: u32, record: u32) -> u32 {
+    use srkit_gravity::Scheme;
+    if !(dt.is_finite() && dt != 0.0) || scheme > 1 {
+        return INVALID;
+    }
+    let scheme = if scheme == 1 {
+        Scheme::Yoshida4
+    } else {
+        Scheme::Leapfrog
+    };
+    with_sim(handle, INVALID, |s| {
+        if record != 0 && s.history.is_empty() {
+            s.history.record(&s.system);
+        }
+        for _ in 0..steps {
+            s.system.step(dt, scheme);
+            if record != 0 {
+                s.history.record(&s.system);
+            }
+        }
+        OK
+    })
+}
+/// Append the current state to the history.
+#[no_mangle]
+pub extern "C" fn grav_record(handle: u32) -> u32 {
+    with_sim(handle, INVALID, |s| {
+        if s.history.record(&s.system) {
+            OK
+        } else {
+            INVALID
+        }
+    })
+}
+/// Drop recorded samples older than `t` (keeping one at or before it).
+#[no_mangle]
+pub extern "C" fn grav_forget_before(handle: u32, t: f64) {
+    with_sim(handle, (), |s| s.history.forget_before(t));
+}
+/// Number of recorded samples.
+#[no_mangle]
+pub extern "C" fn grav_history_len(handle: u32) -> u32 {
+    with_sim(handle, 0, |s| s.history.len() as u32)
+}
+/// The current state into the batch buffer as `n` rows of seven (m, x, y, z, vx, vy, vz). The buffer must hold
+/// `7 n` numbers.
+#[no_mangle]
+pub extern "C" fn grav_state(handle: u32) -> u32 {
+    with_sim(handle, INVALID, |s| {
+        BATCH.with(|b| {
+            let mut b = b.borrow_mut();
+            let n = s.system.bodies.len();
+            if b.len() < 7 * n {
+                return INVALID;
+            }
+            for (i, body) in s.system.bodies.iter().enumerate() {
+                let row = [
+                    body.m, body.x.x, body.x.y, body.x.z, body.v.x, body.v.y, body.v.z,
+                ];
+                b[7 * i..7 * i + 7].copy_from_slice(&row);
+            }
+            OK
+        })
+    })
+}
+/// Overwrite body `index`'s mass, position and velocity (clears nothing; edit between steps).
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub extern "C" fn grav_set(
+    handle: u32,
+    index: u32,
+    m: f64,
+    x: f64,
+    y: f64,
+    z: f64,
+    vx: f64,
+    vy: f64,
+    vz: f64,
+) -> u32 {
+    let (p, v) = (Vec3::new(x, y, z), Vec3::new(vx, vy, vz));
+    if !(m >= 0.0 && m.is_finite() && p.is_finite() && v.is_finite()) {
+        return INVALID;
+    }
+    with_sim(handle, INVALID, |s| {
+        match s.system.bodies.get_mut(index as usize) {
+            Some(b) => {
+                *b = srkit_gravity::Body::new(m, p, v);
+                OK
+            }
+            None => INVALID,
+        }
+    })
+}
+/// Conserved quantities: out = energy (Newtonian, or the 1PN energy when the 1PN terms are on), momentum (3),
+/// angular momentum about the origin (3), centre of mass (3), centre-of-mass velocity (3).
+#[no_mangle]
+pub extern "C" fn grav_invariants(handle: u32) -> u32 {
+    with_sim(handle, INVALID, |s| {
+        let sys = &s.system;
+        let (p, l) = (sys.momentum(), sys.angular_momentum());
+        let (xc, vc) = sys.centre_of_mass();
+        out(&[
+            sys.energy(),
+            p.x,
+            p.y,
+            p.z,
+            l.x,
+            l.y,
+            l.z,
+            xc.x,
+            xc.y,
+            xc.z,
+            vc.x,
+            vc.y,
+            vc.z,
+        ]);
+        OK
+    })
+}
+/// What an observer at event `(t, x, y, z)` moving at `(vx, vy, vz)` sees of body `index`, from the recorded
+/// history: out = emission time, position at emission (3), velocity at emission (3), unit direction towards the
+/// image without aberration (3), the same in the observer's rest frame with aberration (3), distance at
+/// emission, Doppler factor (NaN if either speed reaches c). Status 1 if the light left outside the recorded
+/// span.
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub extern "C" fn grav_seen(
+    handle: u32,
+    index: u32,
+    t: f64,
+    x: f64,
+    y: f64,
+    z: f64,
+    vx: f64,
+    vy: f64,
+    vz: f64,
+) -> u32 {
+    with_sim(handle, INVALID, |s| {
+        let c = s.system.params.c;
+        match srkit_gravity::view::seen(
+            &s.history,
+            index as usize,
+            t,
+            Vec3::new(x, y, z),
+            Vec3::new(vx, vy, vz),
+            c,
+        ) {
+            Some(v) => {
+                let (e, g, d) = (v.emitted, v.direction_global, v.direction);
+                out(&[
+                    e.t, e.x.x, e.x.y, e.x.z, e.v.x, e.v.y, e.v.z, g.x, g.y, g.z, d.x, d.y, d.z,
+                    v.distance, v.doppler,
+                ]);
+                OK
+            }
+            None => NONE,
+        }
+    })
+}
+/// The exact two-body (Kepler) step: the input buffer holds the relative position (slots 0..3) and velocity
+/// (3..6); out = position (3) and velocity (3) after `dt` on the orbit with gravitational parameter `mu`.
+#[no_mangle]
+pub extern "C" fn grav_kepler(mu: f64, dt: f64) -> u32 {
+    let (x, v) = IN.with(|i| {
+        let i = i.borrow();
+        (v3(&i[..], 0), v3(&i[..], 3))
+    });
+    let s = srkit_gravity::kepler::propagate(mu, x, v, dt);
+    if !s.x.is_finite() {
+        return INVALID;
+    }
+    out(&[s.x.x, s.x.y, s.x.z, s.v.x, s.v.y, s.v.z]);
+    OK
+}
+/// Osculating elements of the relative state in the input buffer (as for [`grav_kepler`]): out = semi-major
+/// axis, eccentricity, semi-latus rectum, period (+inf if unbound), unit periapsis direction (3), unit normal (3).
+#[no_mangle]
+pub extern "C" fn grav_elements(mu: f64) -> u32 {
+    let (x, v) = IN.with(|i| {
+        let i = i.borrow();
+        (v3(&i[..], 0), v3(&i[..], 3))
+    });
+    if !(mu > 0.0 && x.is_finite() && v.is_finite() && x.norm() > 0.0) {
+        return INVALID;
+    }
+    let e = srkit_gravity::kepler::elements(mu, x, v);
+    out(&[
+        e.a,
+        e.e,
+        e.p,
+        e.period,
+        e.periapsis.x,
+        e.periapsis.y,
+        e.periapsis.z,
+        e.normal.x,
+        e.normal.y,
+        e.normal.z,
+    ]);
+    OK
+}
+
 // ---------------------------------------------------------------------------------------------- benchmark
 
 /// The clock-width benchmark (questions R23.8 and R71.4), run inside the module so that the cost measured is
