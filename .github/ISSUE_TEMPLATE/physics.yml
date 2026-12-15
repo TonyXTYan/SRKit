@@ -1,0 +1,25 @@
+name: Physics discrepancy
+description: A number, formula or plot that you believe is physically wrong.
+labels: [physics]
+body:
+  - type: textarea
+    id: quantity
+    attributes:
+      label: Which quantity
+      description: Where it appears (function, page panel or document) and, if it has one, its oracle row ID (SR-nn or DT-nn).
+    validations:
+      required: true
+  - type: textarea
+    id: values
+    attributes:
+      label: Value shown and value expected
+      description: Both values, with units and the inputs that produced them.
+    validations:
+      required: true
+  - type: textarea
+    id: derivation
+    attributes:
+      label: Derivation or reference
+      description: How you got the expected value, a derivation, a script, or a citation. Say which steps you checked and which you assumed.
+    validations:
+      required: true
