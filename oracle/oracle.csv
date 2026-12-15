@@ -147,3 +147,126 @@ SR-99,navigation,"0.01 g flip-and-burn 1e5 ly: tau",1344,yr,0.01
 SR-100,navigation,"1 g 1e5 ly at the flip: radar distance of home's event seen now",5.26,ly,0.01
 SR-101,navigation,"1 g 1e5 ly at the flip: 1 - beta, the speed's shortfall from c at the launch site",1.88e-10,,0.01
 SR-102,navigation,"1 g ride to Westerlund 1 (13,400 ly) at the flip: light age of Westerlund 1 in the ship's momentary rest frame",9.27e7,yr,0.01
+SR-111,black-holes,"Kerr extractable mass-energy fraction, a=0.9",0.15268,,0.001
+SR-112,black-holes,Eddington limit per solar mass,1.2571e31,W,0.001
+SR-113,black-holes,"Eddington limit, Gaia BH1 (9.62 Msun)",1.209e32,W,0.01
+SR-114,black-holes,"Eddington limit, Sagittarius A* (4.297e6 Msun)",5.402e37,W,0.01
+SR-115,black-holes,Salpeter Eddington growth unit sigma_T c / (4 pi G m_p),4.505e8,yr,0.001
+SR-116,black-holes,"Sagittarius A* Eddington fuel rate, spin 0",0.167,Msun/yr,0.01
+SR-117,black-holes,"Sagittarius A* Eddington fuel rate, spin 0.9",0.0612,Msun/yr,0.01
+SR-118,black-holes,"Sagittarius A* Eddington fuel rate, spin 0.998",0.0297,Msun/yr,0.01
+SR-119,black-holes,"Eddington mass e-fold time, spin 0.9 (efficiency 15.58%)",8.311e7,yr,0.001
+SR-120,black-holes,"Eddington mass doubling time, spin 0.9",5.761e7,yr,0.001
+SR-121,black-holes,"Kerr spin-energy drain time at fixed Eddington ceiling, spin 0.9",6.878e7,yr,0.001
+SR-122,published-energy,"world primary energy mean power (published Energy Institute 2023, ~620 EJ/yr; game 1.9e13 W)",1.96e13,W,0.05
+SR-123,first-person,"aberration at 0.9 c: seen angle from the bow of a source 120 deg off the bow in the rest frame",43.34,deg,0.001
+SR-124,first-person,"searchlight at 0.9 c: surface brightness factor D^4 dead ahead",361.0,,0.001
+SR-125,first-person,"searchlight at 0.9 c: point-source flux factor D^2 dead ahead",19.00,,0.001
+SR-126,first-person,"searchlight at 0.9 c: surface brightness factor of a surface 90 deg off the bow in the rest frame (gamma^4)",27.70,,0.001
+SR-127,first-person,"searchlight at 0.9 c: surface brightness factor of a surface seen 90 deg off the bow (gamma^-4)",0.03610,,0.001
+SR-128,first-person,"Penrose-Terrell at 0.9 c: angular radius of the circular image of a sphere of angular radius 10 deg centred 90 deg off the bow in the rest frame",4.395,deg,0.001
+SR-129,first-person,"Doppler colour at 0.5 c: colour temperature of a 5800 K black body dead ahead",10046,K,0.001
+SR-130,first-person,"observer-frame distance to the emission of light 10 light-units old from a source 90 deg off the bow in the rest frame, at 0.6 c",12.50,light-units,0.001
+DT-39,cosmology,"edge of reach today, comoving (Planck 2018)",1.668e10,ly,0.001
+DT-40,cosmology,share of observable universe within reach today,0.0447,,0.01
+DT-41,cosmology,"M87 (16.8 Mpc): last moment to send, from now",9.995e10,yr,0.001
+DT-42,cosmology,"M87 (16.8 Mpc): last moment to send and be answered, from now",8.780e10,yr,0.001
+DT-43,cosmology,"M87 (16.8 Mpc): light sent today arrives after",5.490e7,yr,0.001
+DT-44,cosmology,"Coma (99.5 Mpc): last moment to send, from now",6.877e10,yr,0.001
+DT-45,cosmology,"Coma (99.5 Mpc): last moment to send and be answered, from now",5.662e10,yr,0.001
+DT-46,cosmology,"Coma (99.5 Mpc): light sent today arrives after",3.282e8,yr,0.001
+DT-47,cosmology,"gap between last send and last reply late on, ln 2 / H_L",1.215e10,yr,0.001
+DT-48,cosmology,"CMB reaches T_dS, from now (DT-18 since Big Bang)",1.2134e12,yr,0.001
+DT-49,cosmology,Landauer bit cost at 2.7255 K,2.608e-23,J,0.001
+DT-50,cosmology,Landauer bit cost at T_dS,2.103e-53,J,0.01
+DT-51,cosmology,"Last Light, M87/Virgo (1.2e12 Lsun), 1 m^2 mirror",3.813e11,yr,0.01
+DT-52,cosmology,"Last Light, M87/Virgo (1.2e12 Lsun), 1 km^2 mirror",4.620e11,yr,0.01
+DT-53,cosmology,"Last Light, M87/Virgo (1.2e12 Lsun), 1000 km disc mirror",5.413e11,yr,0.01
+DT-54,cosmology,"Last Light, M87/Virgo (1.2e12 Lsun), 1 AU disc mirror",6.887e11,yr,0.01
+DT-55,cosmology,"Last Light, Coma (5e12 Lsun), 1 m^2 mirror",3.584e11,yr,0.01
+DT-56,cosmology,"Last Light, Coma (5e12 Lsun), 1 km^2 mirror",4.392e11,yr,0.01
+DT-57,cosmology,"Last Light, Coma (5e12 Lsun), 1000 km disc mirror",5.185e11,yr,0.01
+DT-58,cosmology,"Last Light, Coma (5e12 Lsun), 1 AU disc mirror",6.658e11,yr,0.01
+DT-59,black-holes,"Hawking lifetime (Page model, photons+gravitons), 1 Msun",1.161e67,yr,0.01
+DT-60,black-holes,"Hawking lifetime (Page model), Gaia BH1 (9.62 Msun)",1.034e70,yr,0.01
+DT-61,black-holes,"Hawking lifetime (Page model), Sagittarius A* (4.297e6 Msun)",9.21e86,yr,0.01
+DT-62,black-holes,"Hawking lifetime (Page model), last black hole low end (1.4e8 Msun)",3.19e91,yr,0.01
+DT-63,black-holes,"Hawking lifetime (Page model), last black hole middle seed (1.497e9 Msun)",3.89e94,yr,0.01
+DT-64,black-holes,"Hawking lifetime (Page model), last black hole high end (1.6e10 Msun)",4.76e97,yr,0.01
+DT-65,black-holes,"last black hole fractional lifetime gain, 6e5 Msun fed to 1.4e8 Msun",0.0129,,0.01
+DT-66,black-holes,"last black hole fractional lifetime gain, 4.297e6 Msun fed to low end (1.4e8 Msun)",0.0949,,0.01
+DT-67,black-holes,"last black hole fractional lifetime gain, 4.297e6 Msun fed to middle seed (1.497e9 Msun)",0.0086,,0.01
+DT-68,black-holes,"last black hole fractional lifetime gain, 4.297e6 Msun fed to high end (1.6e10 Msun)",0.0008,,0.01
+DT-69,black-holes,Hawking lifetime scaling exponent with gravity G,2,,0
+DT-70,black-holes,Eddington limit scaling exponent with gravity G,1,,0
+DT-71,black-holes,Salpeter Eddington e-fold time scaling exponent with gravity G,-1,,0
+DT-72,published-places,"Gaia BH1 distance (published 477 pc, El-Badry et al. 2023)",1555.8,ly,0.01
+DT-73,published-places,"Gaia BH1 mass (published, El-Badry et al. 2023)",9.62,Msun,0.02
+DT-74,published-places,"Sagittarius A* distance (published 8277 pc, GRAVITY 2022)",26996,ly,0.005
+DT-75,published-places,"Sagittarius A* mass (published, GRAVITY 2022)",4.297e6,Msun,0.01
+DT-76,published-places,"Sagittarius A* spin (published, Daly et al. 2024; disputed)",0.90,,0.07
+DT-77,published-places,"Large Magellanic Cloud distance (published 49.59 kpc, Pietrzynski et al. 2019)",161741,ly,0.012
+DT-78,published-places,"Large Magellanic Cloud inferred hole mass (published 10^5.8 Msun, Han et al. 2025)",6.3e5,Msun,0.6
+DT-79,published-places,"Andromeda distance (published modulus 24.46, de Grijs & Bono 2014)",2.543e6,ly,0.05
+DT-80,published-places,"Andromeda central hole mass (published, Bender et al. 2005)",1.4e8,Msun,0.3
+DT-81,published-places,"Triangulum distance (published modulus 24.67, de Grijs & Bono 2014)",2.802e6,ly,0.04
+DT-82,published-places,"Triangulum central hole mass upper limit (published, Gebhardt et al. 2001)",1500,Msun,1.0
+DT-83,published-places,"M87 distance (published 16.8 Mpc, EHT 2019; used as comoving)",5.479e7,ly,0.05
+DT-84,published-places,"M87 central hole mass (published, EHT 2019)",6.5e9,Msun,0.11
+DT-85,published-places,"M87 central hole spin (published, Tamburini et al. 2020; disputed)",0.90,,0.06
+DT-86,published-places,"Coma cluster distance (published 99.5 Mpc, de Grijs & Bono 2020; used as comoving)",3.245e8,ly,0.18
+DT-87,published-places,"NGC 4889 (Coma) hole mass (published, McConnell et al. 2011)",2.1e10,Msun,0.7
+DT-88,published-places,"CMB temperature today (published, Fixsen 2009)",2.72548,K,0.001
+DT-89,published-places,"proton mass (published CODATA 2018)",1.67262192369e-27,kg,1e-10
+DT-90,published-places,"Thomson cross-section (published CODATA 2018)",6.6524587321e-29,m^2,1e-9
+DT-91,published-dates,"Earth's oceans gone (published, Schroder & Smith 2008 / Kasting 1988)",1.0e9,yr,0.5
+DT-92,published-dates,"Sun leaves main sequence (published, Schroder & Smith 2008, 10.00 - 4.58 Gyr)",5.42e9,yr,0.01
+DT-93,published-dates,"Earth engulfed at RGB tip (published, Schroder & Smith 2008, 12.17 - 4.58 Gyr)",7.59e9,yr,0.01
+DT-94,published-dates,"Sun a white dwarf after AGB tip (published, Schroder & Smith 2008, 12.30 - 4.58 Gyr)",7.72e9,yr,0.01
+DT-95,published-dates,"Milky Way-Andromeda first close pass (published, van der Marel et al. 2012)",3.87e9,yr,0.11
+DT-96,published-dates,"Milky Way-Andromeda merger (published, van der Marel et al. 2012)",5.86e9,yr,0.28
+DT-97,published-dates,"Milky Way-Andromeda merger chance within 10 Gyr (published, Sawala et al. 2025)",0.5,,0.2
+DT-98,published-dates,"Milky Way-Andromeda merger chance within 10 Gyr (published, Wu et al. 2026)",0.90,,0.28
+DT-99,published-dates,"Milky Way-Andromeda merger median date (published, Wu et al. 2026)",6.5e9,yr,0.23
+DT-100,published-dates,"smallest star hydrogen-burning lifetime (published, Laughlin et al. 1997)",1.0e13,yr,0.5
+DT-101,published-dates,"star formation ends (published, Adams & Laughlin 1997)",1e14,yr,1.0
+DT-102,published-dates,"planet at 1 AU stripped by passing star (published, Adams & Laughlin 1997)",1.3e15,yr,1.0
+DT-103,published-dates,"galaxy sheds its stars (published, Adams & Laughlin 1997, 1e19 to 1e20 yr)",1e19,yr,9.0
+DT-104,published-dates,"stelliferous era end / degenerate era start (published decade 15, Adams & Laughlin 1997)",1e15,yr,0
+DT-105,published-dates,"degenerate era end / black-hole era start (published decade 38, Adams & Laughlin 1997)",1e38,yr,0
+DT-106,published-dates,"black-hole era end (published decade 100, Adams & Laughlin 1997)",1e100,yr,0
+SR-131,first-person,"Wigner rotation: two perpendicular boosts of rapidity 1, composed; angle of the rotation left over",24.11,deg,0.001
+SR-132,first-person,"Wigner rotation: two perpendicular boosts of 0.9 c, composed; angle of the rotation left over",42.90,deg,0.001
+SR-133,first-person,"thrust loop: four thrusts of rapidity 1 each held in the ship's own axes, along +x, +y, -x, -y; angle the ship ends turned by",78.01,deg,0.001
+SR-134,first-person,"thrust loop of SR-133: speed left over",0.7036,c,0.001
+SR-135,first-person,"Thomas precession: a gyroscope carried once round a circle at 0.6 c by boosts with no turning in its own frame; angle it ends turned by",90.00,deg,0.001
+SR-136,first-person,"a rod of rest length 1 at 0.9 c coming head-on: length of its image along the line of sight (the two ends' retarded positions)",4.359,length,0.001
+SR-137,first-person,"a rod of rest length 1 at 0.9 c going away: length of its image along the line of sight",0.2294,length,0.001
+SR-138,first-person,"Born-rigid rocket of rest length 1, tail at proper acceleration 1 (c = 1): nose clock when the tail clock reads 1",2.000,,0.001
+SR-139,first-person,"ship from rest at proper acceleration 1 (c = 1) seen from its start point at t = 3: proper time on the ship's clock in the image",1.386,,0.001
+SR-140,first-person,"slow light at c = 20 m/s on a millisecond clock: light-travel time over a displacement of (3, 4, 12) m",650,ms,0.001
+SR-141,collisions,"equal masses, target at rest, projectile at 0.8 c, symmetric elastic scattering: opening angle between the outgoing paths",81.79,deg,0.001
+SR-142,collisions,"head-on elastic collision, mass 1 at 0.8 c into mass 2 at rest: speed of the target afterwards",0.6423,c,0.001
+SR-143,collisions,"projectile fired forward at 0.6 c from a ship moving at 0.8 c: its speed in the world",0.9459,c,0.001
+SR-144,collisions,"projectile fired sideways at 0.6 c (ship frame) from a ship moving at 0.8 c: its speed in the world",0.8773,c,0.001
+SR-145,shots,"laser fired sideways (ship frame) from a ship moving at 0.6 c: angle in the world between the beam and the ship's motion",53.13,deg,0.001
+SR-146,shots,"gun fired straight back at 0.5 c (ship frame) from a ship moving forward at 0.8 c: the bullet's world velocity along the motion",0.5,c,0.001
+SR-147,shots,"laser fired at a target 1 light-second away moving across the line of sight at 0.6 c: time until it hits",1.25,s,0.001
+SR-148,shots,"light pulse along +x from (-1, 1, 0) ls at t = 0, scattered by air at rest; observer at the origin at t = 3 s: distance along the beam of the front they see",1.75,ls,0.001
+SR-149,shots,"same pulse and observer: speed at which they see the lit front move along the beam",0.625,c,0.001
+SR-150,shots,"light along -x from x = 10 ls at t = 0 at a sphere of rest radius 1 ls moving +x at gamma = 2, centred at the origin at t = 0: world time it enters (invariant rule, rest-frame entry)",5.0910,s,0.001
+SR-151,shots,"same shot: how much earlier the world-sphere rule (within 1 ls of the centre at the same world time) puts the entry",0.26795,s,0.001
+SR-152,track,"barn 15 m long, both doors shut together in the barn frame; in the frame of a pole at 0.8 c: how much earlier the exit door shuts, c times",20.0,m,0.001
+SR-153,track,"twin trip: burn at proper acceleration c^2 / 15 m to 0.8 c, coast 100 m, turn round (0.8 c to 0.8 c back, same acceleration), coast, burn to rest at home; the traveller's clock at c = 20 m/s",10.7958,s,0.0001
+SR-154,track,"same trip: home's clock at c = 20 m/s",16.5,s,0.0001
+SR-155,track,"same trip: home time swept by the traveller's line of simultaneity during the turnaround, at c = 20 m/s",10.8,s,0.0001
+SR-156,track,"Bell's spaceships 40 m apart in the world frame, same proper acceleration, coasting at rapidity 1.5: their separation in their own frame",94.096,m,0.0001
+SR-157,track,"train with posts 39.4 m apart (rest) at 0.6 c, a flash from the middle reaches both together on the train: how much earlier the rear catches it in the ground frame, c times",29.55,m,0.0001
+SR-158,track,"light clock with mirrors 6 m apart across the motion, on a train at 0.6 c: one tick (there and back) on the ground, c times",15.0,m,0.0001
+SR-159,ring,"ring station of radius 30 m turning with rim speed 0.5 c, light sent both ways round from a point on the rim: how much later the co-rotating pulse gets back (world time, Sagnac), at c = 20 m/s",12.566,s,0.001
+SR-160,ring,"same ring: the Sagnac delay on the emitter's own clock",10.883,s,0.001
+SR-161,ring,"same ring: rim clocks Einstein-synchronised neighbour to neighbour once round: how far the last disagrees with the first, rim proper time, at c = 20 m/s",5.4414,s,0.001
+SR-162,ring,"same ring: that synchronisation gap in world time",6.2832,s,0.001
+SR-163,ring,"same ring: proper acceleration felt standing on the rim, at c = 20 m/s",4.4444,m/s^2,0.001
+SR-164,ring,"same ring: rim circumference measured by rulers riding the rim (Ehrenfest)",217.66,m,0.001
+SR-165,ring,"same ring: Thomas precession of a gyroscope carried once round on the rim",55.692,deg,0.001

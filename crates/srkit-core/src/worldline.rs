@@ -291,6 +291,22 @@ mod owned {
             self.segs.push(Anchored::new(seg, tau0));
             Ok(())
         }
+        /// Drop the segments that end before coordinate time `t`, keeping at least the last one, and return how
+        /// many were dropped. Proper-time anchors are kept, so `tau` is unchanged wherever it is still defined.
+        ///
+        /// For a worldline that grows as a game runs: once nothing can still see the old segments (every
+        /// observer's past light cone has passed them), they can go. Queries before the new first segment then
+        /// extrapolate that segment backwards, as they always do before the first `t0`.
+        pub fn prune_before(&mut self, t: f64) -> usize {
+            let keep_from = self
+                .segs
+                .iter()
+                .position(|a| !(a.seg.t1() < t))
+                .unwrap_or(self.segs.len() - 1)
+                .min(self.segs.len() - 1);
+            self.segs.drain(..keep_from);
+            keep_from
+        }
         /// Borrow as a [`Worldline`] for queries.
         pub fn view(&self) -> Worldline<'_> {
             Worldline::new(&self.segs).expect("validated when built")

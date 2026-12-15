@@ -139,6 +139,16 @@ function finish() {
   const b = SRKit.optics.boost([0, 0, 1.5], 3, [1, 2, 0.5]), bb = SRKit.optics.boost([0, 0, -1.5], b.t, b.X); near(bb.t, 3, 'a boost and its inverse', 1e-13); near(bb.X[2], 0.5, 'a boost and its inverse (z)', 1e-13);
   near(SRKit.optics.compose([0.5, 0, 0], [0.5, 0, 0])[0], 0.8, 'velocities compose: 0.5 c and 0.5 c make 0.8 c');
   near(SRKit.optics.playback([0, 0, 0], [1, 0, 0], [0, 0, 0]), 1, 'two bodies at rest see each other in real time');
+  { // first-person optics: aberrate as a vector, its inverse, and the oracle rows SR-123 to SR-127
+    const w9 = [Math.atanh(0.9), 0, 0], th = 120 * Math.PI / 180;
+    const s = SRKit.optics.aberrate(w9, [Math.cos(th), Math.sin(th), 0]); near(Math.acos(s.n[0]) * 180 / Math.PI, 43.3417582272, 'oracle SR-123: aberration of a source 120 deg off the bow at 0.9 c', 1e-11);
+    near(SRKit.optics.searchlight(SRKit.optics.aberrate(w9, [1, 0, 0]).D).surfaceBrightness, 361, 'oracle SR-124: D^4 dead ahead at 0.9 c', 1e-12);
+    const back = SRKit.optics.deaberrate(w9, s.n); near(back.n[0], Math.cos(th), 'deaberrate inverts aberrate', 1e-14); near(back.D, s.D, 'deaberrate returns the Doppler factor of the same ray', 1e-14);
+    near(SRKit.optics.searchlight(SRKit.optics.deaberrate(w9, [0, 1, 0]).D).surfaceBrightness, 0.0361, 'oracle SR-127: seen abeam, D^4 = gamma^-4', 1e-12);
+    const tilt = [0.3, -0.7, 1.1], n = [0.2, 0.5, -0.8], a = SRKit.optics.aberrate(tilt, n), k = SRKit.optics.boost(tilt, 1, n.map(c => -c / Math.hypot(...n)));
+    near(a.D, k.t, 'aberrate: Doppler is the boosted photon energy', 1e-13); near(a.n[2], -k.X[2] / Math.hypot(...k.X), 'aberrate: direction is the boosted photon momentum', 1e-13);
+    near(SRKit.optics.emissionDistance(10, SRKit.optics.aberrate([Math.atanh(0.6), 0, 0], [0, 1, 0]).D), 12.5, 'oracle SR-130: light age times D', 1e-13);
+  }
   const basis = SRKit.optics.basis([0.5, 0, 0]); ok(basis.f[0] === 0.5 && basis.u[2] === 1 && Math.abs(basis.r[1] + 0.5) < 1e-15, 'basis');
   near(SRKit.rocket.massRatio(2), Math.exp(2), 'photon rocket'); near(SRKit.rocket.phiOf(SRKit.rocket.massRatio(1.3, 0.1), 0.1), 1.3, 'the rocket equation inverts');
   near(SRKit.rocket.energy(1, 1, 0.5), 2 * Math.expm1(1), 'propellant energy'); near(SRKit.rocket.sailPhi(0.5), Math.log(2), 'sail');
@@ -201,6 +211,94 @@ function finish() {
   ok(ps.mod(far + 12345n, yearPs) === 12345n && ps.mod(far, 0n) === null && ps.mod(far, -5n) === null, 'mod with a period past 2^64');
   for (const bad of [{ bits: 256 }, { bits: 640 }, { ticksPerSecond: 0 }, { ticksPerSecond: 1e13 }, { ticksPerSecond: 1000.5 }, { gridPerMetre: 0 }, { gridPerMetre: 1e7 }, { ticksPerSecond: NaN }]) { assert.throws(() => T.clock(bad), RangeError); checks++; }
   ok(Object.isFrozen(ns768) && T.clock().bits === 384 && T.clock().ticksPerSecond === 1000, 'clock() with no options is the default clock');
+
+  // ---- slow light: the exact clock with c set to 10 m/s ----
+  {
+    const slow = T.clock({ cMetresPerSecond: 10 });
+    ok(slow.cMetresPerSecond === 10 && slow.lightTicks([10, 0, 0]) === '1000' && slow.lightTicks([11, 0, 0]) === '1100', 'a 10 m/s clock: light takes a second over 10 m');
+    ok(slow.classify('1000', [6, 8, 0]) === 'null' && slow.classify('999', [6, 8, 0]) === 'spacelike' && slow.classify('1001', [6, 8, 0]) === 'timelike', 'causal order at a slow c, exact');
+    ok(slow.arrived('0', '1000', [0, 10, 0]) && !slow.arrived('0', '999', [0, 10, 0]) && slow.lightStepsPerTick === 0.01, 'arrival at a slow c');
+    ok(T.lightTicks([299792458, 0, 0]) === '1000', 'the default clock still has the real c after a slow one ran');
+    for (const bad of [0, -1, 1.5, 299792459, NaN]) { assert.throws(() => T.clock({ cMetresPerSecond: bad }), RangeError); checks++; }
+  }
+  // ---- Lorentz transformations: Wigner rotation and attitudes ----
+  {
+    const L = SRKit.lorentz, half = (p) => [Math.sinh(p / 2), Math.cosh(p / 2)];
+    for (const [p1, p2, th] of [[1, 1, Math.PI / 2], [3, 0.5, 2.5], [0.2, 4, 0.3]]) {
+      const w = L.wigner([p1, 0, 0], [p2 * Math.cos(th), p2 * Math.sin(th), 0]);
+      const [s1, c1] = half(p1), [s2, c2] = half(p2);
+      near(w.r[2], -2 * Math.atan2(Math.sin(th) * s1 * s2, c1 * c2 + Math.cos(th) * s1 * s2), `Wigner angle ${p1} ${p2} ${th}`, 1e-12);
+      ok(Math.abs(w.r[0]) + Math.abs(w.r[1]) < 1e-14, 'the Wigner axis is w1 x w2');
+      // the composed velocity is the relativistic sum of the two velocities
+      const u = SRKit.optics.compose([Math.tanh(p1), 0, 0], [Math.tanh(p2) * Math.cos(th), Math.tanh(p2) * Math.sin(th), 0]);
+      const b = Math.tanh(Math.hypot(...w.w)), n = Math.hypot(...w.w);
+      ok([0, 1, 2].every(i => Math.abs(u[i] - w.w[i] * b / n) < 1e-12), 'composed rapidity matches velocity addition');
+    }
+    // a square of four equal thrusts, each along the body axes, comes back to rest turned about the square's normal
+    let a = L.rest();
+    for (const d of [[1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0]]) a = L.thrust(a, d);
+    ok(Math.hypot(...a.w) > 0.1 && Math.abs(a.q[1]) + Math.abs(a.q[2]) < 1e-14 && Math.abs(a.q[3]) > 0.05, 'a closed loop of body-axis thrusts leaves a rotation about z');
+    const t = L.turn(L.rest(), [0, 0, Math.PI / 2]), e = L.toWorld(t, 2, [1, 0, 0]);
+    ok(Math.abs(e.t - 2) < 1e-15 && Math.abs(e.X[0]) < 1e-15 && Math.abs(e.X[1] - 1) < 1e-15, 'a turn of 90 degrees about z takes body x to world y');
+    assert.throws(() => L.thrust(L.rest(), [NaN, 0, 0]), RangeError); checks++;
+  }
+  // ---- rigid bodies: retarded events ----
+  {
+    const B = SRKit.body, ship = { kind: 'inertial', t0: 0, X0: [0, 0, 0], w: [Math.atanh(0.9), 0, 0] };
+    const xis = new Float64Array([0, 0, 0, 1, 0, 0, -1, 0.5, 0, 0, 0, 2]), eye = [0, 5, 0];
+    const r = B.seenBatch(ship, xis, 10, eye);
+    for (let i = 0; i < 4; i++) {
+      const row = r.subarray(8 * i, 8 * i + 8), d = Math.hypot(eye[0] - row[1], eye[1] - row[2], eye[2] - row[3]);
+      near(10 - row[0], d, `body point ${i} is on the past light cone`, 1e-13);
+      const p = B.pointAt(ship, [xis[3 * i], xis[3 * i + 1], xis[3 * i + 2]], row[0]);
+      ok(Math.hypot(p.X[0] - row[1], p.X[1] - row[2], p.X[2] - row[3]) < 1e-12 && row[7] === 1, `body point ${i} agrees with pointAt`);
+    }
+    // the nose (offset +1 along the motion) sits 1/γ ahead of the origin at one world time
+    const g = 1 / Math.sqrt(1 - 0.81);
+    near(B.pointAt(ship, [1, 0, 0], 3).X[0] - B.pointAt(ship, [0, 0, 0], 3).X[0], 1 / g, 'contraction along the motion', 1e-14);
+    const rocket = B.bornFromRest(0, [0, 0, 0], [1, 0, 0], 1, 2);
+    const s = B.seenBatch(rocket, new Float64Array([0, 0, 0, -0.5, 0, 0, -1.5, 0, 0]), 4, [0, 2, 0]);
+    ok(s[7] === 1 && s[15] === 1 && s[23] === 0 && Number.isNaN(s[16]), 'a point behind the Born horizon is out of sight');
+    near(s[6] , Math.asinh(s[0] / 1) , 'the origin is seen while accelerating, at rapidity asinh(t)', 1e-12);
+    ok(B.pointAt(rocket, [-1.5, 0, 0], 1) === null, 'pointAt is null beyond the horizon');
+  }
+  // ---- collisions ----
+  {
+    const C = SRKit.collide, gam = (u) => Math.sqrt(1 + u[0] * u[0] + u[1] * u[1] + u[2] * u[2]);
+    const a = { t: 0, X: [0, 0, 0], u: [2, 0.3, 0], m: 1, r: 0.5 }, b = { t: 1, X: [10, 1, 0.2], u: [-0.5, 0, 0], m: 3, r: 1 };
+    const c = C.contact(a, b);
+    ok(c && c.ea.X.length === 3 && c.ua.length === 3 && Number.isFinite(c.cmTime) && c.immediate === false, 'contact gives both kink events and velocities');
+    ok(C.contact({ t: 0, X: [0, 0, 0], u: [0, 0, -2], m: 1, r: 0.075 }, { t: 0, X: [-0.0825, 0, -0.143], u: [0, 0, 0], m: 1, r: 0.075 }).immediate === true, 'contact reports an immediate contact');
+    for (const k of [0, 1, 2]) near(a.m * a.u[k] + b.m * b.u[k], a.m * c.ua[k] + b.m * c.ub[k], `contact conserves momentum ${k}`, 1e-13);
+    near(a.m * gam(a.u) + b.m * gam(b.u), a.m * gam(c.ua) + b.m * gam(c.ub), 'contact conserves energy', 1e-13);
+    ok(C.contact({ ...a, t: c.ea.t, X: c.ea.X, u: c.ua }, { ...b, t: c.eb.t, X: c.eb.X, u: c.ub }) === null, 'no second contact after the bounce');
+    const [, t2] = C.elastic(1, [4 / 3, 0, 0], 2, [0, 0, 0], [1, 0, 0]);
+    near(t2[0] / gam(t2), 88 / 137, 'head-on: the target leaves at 88/137 c', 1e-14);
+    ok(C.elastic(1, [-1, 0, 0], 1, [0, 0, 0], [1, 0, 0]) === null, 'elastic is null when not closing');
+    const w = [4 / 3, 0, 0], f = C.fromFrame(w, [0.75, 0, 0]);
+    near(f[0] / gam(f), 1.4 / 1.48, 'fromFrame composes velocities', 1e-14);
+    const back = C.toFrame(w, f);
+    near(back[0], 0.75, 'toFrame inverts fromFrame', 1e-14);
+    ok(C.reflect([1, -2, 0], [0, 2, 0])[1] === 2, 'reflect flips the normal component');
+    assert.throws(() => C.contact({ ...a, m: -1 }, b), RangeError); checks++;
+  }
+  // ---- worldlines that grow and forget ----
+  {
+    const g = SRKit.Worldline.from([mk.rest(0, 1, [0, 0, 0])]);
+    g.push(mk.lin(1, 2, [0, 0, 0], [0.6, 0, 0])).push(mk.rest(2, Infinity, [0.6, 0, 0]));
+    ok(g.length === 3 && g.continuous(1e-12, 1) && !g.continuous() && Math.abs(g.tau(3) - (1 + 0.8 + 1)) < 1e-15, 'push carries proper time on along the chain');
+    ok(g.prune(2.5) === 2 && g.length === 1 && Math.abs(g.tau(3) - 2.8) < 1e-15, 'prune drops what ended, keeping proper time');
+    ok(g.prune(1e9) === 0 && g.length === 1, 'prune keeps the last segment');
+    assert.throws(() => g.push(mk.rest(0, 1, [0, 0, 0])), RangeError); checks++;
+    g.free();
+  }
+
+  // ---- shots: a sphere entered in its rest frame (oracle SR-150) ----
+  {
+    const b = Math.sqrt(0.75), hit = SRKit.shoot.sphereEntry(0, [10, 0, 0], [-1, 0, 0], 0, [0, 0, 0], [2 * b, 0, 0], 1);
+    near(hit.t, 9.5 / (1 + b), 'shoot.sphereEntry: the contracted front', 1e-13);
+    ok(SRKit.shoot.sphereEntry(0, [10, 1.5, 0], [-1, 0, 0], 0, [0, 0, 0], [2 * b, 0, 0], 1) === null, 'shoot.sphereEntry: a miss is null');
+  }
 
   // ---- other hosts ----
   const src = fs.readFileSync(path.join(dist, 'srkit.js'), 'utf8');

@@ -228,6 +228,62 @@ impl Hyperbolic {
             x: self.p0 - self.n * (self.ch0 / self.alpha),
         }
     }
+
+    /// The light-cone root in closed form: the coordinate time of the event on this hyperbola (continued
+    /// for ever both ways) whose light reaches `event` (`past = true`, as [`Segment::send`]), or that light
+    /// from `event` reaches (`past = false`, as [`Segment::recv`]). `None` if there is none.
+    ///
+    /// Measured from the segment's start, with `w` the rapidity gained, `dt = tE - t0`, `dx = xE - p0`,
+    /// `X = dx·n` and `M = |dx|² - dt²` (the interval to the start), the light-cone condition
+    /// `(dt - S/α)² = |dx - n C/α|²`, with `S = sinh(φ0 + w) - sinh φ0` and `C = cosh(φ0 + w) - cosh φ0`, reduces
+    /// by `S² - C² = 2 (cosh w - 1)` to
+    ///
+    /// ```text
+    /// P (cosh w - 1) + Q sinh w = M,   P = 2/α² + 2 (X cosh φ0 - dt sinh φ0)/α,   Q = 2 (X sinh φ0 - dt cosh φ0)/α,
+    /// ```
+    ///
+    /// a quadratic in `y = e^w`: `(P + Q) y² - 2 (M + P) y + (P - Q) = 0`. Its two roots are the crossings of
+    /// the past and the future light cone (a timelike curve crosses each at most once). Working from the start,
+    /// not the pivot, keeps the digits when the pivot is far away (a high starting rapidity or a weak thrust).
+    pub fn cone_closed_form(&self, event: Event, past: bool) -> Option<f64> {
+        let (a, sh0, ch0) = (self.alpha, self.sh0, self.ch0);
+        let dt = event.t - self.t0;
+        let dx = event.x - self.p0;
+        let x = dx.dot(self.n);
+        let m = dx.norm_squared() - dt * dt;
+        let p = 2.0 / (a * a) + 2.0 * (x * ch0 - dt * sh0) / a;
+        let q = 2.0 * (x * sh0 - dt * ch0) / a;
+        let (qa, qb, qc) = (p + q, -2.0 * (m + p), p - q);
+        let disc = qb * qb - 4.0 * qa * qc;
+        if !(disc >= 0.0) {
+            return None;
+        }
+        // the root of larger magnitude by the usual formula, the other from the product of the roots
+        let big = -0.5 * (qb + libm::copysign(libm::sqrt(disc), qb));
+        let roots = [
+            if qa != 0.0 { big / qa } else { f64::NAN },
+            if big != 0.0 { qc / big } else { f64::NAN },
+        ];
+        let mut best: Option<(f64, f64)> = None;
+        for y in roots {
+            if !(y > 0.0 && y.is_finite()) {
+                continue;
+            }
+            let w = libm::log(y);
+            let h = libm::sinh(0.5 * w);
+            let s = sh0 * 2.0 * h * h + ch0 * libm::sinh(w);
+            let t = self.t0 + s / a;
+            if !t.is_finite() || (past && t > event.t) || (!past && t < event.t) {
+                continue;
+            }
+            // of two candidates on the same side (rounding near a tangency), keep the nearer to the event
+            let gap = (t - event.t).abs();
+            if best.is_none_or(|(_, g)| gap < g) {
+                best = Some((t, gap));
+            }
+        }
+        best.map(|(t, _)| t)
+    }
 }
 
 impl Steered {
@@ -883,6 +939,11 @@ impl Segment {
         if hi.is_finite() && f(hi).0 < 0.0 {
             return None;
         }
+        if let Self::Hyperbolic(g) = self {
+            if let Some(t) = polish(f, g.cone_closed_form(event, false), lo, hi, event.t) {
+                return Some(t);
+            }
+        }
         match self {
             Self::Rest(g) => Some(event.t + g.p.dist(event.x)),
             Self::Inertial(g) => {
@@ -941,6 +1002,11 @@ impl Segment {
         if lo.is_finite() && f(lo).0 > 0.0 {
             return None;
         }
+        if let Self::Hyperbolic(g) = self {
+            if let Some(t) = polish(f, g.cone_closed_form(event, true), lo, hi, event.t) {
+                return Some(t);
+            }
+        }
         match self {
             Self::Rest(g) => Some(event.t - event.x.dist(g.p)),
             Self::Inertial(g) => {
@@ -970,6 +1036,29 @@ impl Segment {
             }
         }
     }
+}
+
+/// Finish a closed-form light-cone root with two Newton steps on `f` (value and slope), and accept it only if it
+/// lies in `[lo, hi]` and `f` there is zero to rounding; `None` sends the caller to the bracketed search.
+fn polish(
+    f: impl Fn(f64) -> (f64, f64),
+    guess: Option<f64>,
+    lo: f64,
+    hi: f64,
+    te: f64,
+) -> Option<f64> {
+    let mut t = guess?;
+    for _ in 0..2 {
+        let (v, d) = f(t);
+        if v == 0.0 || !(d > 0.0) {
+            break;
+        }
+        t -= v / d;
+    }
+    let (v, _) = f(t);
+    // f = t ± r - tE: its rounding is a few units in the last place of the largest of the three
+    let scale = t.abs().max(te.abs()).max((t - te).abs()).max(1.0);
+    (t >= lo && t <= hi && v.abs() <= 64.0 * f64::EPSILON * scale).then_some(t)
 }
 
 /// Light-cone roots on a light-like segment.

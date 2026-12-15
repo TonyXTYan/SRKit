@@ -75,6 +75,10 @@ export declare class Worldline {
   static fromAnchored(segs: Segment[]): Worldline;
   readonly length: number;
   free(): void;
+  /** Append a segment starting no earlier than the last; proper time carries on along the chain. */
+  push(g: Segment): this;
+  /** Drop the segments that end before t, keeping at least one; returns how many went. */
+  prune(t: number): number;
   at(t: number): State & { tau: number };
   tau(t: number): number;
   tOfTau(tau: number): number;
@@ -149,6 +153,15 @@ export interface OrbitApi {
 export interface OpticsApi {
   /** Aberration and Doppler for a source in direction (a, br, bu) in the observer's forward, right and up axes. */
   observe(phi: number, a: number, br: number, bu: number, aberration?: boolean): { D: number; th: number; thp: number; f: number; r: number; u: number };
+  /** An observer of rapidity vector w (along its velocity, length its rapidity) sees a source in rest-frame direction n
+   *  along the returned unit `n`, with Doppler factor D. Axes are carried over by the pure boost. */
+  aberrate(w: Vec3, n: Vec3): { n: Vec3; D: number };
+  /** The inverse: the rest-frame direction of the ray seen along `seen`, and the Doppler factor it arrives with. */
+  deaberrate(w: Vec3, seen: Vec3): { n: Vec3; D: number };
+  /** The searchlight laws for Doppler factor D. */
+  searchlight(D: number): { frequency: number; specificIntensity: number; surfaceBrightness: number; pointFlux: number; solidAngle: number };
+  /** light age x D: the observer-frame time back to, and distance of, the emission of light received now. */
+  emissionDistance(lightAge: number, D: number): number;
   playback(V: Vec3, n: Vec3, VB: Vec3): number;
   basis(V: Vec3): { f: Vec3; u: Vec3; r: Vec3 };
   /** Boost (dt, dX) into the frame whose velocity points along w with rapidity |w|. */
@@ -180,6 +193,8 @@ export interface ExactTime {
   ticksPerSecond: number;
   /** Grid steps to the metre: 1 for a metre grid. */
   gridPerMetre: number;
+  /** The speed of light this clock enforces, metres per second: 299792458 unless the clock was made for a slow-c world. */
+  cMetresPerSecond: number;
   /** Grid steps light covers in one tick. Keep it in the hundreds or more: a nanosecond tick needs a millimetre grid. */
   lightStepsPerTick: number;
   /** log10 of the longest time the clock holds, in years: 105.1 for 384 bits of milliseconds. */
@@ -208,10 +223,72 @@ export interface ClockOptions {
   ticksPerSecond?: number;
   /** A whole number from 1 to 1e6. */
   gridPerMetre?: number;
+  /** A slower speed of light for a slow-c world, in whole metres per second from 1 to 299792458 (the default). */
+  cMetresPerSecond?: number;
+}
+
+/** A body's velocity and orientation: B(w) R, the boost and the rotation held apart. */
+export interface Attitude {
+  /** Rapidity vector in world axes: velocity tanh|w| along w. */
+  w: Vec3;
+  /** Unit quaternion [w, x, y, z]: body axes to world axes, after the boost. */
+  q: [number, number, number, number];
+}
+export interface LorentzApi {
+  /** B(w1) B(w2) = B(w) R: the composed rapidity vector and the Wigner rotation vector r. */
+  wigner(w1: Vec3, w2: Vec3): { w: Vec3; r: Vec3 };
+  rest(): Attitude;
+  /** Change velocity by the rapidity vector d in body axes (a thrust a held for proper time tau along n is d = a tau n). */
+  thrust(att: Attitude, d: Vec3): Attitude;
+  /** Rotate the body by the rotation vector r in body axes. */
+  turn(att: Attitude, r: Vec3): Attitude;
+  /** A four-vector in body axes, in world axes. */
+  toWorld(att: Attitude, t: number, X: Vec3): { t: number; X: Vec3 };
+}
+export type RigidBody =
+  | { kind: 'inertial'; t0: number; X0: Vec3; w: Vec3; q?: [number, number, number, number] }
+  | { kind: 'born'; pivot: { t: number; X: Vec3 }; n: Vec3; alpha: number; qa: number; qb: number; q?: [number, number, number, number] };
+export interface BodyApi {
+  /** At rest until t0, then Born-rigid acceleration (the origin's proper acceleration alpha along n) until rapidity phiEnd. */
+  bornFromRest(t0: number, X0: Vec3, n: Vec3, alpha: number, phiEnd?: number, q?: [number, number, number, number]): RigidBody;
+  /** Where the point with body offset xi is at world time t; null beyond a Born horizon. */
+  pointAt(b: RigidBody, xi: Vec3, t: number): { X: Vec3; w: Vec3; tau: number } | null;
+  /** Retarded events of many points seen from (tE, XE): 8 numbers per point, emission t, x, y, z, Doppler factor,
+   *  proper time, rapidity, and 1 (0 with NaN if out of sight). */
+  seenBatch(b: RigidBody, xis: Float64Array | number[], tE: number, XE: Vec3): Float64Array;
 }
 
 /** A flat universe of matter and a cosmological constant, seen from inside. Times in years since the Big Bang, lengths in
  *  light-years; comoving lengths are proper lengths today. Radiation is not included. */
+/** Shots (srkit_core::shoot), c = 1. */
+export interface ShootApi {
+  /** World proper velocity of a projectile fired at speed w (0 <= w < 1) along dir in the frame of proper velocity u. */
+  projectile(u: Vec3, dir: Vec3, w: number): Vec3;
+  /** World unit direction of light sent along dir in the frame of proper velocity u. */
+  lightDirection(u: Vec3, dir: Vec3): Vec3;
+  /** Light from event (t, X) meeting the body at (tb, Xb) moving with velocity v (|v| < 1). */
+  lightIntercept(t: number, X: Vec3, tb: number, Xb: Vec3, v: Vec3): { t: number; X: Vec3 };
+  /** A pulse from (t, X) along n, scattered by a medium at rest, as the observer at (T, Xo) sees it: the distance s along the beam of the lit front (Infinity: all at once) and the speed it is seen to move at; null before its start is seen. */
+  scatterFront(t: number, X: Vec3, n: Vec3, T: number, Xo: Vec3): { s: number; speed: number } | null;
+  /** A shot from (t, X) at world velocity v (|v| <= 1) entering a sphere of rest radius r whose centre is at (tc, Xc) with proper velocity u, solved in the sphere's rest frame (it is contracted in the world); null on a miss. */
+  sphereEntry(t: number, X: Vec3, v: Vec3, tc: number, Xc: Vec3, u: Vec3, r: number): { t: number; X: Vec3 } | null;
+}
+/** A ball for collide.contact: an event (t, X) on its straight worldline, proper velocity u = gamma v, rest mass m, rest radius r (c = 1). */
+export interface Ball { t: number; X: Vec3; u: Vec3; m: number; r: number }
+/** Elastic collisions conserving four-momentum (srkit_core::collide). Proper velocities, c = 1. */
+export interface CollideApi {
+  /** First touch: centres r_a + r_b apart in the pair's zero-momentum frame, closing. Each ball kinks at its own event. */
+  contact(a: Ball, b: Ball): { ea: { t: number; X: Vec3 }; eb: { t: number; X: Vec3 }; ua: Vec3; ub: Vec3; normal: Vec3; cmTime: number; immediate: boolean } | null;
+  /** New proper velocities for a zero-momentum-frame normal n (from 1 towards 2); null if the bodies are not closing along n. */
+  elastic(m1: number, u1: Vec3, m2: number, u2: Vec3, n: Vec3): [Vec3, Vec3] | null;
+  /** A world proper velocity as measured in the frame moving with proper velocity w. */
+  toFrame(w: Vec3, u: Vec3): Vec3;
+  /** A proper velocity measured in the frame moving with w, in the world: relativistic velocity composition. */
+  fromFrame(w: Vec3, u: Vec3): Vec3;
+  /** Bounce off a wall at rest with normal n. */
+  reflect(u: Vec3, n: Vec3): Vec3;
+}
+
 export interface Cosmology {
   h0: number; omegaM: number;
   age(): number; scaleFactor(t: number): number; timeAtScaleFactor(a: number): number; hubble(t: number): number;
@@ -270,6 +347,10 @@ export interface SRKitApi {
   trip: TripApi;
   orbit: OrbitApi;
   optics: OpticsApi;
+  lorentz: LorentzApi;
+  body: BodyApi;
+  collide: CollideApi;
+  shoot: ShootApi;
   rocket: RocketApi;
   kepler(meanAnomaly: number, e: number): number;
   /** Exact time. The object itself is the default clock (384 bits, milliseconds, metres); `u384` to `u1024` are the four

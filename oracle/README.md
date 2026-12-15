@@ -4,19 +4,20 @@
 
 Two independent things reproduce it:
 
-- `oracle_check.py` computes every row from its formula with mpmath, NumPy and SciPy, and reports each as MATCH, ROUNDED, AMBIGUOUS or MISMATCH. It shares no code with the crates, and fails if a row has no check.
+- `oracle_check.py` computes every row from its formula with mpmath, NumPy and SciPy, and reports each as MATCH, ROUNDED, CITED, AMBIGUOUS or MISMATCH. It shares no code with the crates, and fails if a row has no check.
 
   ```sh
   python oracle/oracle_check.py        # needs numpy, scipy and mpmath
   ```
 
-- The crates' `tests/oracle.rs` read the same file at build time and recompute their rows through the public API: `srkit-core` 47 rows, `srkit-flrw` the cosmology rows, `srkit-gr` the gravity rows. The Python binding's tests do the same for the core's rows. Rows that are game design (megastructures, power budgets) and the navigation rows (SR-74 to SR-79 and SR-88 to SR-110, which the Navigator's page quotes) belong to no crate yet and are left to `oracle_check.py`.
+- The crates' `tests/oracle.rs` read the same file at build time and recompute their rows through the public API: `srkit-core` 90 rows (47, the first-person optics rows SR-123 to SR-130, the motion rows SR-131 to SR-140, the collision rows SR-141 to SR-144, the shot rows SR-145 to SR-151, the Track rows SR-152 to SR-158 and the Ring rows SR-159 to SR-165 in tests of their own), `srkit-flrw` the cosmology rows, `srkit-gr` the gravity rows. The Python binding's tests do the same for the core's rows. Rows that are game design (megastructures, power budgets) and the navigation rows (SR-74 to SR-79 and SR-88 to SR-110, which the Navigator's page quotes) belong to no crate yet and are left to `oracle_check.py`.
 
 `scripts/` holds the four reference scripts that crate tests cite by name and reproduce to the digits the scripts print (`srkit-flrw/tests/scripts.rs`, `srkit-gr/tests/oracle.rs`). The game's repository keeps the scripts behind its design numbers (`tools/physics-checks/` there).
 
 ## Rules
 
 - **Columns:** `id`, `group`, `quantity`, `stated`, `unit`, `tolerance` (relative; 0.01 means ±1%).
+- **Citations:** a row whose `group` starts with `published-` (`published-places`, `published-dates`, `published-energy`) restates a literature value rather than deriving one. The check restates the source's number, with any unit conversion, and reports CITED when the row agrees with it (MISMATCH when it does not): it guards the transcription, not the physics, and the note names the source.
 - A stated value carries at least three significant figures, so that it can meet a 1% tolerance.
 - Constants are the official ones: exact `c`, the Julian year, CODATA `G`, the IAU nominal `GM☉`. The cosmology is Planck 2018 (`H0` = 67.4 km/s/Mpc, `Ω_m` = 0.315, flat).
 - A stated value is never edited to make a test pass. A disagreement is settled by a derivation, and the row and both checks change together.

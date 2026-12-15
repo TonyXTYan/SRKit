@@ -34,10 +34,13 @@
 #[cfg(feature = "alloc")]
 extern crate alloc;
 
+pub mod body;
 pub mod causal;
+pub mod collide;
 pub mod frames;
 pub mod kepler;
 pub mod kinematics;
+pub mod lorentz;
 pub mod optics;
 pub mod orbit;
 pub mod plan;
@@ -46,6 +49,7 @@ pub mod rindler;
 pub mod rocket;
 pub mod roots;
 pub mod segment;
+pub mod shoot;
 pub mod time;
 pub mod trip;
 pub mod units;
