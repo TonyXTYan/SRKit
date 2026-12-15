@@ -300,6 +300,65 @@ function finish() {
     ok(SRKit.shoot.sphereEntry(0, [10, 1.5, 0], [-1, 0, 0], 0, [0, 0, 0], [2 * b, 0, 0], 1) === null, 'shoot.sphereEntry: a miss is null');
   }
 
+  // ---- dynamics (srkit-gravity): a binary star seen from a receding observer, with slow light (c = 20) ----
+  {
+    const D = SRKit.gravity, live0 = D.live();
+    const sim = new D.Nbody({ g: 1, c: 20 });
+    ok(sim.add(0.5, [0.5, 0, 0], [0, 0.5, 0]) === 0 && sim.add(0.5, [-0.5, 0, 0], [0, -0.5, 0]) === 1 && sim.length === 2, 'two bodies, total mass 1, a = 1: period 2 pi');
+    const T = 2 * Math.PI, e0 = sim.invariants().energy;
+    near(e0, -0.25 + 0.125, 'energy of a circular binary is -G m1 m2 / 2a', 1e-15);
+    sim.step(T / 200, 1400, { record: true });
+    ok(sim.historyLength === 1401 && Math.abs(sim.t - 7 * T) < 1e-9, 'the run is recorded step by step');
+    const inv = sim.invariants();
+    ok(Math.abs(inv.energy / e0 - 1) < 1e-9 && Math.hypot(...inv.P) < 1e-14 && Math.abs(inv.L[2] - 0.25) < 1e-12, 'Yoshida keeps energy to 1e-9 and momentum, angular momentum to rounding');
+    const st = sim.state(); ok(st.length === 14 && st[0] === 0.5 && Math.abs(Math.hypot(st[1] - st[8], st[2] - st[9]) - 1) < 1e-8, 'state() rows: m, X, V; the orbit stays circular');
+    // the exact two-body step agrees with the integrator
+    const k = D.kepler(1, [1, 0, 0], [0, 1, 0], 7 * T);
+    near(st[1] - st[8], k.X[0], 'Kepler step and N-body agree after seven orbits', 1e-8);
+    const el = D.elements(1, [1, 0, 0], [0, 1.2, 0]); near(el.a, 1 / (2 - 1.44), 'elements: a from the energy', 1e-14); near(el.e, 0.44, 'elements: e', 1e-14); ok(D.elements(1, [1, 0, 0], [0, 2, 0]).period === Infinity, 'unbound: period Infinity');
+    // the observer starts 50 away on the axis and recedes at 0.6 c: the image should turn once per T sqrt((1 + b)/(1 - b)) = 2 T of proper time
+    const b = 0.6, gam = 1.25, V = [0, 0, b * 20];
+    ok(sim.seen(0, 0, [0, 0, 50], V) === null, 'light from before the recorded span: null');
+    let turned = 0, prev = null, first = null, last = 0, dop = 0, nd = 0;
+    for (let tau = 0; tau < 10 * T; tau += 0.05) {
+      const t = gam * tau, s = sim.seen(0, t, [0, 0, 50 + V[2] * t], V);
+      if (!s) continue;
+      const a = Math.atan2(s.X[1], s.X[0]);
+      if (prev !== null) { let d = a - prev; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; turned += d; } else first = tau;
+      prev = a; last = tau; dop += s.doppler; nd++;
+      if (nd === 1) ok(Math.abs(s.tEmit - (0.4 * t - 2.5)) < 1e-3 && s.dir[2] < -0.99, 'emission time on the light cone; the binary is seen behind');
+    }
+    near((last - first) / (turned / T), 2 * T, 'apparent period from the receding observer is 2 T', 1e-4);
+    near(dop / nd, 0.5, 'mean Doppler factor sqrt((1 - b)/(1 + b)) = 0.5', 1e-3);
+    // light-speed gravity: a kick reaches the other body only after r/c; the extrapolated field keeps the pair bound
+    const two = (p) => { const s = new D.Nbody({ g: 1, c: 2, propagation: p }); s.add(1, [0, 0, 0], [0, 0, 0]); s.add(1, [10, 0, 0], [0, 0, 0]); return s; };
+    for (const p of ['retarded', 'extrapolated']) {
+      const a = two(p), k = two(p); a.step(0.01, 600); k.step(0.01, 600);
+      const st = k.state(); k.set(1, 1, [st[8], st[9], st[10]], [st[11], st[12] + 0.3, st[13]]);
+      let first = null;
+      for (let n = 0; n < 600 && first === null; n++) { a.step(0.01); k.step(0.01); if (a.state()[5] !== k.state()[5]) first = a.t; }
+      ok(first !== null && first > 10.5 && first < 10.7, `${p}: a kick at t = 6 reaches the body 9.3 away at t = 10.62, after the light (first change at ${first && first.toFixed(3)})`);
+      a.free(); k.free();
+    }
+    const pair = (p, c) => { const s = new D.Nbody({ g: 1, c, propagation: p }); s.add(0.5, [0.5, 0, 0], [0, 0.5, 0]); s.add(0.5, [-0.5, 0, 0], [0, -0.5, 0]); return s; };
+    { const s = pair('extrapolated', 10), e0 = s.invariants().energy; s.step(T / 800, 8000); const d = s.invariants().energy / e0 - 1;
+      ok(d > 0 && d < 2e-4, `extrapolated field at v/c = 0.05: the pair stays bound, binding energy up by ${d.toExponential(2)} in 10 orbits (about 9e-6 per orbit)`); s.free(); }
+    { const s = pair('retarded', 10), e0 = s.invariants().energy; s.step(T / 800, 800); const d = 1 - s.invariants().energy / e0;
+      ok(d > 0.3, `retarded field at v/c = 0.05: the pair gains ${d.toFixed(2)} of its binding energy in one orbit (Laplace: 4 pi v/c = 0.63)`); s.free(); }
+    // a pair placed at 0.6 c: one rest orbit takes gamma T of global time, and each body comes back displaced by V gamma T
+    { const s = pair('instant', 4); s.place({ V: [2.4, 0, 0], dt: T / 2000 });
+      const A = s.global(3), B = s.global(3 + 1.25 * T);
+      ok(Math.abs(B[1] - A[1] - 2.4 * 1.25 * T) < 1e-8 && Math.abs(B[2] - A[2]) < 1e-8 && Math.abs(B[5] - A[5]) < 1e-8, 'boosted pair at 0.6 c runs slow by gamma = 1.25');
+      let vmax = 0; for (let t = 12; t < 30; t += 0.05) { const G = s.global(t); vmax = Math.max(vmax, Math.hypot(G[4], G[5], G[6]) / 4); }
+      near(vmax, (0.6 + 0.125) / (1 + 0.075), 'fastest global speed is the relativistic composition of 0.6 c and 0.125 c', 1e-4);
+      ok(s.global(0.5) === null, "global() before the kept history (it keeps a few steps behind the latest call): null");
+      assert.throws(() => s.place({ V: [4, 0, 0], dt: 0.1 }), RangeError); checks++;
+      s.free(); }
+    assert.throws(() => new D.Nbody({ g: 1, c: 1, propagation: 'instantly' }), RangeError); checks++;
+    sim.free(); ok(D.live() === live0, 'free() releases the system');
+    assert.throws(() => new D.Nbody({ g: 1, c: 0 }), RangeError); assert.throws(() => new D.Nbody({ g: 1, c: 1 }).step(1, 1, { scheme: 'euler' }), RangeError); checks += 2;
+  }
+
   // ---- other hosts ----
   const src = fs.readFileSync(path.join(dist, 'srkit.js'), 'utf8');
   const bare = vm.createContext({}); vm.runInContext(src, bare);   // no console, no Buffer, no atob, no require

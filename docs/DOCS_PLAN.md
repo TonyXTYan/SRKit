@@ -100,6 +100,6 @@ example 2's SR-76/77 are not covered by any crate test today; the example would 
    `ast` only, in place of pdoc, which would need the compiled module). Every relative link on the landing page
    and the docs pages is checked to exist.
 5. Next: fill the 170 missing Rust docs, then deny the lint.
-6. When `srkit-gravity` lands on main: rustdoc picks the crate up with no change; add `SRKit.gravity` to
-   `js/srkit.d.ts` if it is not there, an example 07 (Mercury's perihelion, oracle SR-111), and a conventions
-   section saying that gravity is a weak-field patch in flat spacetime, not general relativity.
+6. Done on the gravity branch (lands with `srkit-gravity`): `SRKit.gravity` in `js/srkit.d.ts`, example 07
+   (Mercury's perihelion, SR-166, and the retarded pull, SR-167), a conventions section saying that gravity is a
+   weak-field patch in flat spacetime, not general relativity, and a row in the landing page's crate table.

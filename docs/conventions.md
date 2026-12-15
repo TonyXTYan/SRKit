@@ -68,6 +68,22 @@ forward, right and up axes.
 - **Thomas precession per lap:** 2π(γ − 1) radians. JavaScript `Orbit.thomas` is radians per lap; the oracle's
   SR-95 states it in turns.
 
+## Gravity: a patch on special relativity
+
+`srkit-gravity` is a gravity patch on special relativity, not general relativity. Spacetime stays flat: there
+is no metric, no horizon, no gravitational time dilation and no bending of light. Bodies attract with Newton's
+law in one global frame, optionally with the first post-Newtonian (Einstein–Infeld–Hoffmann) terms, which give
+Mercury's 43″ per century (SR-166). Closed-form Schwarzschild and Kerr results are a separate crate, `srkit-gr`.
+
+- **Propagation:** `Instant` (default) acts at once. `Retarded` pulls toward where each source was a light-travel
+  time ago; it unbinds orbits at 4π *v*/*c* of the binding energy per orbit (SR-167) and is there to show why.
+  `Extrapolated` (Carlip 2000) points at the source's position extrapolated from its retarded state; orbits stay
+  bound, with a residual of about 29 (*v*/*c*)⁵ per orbit, and a kick still reaches other bodies only after *r*/*c*.
+- **Moving systems:** `moving::Placement` integrates a bound system in its own rest frame and reports each body
+  where its worldline crosses a global time, so a binary moving at 0.6c takes γ times its rest period per orbit
+  (SR-168). Separately placed systems do not attract each other.
+- **Units:** any consistent set; the caller chooses G and c.
+
 ## Errors
 
 Rust functions that can fail return `Result<_, srkit_core::Error>`: `InvalidInput` (a non-finite number, a speed

@@ -3,6 +3,7 @@ members = [
     "crates/srkit-core",
     "crates/srkit-flrw",
     "crates/srkit-gr",
+    "crates/srkit-gravity",
     "crates/srkit-log",
     "crates/srkit-edu",
     "crates/srkit-wasm",
@@ -29,6 +30,7 @@ proptest = "=1.6.0"
 srkit-core = { path = "crates/srkit-core", default-features = false }
 srkit-flrw = { path = "crates/srkit-flrw" }
 srkit-gr = { path = "crates/srkit-gr" }
+srkit-gravity = { path = "crates/srkit-gravity" }
 srkit-log = { path = "crates/srkit-log" }
 srkit-edu = { path = "crates/srkit-edu" }
 
