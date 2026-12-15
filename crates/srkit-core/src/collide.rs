@@ -21,7 +21,7 @@
 //! its own centre event; the two events are simultaneous in the zero-momentum frame and in general not in any
 //! other.
 
-use libm::sqrt;
+use crate::math::sqrt;
 
 use crate::{kinematics::Event, vec3::Vec3, Error};
 

@@ -32,7 +32,8 @@
 //! for the irreducible mass.
 
 use crate::{gravitational_radius, one_minus_ratio, C2};
-use libm::{acos, cbrt, cos, fabs, sin, sqrt};
+use libm::{acos, cbrt, cos, fabs, sin};
+use srkit_core::math::sqrt;
 use srkit_core::units::{C, G_NEWTON};
 
 /// `2/(3√3)`, the factor in the angular momentum on the ISCO.

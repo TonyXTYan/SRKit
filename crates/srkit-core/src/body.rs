@@ -268,7 +268,7 @@ pub fn born_cone(e: Event, pivot: Event, n: Vec3, rho: f64, perp: Vec3) -> Optio
         if disc < 0.0 {
             return None;
         }
-        let big = -0.5 * (k + libm::copysign(libm::sqrt(disc), k));
+        let big = -0.5 * (k + libm::copysign(crate::math::sqrt(disc), k));
         if big != 0.0 {
             roots[0] = big / a;
             roots[1] = c / big;

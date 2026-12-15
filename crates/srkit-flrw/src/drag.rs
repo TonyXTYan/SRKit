@@ -16,7 +16,8 @@
 use crate::cosmology::Cosmology;
 use crate::universal::drift_hat;
 use core::f64::consts::LN_2;
-use libm::{asinh, atanh, copysign, exp, expm1, fabs, log1p, sinh, sqrt};
+use libm::{asinh, atanh, copysign, exp, expm1, fabs, log1p, sinh};
+use srkit_core::math::sqrt;
 
 /// `ln cosh x`, without overflow.
 fn ln_cosh(x: f64) -> f64 {

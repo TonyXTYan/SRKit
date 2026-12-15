@@ -38,16 +38,16 @@ pub fn observe(phi: f64, a: f64, br: f64, bu: f64, aberration: bool) -> Result<S
         return Err(Error::InvalidInput);
     }
     let (a, br, bu) = (a / scale, br / scale, bu / scale);
-    let transverse = libm::hypot(br, bu);
-    let length = libm::hypot(a, transverse);
+    let transverse = crate::math::hypot(br, bu);
+    let length = crate::math::hypot(a, transverse);
     let (cosine, sine) = (a / length, transverse / length);
     let theta = libm::atan2(transverse, a);
     // cos(theta/2) and sin(theta/2); the small one comes from sin(theta) rather than from 1 -+ cos(theta)
     let (ch, sh) = if a >= 0.0 {
-        let ch = libm::sqrt(0.5 * (1.0 + cosine));
+        let ch = crate::math::sqrt(0.5 * (1.0 + cosine));
         (ch, sine / (2.0 * ch))
     } else {
-        let sh = libm::sqrt(0.5 * (1.0 - cosine));
+        let sh = crate::math::sqrt(0.5 * (1.0 - cosine));
         (sine / (2.0 * sh), sh)
     };
     let weighted_exp = |exponent: f64, weight: f64| {
@@ -217,7 +217,7 @@ impl Aberration {
     /// cannot overflow).
     #[inline(always)]
     fn unit(&self, m: Vec3) -> SeenDirection {
-        let n = m / libm::sqrt(m.norm_squared());
+        let n = m / crate::math::sqrt(m.norm_squared());
         let f = self.f;
         let c2 = (n + f).norm_squared() * 0.25;
         let s2 = (n - f).norm_squared() * 0.25;
@@ -323,7 +323,7 @@ pub fn emission_distance(light_age: f64, doppler: f64) -> f64 {
 /// velocity `v_source` when the light left, and `n` the unit vector from observer to source:
 /// `sqrt((1 - v_source²) / (1 - v²)) (1 + n·v) / (1 + n·v_source)`.
 pub fn playback(v: Vec3, n: Vec3, v_source: Vec3) -> f64 {
-    libm::sqrt((1.0 - v_source.norm_squared()) / (1.0 - v.norm_squared())) * (1.0 + n.dot(v))
+    crate::math::sqrt((1.0 - v_source.norm_squared()) / (1.0 - v.norm_squared())) * (1.0 + n.dot(v))
         / (1.0 + n.dot(v_source))
 }
 

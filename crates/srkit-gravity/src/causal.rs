@@ -70,7 +70,7 @@
 
 use crate::nbody::{Body, Params};
 use alloc::vec::Vec;
-use libm::sqrt;
+use srkit_core::math::sqrt;
 use srkit_core::Vec3;
 
 /// How the Newtonian field travels from one body to another.

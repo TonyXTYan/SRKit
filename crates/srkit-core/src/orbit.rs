@@ -26,7 +26,7 @@ pub struct CircularOrbit {
 impl CircularOrbit {
     /// From the radius and the speed.
     pub fn from_radius_speed(r: f64, beta: f64) -> Self {
-        let gamma = 1.0 / libm::sqrt(1.0 - beta * beta);
+        let gamma = 1.0 / crate::math::sqrt(1.0 - beta * beta);
         let period = 2.0 * PI * r / beta;
         Self {
             r,
@@ -43,8 +43,8 @@ impl CircularOrbit {
     ///
     /// The square roots are taken separately so that `acc * r` cannot overflow or underflow first.
     pub fn from_radius_acceleration(r: f64, acc: f64) -> Self {
-        let gb = libm::sqrt(acc) * libm::sqrt(r);
-        let gamma = libm::hypot(1.0, gb);
+        let gb = crate::math::sqrt(acc) * crate::math::sqrt(r);
+        let gamma = crate::math::hypot(1.0, gb);
         let beta = gb / gamma;
         let period = 2.0 * PI * r / beta;
         Self {

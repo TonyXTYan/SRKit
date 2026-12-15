@@ -370,7 +370,7 @@ impl Trip {
             |tau| {
                 // no arrival snap inside a root query
                 let s = self.state_impl(tau, false);
-                let r = libm::hypot(along - s.x, across);
+                let r = crate::math::hypot(along - s.x, across);
                 let rapidity = s.dir * s.phi;
                 let sign = if send { 1.0 } else { -1.0 };
                 let value = s.t + sign * r - t;
@@ -433,9 +433,9 @@ impl FlipBurn {
             });
         }
         // t² = d² + 4 d / a. Square roots first, so that neither a d nor 1 / a can overflow or underflow.
-        let (root_d, root_a) = (libm::sqrt(d), libm::sqrt(a));
+        let (root_d, root_a) = (crate::math::sqrt(d), crate::math::sqrt(a));
         let newtonian = 2.0 * root_d / root_a;
-        let t = libm::hypot(d, newtonian);
+        let t = crate::math::hypot(d, newtonian);
         let half_sinh = 0.5 * root_a * root_d; // sinh(phi_peak / 2)
         let asinh = libm::asinh(half_sinh);
         let tau = newtonian

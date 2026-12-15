@@ -25,7 +25,8 @@
 //! Conventions (2010)*, IERS Technical Note 36, chapter 11 (IERS 2010).
 
 use crate::{C2, C3};
-use libm::{asinh, atanh, sqrt};
+use libm::{asinh, atanh};
+use srkit_core::math::sqrt;
 use srkit_core::units::G_NEWTON;
 
 /// The Shapiro delay along one leg of a light path, `(2GM/c³) arcosh(r/b)`, in seconds.

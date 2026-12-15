@@ -1,0 +1,16 @@
+{
+  "target": "wasm-r2",
+  "node": "v22.23.5",
+  "ns_per_item": {
+    "aberrate/scalar": 242.283,
+    "aberrate/prepared": 30.849,
+    "aberrate/prepared_many": 34.324,
+    "seen/inertial_scalar": 294.159,
+    "seen/born_scalar": 371.586,
+    "nbody/newton_64": 6.572,
+    "nbody/newton_512": 6.429,
+    "nbody/1pn_16": 11968.196,
+    "nbody/1pn_64": 211120.418,
+    "worldline/send_scalar": 361.932
+  }
+}

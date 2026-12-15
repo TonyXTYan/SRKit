@@ -20,7 +20,7 @@
 //! S. A. Teukolsky, *Astrophys. J.* 178 (1972) 347 (BPT), whose Kerr formulas reduce to these at zero spin.
 
 use crate::{gravitational_radius, one_minus_ratio};
-use libm::sqrt;
+use srkit_core::math::sqrt;
 use srkit_core::units::G_NEWTON;
 
 /// The Schwarzschild radius `r_s = 2GM/c²`, in metres: the radius of the event horizon.

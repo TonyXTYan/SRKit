@@ -30,9 +30,10 @@
 //! transformed, which Newtonian gravity has no rule for.
 
 use alloc::vec::Vec;
-use libm::{atanh, sqrt};
+use libm::atanh;
 use srkit_core::frames::RestFrame;
 use srkit_core::kinematics::{compose_velocities, relative_velocity, Event};
+use srkit_core::math::sqrt;
 use srkit_core::Vec3;
 
 use crate::nbody::{accelerations, Body, Params, Scheme, System};

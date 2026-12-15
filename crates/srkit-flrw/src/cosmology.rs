@@ -3,7 +3,8 @@
 
 use crate::universal::{theta_of_v, v_of_theta};
 use core::f64::consts::LN_2;
-use libm::{asinh, cbrt, exp, expm1, log, sinh, sqrt, tanh};
+use libm::{asinh, cbrt, exp, expm1, log, sinh, tanh};
+use srkit_core::math::sqrt;
 use srkit_core::units::{C, JULIAN_YEAR, PARSEC};
 
 /// One kilometre per second per megaparsec, in inverse seconds: `1e3 / (1e6 pc)` = 3.2408e-20 /s.

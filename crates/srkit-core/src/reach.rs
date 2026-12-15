@@ -24,7 +24,7 @@ pub fn reach(phi: f64, a: f64, budget: f64, heading: f64) -> Result<Option<[f64;
         let (sh, ch) = (libm::sinh(a * t1), libm::cosh(a * t1));
         let ua = g0 * sh * c + gb0 * ch;
         let us = sh * sn;
-        let um = libm::hypot(ua, us);
+        let um = crate::math::hypot(ua, us);
         let dum = if um > 0.0 {
             a * (ua * (g0 * ch * c + gb0 * sh) + us * ch * sn) / um
         } else {
@@ -32,7 +32,7 @@ pub fn reach(phi: f64, a: f64, budget: f64, heading: f64) -> Result<Option<[f64;
         };
         (
             t1 + libm::asinh(um) / a - budget,
-            1.0 + dum / libm::hypot(1.0, um) / a,
+            1.0 + dum / crate::math::hypot(1.0, um) / a,
         )
     };
     if fd(0.0).0 > 1e-12 {
@@ -66,9 +66,9 @@ pub fn reach(phi: f64, a: f64, budget: f64, heading: f64) -> Result<Option<[f64;
     let half = libm::sinh(a * t1 / 2.0);
     let hm = 2.0 * half * half / a;
     let (ua, us) = (sh * c + k, sh * sn);
-    let um = libm::hypot(ua, us);
+    let um = crate::math::hypot(ua, us);
     // braking distance (cosh phi1 - 1) / a
-    let db = (um / (libm::hypot(1.0, um) + 1.0)) * um / a;
+    let db = (um / (crate::math::hypot(1.0, um) + 1.0)) * um / a;
     let out = [
         g0 * hm * c + gb0 * tm + if um > 0.0 { ua * db / um } else { 0.0 },
         hm * sn + if um > 0.0 { us * db / um } else { 0.0 },

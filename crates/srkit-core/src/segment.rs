@@ -189,7 +189,7 @@ impl Rest {
 
 impl Inertial {
     pub fn new(t0: f64, t1: f64, p0: Vec3, v: Vec3) -> Self {
-        let ig = libm::sqrt((1.0 - v.norm_squared()).max(0.0));
+        let ig = crate::math::sqrt((1.0 - v.norm_squared()).max(0.0));
         Self { t0, t1, p0, v, ig }
     }
 }
@@ -215,7 +215,7 @@ impl Hyperbolic {
         let ch = if sh.abs() > 1e150 {
             sh.abs()
         } else {
-            libm::sqrt(1.0 + sh * sh)
+            crate::math::sqrt(1.0 + sh * sh)
         };
         let dch = dsh * (sh + self.sh0) / (ch + self.ch0);
         (sh, ch, dsh, dch)
@@ -259,7 +259,7 @@ impl Hyperbolic {
             return None;
         }
         // the root of larger magnitude by the usual formula, the other from the product of the roots
-        let big = -0.5 * (qb + libm::copysign(libm::sqrt(disc), qb));
+        let big = -0.5 * (qb + libm::copysign(crate::math::sqrt(disc), qb));
         let roots = [
             if qa != 0.0 { big / qa } else { f64::NAN },
             if big != 0.0 { qc / big } else { f64::NAN },
@@ -313,7 +313,7 @@ impl Steered {
             return Err(Error::InvalidInput);
         }
         let n = thrust.normalized()?;
-        let gamma0 = libm::hypot(1.0, u0.norm());
+        let gamma0 = crate::math::hypot(1.0, u0.norm());
         let nt = u0.dot(n);
         let ns = n + u0 * (nt / (gamma0 + 1.0));
         // gamma0² - nt² = 1 + |u0 perpendicular to n|², so the smaller of gamma0 ± nt comes from the larger.
@@ -347,7 +347,7 @@ impl Steered {
         }
         // plus E² - 2 (T + nt) E - minus = 0 for E = e^q; the root that is 1 at T = 0.
         let tb = big_t + self.nt;
-        let r = libm::hypot(tb, libm::sqrt(self.plus * self.minus));
+        let r = crate::math::hypot(tb, crate::math::sqrt(self.plus * self.minus));
         let r_plus_tb = if tb >= 0.0 {
             r + tb
         } else {
@@ -506,7 +506,7 @@ impl Circular {
         e2: Vec3,
         a0: f64,
     ) -> Self {
-        let ig = libm::sqrt((1.0 - r * r * omega * omega).max(0.0));
+        let ig = crate::math::sqrt((1.0 - r * r * omega * omega).max(0.0));
         Self {
             t0,
             t1,

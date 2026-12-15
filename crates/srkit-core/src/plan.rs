@@ -250,7 +250,7 @@ pub struct Line {
 
 /// `acosh(1 + x)` for `x >= 0`, accurate for small `x`: `2 asinh(sqrt(x / 2))`.
 pub fn acosh1p(x: f64) -> f64 {
-    2.0 * libm::asinh(libm::sqrt(0.5 * x.max(0.0)))
+    2.0 * libm::asinh(crate::math::sqrt(0.5 * x.max(0.0)))
 }
 
 /// `cosh(phi) - 1` without cancellation: `2 sinh²(phi / 2)`.
@@ -328,7 +328,7 @@ pub fn line(
     }
     if coast_length > 1e-12 {
         let b = libm::tanh(phm);
-        let p = lin_piece(s, n * b, coast_length / b * libm::sqrt(1.0 - b * b));
+        let p = lin_piece(s, n * b, coast_length / b * crate::math::sqrt(1.0 - b * b));
         pieces.push(p);
         end = p.end();
         s = end.start();
@@ -458,7 +458,7 @@ pub fn orbit_entry(
     let db = cosh_m1(ob.phi) / a_t;
     let mut pieces = Pieces::default();
     let mut dphi = 0.0;
-    if dist > r * 1.000001 && libm::sqrt(dist * dist - r * r) >= db * 1.05 {
+    if dist > r * 1.000001 && crate::math::sqrt(dist * dist - r * r) >= db * 1.05 {
         // Outside: the tangent from the start, which sits at (dist, 0) in the plane; the join is at angle theta
         // with cos theta = r / dist.
         let th = libm::acos(r / dist);

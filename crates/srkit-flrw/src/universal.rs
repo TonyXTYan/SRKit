@@ -36,7 +36,8 @@
 
 use crate::series::{f_11_6, f_2_3, f_4_3, f_7_6};
 use core::f64::consts::LN_2;
-use libm::{asinh, exp, fabs, log, log1p, sinh, sqrt};
+use libm::{asinh, exp, fabs, log, log1p, sinh};
+use srkit_core::math::sqrt;
 
 /// `Γ(1/6) Γ(1/3) / (3 √π)`: the total conformal time in units of `1/(a_eq H_Λ)`.
 pub(crate) const ETA_HAT_TOTAL: f64 = 2.804_364_210_650_908_4;

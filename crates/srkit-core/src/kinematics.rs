@@ -143,7 +143,7 @@ pub fn gamma_of_speed(b: f64) -> Result<f64, Error> {
     if !(0.0..1.0).contains(&b) {
         return Err(Error::InvalidInput);
     }
-    Ok(1.0 / libm::sqrt((1.0 - b) * (1.0 + b)))
+    Ok(1.0 / crate::math::sqrt((1.0 - b) * (1.0 + b)))
 }
 
 /// Rapidity of a speed: `atanh(b)`.

@@ -10,7 +10,8 @@
 //! D. A. Vallado, *Fundamentals of Astrodynamics and Applications* (4th ed., 2013), algorithm 8.
 
 use core::f64::consts::PI;
-use libm::{cos, sin, sinh, sqrt};
+use libm::{cos, sin, sinh};
+use srkit_core::math::sqrt;
 use srkit_core::Vec3;
 
 /// A position and a velocity.

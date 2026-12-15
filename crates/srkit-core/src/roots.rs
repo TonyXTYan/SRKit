@@ -100,7 +100,7 @@ pub fn light_meets_line(ww: f64, wv: f64, vv: f64) -> f64 {
     if ww == 0.0 {
         return 0.0;
     }
-    let s = libm::sqrt(wv * wv + (1.0 - vv) * ww);
+    let s = crate::math::sqrt(wv * wv + (1.0 - vv) * ww);
     if wv >= 0.0 {
         (wv + s) / (1.0 - vv)
     } else {

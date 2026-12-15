@@ -52,15 +52,15 @@ impl C {
     }
     /// Principal square root.
     fn sqrt(self) -> Self {
-        let r = libm::hypot(self.re, self.im);
+        let r = crate::math::hypot(self.re, self.im);
         if r == 0.0 {
             return Self::ZERO;
         }
         if self.re >= 0.0 {
-            let a = libm::sqrt(0.5 * (r + self.re));
+            let a = crate::math::sqrt(0.5 * (r + self.re));
             Self::new(a, self.im / (2.0 * a))
         } else {
-            let b = libm::sqrt(0.5 * (r - self.re));
+            let b = crate::math::sqrt(0.5 * (r - self.re));
             Self::new(self.im.abs() / (2.0 * b), libm::copysign(b, self.im))
         }
     }
@@ -342,7 +342,7 @@ impl Quat {
         p + t * self.w + self.v.cross(t)
     }
     pub fn normalized(self) -> Self {
-        let n = libm::sqrt(self.w * self.w + self.v.norm_squared());
+        let n = crate::math::sqrt(self.w * self.w + self.v.norm_squared());
         Self {
             w: self.w / n,
             v: self.v / n,

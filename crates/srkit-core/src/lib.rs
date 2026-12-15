@@ -33,6 +33,9 @@
 
 #[cfg(feature = "alloc")]
 extern crate alloc;
+// only for WebAssembly's square-root instruction (`math`)
+#[cfg(feature = "std")]
+extern crate std;
 
 pub mod body;
 pub mod causal;
@@ -41,6 +44,7 @@ pub mod frames;
 pub mod kepler;
 pub mod kinematics;
 pub mod lorentz;
+pub mod math;
 pub mod optics;
 pub mod orbit;
 pub mod plan;

@@ -14,7 +14,8 @@
 //! the Study of Stellar Structure* (1939), chapter IV.
 
 use core::f64::consts::PI;
-use libm::{fabs, sqrt};
+use libm::fabs;
+use srkit_core::math::sqrt;
 use srkit_core::units::G_NEWTON;
 
 /// The gravitational binding energy of a uniform sphere, `U = (3/5) G M²/R`, in joules.

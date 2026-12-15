@@ -24,7 +24,7 @@
 //!   and maps the entry event back. For light or a projectile on a line `x0' + w' s'` the entry is the first
 //!   `s' >= 0` with `|x0' + w' s'| = R`; starting inside counts as `s' = 0`.
 
-use libm::sqrt;
+use crate::math::sqrt;
 
 use crate::{
     collide::{boost_event, from_frame},

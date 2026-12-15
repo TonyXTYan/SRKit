@@ -1342,7 +1342,7 @@ impl Diagram {
     fn arrowhead(&self, svg: &mut Svg, lay: &Layout, line: &Line, style: Style) {
         let ((x1, y1), (x2, y2)) = (lay.px(line.a), lay.px(line.b));
         let (dx, dy) = (x2 - x1, y2 - y1);
-        let length = libm::hypot(dx, dy);
+        let length = srkit_core::math::hypot(dx, dy);
         let size = 6.0 + 1.5 * style.width;
         if !(length >= 2.5 * size) {
             return;

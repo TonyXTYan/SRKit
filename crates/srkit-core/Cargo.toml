@@ -13,6 +13,9 @@ repository.workspace = true
 default = ["alloc"]
 # Owned worldlines (`WorldlineBuf`). Everything else is allocation-free.
 alloc = []
+# Links the standard library, for one thing only: WebAssembly's square-root instruction, which `libm` on stable
+# Rust does not use (see `math`). Same results, faster. The `srkit-wasm` binding turns it on.
+std = ["alloc"]
 
 [dependencies]
 bnum.workspace = true

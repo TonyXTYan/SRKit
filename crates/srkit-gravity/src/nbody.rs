@@ -40,7 +40,7 @@
 
 use crate::causal::{delayed_newtonian, Propagation, Trail};
 use alloc::vec::Vec;
-use libm::sqrt;
+use srkit_core::math::sqrt;
 use srkit_core::units::{C, G_NEWTON};
 use srkit_core::Vec3;
 
@@ -136,10 +136,17 @@ impl Params {
 pub fn accelerations(params: &Params, bodies: &[Body], out: &mut [Vec3]) {
     newtonian(params, bodies, out);
     if params.order == Order::OnePn {
-        let inv_c2 = 1.0 / (params.c * params.c);
-        for (a, acc) in out.iter_mut().enumerate() {
-            *acc += eih_correction(params.g, bodies, a) * inv_c2;
-        }
+        add_eih(params, bodies, out);
+    }
+}
+
+/// Adds the 1PN terms, `eih_corrections / c²`, to `out`.
+fn add_eih(params: &Params, bodies: &[Body], out: &mut [Vec3]) {
+    let inv_c2 = 1.0 / (params.c * params.c);
+    let mut corr = alloc::vec![Vec3::ZERO; bodies.len()];
+    eih_corrections(params.g, bodies, &mut corr);
+    for (acc, c) in out.iter_mut().zip(&corr) {
+        *acc += *c * inv_c2;
     }
 }
 
@@ -151,10 +158,7 @@ fn forces(params: &Params, bodies: &[Body], t: f64, trail: &Trail, out: &mut [Ve
     }
     delayed_newtonian(params, bodies, t, trail, out);
     if params.order == Order::OnePn {
-        let inv_c2 = 1.0 / (params.c * params.c);
-        for (a, acc) in out.iter_mut().enumerate() {
-            *acc += eih_correction(params.g, bodies, a) * inv_c2;
-        }
+        add_eih(params, bodies, out);
     }
 }
 
@@ -175,42 +179,74 @@ fn newtonian(params: &Params, bodies: &[Body], out: &mut [Vec3]) {
     }
 }
 
-/// The 1PN part of body `a`'s acceleration, times `c²` (Poisson and Will eq. 9.127).
-fn eih_correction(g: f64, bodies: &[Body], a: usize) -> Vec3 {
-    let ba = bodies[a];
-    let mut sum = Vec3::ZERO;
-    for (b, bb) in bodies.iter().enumerate() {
-        if b == a {
-            continue;
-        }
-        let dab = ba.x - bb.x;
-        let rab = dab.norm();
-        let nab = dab / rab;
-        let nvb = nab.dot(bb.v);
-        let mut bracket = -ba.v.norm_squared() - 2.0 * bb.v.norm_squared()
-            + 4.0 * ba.v.dot(bb.v)
-            + 1.5 * nvb * nvb
-            + 5.0 * g * ba.m / rab
-            + 4.0 * g * bb.m / rab;
-        let mut three = Vec3::ZERO;
-        for (c, bc) in bodies.iter().enumerate() {
-            if c == a || c == b {
+/// The 1PN part of every body's acceleration, times `c²` (Poisson and Will eq. 9.127), into `out`.
+///
+/// The three-body sums `Σ_{c≠a,b}` are not done as a third loop: each is a whole-system sum less the terms of
+/// `a` and `b`, so with, for every body,
+///
+/// * `U_b = Σ_{c≠b} G m_c / r_bc` (the Newtonian potential, positive), and
+/// * `F_b = Σ_{c≠b} G m_c n_bc / r_bc²` (minus the Newtonian acceleration),
+///
+/// `Σ_{c≠a,b} 4 G m_c / r_ac = 4 (U_a − G m_b / r_ab)`, `Σ_{c≠a,b} G m_c / r_bc = U_b − G m_a / r_ab`, and the
+/// two sums over `n_bc / r_bc²` are `G_b = F_b − (G m_a n_ba / r_ab²)` dotted or scaled. That makes the cost
+/// `O(N²)` instead of `O(N³)`. The terms removed are formed exactly as they were added, so with two bodies the
+/// remainders are exactly zero; with more, the subtraction leaves a rounding error of order `eps` times the
+/// whole potential, the same order as the bracket's own `G mₐ / rₐᵦ` terms, so the result agrees with the
+/// three-loop sum to rounding of the largest terms (the tests hold it to `1e-12` of them).
+pub fn eih_corrections(g: f64, bodies: &[Body], out: &mut [Vec3]) {
+    let n = bodies.len();
+    // U and F for every body, summed in index order
+    let mut u = alloc::vec![0.0; n];
+    let mut f = alloc::vec![Vec3::ZERO; n];
+    for b in 0..n {
+        for c in 0..n {
+            if c == b {
                 continue;
             }
-            let rac = (ba.x - bc.x).norm();
-            let dbc = bb.x - bc.x;
-            let rbc = dbc.norm();
-            let nbc = dbc / rbc;
-            bracket += 4.0 * g * bc.m / rac + g * bc.m / rbc
-                - g * bc.m * rab * nab.dot(nbc) / (2.0 * rbc * rbc);
-            three += nbc * (g * g * bb.m * bc.m / (rab * rbc * rbc));
+            let (pot, pull) = pair_terms(g, bodies[b].x, bodies[c]);
+            u[b] += pot;
+            f[b] += pull;
         }
-        let rel = ba.v - bb.v;
-        let k = g * bb.m / (rab * rab);
-        sum += (nab * bracket + rel * nab.dot(ba.v * 4.0 - bb.v * 3.0)) * k;
-        sum -= three * 3.5;
     }
-    sum
+    for (a, ba) in bodies.iter().enumerate() {
+        let mut sum = Vec3::ZERO;
+        for (b, bb) in bodies.iter().enumerate() {
+            if b == a {
+                continue;
+            }
+            let dab = ba.x - bb.x;
+            let rab = dab.norm();
+            let nab = dab / rab;
+            let nvb = nab.dot(bb.v);
+            // the sums over c ≠ a, b: the whole sums less a's and b's own terms, formed as in `pair_terms`
+            let (pot_b_at_a, _) = pair_terms(g, ba.x, *bb);
+            let (pot_a_at_b, pull_a_at_b) = pair_terms(g, bb.x, *ba);
+            let u_a = u[a] - pot_b_at_a;
+            let u_b = u[b] - pot_a_at_b;
+            let g_b = f[b] - pull_a_at_b;
+            let bracket = -ba.v.norm_squared() - 2.0 * bb.v.norm_squared()
+                + 4.0 * ba.v.dot(bb.v)
+                + 1.5 * nvb * nvb
+                + 5.0 * g * ba.m / rab
+                + 4.0 * g * bb.m / rab
+                + (4.0 * u_a + u_b - 0.5 * rab * nab.dot(g_b));
+            let rel = ba.v - bb.v;
+            let k = g * bb.m / (rab * rab);
+            sum += (nab * bracket + rel * nab.dot(ba.v * 4.0 - bb.v * 3.0)) * k;
+            sum -= g_b * (3.5 * g * bb.m / rab);
+        }
+        out[a] = sum;
+    }
+}
+
+/// Body `c`'s terms in `U` and `F` at the point `xb`: `G m_c / r` and `G m_c n / r²`, `n` the unit vector from
+/// `c` to `xb`.
+#[inline(always)]
+fn pair_terms(g: f64, xb: Vec3, c: Body) -> (f64, Vec3) {
+    let d = xb - c.x;
+    let r = d.norm();
+    let gm = g * c.m / r;
+    (gm, d * (gm / (r * r)))
 }
 
 /// Bodies evolving together in the global frame.

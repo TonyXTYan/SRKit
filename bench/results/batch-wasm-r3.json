@@ -1,0 +1,10 @@
+{
+  "target": "wasm-r3",
+  "node": "v22.23.5",
+  "ns_per_item": {
+    "nbody/newton_64": 6.58,
+    "nbody/newton_512": 4.959,
+    "nbody/1pn_16": 1484.839,
+    "nbody/1pn_64": 7162.691
+  }
+}

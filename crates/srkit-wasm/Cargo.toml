@@ -13,7 +13,7 @@ repository.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-srkit-core = { workspace = true, features = ["alloc"] }
+srkit-core = { workspace = true, features = ["std"] }
 srkit-flrw.workspace = true
 srkit-gr.workspace = true
 srkit-gravity.workspace = true

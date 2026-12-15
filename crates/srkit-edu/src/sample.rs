@@ -237,7 +237,7 @@ impl Sampler<'_> {
         } else {
             0.0
         };
-        let distance = libm::hypot(qx - along * bx, qy - along * by);
+        let distance = srkit_core::math::hypot(qx - along * bx, qy - along * by);
         // Far from the window the coordinates themselves are only known to a few units in the last place;
         // do not chase that noise.
         let size = (a.x.abs().max(b.x.abs()).max(q.x.abs())) * sx

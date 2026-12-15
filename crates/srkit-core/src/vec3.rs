@@ -45,7 +45,7 @@ impl Vec3 {
     }
     /// Euclidean length, by scaled `hypot` so that the squares cannot overflow or underflow.
     pub fn norm(self) -> f64 {
-        libm::hypot(libm::hypot(self.x, self.y), self.z)
+        crate::math::hypot(crate::math::hypot(self.x, self.y), self.z)
     }
     /// Distance to another point.
     pub fn dist(self, other: Self) -> f64 {

@@ -247,8 +247,8 @@ pub fn aberrate(n: Vec3, beta: Vec3) -> Vec3 {
     if !(b2 < 1.0) {
         return Vec3::new(f64::NAN, f64::NAN, f64::NAN);
     }
-    let gamma = 1.0 / libm::sqrt(1.0 - b2);
-    let b = libm::sqrt(b2);
+    let gamma = 1.0 / srkit_core::math::sqrt(1.0 - b2);
+    let b = srkit_core::math::sqrt(b2);
     let u = beta / b;
     let npar = n.dot(u);
     let nperp = n - u * npar;

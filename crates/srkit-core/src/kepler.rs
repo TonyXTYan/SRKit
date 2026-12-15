@@ -22,14 +22,14 @@ pub fn eccentric_anomaly(mean_anomaly: f64, e: f64) -> f64 {
 pub fn position_in_plane(eccentric_anomaly: f64, e: f64) -> (f64, f64) {
     (
         libm::cos(eccentric_anomaly) - e,
-        libm::sqrt(1.0 - e * e) * libm::sin(eccentric_anomaly),
+        crate::math::sqrt(1.0 - e * e) * libm::sin(eccentric_anomaly),
     )
 }
 
 /// True anomaly from eccentric anomaly.
 pub fn true_anomaly(eccentric_anomaly: f64, e: f64) -> f64 {
     2.0 * libm::atan2(
-        libm::sqrt(1.0 + e) * libm::sin(0.5 * eccentric_anomaly),
-        libm::sqrt(1.0 - e) * libm::cos(0.5 * eccentric_anomaly),
+        crate::math::sqrt(1.0 + e) * libm::sin(0.5 * eccentric_anomaly),
+        crate::math::sqrt(1.0 - e) * libm::cos(0.5 * eccentric_anomaly),
     )
 }
