@@ -180,3 +180,50 @@ fn the_scale_factor_overflows_where_the_oracle_says() {
         assert!(u.ln_scale_factor(1e6 * t).is_finite());
     }
 }
+
+/// The alpha 4.1 horizon rows (DT-39 to DT-47), which `oracle_check.py` computes at full Planck 2018 precision
+/// (`H0` = 67.4 km/s/Mpc, `Ω_m` = 0.315): computed here through the crate's own conformal-time API, a separate
+/// route to the same numbers (the crate's Pfaff-transformed `2F1` series in `v = ln(a/a_eq)` and Newton's method,
+/// against mpmath's `2F1` at 60 digits and a bracketing root finder in the check). DT-44 and DT-45 are
+/// the Coma rows that alpha 4.1's check got wrong (+11% and +9.5%) because its root finder stopped short; the
+/// stated values were right, and this test holds them to the crate as well.
+#[test]
+fn planck_2018_horizon_rows_of_the_oracle() {
+    let mut table = BTreeMap::new();
+    for record in ORACLE.lines().skip(1).filter(|line| !line.is_empty()) {
+        let fields = csv_fields(record);
+        table.insert(fields[0].clone(), fields);
+    }
+    let u = Cosmology::PLANCK_2018;
+    let now = u.age();
+    let mpc = 1.0e6 * srkit_core::units::PARSEC_LY; // comoving, in light-years
+    let (m87, coma) = (16.8 * mpc, 99.5 * mpc);
+    let after = |t: Option<f64>| t.expect("inside the event horizon") - now;
+    let computed = [
+        ("DT-39", u.reach(now)),
+        ("DT-40", u.reachable_share_of_observable(now)),
+        ("DT-41", after(u.last_contact_time(m87))),
+        ("DT-42", after(u.last_reply_time(m87))),
+        ("DT-43", after(u.light_arrival_time(now, m87))),
+        ("DT-44", after(u.last_contact_time(coma))),
+        ("DT-45", after(u.last_reply_time(coma))),
+        ("DT-46", after(u.light_arrival_time(now, coma))),
+        ("DT-47", core::f64::consts::LN_2 / u.h_lambda()),
+    ];
+    for (id, value) in computed {
+        let row = &table[id];
+        let stated: f64 = row[3].parse().unwrap();
+        let tolerance: f64 = row[5].parse().unwrap();
+        let relative = (value - stated) / stated;
+        println!(
+            "  {id}  {:<62} stated {:>9}  computed {value:<12.5e} {:+.3}%",
+            row[2],
+            row[3],
+            100.0 * relative
+        );
+        assert!(
+            relative.abs() <= tolerance,
+            "{id}: computed {value:e}, stated {stated:e}, tolerance {tolerance}"
+        );
+    }
+}

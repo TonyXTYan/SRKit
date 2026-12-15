@@ -12,9 +12,13 @@ Status:
              the oracle should carry more digits (computed value shown)
   MISMATCH   wrong number or wrong physics; correct value in the note
   AMBIGUOUS  reproducible only under an assumption the row does not state; proposed definition in the note
+  CITED      a published value, not derived here: its group in oracle.csv is published-*. The check restates the
+             source's number (and any unit conversion, e.g. pc to ly or a distance modulus) and requires the
+             stated value to agree within tolerance, so it catches transcription and conversion slips, but the
+             number itself rests on the citation in the note, not on a computation. Disagreement is MISMATCH.
 
-Exits nonzero for mismatches, missing checks or repeated check IDs. Rounded
-values and explicitly documented ambiguous models remain accepted outcomes.
+Exits nonzero for mismatches, missing checks or repeated check IDs. Rounded values, cited values and
+explicitly documented ambiguous models remain accepted outcomes.
 """
 import csv
 import math
@@ -49,6 +53,7 @@ EPS = 2.0 ** -52
 MIN_PER_YR = yr / 60.0
 
 rows = []
+CITED_PREFIX = 'published-'     # rows in a group named published-* restate a literature value (CITED)
 ORACLE = {r['id']: r for r in csv.DictReader(open(Path(__file__).with_name('oracle.csv'), encoding='utf-8'))}
 seen = set()
 
@@ -71,6 +76,9 @@ def row(key, computed, note='', status=None):
     r = ORACLE[key]
     seen.add(key)
     stated, tol = r['stated'], float(r['tolerance'])
+    cited = r['group'].startswith(CITED_PREFIX)
+    if cited and status is not None:
+        raise ValueError(f'{key}: a cited row takes its status from the comparison, not from the check')
     name = r['quantity'] + (f" [{r['unit']}]" if r['unit'] else '')
     sv = float(stated.replace(',', ''))
     rel = (computed - sv) / sv if sv != 0 else float('nan')
@@ -81,6 +89,8 @@ def row(key, computed, note='', status=None):
             status = 'ROUNDED'
         else:
             status = 'MISMATCH'
+        if cited and status in ('MATCH', 'ROUNDED'):
+            status = 'CITED'
     rows.append((status, key, name, stated, computed, rel, note))
 
 
@@ -440,6 +450,324 @@ row('SR-86', gp * 1e5 * _b * c * (gp - 1) * 1.67262192e-27 * c * c, 'aboard: gam
 
 row('SR-87', 1e-6 / AU, 'an orbit-scale aperture (alpha 3.1 beam director and link telescope); the Airy first null is 1.22 times this')
 
+# ---- alpha 4.1 black-hole accretion, spin extraction, Eddington growth, and world energy (SR-111..SR-122) ----
+pc = 3.0856775814913673e16
+m_p = 1.67262192369e-27                 # CODATA 2018
+sigma_T = 6.6524587321e-29              # CODATA 2018
+GM_sun = 1.3271244e20                   # IAU 2015 nominal
+
+row('SR-111', 1 - math.sqrt(0.5 * (1 + math.sqrt(1 - 0.9 ** 2))),
+    'Christodoulou 1970 irreducible-mass extractable fraction 1 - sqrt((1 + sqrt(1 - a^2))/2) at a=0.9')
+
+L_edd_1 = 4 * math.pi * GM_sun * m_p * c / sigma_T
+row('SR-112', L_edd_1, '4 pi GM_sun m_p c / sigma_T (Eddington 1926)')
+row('SR-113', 9.62 * L_edd_1, 'Gaia BH1, 9.62 Msun (El-Badry et al. 2023)')
+row('SR-114', 4.297e6 * L_edd_1, 'Sagittarius A*, 4.297e6 Msun (GRAVITY 2022)')
+t_salp = sigma_T * c / (4 * math.pi * G * m_p) / yr
+row('SR-115', t_salp, 'Salpeter growth unit sigma_T c / (4 pi G m_p) in Julian yr')
+for sa, k_fuel in [(0.0, 'SR-116'), (0.9, 'SR-117'), (0.998, 'SR-118')]:
+    _, _, eta_k = kerr(sa)
+    row(k_fuel, 4.297e6 * L_edd_1 / (eta_k * c * c) * yr / Msun,
+        f'L_edd / (eta c^2) for Sgr A* at spin {sa} (eta={eta_k:.5f})')
+
+_, _, eta_09 = kerr(0.9)
+efold_09 = eta_09 / (1 - eta_09) * t_salp
+row('SR-119', efold_09, 'eta / (1 - eta) * t_Salpeter at spin 0.9 (eta=15.58%)')
+row('SR-120', math.log(2) * efold_09, 'ln(2) * e-fold time at spin 0.9')
+row('SR-121', (1 - math.sqrt(0.5 * (1 + math.sqrt(1 - 0.9 ** 2)))) * t_salp,
+    'extractable spin energy (0.15268 M c^2) drawn at fixed L_Edd (1.2571e31 W/Msun)')
+row('SR-122', 620e18 / yr,
+    'Energy Institute Statistical Review (2023 total primary energy ~620 EJ/yr = 1.96e13 W; game C.WORLD_2025_W uses 1.9e13 W)')
+
+# ---- alpha 4.1 cosmology, Last Light, Page lifetimes, scaling, and published references (DT-39..DT-106) ----
+# Planck 2018 at full precision (H0 = 67.4 km/s/Mpc, Om = 0.315, flat matter+Lambda; 1/H_L = 17.5284 Gyr vs 17.53 Gyr above, ~1e-4 diff)
+H0_p = 67.4e3 / (1e6 * pc) * yr
+H_L_p = H0_p * math.sqrt(OL)
+A_p = (Om / OL) ** (1 / 3)
+a_of_t_p = lambda t: A_p * math.sinh(1.5 * H_L_p * t) ** (2 / 3)
+t_of_a_p = lambda a: float(mp.asinh((mp.mpf(a) / A_p) ** 1.5)) / (1.5 * H_L_p)
+age_p = t_of_a_p(1.0)
+# Comoving distance light covers between scale factors a1 < a2, in ly (u = 1/a):
+#   chi(a1, a2) = int_{1/a2}^{1/a1} du / (H0 sqrt(Om u^3 + OL)),   and with U(x) = int_0^x du / sqrt(Om u^3 + OL)
+#   U(x) = (x / sqrt(OL)) 2F1(1/3, 1/2; 4/3; -(Om/OL) x^3)           (closed form, exact at mp.dps digits).
+# The root finders below need the closed form: the alpha 4.1 version took mp.findroot ('anderson', a secant
+# method with no bracket) on a quadrature rounded to a double, so at mp.dps = 60 it never met its tolerance
+# (crash at DT-41), and with verify=False it stopped at points that are not roots (DT-44 +11%, DT-45 +9.5%).
+def U_p(x):
+    x = mp.mpf(x)
+    return x / mp.sqrt(OL) * mp.hyp2f1(mp.mpf(1) / 3, mp.mpf(1) / 2, mp.mpf(4) / 3, -(mp.mpf(Om) / OL) * x ** 3)
+
+def chi_p(a1, a2):
+    x2 = 0 if mp.isinf(a2) else 1 / mp.mpf(a2)
+    return (U_p(1 / mp.mpf(a1)) - U_p(x2)) / H0_p
+
+def chi_quad_p(a1, a2):
+    """The same distance by direct quadrature, kept as an independent check of the closed form."""
+    x2 = 0 if mp.isinf(a2) else 1 / mp.mpf(a2)
+    return mp.quad(lambda u: 1 / (H0_p * mp.sqrt(Om * u ** 3 + OL)), [x2, 1 / mp.mpf(a1)])
+
+for _a1, _a2 in [(1, mp.inf), (mp.mpf('0.01'), 1), (1, 2), (54, mp.inf), (320, mp.inf)]:
+    assert abs(chi_p(_a1, _a2) / chi_quad_p(_a1, _a2) - 1) < mp.mpf('1e-40'), (_a1, _a2)
+
+def _root_ln_a(f, lo, hi):
+    """Root of a monotone f(ln a) bracketed by [lo, hi]: Illinois (bracketing regula falsi) at mp.dps digits."""
+    lo, hi = mp.mpf(lo), mp.mpf(hi)
+    assert f(lo) * f(hi) < 0, 'root not bracketed'
+    return mp.findroot(f, (lo, hi), solver='illinois')
+
+def last_contact_p(d):
+    """Years from now to the last moment a signal sent from here reaches comoving distance d (ly):
+    the root of eta_inf - eta(t) = chi(a, inf) = d."""
+    lna_r = _root_ln_a(lambda lna: chi_p(mp.exp(lna), mp.inf) - d, -5, 10)
+    return t_of_a_p(mp.exp(lna_r)) - age_p
+
+def light_arrival_p(d):
+    """Years from now until light sent today reaches comoving distance d (ly): the root of chi(1, a) = d."""
+    lna_r = _root_ln_a(lambda lna: chi_p(1, mp.exp(lna)) - d, mp.mpf('1e-9'), 5)
+    return t_of_a_p(mp.exp(lna_r)) - age_p
+
+PC_LY = pc / ly
+d_m87 = 16.8e6 * PC_LY
+d_coma = 99.5e6 * PC_LY
+
+reach_now = float(chi_p(1, mp.inf))
+seen_to = float(mp.quad(lambda s: 2 / (H0_p * mp.sqrt(Om + OL * s ** 6)), [0, 1]))
+row('DT-39', reach_now, 'Planck 2018 H0=67.4 km/s/Mpc, Om=0.315; 1/H_L=17.5284 Gyr (vs 17.53 Gyr in DT-15..29, 0.01% diff)')
+row('DT-40', (reach_now / seen_to) ** 3, '(reach / particle_horizon)^3 today')
+# Independent double-precision route (SciPy quad of the Friedmann integral, brentq): must agree to 1e-9.
+def _scipy_horizon_rows():
+    from scipy.integrate import quad
+    from scipy.optimize import brentq
+    inv_E = lambda u: 1 / (H0_p * math.sqrt(Om * u ** 3 + OL))
+    rem = lambda a: quad(inv_E, 0, 1 / a, epsabs=0, epsrel=1e-13, limit=200)[0]
+    fwd = lambda a: quad(inv_E, 1 / a, 1, epsabs=0, epsrel=1e-13, limit=200)[0]
+    send = lambda d: t_of_a_p(math.exp(brentq(lambda x: rem(math.exp(x)) - d, -5, 10, xtol=1e-14, rtol=1e-14))) - age_p
+    arrive = lambda d: t_of_a_p(math.exp(brentq(lambda x: fwd(math.exp(x)) - d, 1e-9, 5, xtol=1e-15, rtol=1e-15))) - age_p
+    return {'DT-41': send(d_m87), 'DT-42': send(2 * d_m87), 'DT-43': arrive(d_m87),
+            'DT-44': send(d_coma), 'DT-45': send(2 * d_coma), 'DT-46': arrive(d_coma)}
+_sp = _scipy_horizon_rows()
+for _k, _f in [('DT-41', lambda: last_contact_p(d_m87)), ('DT-42', lambda: last_contact_p(2 * d_m87)),
+               ('DT-43', lambda: light_arrival_p(d_m87)), ('DT-44', lambda: last_contact_p(d_coma)),
+               ('DT-45', lambda: last_contact_p(2 * d_coma)), ('DT-46', lambda: light_arrival_p(d_coma))]:
+    assert abs(_f() / _sp[_k] - 1) < 1e-9, (_k, _f(), _sp[_k])
+
+_a_freeze = lambda d: mp.exp(_root_ln_a(lambda lna: chi_p(mp.exp(lna), mp.inf) - d, -5, 10))
+_xcheck = ('agrees with SciPy quad+brentq to 1e-9 (asserted above) and with srkit-flrw '
+           '(tests/oracle.rs, planck_2018_horizon_rows) to 5 digits')
+row('DT-41', last_contact_p(d_m87),
+    f'd_M87 = 16.8 Mpc = {d_m87:.5g} ly comoving; root of eta_inf - eta(t) = int_0^(1/a) du/(H0 sqrt(Om u^3 + OL)) = d '
+    f'at a = {float(_a_freeze(d_m87)):.2f}; {_xcheck}')
+row('DT-42', last_contact_p(2 * d_m87),
+    f'reply sent on arrival: eta_inf - eta(t) = 2 d_M87, a = {float(_a_freeze(2 * d_m87)):.2f}')
+row('DT-43', light_arrival_p(d_m87), 'light emitted today (a = 1) reaches d_M87: root of chi(1, a) = d')
+row('DT-44', last_contact_p(d_coma),
+    f'd_Coma = 99.5 Mpc = {d_coma:.5g} ly comoving; eta_inf - eta(t) = d at a = {float(_a_freeze(d_coma)):.2f}. '
+    'Alpha 4.1 check stopped its secant solver at a = 83.4 (residual -35%) and printed +11%; the stated value was right. '
+    + _xcheck)
+row('DT-45', last_contact_p(2 * d_coma),
+    f'eta_inf - eta(t) = 2 d_Coma at a = {float(_a_freeze(2 * d_coma)):.2f}. Alpha 4.1 check stopped at a = 36.7 '
+    '(residual -26%) and printed +9.5%; the stated value was right. ' + _xcheck)
+row('DT-46', light_arrival_p(d_coma), 'light emitted today (a = 1) reaches d_Coma: root of chi(1, a) = d')
+row('DT-47', math.log(2) / H_L_p, 'asymptotic gap ln(2)/H_L between last send and last reply')
+TdS_p = hbar * (H_L_p / yr) / (2 * math.pi * kB)
+row('DT-48', t_of_a_p(TCMB0 / TdS_p) - age_p, 'CMB crossover time minus present age (Planck 2018)')
+row('DT-49', kB * TCMB0 * math.log(2), 'Landauer k_B T ln 2 at 2.7255 K')
+row('DT-50', kB * TdS_p * math.log(2), 'Landauer k_B T_dS ln 2')
+
+def last_light_p(d_ly, suns, area_m2, photon_J=3.0e-19):
+    a_freeze = a_of_t_p(age_p + last_contact_p(d_ly))
+    N_ph = suns * Lsun / photon_J
+    a3 = N_ph * area_m2 * a_freeze / (12 * math.pi * (d_ly * ly) ** 2 * (H_L_p / yr))
+    return (math.log(a3) / 3 - math.log(A_p * 2 ** (-2 / 3))) / H_L_p - age_p
+
+_mirrors = [
+    ('1 m^2', 1.0),
+    ('1 km^2', 1e6),
+    ('1000 km disc', math.pi / 4 * 1e12),
+    ('1 AU disc', math.pi * AU ** 2),
+]
+for (m_name, m_area), k_ll in zip(_mirrors, ['DT-51', 'DT-52', 'DT-53', 'DT-54']):
+    row(k_ll, last_light_p(d_m87, 1.2e12, m_area), f'M87/Virgo 1.2e12 Lsun, {m_name}')
+for (m_name, m_area), k_ll in zip(_mirrors, ['DT-55', 'DT-56', 'DT-57', 'DT-58']):
+    row(k_ll, last_light_p(d_coma, 5e12, m_area), f'Coma 5e12 Lsun, {m_name}')
+
+page = lambda M: tev(M) * k_naive / k_page_gg
+_mid_seed = math.sqrt(1.4e8 * 1.6e10)
+for k_pg, m_sol, desc in [
+    ('DT-59', 1.0, '1 Msun'),
+    ('DT-60', 9.62, 'Gaia BH1, 9.62 Msun'),
+    ('DT-61', 4.297e6, 'Sagittarius A*, 4.297e6 Msun'),
+    ('DT-62', 1.4e8, 'last black hole low seed, 1.4e8 Msun'),
+    ('DT-63', _mid_seed, 'last black hole geometric-middle seed, 1.497e9 Msun'),
+    ('DT-64', 1.6e10, 'last black hole high seed, 1.6e10 Msun'),
+]:
+    row(k_pg, page(m_sol * Msun), f'Page 1976 photons+gravitons: {desc}')
+
+row('DT-65', ((1.4e8 + 6e5) / 1.4e8) ** 3 - 1, '(M + dM)^3/M^3 - 1 for 6e5 Msun fed to 1.4e8 Msun')
+row('DT-66', ((1.4e8 + 4.297e6) / 1.4e8) ** 3 - 1, 'Sgr A* mass fed to 1.4e8 Msun')
+row('DT-67', ((_mid_seed + 4.297e6) / _mid_seed) ** 3 - 1, 'Sgr A* mass fed to middle seed 1.497e9 Msun')
+row('DT-68', ((1.6e10 + 4.297e6) / 1.6e10) ** 3 - 1, 'Sgr A* mass fed to 1.6e10 Msun')
+
+# Scaling exponents with G (check numerically by doubling G)
+_g_ratio = 2.0
+_tev_g = lambda g_mult: 5120 * math.pi * (g_mult * G) ** 2 * Msun ** 3 / (hbar * c ** 4)
+_ledd_g = lambda g_mult: 4 * math.pi * (g_mult * G) * Msun * m_p * c / sigma_T
+_tsalp_g = lambda g_mult: sigma_T * c / (4 * math.pi * (g_mult * G) * m_p)
+row('DT-69', math.log(_tev_g(_g_ratio) / _tev_g(1.0), _g_ratio), 'Hawking lifetime ~ G^2')
+row('DT-70', math.log(_ledd_g(_g_ratio) / _ledd_g(1.0), _g_ratio), 'Eddington limit ~ G^1')
+row('DT-71', math.log(_tsalp_g(_g_ratio) / _tsalp_g(1.0), _g_ratio), 'Salpeter e-fold time ~ G^-1')
+
+# Published places and physical constants (DT-72..DT-90): unit conversions or direct literature values
+row('DT-72', 477.0 * PC_LY, 'published: 477 +/- 4 pc, El-Badry et al. 2023 (MNRAS 518, 1057)')
+row('DT-73', 9.62, 'published: 9.62 +/- 0.18 Msun, El-Badry et al. 2023')
+row('DT-74', 8277.0 * PC_LY, 'published: 8277 +/- 9 pc, GRAVITY Collaboration 2022 (A&A 657, L12)')
+row('DT-75', 4.297e6, 'published: (4.297 +/- 0.012)e6 Msun, GRAVITY Collaboration 2022')
+row('DT-76', 0.90, 'published: 0.90 +/- 0.06, Daly et al. 2024 (MNRAS 527, 428; disputed)')
+row('DT-77', 49590.0 * PC_LY, 'published: 49.59 +/- 0.09 +/- 0.54 kpc, Pietrzynski et al. 2019 (Nature 567, 200)')
+row('DT-78', 10 ** 5.8, 'published: 10^(5.8 +0.2 -0.4) Msun, Han et al. 2025 (ApJ 982, 188; inferred)')
+row('DT-79', 10 ** (24.46 / 5 + 1) * PC_LY, 'published: distance modulus 24.46 +/- 0.10, de Grijs & Bono 2014 (AJ 148, 17)')
+row('DT-80', 1.4e8, 'published: 1.4e8 (1.1 to 2.3e8) Msun, Bender et al. 2005 (ApJ 631, 280)')
+row('DT-81', 10 ** (24.67 / 5 + 1) * PC_LY, 'published: distance modulus 24.67 +/- 0.07, de Grijs & Bono 2014 (AJ 148, 17)')
+row('DT-82', 1500.0, 'published upper limit: <1500 Msun, Gebhardt et al. 2001 (AJ 122, 2469)')
+row('DT-83', d_m87, 'published: 16.8 (+0.8, -0.7) Mpc, EHT Collaboration 2019 (ApJL 875, L6); used as comoving (0.4% z diff)')
+row('DT-84', 6.5e9, 'published: (6.5 +/- 0.7)e9 Msun, EHT Collaboration 2019')
+row('DT-85', 0.90, 'published: 0.90 +/- 0.05, Tamburini, Thide & Della Valle 2020 (MNRAS 492, L22; disputed)')
+row('DT-86', d_coma, 'published: 99.5 (+19.0, -15.9) Mpc (modulus 34.99 +/- 0.38), de Grijs & Bono 2020 (ApJS); used as comoving (2.3% z diff)')
+row('DT-87', 2.1e10, 'published: 2.1e10 (0.6 to 3.7e10) Msun, McConnell et al. 2011 (Nature 480, 215)')
+row('DT-88', 2.72548, 'published: 2.72548 +/- 0.00057 K, Fixsen 2009 (ApJ 707, 916); SRKit uses 2.7255 K')
+row('DT-89', m_p, 'published: CODATA 2018 proton mass (Tiesinga et al. 2021, Rev. Mod. Phys. 93, 025010)')
+row('DT-90', sigma_T, 'published: CODATA 2018 Thomson cross-section (Tiesinga et al. 2021)')
+
+# Published astrophysical and cosmological dates (DT-91..DT-106)
+row('DT-91', 1.0e9, 'published: about 1 Gyr, Schroder & Smith 2008 / Kasting 1988 (Icarus 74, 472)')
+row('DT-92', (10.00 - 4.58) * 1e9, 'published: 10.00 - 4.58 Gyr, Schroder & Smith 2008 (MNRAS 386, 155, table 1)')
+row('DT-93', (12.17 - 4.58) * 1e9, 'published: 12.17 - 4.58 Gyr, Schroder & Smith 2008 (table 1)')
+row('DT-94', (12.30 - 4.58) * 1e9, 'published: 12.30 - 4.58 Gyr, Schroder & Smith 2008 (table 1)')
+row('DT-95', 3.87e9, 'published: 3.87 (+0.42, -0.32) Gyr, van der Marel et al. 2012 (ApJ 753, 9)')
+row('DT-96', 5.86e9, 'published: 5.86 (+1.61, -0.72) Gyr, van der Marel et al. 2012')
+row('DT-97', 0.5, 'published: ~0.5 within 10 Gyr, Sawala et al. 2025 (Nature Astronomy)')
+row('DT-98', 0.90, 'published: 0.90 (0.647 to 1.0) within 10 Gyr, Wu et al. 2026 (ApJL 1001, L19)')
+row('DT-99', 6.5e9, 'published: median 6.5 (+1.3, -1.5) Gyr, Wu et al. 2026')
+row('DT-100', 1.0e13, 'published: 1.0e13 yr, Laughlin, Bodenheimer & Adams 1997 (ApJ 482, 420)')
+row('DT-101', 1e14, 'published: ~1e14 yr, Adams & Laughlin 1997 (Rev. Mod. Phys. 69, 337)')
+row('DT-102', 1.3e15, 'published: 1.3e15 yr * (orbit / 1 AU)^-2, Adams & Laughlin 1997')
+row('DT-103', 1e19, 'published: 1e19 to 1e20 yr, Adams & Laughlin 1997')
+row('DT-104', 10.0 ** 15, 'published: cosmological decade 15 (10^15 yr), Adams & Laughlin 1997 section VI.B')
+row('DT-105', 10.0 ** 38, 'published: cosmological decade 38 (10^38 yr), Adams & Laughlin 1997 section VI.B')
+row('DT-106', 10.0 ** 100, 'published: cosmological decade 100 (10^100 yr), Adams & Laughlin 1997 section VI.B')
+
+# ---- first-person optics (SR-123..SR-130): what a moving observer sees of a world at rest ----
+# A source in rest-frame direction n at angle theta from the observer's velocity beta: cos theta' = (cos theta + beta)
+# / (1 + beta cos theta), D = gamma (1 + beta cos theta). I_nu / nu^3 is invariant, so specific intensity scales as
+# D^3, bolometric surface brightness as D^4, solid angle as D^-2 and point-source flux as D^2. Computed here from the
+# angle formula with mpmath; srkit-core reproduces them through optics::aberrate (a vector form) and Searchlight.
+def _fp_seen(beta, th):
+    return mp.acos((mp.cos(th) + beta) / (1 + beta * mp.cos(th)))
+def _fp_D(beta, th):
+    return (1 + beta * mp.cos(th)) / mp.sqrt(1 - beta ** 2)
+_b9 = mp.mpf('0.9')
+row('SR-123', float(mp.degrees(_fp_seen(_b9, mp.radians(120)))), "cos theta' = (cos theta + beta) / (1 + beta cos theta)")
+row('SR-124', float(_fp_D(_b9, 0) ** 4), 'D^4 = ((1 + beta) / (1 - beta))^2')
+row('SR-125', float(_fp_D(_b9, 0) ** 2), 'D^2 = (1 + beta) / (1 - beta)')
+row('SR-126', float(_fp_D(_b9, mp.pi / 2) ** 4), 'D = gamma at theta = 90 deg (rest frame)')
+# seen at 90 deg: cos theta = -beta, so D = gamma (1 - beta^2) = 1 / gamma
+row('SR-127', float(_fp_D(_b9, mp.acos(-_b9)) ** 4), "D = 1/gamma at theta' = 90 deg (seen)")
+# the image of a circle is a circle symmetric about the plane of the velocity and the centre, so the two limb points
+# in that plane are ends of a diameter of the image
+row('SR-128', float(mp.degrees((_fp_seen(_b9, mp.radians(100)) - _fp_seen(_b9, mp.radians(80))) / 2)),
+    'half the seen angle between the limb points at 80 and 100 deg; Penrose-Terrell circle')
+row('SR-129', float(5800 * _fp_D(mp.mpf('0.5'), 0)), 'black body: T D = 5800 sqrt(3)')
+row('SR-130', float(10 * _fp_D(mp.mpf('0.6'), mp.pi / 2)), 'R D, D = gamma at 90 deg (rest frame)')
+
+# ---- Lorentz composition, bodies seen and slow light (SR-131..SR-140) ----
+# Wigner rotations from 4x4 boost matrices multiplied in mpmath and split by hand (the rotation is B(w12)^-1 times the
+# product, its angle from the trace); srkit-core gets them from SL(2,C) and the closed-form angle.
+def _lz_boost(w):
+    phi = mp.sqrt(sum(c * c for c in w))
+    L = mp.eye(4)
+    if phi == 0:
+        return L
+    n = [c / phi for c in w]
+    ch, sh = mp.cosh(phi), mp.sinh(phi)
+    L[0, 0] = ch
+    for i in range(3):
+        L[0, i + 1] = L[i + 1, 0] = sh * n[i]
+        for j in range(3):
+            L[i + 1, j + 1] = (1 if i == j else 0) + (ch - 1) * n[i] * n[j]
+    return L
+def _lz_split(L):
+    u = [L[i, 0] for i in range(4)]
+    us = mp.sqrt(u[1] ** 2 + u[2] ** 2 + u[3] ** 2)
+    w = [mp.asinh(us) * u[i + 1] / us for i in range(3)] if us != 0 else [0, 0, 0]
+    R = _lz_boost([-c for c in w]) * L
+    return w, mp.acos((R[1, 1] + R[2, 2] + R[3, 3] - 1) / 2)
+row('SR-131', float(mp.degrees(_lz_split(_lz_boost([1, 0, 0]) * _lz_boost([0, 1, 0]))[1])), '4x4 boosts multiplied; angle from the trace of the rotation')
+_p9 = mp.atanh(_b9)
+row('SR-132', float(mp.degrees(_lz_split(_lz_boost([_p9, 0, 0]) * _lz_boost([0, _p9, 0]))[1])), '4x4 boosts multiplied; angle from the trace of the rotation')
+_L = mp.eye(4)
+for _d in ([1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0]):
+    _L = _L * _lz_boost(_d)   # each thrust in the body's axes: multiply on the right
+_w, _a = _lz_split(_L)
+row('SR-133', float(mp.degrees(_a)), 'L B(d1) B(d2) B(d3) B(d4), body-axis thrusts on the right')
+row('SR-134', float(mp.tanh(mp.sqrt(sum(c * c for c in _w)))), 'speed of the boost part of the same product')
+row('SR-135', float(mp.degrees(2 * mp.pi * (1 / mp.sqrt(1 - mp.mpf('0.36')) - 1))), 'Thomas: 2 pi (gamma - 1) per lap; srkit-core integrates 20,000 boosts')
+# a rod's image along the line of sight: contracted to L/gamma, then stretched by 1/(1 - beta) coming, 1/(1 + beta) going
+row('SR-136', float(mp.sqrt((1 + _b9) / (1 - _b9))), '(L / gamma) / (1 - beta)')
+row('SR-137', float(mp.sqrt((1 - _b9) / (1 + _b9))), '(L / gamma) / (1 + beta)')
+# Born rigidity: a point a distance rho from the horizon has proper acceleration 1/rho and clock rho q
+row('SR-138', 2.0, 'tail rho = 1, nose rho = 2: clocks rho q, so the nose reads 2 when the tail reads 1')
+# x = sqrt(1 + t^2) - 1; light from (t, x) reaches x = 0 at t + x = 3, so t = 15/8 and tau = asinh(15/8) = ln 4
+row('SR-139', float(mp.asinh(mp.mpf(15) / 8)), 't + sqrt(1 + t^2) - 1 = 3: t = 15/8, tau = asinh t = ln 4')
+row('SR-140', 650.0, '|(3, 4, 12)| = 13 m at 20 m/s')
+
+# ---- Elastic collisions and launches (SR-141..SR-144) ----
+g = mp.mpf(5) / 3
+row('SR-141', float(mp.degrees(mp.acos((g - 1) / (g + 3)))), 'symmetric: cos = (gamma - 1)/(gamma + 3) = 1/7')
+E_, P_ = mp.mpf(1) * g + 2, mp.mpf(1) * g * mp.mpf('0.8')
+b = P_ / E_
+row('SR-142', float(2 * b / (1 + b * b)), 'beta_cm = P/E = 4/11; the target leaves at 2 beta_cm/(1 + beta_cm^2) = 88/137')
+row('SR-143', float((mp.mpf('0.6') + mp.mpf('0.8')) / (1 + mp.mpf('0.48'))), 'collinear: (u + v)/(1 + u v)')
+row('SR-144', float(mp.sqrt(mp.mpf('0.64') + (mp.mpf('0.6') * mp.mpf('0.6')) ** 2)), 'transverse: v_x = 0.8, v_y = 0.6/gamma = 0.36')
+
+# ---- Shots (SR-145..SR-151) ----
+row('SR-145', float(mp.degrees(mp.acos(mp.mpf('0.6')))), 'wave vector (1, 0, 1, 0) boosted along x: k0 = gamma, kx = gamma beta, so cos = beta')
+row('SR-146', float((mp.mpf('0.8') - mp.mpf('0.5')) / (1 - mp.mpf('0.8') * mp.mpf('0.5'))), 'collinear: (u - w)/(1 - u w)')
+row('SR-147', float(1 / mp.sqrt(1 - mp.mpf('0.36'))), 't^2 = 1 + (0.6 t)^2')
+_L, _D = mp.mpf(3), [mp.mpf(1), mp.mpf(-1), mp.mpf(0)]
+_s = mp.findroot(lambda s: s + mp.sqrt((_D[0] - s) ** 2 + _D[1] ** 2) - _L, 1)
+row('SR-148', float(_s), 'root of s + |D - n s| = L found numerically (D = (1, -1, 0), L = 3)')
+_r = [_D[0] - _s, _D[1], 0]
+row('SR-149', float(1 / (1 - _r[0] / mp.sqrt(_r[0] ** 2 + _r[1] ** 2))), '1/(1 - cos theta) at that point')
+_b = mp.sqrt(mp.mpf(3)) / 2
+# in the world the sphere is an ellipsoid with semi-axis 1/gamma = 1/2 along x: its front is at x = 1/2 + b t
+row('SR-150', float(mp.findroot(lambda t: (10 - t) - (mp.mpf(1) / 2 + _b * t), 5)), 'light meets the contracted front: 10 - t = 1/2 + b t, b = sqrt(3)/2')
+row('SR-151', float((10 - 1 / mp.mpf(2)) / (1 + _b) - 9 / (1 + _b)), 'contracted front minus uncontracted front 10 - t = 1 + b t: (1 - 1/gamma)/(1 + b)')
+
+# ---- Track (SR-152..SR-158): the textbook experiments of the demo's Track setting, c = 1 in metres ----
+_b8 = mp.mpf('0.8'); _g8 = 1 / mp.sqrt(1 - _b8 ** 2)
+row('SR-152', float(_g8 * _b8 * 15), "Lorentz: dt' = gamma (dt - beta dx), dt = 0, dx = 15 m")
+_La, _ph = mp.mpf(15), mp.atanh(_b8)
+_Ta, _Tc = _La * mp.sinh(_ph), 100 / _b8   # burn and coast, c t in metres
+row('SR-153', float((4 * _La * _ph + 2 * _Tc / _g8) / 20), 'four burns of La phi, two coasts of c t / gamma, at c = 20')
+row('SR-154', float((4 * _Ta + 2 * _Tc) / 20), 'c t of four burns La sinh phi and two coasts 100 m / 0.8')
+_x1 = _La * (mp.cosh(_ph) - 1) + 100   # where the turnaround starts and ends
+row('SR-155', float(((_Ta + _Tc + 2 * _Ta + _b8 * _x1) - (_Ta + _Tc - _b8 * _x1)) / 20), 'home time on the line t - beta x: from t1 - 0.8 x1 to t2 + 0.8 x1, t2 - t1 = 2 La sinh phi')
+row('SR-156', float(40 * mp.cosh(mp.mpf('1.5'))), 'equal world separation of parallel worldlines: rest separation gamma times it')
+_b6 = mp.mpf('0.6'); _g6 = 1 / mp.sqrt(1 - _b6 ** 2)
+row('SR-157', float(_g6 * _b6 * mp.mpf('39.4')), "dt = gamma (dt' + beta dx'), dt' = 0, dx' = 39.4 m")
+row('SR-158', float(_g6 * 2 * 6), 'proper tick 2 h, dilated by gamma')
+
+# ---- Ring (SR-159..SR-165): the demo's ring station, R = 30 m, rim speed 0.5 c, c = 1 in metres ----
+_R, _br = mp.mpf(30), mp.mpf('0.5'); _gr = 1 / mp.sqrt(1 - _br ** 2)
+_tp, _tm = 2 * mp.pi * _R / (1 - _br), 2 * mp.pi * _R / (1 + _br)   # c t round the loop with and against the turn
+row('SR-159', float((_tp - _tm) / 20), 'lab: c t = 2 pi R / (1 -+ beta); difference 4 pi R beta gamma^2')
+row('SR-160', float((_tp - _tm) / _gr / 20), 'the emitter ticks at 1 / gamma: 4 pi R beta gamma')
+row('SR-161', float(2 * mp.pi * _R * _br * _gr / 20), 'local simultaneity dt = gamma^2 beta dl in lab time per element, dl = R dtheta; over gamma for rim time: 2 pi R beta gamma')
+row('SR-162', float(2 * mp.pi * _R * _br * _gr ** 2 / 20), 'the same in lab time: 2 pi R beta gamma^2, half the Sagnac delay')
+row('SR-163', float(_gr ** 2 * _br ** 2 / _R * 400), 'gamma^2 v^2 / R, times c^2 = 400')
+row('SR-164', float(2 * mp.pi * _R * _gr), 'each rim element Lorentz contracted in the lab: proper length gamma times 2 pi R')
+row('SR-165', float(mp.degrees(2 * mp.pi * (_gr - 1))), 'Thomas precession per lap 2 pi (gamma - 1)')
+
 # ---- print ----
 w = max(len(r[2]) for r in rows)
 for st, key, name, stated, comp, rel, note in rows:
@@ -457,3 +785,4 @@ if mismatched:
     print('mismatched oracle rows:', ', '.join(mismatched))
 if missing or mismatched:
     sys.exit(1)
+

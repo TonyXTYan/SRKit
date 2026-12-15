@@ -130,6 +130,10 @@
       static from(segs, anchorT, anchorTau = 0) { return new Worldline(build(segs, false, anchorT == null ? segs[0].t0 : anchorT, anchorTau), segs.length); }
       static fromAnchored(segs) { return new Worldline(build(segs, true, 0, 0), segs.length); }
       free() { if (this.h) { x.wl_free(this.h); if (registry) registry.unregister(this); this.h = 0; } }
+      /* push(g): append a segment that starts no earlier than the last; proper time carries on from the chain */
+      push(g) { live(); put(g, 0); calls++; const n = x.wl_append(this.h); if (!n) throw new RangeError('SRKit: Worldline.push refused a segment (' + g.kind + ')'); this.length = n; return this; }
+      /* prune(t): drop the segments that end before t, keeping at least one; returns how many went */
+      prune(t) { calls++; const k = x.wl_prune(this.h, t); this.length -= k; return k; }
       at(t) { calls++; x.wl_at(this.h, t); return { X: [O[0], O[1], O[2]], V: [O[3], O[4], O[5]], tau: O[6] }; }
       tau(t) { calls++; return x.wl_tau(this.h, t); }
       tOfTau(s) { calls++; return x.wl_t_of_tau(this.h, s); }
@@ -281,6 +285,14 @@
     const optics = {
       /* observe(phi, a, br, bu, aberration): direction towards the source in the observer's forward, right, up axes */
       observe(phi, a, br, bu, aberration = true) { calls++; status(x.observe(phi, a, br, bu, aberration ? 1 : 0), 'optics.observe'); return { D: O[0], th: O[1], thp: O[2], f: O[3], r: O[4], u: O[5] }; },
+      /* aberrate(w, n): an observer of rapidity vector w sees a source in rest-frame direction n along the returned n, Doppler factor D */
+      aberrate(w, n) { live(); put3(0, w); put3(3, n); calls++; status(x.aberrate(0), 'optics.aberrate'); return { n: [O[0], O[1], O[2]], D: O[3] }; },
+      /* deaberrate(w, seen): the rest-frame direction of the ray seen along `seen`, and the Doppler factor it arrives with */
+      deaberrate(w, seen) { live(); put3(0, w); put3(3, seen); calls++; status(x.aberrate(1), 'optics.deaberrate'); return { n: [O[0], O[1], O[2]], D: O[3] }; },
+      /* searchlight(D): frequency D, specific intensity D^3, surface brightness D^4, point flux D^2, solid angle D^-2 */
+      searchlight(D) { const D2 = D * D; return { frequency: D, specificIntensity: D2 * D, surfaceBrightness: D2 * D2, pointFlux: D2, solidAngle: 1 / D2 }; },
+      /* emissionDistance(lightAge, D): how far back, and how far away, the observer's own frame puts the emission */
+      emissionDistance: (lightAge, D) => lightAge * D,
       playback(V, n, VB) { live(); put3(0, V); put3(3, n); put3(6, VB); calls++; return x.playback(); },
       basis(V) { live(); put3(0, V); calls++; x.basis(); return { f: [O[0], O[1], O[2]], u: [O[3], O[4], O[5]], r: [O[6], O[7], O[8]] }; },
       boost(w, dt, dX) { calls++; x.boost(w[0], w[1], w[2] || 0, dt, dX[0], dX[1], dX[2] || 0); return { t: O[3], X: [O[0], O[1], O[2]] }; },
@@ -302,7 +314,8 @@
     // ---- exact time: whole ticks as decimal strings or BigInt. A clock is a width (384, 512, 768 or 1024 bits), a
     //      tick (ticksPerSecond) and a grid (gridPerMetre); the default is 384 bits, milliseconds and metres. ----
     const WIDTHS = [384, 512, 768, 1024];
-    function exact(width, tps = 1000, gpm = 1) {
+    function exact(width, tps = 1000, gpm = 1, cms = 299792458) {
+      const setC = () => { if (x.srkit_clock_set_c(cms)) throw new RangeError('SRKit: time.clock takes cMetresPerSecond a whole number from 1 to 299792458'); };
       const putText = (slot, v) => { const s = String(v); if (s.length > 320) throw new RangeError('SRKit: number too long'); live(); for (let i = 0; i < s.length; i++) TX[slot][i] = s.charCodeAt(i); return s.length; };
       const takeText = (len, what) => { if (len < 0) throw new RangeError('SRKit: ' + what + (len === -3 ? ' is out of range' : ' has invalid input')); live(); let s = ''; for (let i = 0; i < len; i++) s += String.fromCharCode(TX[2][i]); return s; };
       const like = (ref, s) => typeof ref === 'bigint' ? BigInt(s) : s;
@@ -312,12 +325,12 @@
         if (kinds[0] !== kinds[1] || kinds[0] !== kinds[2]) throw new TypeError('SRKit: ' + what + ' takes a displacement of three numbers (metres) or three BigInts (grid steps), not a mixture');
         return kinds[0] === 0 ? [0, dX[0], dX[1], dX[2]] : [putText(3, dX[0] + ',' + dX[1] + ',' + dX[2]), 0, 0, 0];
       };
-      const text = (op, what, la = 0, lb = 0, d = [0, 0, 0, 0]) => { calls++; return takeText(x.srkit_clock_text(op, width, tps, gpm, la, lb, d[0], d[1], d[2], d[3]), what); };
-      const num = (op, la = 0, lb = 0, d = [0, 0, 0, 0]) => { calls++; return x.srkit_clock_num(op, width, tps, gpm, la, lb, d[0], d[1], d[2], d[3]); };
+      const text = (op, what, la = 0, lb = 0, d = [0, 0, 0, 0]) => { calls++; setC(); return takeText(x.srkit_clock_text(op, width, tps, gpm, la, lb, d[0], d[1], d[2], d[3]), what); };
+      const num = (op, la = 0, lb = 0, d = [0, 0, 0, 0]) => { calls++; setC(); return x.srkit_clock_num(op, width, tps, gpm, la, lb, d[0], d[1], d[2], d[3]); };
       const steps = num(5);
       if (!WIDTHS.includes(width) || steps !== steps) throw new RangeError('SRKit: time.clock takes bits of 384, 512, 768 or 1024, ticksPerSecond a whole number from 1 to 1e12 and gridPerMetre a whole number from 1 to 1e6');
       return {
-        bits: width, ticksPerSecond: tps, gridPerMetre: gpm,
+        bits: width, ticksPerSecond: tps, gridPerMetre: gpm, cMetresPerSecond: cms,
         /* grid steps light covers in one tick: keep it in the hundreds or more, or rounding a position to the grid moves an arrival by whole ticks */
         lightStepsPerTick: steps,
         /* log10 of the longest time the clock holds, in years; and that time in ticks */
@@ -331,7 +344,7 @@
         mod: (t, period) => {
           const big = typeof period === 'bigint';
           if (big ? period < 1n : !(Number.isSafeInteger(period) && period >= 1)) return null;
-          calls++; const len = x.srkit_clock_text(2, width, tps, gpm, putText(0, t), putText(1, period), 0, 0, 0, 0);
+          calls++; setC(); const len = x.srkit_clock_text(2, width, tps, gpm, putText(0, t), putText(1, period), 0, 0, 0, 0);
           if (len < 0) return null;
           const r = takeText(len, 'time.mod'); return big ? BigInt(r) : Number(r);
         },
@@ -346,8 +359,9 @@
         classify: (dt, dX) => { const r = num(3, putText(0, dt), 0, disp(dX, 'time.classify')); if (r !== r) throw new RangeError('SRKit: time.classify has invalid input'); return r === 1 ? 'timelike' : r === 0 ? 'null' : 'spacelike'; },
       };
     }
-    /* time.clock({ bits, ticksPerSecond, gridPerMetre }): any width with any tick and grid */
-    const clock = ({ bits = 384, ticksPerSecond = 1000, gridPerMetre = 1 } = {}) => Object.freeze(exact(bits, ticksPerSecond, gridPerMetre));
+    /* time.clock({ bits, ticksPerSecond, gridPerMetre, cMetresPerSecond }): any width with any tick and grid, and
+       optionally a slower speed of light (whole metres per second) for a slow-c world */
+    const clock = ({ bits = 384, ticksPerSecond = 1000, gridPerMetre = 1, cMetresPerSecond = 299792458 } = {}) => Object.freeze(exact(bits, ticksPerSecond, gridPerMetre, cMetresPerSecond));
     const U = (i) => x.unit_constant(i);
     const units = Object.freeze({ C: U(0), YEAR: U(1), LY: U(2), AU: U(3), PC: U(4), G0: U(5), H: U(6), HBAR: U(7), KB: U(8), G: U(9), SIGMA: U(10), L_SUN: U(11), R_SUN: U(12), GM_SUN: U(13),
       G_PER_YEAR: U(14), AU_LY: U(15), PC_LY: U(16) });
@@ -392,9 +406,83 @@
       hawkingLifetime: (massKg, model = 'photons') => G(model === 'page' ? 14 : 4, massKg), hawkingMassForLifetime: (seconds) => G(16, seconds),
     });
 
+    // ---- Lorentz transformations and rigid bodies (first-person views) ----
+    // An attitude is { w: rapidity vector in world axes, q: [w, x, y, z] quaternion from body to world axes after the boost }.
+    const putAtt = (a) => { put3(0, a.w); I[3] = a.q[0]; I[4] = a.q[1]; I[5] = a.q[2]; I[6] = a.q[3]; };
+    const takeAtt = () => ({ w: [O[0], O[1], O[2]], q: [O[3], O[4], O[5], O[6]] });
+    const lorentz = Object.freeze({
+      /* wigner(w1, w2): B(w1) B(w2) = B(w) R; returns { w, r } with r the Wigner rotation vector */
+      wigner(w1, w2) { live(); put3(0, w1); put3(3, w2); calls++; status(x.lorentz_wigner(), 'lorentz.wigner'); return { w: [O[0], O[1], O[2]], r: [O[3], O[4], O[5]] }; },
+      rest: () => ({ w: [0, 0, 0], q: [1, 0, 0, 0] }),
+      /* thrust(att, d): change velocity by rapidity vector d given in body axes (a tau held along n gives d = a tau n), exactly */
+      thrust(att, d) { live(); putAtt(att); put3(7, d); calls++; status(x.attitude_change(0), 'lorentz.thrust'); return takeAtt(); },
+      /* turn(att, r): rotate the body by rotation vector r given in body axes */
+      turn(att, r) { live(); putAtt(att); put3(7, r); calls++; status(x.attitude_change(1), 'lorentz.turn'); return takeAtt(); },
+      /* toWorld(att, t, X): a four-vector in body axes, in world axes */
+      toWorld(att, t, X) { live(); putAtt(att); I[7] = t; put3(8, X); calls++; x.attitude_to_world(); return { t: O[0], X: [O[1], O[2], O[3]] }; },
+    });
+    // A body is { kind: 'inertial', t0, X0, w, q } or { kind: 'born', pivot: { t, X }, n, alpha, qa, qb, q }; q (body to rest-frame axes) defaults to no rotation.
+    const putBody = (b) => {
+      const q = b.q || [1, 0, 0, 0];
+      I[0] = b.kind === 'born' ? 1 : 0; I[1] = q[0]; I[2] = q[1]; I[3] = q[2]; I[4] = q[3];
+      if (b.kind === 'born') { I[5] = b.pivot.t; put3(6, b.pivot.X); put3(9, b.n); I[12] = b.alpha; I[13] = b.qa; I[14] = b.qb; }
+      else { I[5] = b.t0; put3(6, b.X0); put3(9, b.w); }
+    };
+    const body = Object.freeze({
+      /* bornFromRest(t0, X0, n, alpha, phiEnd = Infinity, q): at rest until t0, then Born-rigid acceleration of the origin at alpha along n until rapidity phiEnd */
+      bornFromRest: (t0, X0, n, alpha, phiEnd = Infinity, q = [1, 0, 0, 0]) => {
+        const l = Math.hypot(n[0], n[1], n[2]); const u = [n[0] / l, n[1] / l, n[2] / l];
+        return { kind: 'born', pivot: { t: t0, X: [X0[0] - u[0] / alpha, X0[1] - u[1] / alpha, X0[2] - u[2] / alpha] }, n: u, alpha, qa: 0, qb: phiEnd, q };
+      },
+      /* pointAt(b, xi, t): where the point with body offset xi is at world time t: { X, w, tau }, or null past a Born horizon */
+      pointAt(b, xi, t) { live(); putBody(b); put3(15, xi); calls++; const r = x.body_point_at(t); if (r === 1) return null; status(r, 'body.pointAt'); return { X: [O[0], O[1], O[2]], w: [O[3], O[4], O[5]], tau: O[6] }; },
+      /* seenBatch(b, xis, tE, XE): xis is a flat array of body offsets (x, y, z each). Returns a Float64Array of 8 numbers per point:
+         emission t, x, y, z, Doppler factor (observer at rest in the world frame), the point's proper time, its rapidity, and 1 (0 and NaN if out of sight) */
+      seenBatch(b, xis, tE, XE) {
+        const n = (xis.length / 3) | 0, p = x.srkit_batch(8 * n); live(); putBody(b);
+        const B = new Float64Array(mem.buffer, p, 8 * n); B.set(xis.subarray ? xis.subarray(0, 3 * n) : xis.slice(0, 3 * n)); calls++;
+        status(x.body_seen_batch(n, tE, XE[0], XE[1], XE[2]), 'body.seenBatch'); return B.slice(0, 8 * n);
+      },
+    });
+
+    // ---- collisions: proper velocities u = gamma v (c = 1) ----
+    const putBall = (o, b) => { I[o] = b.t; put3(o + 1, b.X); put3(o + 4, b.u); I[o + 7] = b.m; I[o + 8] = b.r; };
+    const collide = Object.freeze({
+      /* contact(a, b): balls { t, X, u, m, r } on straight worldlines from event (t, X). The first touch (centres r_a + r_b
+         apart in the pair's zero-momentum frame, closing), or null: { ea: {t, X}, eb, ua, ub, normal, cmTime, immediate }; immediate: already within reach at the start and closing, so at once */
+      contact(a, b) {
+        live(); putBall(0, a); putBall(9, b); calls++; const r = x.collide_contact(); if (r === 1) return null; status(r, 'collide.contact');
+        return { ea: { t: O[0], X: [O[1], O[2], O[3]] }, eb: { t: O[4], X: [O[5], O[6], O[7]] }, ua: [O[8], O[9], O[10]], ub: [O[11], O[12], O[13]], normal: [O[14], O[15], O[16]], cmTime: O[17], immediate: O[18] === 1 };
+      },
+      /* elastic(m1, u1, m2, u2, n): new proper velocities [u1', u2'] for zero-momentum-frame normal n (1 towards 2), or null if not closing */
+      elastic(m1, u1, m2, u2, n) {
+        live(); put3(0, u1); put3(3, u2); put3(6, n); calls++; const r = x.collide_elastic(m1, m2); if (r === 1) return null; status(r, 'collide.elastic');
+        return [[O[0], O[1], O[2]], [O[3], O[4], O[5]]];
+      },
+      /* toFrame(w, u): world proper velocity u as measured in the frame with proper velocity w */
+      toFrame(w, u) { live(); put3(0, w); put3(3, u); calls++; status(x.collide_frame(1), 'collide.toFrame'); return [O[0], O[1], O[2]]; },
+      /* fromFrame(w, u): proper velocity u measured in the frame with proper velocity w, in the world (velocity composition) */
+      fromFrame(w, u) { live(); put3(0, w); put3(3, u); calls++; status(x.collide_frame(0), 'collide.fromFrame'); return [O[0], O[1], O[2]]; },
+      /* reflect(u, n): bounce off a wall at rest with normal n */
+      reflect(u, n) { const l = Math.hypot(n[0], n[1], n[2]), d = 2 * (u[0] * n[0] + u[1] * n[1] + u[2] * n[2]) / (l * l); return [u[0] - d * n[0], u[1] - d * n[1], u[2] - d * n[2]]; },
+    });
+    // ---- shots (srkit_core::shoot), c = 1: a projectile or light from a moving shooter, light meeting a moving
+    //      body, the front of a pulse seen by its scatter off air at rest, and entering a moving sphere ----
+    const shoot = Object.freeze({
+      /* World proper velocity of a projectile fired at speed w (< 1) along dir in the frame of proper velocity u. */
+      projectile(u, dir, w) { live(); put3(0, u); put3(3, dir); calls++; status(x.shoot_fire(w), 'shoot.projectile'); return [O[0], O[1], O[2]]; },
+      /* World unit direction of light sent along dir in the frame of proper velocity u. */
+      lightDirection(u, dir) { live(); put3(0, u); put3(3, dir); calls++; status(x.shoot_fire(1), 'shoot.lightDirection'); return [O[0], O[1], O[2]]; },
+      /* Light from event (t, X) meeting the body at (tb, Xb) moving at v: { t, X }. */
+      lightIntercept(t, X, tb, Xb, v) { live(); I[0] = t; put3(1, X); I[4] = tb; put3(5, Xb); put3(8, v); calls++; status(x.shoot_intercept(), 'shoot.lightIntercept'); return { t: O[0], X: [O[1], O[2], O[3]] }; },
+      /* The pulse from (t, X) along n as the observer at (T, Xo) sees it: { s, speed } (s infinite: all at once), or null before its start is seen. */
+      scatterFront(t, X, n, T, Xo) { live(); I[0] = t; put3(1, X); put3(4, n); I[7] = T; put3(8, Xo); calls++; const r = x.shoot_scatter(); if (r === 1) return null; status(r, 'shoot.scatterFront'); return { s: O[0], speed: O[1] }; },
+      /* A shot from (t, X) at world velocity v (|v| <= 1) entering a sphere of rest radius r whose centre is at (tc, Xc) with proper velocity u, solved in its rest frame: { t, X }, or null on a miss. */
+      sphereEntry(t, X, v, tc, Xc, u, r) { live(); I[0] = t; put3(1, X); put3(4, v); I[7] = tc; put3(8, Xc); put3(11, u); I[14] = r; calls++; const k = x.shoot_sphere(); if (k === 1) return null; status(k, 'shoot.sphereEntry'); return { t: O[0], X: [O[1], O[2], O[3]] }; },
+    });
     return Object.freeze({
       info: Object.freeze({ backend: 'srkit-wasm', version: META.version, abi: ABI, sha256: META.sha256, bytes: META.bytes || bytes.length }),
-      calls: () => calls, units, seg, wl, Worldline, plan, trip, orbit, optics, rocket, kepler,
+      calls: () => calls, units, seg, wl, Worldline, plan, trip, orbit, optics, rocket, kepler, lorentz, body, collide, shoot,
       time: Object.freeze(Object.assign(exact(384), { u384: clock({ bits: 384 }), u512: clock({ bits: 512 }), u768: clock({ bits: 768 }), u1024: clock({ bits: 1024 }), clock })),
       flrw, gr,
       raw: x, create,

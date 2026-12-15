@@ -184,6 +184,9 @@ pub enum Causal {
 pub struct Resolution {
     ticks_per_second: u64,
     grid_per_metre: u64,
+    /// The speed of light the clock enforces, in whole metres per second: SI by default, slower for a game
+    /// world with a slow `c` (see [`Resolution::with_c`]).
+    c_metres_per_second: u64,
 }
 
 impl Resolution {
@@ -191,16 +194,19 @@ impl Resolution {
     pub const MILLISECOND_METRE: Self = Self {
         ticks_per_second: 1_000,
         grid_per_metre: 1,
+        c_metres_per_second: C_METRES_PER_SECOND,
     };
     /// Microseconds and metres: light crosses 300 grid steps in a tick.
     pub const MICROSECOND_METRE: Self = Self {
         ticks_per_second: 1_000_000,
         grid_per_metre: 1,
+        c_metres_per_second: C_METRES_PER_SECOND,
     };
     /// Nanoseconds and millimetres: light crosses 300 grid steps in a tick. `i128` millimetres span 1.8e19 ly.
     pub const NANOSECOND_MILLIMETRE: Self = Self {
         ticks_per_second: 1_000_000_000,
         grid_per_metre: 1_000,
+        c_metres_per_second: C_METRES_PER_SECOND,
     };
 
     /// A resolution of `ticks_per_second` ticks to the second and `grid_per_metre` grid steps to the metre.
@@ -217,7 +223,24 @@ impl Resolution {
         Ok(Self {
             ticks_per_second,
             grid_per_metre,
+            c_metres_per_second: C_METRES_PER_SECOND,
         })
+    }
+    /// The same clock with light slowed to `c` metres per second (`1 <= c <= 299 792 458`): every causal test
+    /// and arrival time then uses that speed, exactly. For a game world with a slow `c`; the physics is SR
+    /// with that `c` in place of the real one.
+    pub const fn with_c(self, c_metres_per_second: u64) -> Result<Self, Error> {
+        if c_metres_per_second == 0 || c_metres_per_second > C_METRES_PER_SECOND {
+            return Err(Error::InvalidInput);
+        }
+        Ok(Self {
+            c_metres_per_second,
+            ..self
+        })
+    }
+    /// The speed of light this clock enforces, in metres per second.
+    pub const fn c_metres_per_second(self) -> u64 {
+        self.c_metres_per_second
     }
     pub const fn ticks_per_second(self) -> u64 {
         self.ticks_per_second
@@ -236,14 +259,14 @@ impl Resolution {
     /// How many grid steps light covers in one tick. Rounding a position to the grid moves an arrival by up to
     /// one part in this many of a tick, so it should be large (hundreds or more).
     pub fn light_steps_per_tick(self) -> f64 {
-        C_METRES_PER_SECOND as f64 * self.grid_per_metre as f64 / self.ticks_per_second as f64
+        self.c_metres_per_second as f64 * self.grid_per_metre as f64 / self.ticks_per_second as f64
     }
 }
 
 /// Compare `c * |dt|` with `|dx|` exactly, in ticks and grid steps: the sign of
 /// `(c g dt)² - (f |dx|)²`, where `f` is ticks per second and `g` grid steps per metre.
 fn compare<const N: usize>(res: Resolution, dt: BUint<N>, dx: GridVec) -> core::cmp::Ordering {
-    let speed = Wide::from_digit(C_METRES_PER_SECOND) * Wide::from_digit(res.grid_per_metre);
+    let speed = Wide::from_digit(res.c_metres_per_second) * Wide::from_digit(res.grid_per_metre);
     let rate = Wide::from_digit(res.ticks_per_second);
     // A wait longer than light needs to cross the L1 distance is certainly long enough, and anything shorter
     // fits the working width with room for its square.
@@ -296,7 +319,7 @@ pub fn light_ticks_at<const N: usize>(res: Resolution, dx: GridVec) -> Result<Du
     // c g n >= sqrt(f² |dx|²) and c g n is an integer, so c g n >= ceil(sqrt(...)).
     let rate = Wide::from_digit(res.ticks_per_second);
     let s = isqrt_ceil(dx.norm_squared() * rate * rate);
-    let speed = Wide::from_digit(C_METRES_PER_SECOND) * Wide::from_digit(res.grid_per_metre);
+    let speed = Wide::from_digit(res.c_metres_per_second) * Wide::from_digit(res.grid_per_metre);
     let n = s.div_ceil(speed);
     let magnitude = narrow::<N>(n).ok_or(Error::Overflow)?;
     Ok(Duration::from_parts(false, magnitude))

@@ -31,10 +31,14 @@
 
 use std::cell::RefCell;
 
+use std::cell::Cell;
+
 use srkit_core::{
+    body::{Motion, RigidBody},
     causal::{self, Clock, GridVec, Resolution},
     frames, kepler,
     kinematics::{self, Event},
+    lorentz::{self, Attitude, Quat},
     optics,
     orbit::CircularOrbit,
     plan::{self, EntryOptions, Phase, Piece, Pieces, Start},
@@ -63,6 +67,7 @@ thread_local! {
     static BATCH: RefCell<Vec<f64>> = const { RefCell::new(Vec::new()) };
     static WORLDLINES: RefCell<Arena> = const { RefCell::new(Arena { items: Vec::new(), free: Vec::new(), building: Vec::new() }) };
     static LAST_TRIP: RefCell<Option<([f64; 5], Trip)>> = const { RefCell::new(None) };
+    static CLOCK_C: Cell<u64> = const { Cell::new(causal::C_METRES_PER_SECOND) };
 }
 
 struct Arena {
@@ -332,6 +337,43 @@ pub extern "C" fn wl_finish(anchor: u32, anchor_t: f64, anchor_tau: f64) -> u32 
         } else {
             w.items.push(Some(buf));
             w.items.len() as u32
+        }
+    })
+}
+/// Append the input segment to a finished worldline; it must start no earlier than the last one, and its
+/// proper-time anchor comes from the chain. Returns the new number of segments, or 0 if it was refused.
+#[no_mangle]
+pub extern "C" fn wl_append(handle: u32) -> u32 {
+    let Some(seg) = IN.with(|i| segment_from(&i.borrow()[..SEG_SLOTS])) else {
+        return 0;
+    };
+    WORLDLINES.with(|w| {
+        let mut w = w.borrow_mut();
+        match w
+            .items
+            .get_mut(handle.wrapping_sub(1) as usize)
+            .and_then(|i| i.as_mut())
+        {
+            Some(buf) => match buf.push(seg) {
+                Ok(()) => buf.segments().len() as u32,
+                Err(_) => 0,
+            },
+            None => 0,
+        }
+    })
+}
+/// Drop the segments of a worldline that end before `t`, keeping at least one. Returns how many were dropped.
+#[no_mangle]
+pub extern "C" fn wl_prune(handle: u32, t: f64) -> u32 {
+    WORLDLINES.with(|w| {
+        let mut w = w.borrow_mut();
+        match w
+            .items
+            .get_mut(handle.wrapping_sub(1) as usize)
+            .and_then(|i| i.as_mut())
+        {
+            Some(buf) => buf.prune_before(t) as u32,
+            None => 0,
         }
     })
 }
@@ -1012,6 +1054,28 @@ pub extern "C" fn observe(phi: f64, a: f64, br: f64, bu: f64, aberration: u32) -
         Err(e) => status(e),
     }
 }
+/// Aberration and Doppler for an observer moving in any direction. In: 0..3 rapidity vector, 3..6 direction towards
+/// the source (rest frame; for the inverse, as seen). out = direction x, y, z, Doppler factor. With `inverse` != 0
+/// the inverse: from the seen direction to the rest-frame one.
+#[no_mangle]
+pub extern "C" fn aberrate(inverse: u32) -> u32 {
+    let (w, n) = IN.with(|i| {
+        let i = i.borrow();
+        (v3(&i[..], 0), v3(&i[..], 3))
+    });
+    let r = if inverse != 0 {
+        optics::deaberrate(w, n)
+    } else {
+        optics::aberrate(w, n)
+    };
+    match r {
+        Ok(s) => {
+            out(&[s.dir.x, s.dir.y, s.dir.z, s.doppler]);
+            OK
+        }
+        Err(e) => status(e),
+    }
+}
 /// Rate at which an observer sees a source's clock run. In: 0..3 observer velocity, 3..6 unit vector to the
 /// source, 6..9 source velocity.
 #[no_mangle]
@@ -1153,7 +1217,21 @@ fn resolution(ticks_per_second: f64, grid_per_metre: f64) -> Result<Resolution, 
     if !(whole(ticks_per_second) && whole(grid_per_metre)) {
         return Err(Error::InvalidInput);
     }
-    Resolution::new(ticks_per_second as u64, grid_per_metre as u64)
+    Resolution::new(ticks_per_second as u64, grid_per_metre as u64)?
+        .with_c(CLOCK_C.with(|c| c.get()))
+}
+
+/// Set the speed of light the exact clock calls enforce, in whole metres per second (1 to 299 792 458), until
+/// it is set again. Every call made through the JS `time.clock` sets it first.
+#[no_mangle]
+pub extern "C" fn srkit_clock_set_c(c_metres_per_second: f64) -> u32 {
+    let whole = (1.0..=causal::C_METRES_PER_SECOND as f64).contains(&c_metres_per_second)
+        && c_metres_per_second.fract() == 0.0;
+    if !whole {
+        return INVALID;
+    }
+    CLOCK_C.with(|c| c.set(c_metres_per_second as u64));
+    OK
 }
 
 /// A call's displacement. With `len_d = 0` it is three floats of metres, rounded to the grid; otherwise it is
@@ -1518,6 +1596,371 @@ pub extern "C" fn srkit_bench_clock(
         768 => run::<12>(res, n),
         1024 => run::<16>(res, n),
         _ => f64::NAN,
+    }
+}
+
+// ---------------------------------------------------------------------------------------------- lorentz, bodies
+
+fn quat_from(a: &[f64], i: usize) -> Quat {
+    Quat {
+        w: a[i],
+        v: v3(a, i + 1),
+    }
+    .normalized()
+}
+fn put_quat(q: Quat) -> [f64; 4] {
+    [q.w, q.v.x, q.v.y, q.v.z]
+}
+
+/// Compose two boosts. In: 0..3 rapidity vector w1, 3..6 w2. out = w12 (3), Wigner rotation vector (3), for
+/// `B(w1) B(w2) = B(w12) R`.
+#[no_mangle]
+pub extern "C" fn lorentz_wigner() -> u32 {
+    let (a, b) = IN.with(|i| {
+        let i = i.borrow();
+        (v3(&i[..], 0), v3(&i[..], 3))
+    });
+    if !(a.is_finite() && b.is_finite()) {
+        return INVALID;
+    }
+    let (w, r) = lorentz::wigner(a, b);
+    out(&[w.x, w.y, w.z, r.x, r.y, r.z]);
+    OK
+}
+
+/// Change an attitude. In: 0..3 rapidity vector, 3..7 rotation quaternion (w, x, y, z), 7..10 the change in
+/// body axes. `op` 0: thrust (a rapidity vector), 1: turn (a rotation vector). out = rapidity (3), quaternion (4).
+#[no_mangle]
+pub extern "C" fn attitude_change(op: u32) -> u32 {
+    let (att, d) = IN.with(|i| {
+        let i = i.borrow();
+        (
+            Attitude {
+                rapidity: v3(&i[..], 0),
+                rotation: quat_from(&i[..], 3),
+            },
+            v3(&i[..], 7),
+        )
+    });
+    if !(att.rapidity.is_finite() && d.is_finite() && att.rotation.w.is_finite()) {
+        return INVALID;
+    }
+    let a = match op {
+        0 => att.thrust(d),
+        1 => att.turn(d),
+        _ => return INVALID,
+    };
+    let q = put_quat(a.rotation);
+    out(&[
+        a.rapidity.x,
+        a.rapidity.y,
+        a.rapidity.z,
+        q[0],
+        q[1],
+        q[2],
+        q[3],
+    ]);
+    OK
+}
+
+/// A four-vector in an attitude's body axes, in world axes. In: 0..3 rapidity, 3..7 quaternion, 7 t, 8..11 x.
+/// out = t, x (3).
+#[no_mangle]
+pub extern "C" fn attitude_to_world() -> u32 {
+    let (att, t, x) = IN.with(|i| {
+        let i = i.borrow();
+        (
+            Attitude {
+                rapidity: v3(&i[..], 0),
+                rotation: quat_from(&i[..], 3),
+            },
+            i[7],
+            v3(&i[..], 8),
+        )
+    });
+    let p = att.to_world(kinematics::FourVector::new(t, x));
+    out(&[p.t, p.x.x, p.x.y, p.x.z]);
+    OK
+}
+
+/// A rigid body from the input. 0: kind (0 inertial, 1 Born); 1..5 rotation quaternion. Inertial: 5 t0, 6..9
+/// x0, 9..12 rapidity vector. Born: 5 pivot t, 6..9 pivot x, 9..12 unit n, 12 alpha, 13 qa, 14 qb.
+fn body_from(a: &[f64]) -> Option<RigidBody> {
+    let rotation = quat_from(a, 1);
+    let motion = match a[0] as u32 {
+        0 => Motion::Inertial {
+            t0: a[5],
+            x0: v3(a, 6),
+            w: v3(a, 9),
+        },
+        1 => {
+            let n = v3(a, 9).normalized().ok()?;
+            if a[12].is_nan() || a[12] <= 0.0 || a[13].is_nan() || a[14].is_nan() || a[14] < a[13] {
+                return None;
+            }
+            Motion::Born {
+                pivot: Event::new(a[5], v3(a, 6)),
+                n,
+                alpha: a[12],
+                qa: a[13],
+                qb: a[14],
+            }
+        }
+        _ => return None,
+    };
+    Some(RigidBody { motion, rotation })
+}
+
+/// Where a body point is at world time `t`. In: the body (slots 0..15), 15..18 the point's body offset.
+/// out = x (3), rapidity vector (3), proper time.
+#[no_mangle]
+pub extern "C" fn body_point_at(t: f64) -> u32 {
+    let Some((b, xi)) = IN.with(|i| {
+        let i = i.borrow();
+        body_from(&i[..]).map(|b| (b, v3(&i[..], 15)))
+    }) else {
+        return INVALID;
+    };
+    match b.point_at(xi, t) {
+        Some(p) => {
+            out(&[p.x.x, p.x.y, p.x.z, p.w.x, p.w.y, p.w.z, p.tau]);
+            OK
+        }
+        None => NONE,
+    }
+}
+
+/// Retarded events of many body points seen from one event. In: the body (slots 0..15). The batch holds `n`
+/// body offsets (3 numbers each); each becomes 8 numbers: emission t, x (3), Doppler factor for an observer at
+/// rest in the world frame, the point's proper time, the point's rapidity along the body's motion, and 1 (or a
+/// row of NaN with 0 last if the point is out of sight).
+#[no_mangle]
+pub extern "C" fn body_seen_batch(n: u32, te: f64, ex: f64, ey: f64, ez: f64) -> u32 {
+    let Some(b) = IN.with(|i| body_from(&i.borrow()[..])) else {
+        return INVALID;
+    };
+    let e = Event::new(te, Vec3::new(ex, ey, ez));
+    BATCH.with(|buf| {
+        let mut buf = buf.borrow_mut();
+        let n = n as usize;
+        if buf.len() < 8 * n {
+            return INVALID;
+        }
+        for i in (0..n).rev() {
+            let xi = Vec3::new(buf[3 * i], buf[3 * i + 1], buf[3 * i + 2]);
+            let row = match b.seen(xi, e) {
+                Some(s) => [
+                    s.at.t,
+                    s.at.x.x,
+                    s.at.x.y,
+                    s.at.x.z,
+                    s.doppler,
+                    s.at.tau,
+                    s.at.w.norm(),
+                    1.0,
+                ],
+                None => [
+                    f64::NAN,
+                    f64::NAN,
+                    f64::NAN,
+                    f64::NAN,
+                    f64::NAN,
+                    f64::NAN,
+                    f64::NAN,
+                    0.0,
+                ],
+            };
+            buf[8 * i..8 * i + 8].copy_from_slice(&row);
+        }
+        OK
+    })
+}
+
+// ---- collisions (srkit_core::collide): proper velocities u = gamma v, c = 1 ----
+
+fn ball_from(a: &[f64], o: usize) -> srkit_core::collide::Ball {
+    srkit_core::collide::Ball {
+        at: Event::new(a[o], v3(a, o + 1)),
+        u: v3(a, o + 4),
+        mass: a[o + 7],
+        radius: a[o + 8],
+    }
+}
+
+/// The first contact of two bodies on straight worldlines. In: body a at 0..9 and body b at 9..18, each
+/// t, x (3), proper velocity (3), mass, radius. out = event a (4), event b (4), new u a (3), new u b (3), the
+/// contact normal in the zero-momentum frame (3), the time of that frame, 1 if the contact was immediate (already
+/// within reach at the start) else 0.
+#[no_mangle]
+pub extern "C" fn collide_contact() -> u32 {
+    let (a, b) = IN.with(|i| {
+        let i = i.borrow();
+        (ball_from(&i[..], 0), ball_from(&i[..], 9))
+    });
+    match srkit_core::collide::contact(a, b) {
+        Ok(Some(c)) => {
+            out(&[
+                c.e1.t,
+                c.e1.x.x,
+                c.e1.x.y,
+                c.e1.x.z,
+                c.e2.t,
+                c.e2.x.x,
+                c.e2.x.y,
+                c.e2.x.z,
+                c.u1.x,
+                c.u1.y,
+                c.u1.z,
+                c.u2.x,
+                c.u2.y,
+                c.u2.z,
+                c.normal.x,
+                c.normal.y,
+                c.normal.z,
+                c.cm_time,
+                if c.immediate { 1.0 } else { 0.0 },
+            ]);
+            OK
+        }
+        Ok(None) => NONE,
+        Err(e) => status(e),
+    }
+}
+
+/// The elastic exchange for masses m1, m2. In: u1 (0..3), u2 (3..6), the zero-momentum-frame normal from 1 to 2
+/// (6..9). out = new u1 (3), new u2 (3). NONE when the bodies are not closing along the normal.
+#[no_mangle]
+pub extern "C" fn collide_elastic(m1: f64, m2: f64) -> u32 {
+    let (u1, u2, n) = IN.with(|i| {
+        let i = i.borrow();
+        (v3(&i[..], 0), v3(&i[..], 3), v3(&i[..], 6))
+    });
+    match srkit_core::collide::elastic(m1, u1, m2, u2, n) {
+        Ok((a, b)) => {
+            out(&[a.x, a.y, a.z, b.x, b.y, b.z]);
+            OK
+        }
+        Err(Error::OutOfRange) => NONE,
+        Err(e) => status(e),
+    }
+}
+
+/// A proper velocity between the world and the frame moving with proper velocity w. In: w (0..3), u (3..6).
+/// `into` = 1: u is a world value, the answer is measured in that frame; 0: the reverse (velocity composition).
+#[no_mangle]
+pub extern "C" fn collide_frame(into: u32) -> u32 {
+    let (w, u) = IN.with(|i| {
+        let i = i.borrow();
+        (v3(&i[..], 0), v3(&i[..], 3))
+    });
+    if !w.is_finite() || !u.is_finite() {
+        return INVALID;
+    }
+    let r = if into == 1 {
+        srkit_core::collide::to_frame(w, u)
+    } else {
+        srkit_core::collide::from_frame(w, u)
+    };
+    out(&[r.x, r.y, r.z]);
+    OK
+}
+
+// ---- shots (srkit_core::shoot): c = 1 ----
+
+/// A projectile or a light pulse from a moving shooter. In: the shooter's proper velocity (0..3), the direction in
+/// its frame (3..6). `w` < 1: a projectile at speed w, out = its world proper velocity (3). `w` >= 1: light, out = its
+/// world direction (3).
+#[no_mangle]
+pub extern "C" fn shoot_fire(w: f64) -> u32 {
+    let (u, d) = IN.with(|i| {
+        let i = i.borrow();
+        (v3(&i[..], 0), v3(&i[..], 3))
+    });
+    let r = if w >= 1.0 {
+        srkit_core::shoot::light_direction(u, d)
+    } else {
+        srkit_core::shoot::projectile(u, d, w)
+    };
+    match r {
+        Ok(r) => {
+            out(&[r.x, r.y, r.z]);
+            OK
+        }
+        Err(e) => status(e),
+    }
+}
+
+/// Light from an event meeting a uniformly moving body. In: the event t, x (0..4), the body's event t, x (4..8),
+/// its velocity (8..11). out = the meeting event t, x (4).
+#[no_mangle]
+pub extern "C" fn shoot_intercept() -> u32 {
+    let (a, b, v) = IN.with(|i| {
+        let i = i.borrow();
+        (
+            Event::new(i[0], v3(&i[..], 1)),
+            Event::new(i[4], v3(&i[..], 5)),
+            v3(&i[..], 8),
+        )
+    });
+    match srkit_core::shoot::light_intercept(a, b, v) {
+        Ok(e) => {
+            out(&[e.t, e.x.x, e.x.y, e.x.z]);
+            OK
+        }
+        Err(e) => status(e),
+    }
+}
+
+/// What an observer sees of a pulse scattered by a medium at rest. In: the pulse's start t, x (0..4), its direction
+/// (4..7), the observer's event t, x (7..11). out = the distance along the beam of the front seen now (infinite when
+/// the observer is on the beam ahead) and the speed it is seen to move at. NONE before the start is seen.
+#[no_mangle]
+pub extern "C" fn shoot_scatter() -> u32 {
+    let (a, n, o) = IN.with(|i| {
+        let i = i.borrow();
+        (
+            Event::new(i[0], v3(&i[..], 1)),
+            v3(&i[..], 4),
+            Event::new(i[7], v3(&i[..], 8)),
+        )
+    });
+    match srkit_core::shoot::scatter_front(a, n, o) {
+        Ok(Some(s)) => {
+            let v = if s.is_finite() {
+                srkit_core::shoot::front_speed(a.x, n, s, o.x).unwrap_or(f64::INFINITY)
+            } else {
+                f64::INFINITY
+            };
+            out(&[s, v]);
+            OK
+        }
+        Ok(None) => NONE,
+        Err(e) => status(e),
+    }
+}
+
+/// Where a shot meets a sphere of rest radius r moving uniformly, solved in the sphere's rest frame. In: the shot's
+/// start t, x (0..4), its world velocity (4..7, |v| <= 1), the centre's event t, x (7..11), its proper velocity
+/// (11..14), r (14). out = the entry event t, x (4). NONE on a miss.
+#[no_mangle]
+pub extern "C" fn shoot_sphere() -> u32 {
+    let (a, v, b, u, r) = IN.with(|i| {
+        let i = i.borrow();
+        (
+            Event::new(i[0], v3(&i[..], 1)),
+            v3(&i[..], 4),
+            Event::new(i[7], v3(&i[..], 8)),
+            v3(&i[..], 11),
+            i[14],
+        )
+    });
+    match srkit_core::shoot::sphere_entry(a, v, b, u, r) {
+        Ok(Some(e)) => {
+            out(&[e.t, e.x.x, e.x.y, e.x.z]);
+            OK
+        }
+        Ok(None) => NONE,
+        Err(e) => status(e),
     }
 }
 
