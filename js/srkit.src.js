@@ -466,18 +466,18 @@
       /* reflect(u, n): bounce off a wall at rest with normal n */
       reflect(u, n) { const l = Math.hypot(n[0], n[1], n[2]), d = 2 * (u[0] * n[0] + u[1] * n[1] + u[2] * n[2]) / (l * l); return [u[0] - d * n[0], u[1] - d * n[1], u[2] - d * n[2]]; },
     });
-    // Shots (srkit_core::shoot), c = 1: a projectile or light from a moving shooter, light meeting a moving body,
-    // and the front of a pulse seen by its scatter off air at rest.
+    // ---- shots (srkit_core::shoot), c = 1: a projectile or light from a moving shooter, light meeting a moving
+    //      body, the front of a pulse seen by its scatter off air at rest, and entering a moving sphere ----
     const shoot = Object.freeze({
-      /** World proper velocity of a projectile fired at speed w (< 1) along dir in the frame of proper velocity u. */
+      /* World proper velocity of a projectile fired at speed w (< 1) along dir in the frame of proper velocity u. */
       projectile(u, dir, w) { live(); put3(0, u); put3(3, dir); calls++; status(x.shoot_fire(w), 'shoot.projectile'); return [O[0], O[1], O[2]]; },
-      /** World unit direction of light sent along dir in the frame of proper velocity u. */
+      /* World unit direction of light sent along dir in the frame of proper velocity u. */
       lightDirection(u, dir) { live(); put3(0, u); put3(3, dir); calls++; status(x.shoot_fire(1), 'shoot.lightDirection'); return [O[0], O[1], O[2]]; },
-      /** Light from event (t, X) meeting the body at (tb, Xb) moving at v: { t, X }. */
+      /* Light from event (t, X) meeting the body at (tb, Xb) moving at v: { t, X }. */
       lightIntercept(t, X, tb, Xb, v) { live(); I[0] = t; put3(1, X); I[4] = tb; put3(5, Xb); put3(8, v); calls++; status(x.shoot_intercept(), 'shoot.lightIntercept'); return { t: O[0], X: [O[1], O[2], O[3]] }; },
-      /** The pulse from (t, X) along n as the observer at (T, Xo) sees it: { s, speed } (s infinite: all at once), or null before its start is seen. */
+      /* The pulse from (t, X) along n as the observer at (T, Xo) sees it: { s, speed } (s infinite: all at once), or null before its start is seen. */
       scatterFront(t, X, n, T, Xo) { live(); I[0] = t; put3(1, X); put3(4, n); I[7] = T; put3(8, Xo); calls++; const r = x.shoot_scatter(); if (r === 1) return null; status(r, 'shoot.scatterFront'); return { s: O[0], speed: O[1] }; },
-      /** A shot from (t, X) at world velocity v (|v| <= 1) entering a sphere of rest radius r whose centre is at (tc, Xc) with proper velocity u, solved in its rest frame: { t, X }, or null on a miss. */
+      /* A shot from (t, X) at world velocity v (|v| <= 1) entering a sphere of rest radius r whose centre is at (tc, Xc) with proper velocity u, solved in its rest frame: { t, X }, or null on a miss. */
       sphereEntry(t, X, v, tc, Xc, u, r) { live(); I[0] = t; put3(1, X); put3(4, v); I[7] = tc; put3(8, Xc); put3(11, u); I[14] = r; calls++; const k = x.shoot_sphere(); if (k === 1) return null; status(k, 'shoot.sphereEntry'); return { t: O[0], X: [O[1], O[2], O[3]] }; },
     });
     return Object.freeze({
