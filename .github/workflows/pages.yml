@@ -1,0 +1,52 @@
+# Publishes the SRKit site with GitHub Pages: the landing page in site/, built by tools/build_site.sh.
+# One-time setting: Settings -> Pages -> Build and deployment -> Source: "GitHub Actions".
+# Every branch builds the site (the artifact is a preview to download); only main deploys it.
+name: Pages
+
+on:
+  push:
+    paths:
+      - 'site/**'
+      - 'crates/**'
+      - 'js/**'
+      - 'tools/build_js.py'
+      - 'tools/build_site.sh'
+      - 'Cargo.lock'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # Two jobs, as GitHub's own Pages workflows have: a deployment in the same job as the upload can ask for the
+  # artifact before it is listed.
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the pinned toolchain
+        run: rustup show
+      - name: Build the site
+        run: tools/build_site.sh
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

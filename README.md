@@ -8,6 +8,18 @@ It is the engine for *The Special Relativity Game* and stands alone: nothing her
 
 Comments and READMEs cite the game's design record in places: question IDs such as R71.4, and paths under `docs/` such as `docs/engine/spacetime-package-plan.md` (the plan this package follows). That record lives in the game's repository, which is not public yet.
 
+## Built with SRKit
+
+| Project | What it is | Where |
+|---|---|---|
+| Slow-light first person | Fly a ship with six degrees of freedom where light is slow: aberration, Doppler colour, clocks, collisions, shots at light speed; browser and VR. It uses an SRKit branch with modules not yet in `main` (Lorentz frames, bodies, collisions, shots) | [Live](https://tonyxtyan.github.io/demo_SRKit_first_person/) |
+| Relativistic Navigator | Plan a ride at constant acceleration to a real star, the Galactic centre or Andromeda, and see the clocks, sky, maps and spacetime charts as the traveller would | [Code](https://github.com/TonyXTYan/demo_SRKit_Navigator); its own page is not up yet, and a [copy](https://tonyxtyan.github.io/demo_TeXCast_SRKit/navigator/relativistic-navigator.html) runs in the course demo |
+| A first course in special relativity | Lessons and a talk written in LaTeX with [TeXCast](https://github.com/TonyXTYan/TeXCast); `srkit-edu` draws the spacetime diagrams and SRKit the live scenes | [Live](https://tonyxtyan.github.io/demo_TeXCast_SRKit/) |
+| *The Special Relativity Game* | An idle game from a space start-up in the 2000s to the heat death of the universe; SRKit is its engine | Not public yet |
+| A 2D relativity puzzle sandbox | Levels won by events every frame agrees on | Planned; name not settled |
+
+The project site, [tonyxtyan.github.io/SRKit](https://tonyxtyan.github.io/SRKit/), is built from [`site/`](site/index.html) by `tools/build_site.sh` and published from `main` by `.github/workflows/pages.yml`: a landing page with a live calculator that runs this engine's WebAssembly build, and the `srkit-edu` diagrams. Until 15 December 2026 that address served the Navigator.
+
 ## The crates
 
 | Crate | What it is | `no_std` |
@@ -154,7 +166,8 @@ Found by writing three bindings against the core, and not yet smoothed:
 Cargo.toml, Cargo.lock, rust-toolchain.toml
 crates/            the seven crates
 js/                srkit.src.js (the loader) and srkit.d.ts
-tools/             build_js.py, test_js.js, bits.js, bench_clocks.js, golden_core.py, check_all.sh
+tools/             build_js.py, build_site.sh, test_js.js, bits.js, bench_clocks.js, golden_core.py, check_all.sh
+site/              the project site's landing page (built into _site/, not tracked)
 oracle/            the physics oracle: oracle.csv, oracle_check.py and the reference scripts the tests cite
 dist/              built output (not tracked)
 ```

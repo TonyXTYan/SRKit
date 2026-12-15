@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SRKit: special relativity from closed forms</title>
+<meta name="description" content="SRKit is a special-relativity engine in Rust, with WebAssembly and Python bindings: piecewise-analytic worldlines, exact proper time, light-cone queries, an exact integer clock, flat ΛCDM and general-relativity scalars. With the demos built on it.">
+<meta name="color-scheme" content="dark light">
+<style>
+  :root {
+    --bg: #0d0f14; --panel: #151922; --line: #262c3a; --text: #e6e4dc; --muted: #9a9a92;
+    --accent: #6fb0ff; --warm: #ff8fb1; --ok: #8fd694;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #f7f6f2; --panel: #ffffff; --line: #dedcd3; --text: #1a1a19; --muted: #5f5e58;
+            --accent: #1f6fd1; --warm: #c0396b; --ok: #2f7d3a; }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 0 20px 64px; }
+  a { color: var(--accent); }
+  h1 { font-size: 2.4rem; line-height: 1.1; margin: 0 0 8px; letter-spacing: -0.02em; }
+  h2 { font-size: 1.35rem; margin: 48px 0 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+  h3 { font-size: 1.05rem; margin: 0 0 4px; }
+  p, ul { margin: 0 0 12px; }
+  code, pre { font-family: var(--mono); font-size: 0.88em; }
+  pre { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; overflow-x: auto; }
+  .muted { color: var(--muted); }
+  .small { font-size: 0.9rem; }
+  header { padding: 48px 0 8px; }
+  .lede { font-size: 1.15rem; max-width: 46em; }
+  .links { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 14px; }
+  .moved { margin: 20px 0 0; padding: 12px 16px; border: 1px solid var(--warm); border-radius: 8px; background: var(--panel); }
+  .moved strong { color: var(--warm); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .card p { margin: 0 0 8px; font-size: 0.95rem; }
+  .card .go { font-size: 0.95rem; }
+  .tag { display: inline-block; font-size: 0.75rem; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--line);
+         color: var(--muted); margin-left: 6px; vertical-align: 2px; }
+  .tag.live { color: var(--ok); border-color: var(--ok); }
+  table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+  th, td { text-align: left; vertical-align: top; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; }
+  td code { white-space: nowrap; }
+  .calc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .calc label { display: block; font-size: 0.95rem; margin: 0 0 10px; }
+  .calc select, .calc input[type=range] { width: 100%; margin-top: 4px; font: inherit; }
+  .calc select { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
+  .out { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 8px; }
+  .out div { border-left: 3px solid var(--accent); padding-left: 10px; }
+  .out b { display: block; font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+  .out span { font-size: 0.85rem; color: var(--muted); }
+  figure { margin: 0; }
+  figure img { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); }
+  figcaption { font-size: 0.88rem; color: var(--muted); margin-top: 6px; }
+  footer { margin-top: 48px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 0.88rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>SRKit</h1>
+  <p class="lede">Special relativity in 3+1 Minkowski spacetime, from closed forms: piecewise-analytic worldlines,
+  exact proper time, light-cone queries, an exact integer clock, flat ΛCDM seen from inside, and a small set of
+  general-relativity scalars. Written in Rust, with WebAssembly (JavaScript) and Python bindings, and checked
+  against an independent table of reference numbers.</p>
+  <p class="muted small">Version 0.3.0. MIT licence. Not yet on crates.io, npm or PyPI.</p>
+  <div class="links">
+    <a href="https://github.com/TonyXTYan/SRKit">Code on GitHub</a>
+    <a href="https://github.com/TonyXTYan/SRKit#readme">README</a>
+    <a href="#built-with">Demos built with it</a>
+    <a href="#try">Try it in this page</a>
+  </div>
+  <div class="moved" id="navigator-moved">
+    <strong>Looking for the Relativistic Navigator?</strong> This address used to open it. On 15 December 2026 it
+    moved to its own repository, <a href="https://github.com/TonyXTYan/demo_SRKit_Navigator">demo_SRKit_Navigator</a>.
+    Its own page is not up yet; until it is, a copy runs inside the course demo:
+    <a href="https://tonyxtyan.github.io/demo_TeXCast_SRKit/navigator/relativistic-navigator.html">open the Navigator</a>.
+  </div>
+</header>
+
+<section id="try">
+  <h2>Try it: a ride at constant proper acceleration</h2>
+  <p>These numbers are computed in your browser by SRKit's WebAssembly build (<code>SRKit.plan.line</code>):
+  accelerate to the halfway point, turn round, brake to rest at the destination. Nothing here is a lookup table.</p>
+  <div class="calc">
+    <label>Destination
+      <select id="dest">
+        <option value="4.2465">Proxima Centauri, 4.2465 light-years</option>
+        <option value="26000" selected>The centre of the Galaxy, 26,000 light-years</option>
+        <option value="100000">Across the Milky Way, 100,000 light-years</option>
+        <option value="2500000">Andromeda, 2.5 million light-years</option>
+      </select>
+    </label>
+    <label>Proper acceleration: <b id="gval">1.00 g</b>
+      <input id="g" type="range" min="0.1" max="3" step="0.05" value="1">
+    </label>
+    <div class="out" id="out">
+      <div><b id="tau">…</b><span>years aboard</span></div>
+      <div><b id="t">…</b><span>years at home</span></div>
+      <div><b id="gamma">…</b><span>peak Lorentz factor</span></div>
+      <div><b id="beta">…</b><span>peak 1 − v/c</span></div>
+    </div>
+    <p class="muted small" id="engine" style="margin:10px 0 0">Loading the engine…</p>
+  </div>
+  <p class="muted small" style="margin-top:8px">Check: at 1 g across 100,000 light-years SRKit gives 22.37 years aboard and
+  100,001.9 at home, rows SR-03 and SR-04 of its <a href="https://github.com/TonyXTYan/SRKit/blob/main/oracle/README.md">physics oracle</a>.</p>
+</section>
+
+<section id="does">
+  <h2>What it does</h2>
+  <div class="grid">
+    <div class="card"><h3>Worldlines without stepping</h3>
+      <p>Each segment (rest, inertial, hyperbolic, steered thrust, rocket burn with falling mass, circular, light-like)
+      gives position, velocity and proper time as explicit functions of time, and the inverse. Rapidity is the state,
+      so a ride at γ = 10⁶ keeps every digit.</p></div>
+    <div class="card"><h3>Light cones</h3>
+      <p>What an observer sees of a worldline, and when light from an event reaches one, as the unique root of an
+      increasing function. An accelerating ship's horizon is found in closed form, so "never" is an answer.</p></div>
+    <div class="card"><h3>Itineraries</h3>
+      <p>Rides that join with no jump in velocity: boost, coast with a speed cap, brake; entering and leaving circular
+      orbits; round trips with stopovers; where a ship can reach on a proper-time budget.</p></div>
+    <div class="card"><h3>What a traveller sees</h3>
+      <p>Aberration and Doppler in a ship's axes, the apparent rate of a distant clock, boosts by a rapidity vector,
+      radar coordinates, the Rindler horizon, diffraction and link budgets.</p></div>
+    <div class="card"><h3>Exact time and causality</h3>
+      <p>Time is an integer tick count, 384 to 1,024 bits, with the tick and the spatial grid chosen by the
+      application. "Has this signal arrived by tick n?" is decided in integers, with no rounding.</p></div>
+    <div class="card"><h3>Cosmology and gravity</h3>
+      <p>Flat ΛCDM in closed form (scale factor, conformal time, event horizon, last contact, Hubble drag), and
+      Schwarzschild and Kerr scalars: time dilation, ISCO, Shapiro delay, deflection, Hawking radiation.</p></div>
+  </div>
+
+  <table style="margin-top:18px">
+    <tr><th>Crate</th><th>What it is</th></tr>
+    <tr><td><code>srkit-core</code></td><td>Segments, worldlines, light cones, itineraries, optics, rockets, horizons, the exact clock and causal predicates (<code>no_std</code>)</td></tr>
+    <tr><td><code>srkit-flrw</code></td><td>Flat ΛCDM in closed form (<code>no_std</code>)</td></tr>
+    <tr><td><code>srkit-gr</code></td><td>Closed-form Schwarzschild and Kerr scalars (<code>no_std</code>)</td></tr>
+    <tr><td><code>srkit-log</code></td><td>An append-only event log read through light cones: each receiver gets events in the order their light arrives</td></tr>
+    <tr><td><code>srkit-edu</code></td><td>Minkowski diagrams as deterministic SVG (the two below)</td></tr>
+    <tr><td><code>srkit-wasm</code></td><td>The WebAssembly binding, with a JavaScript loader and TypeScript types (core, cosmology, gravity)</td></tr>
+    <tr><td><code>srkit-py</code></td><td>The Python binding (PyO3; the core)</td></tr>
+  </table>
+</section>
+
+<section id="diagrams">
+  <h2>Diagrams it draws</h2>
+  <div class="grid">
+    <figure>
+      <picture>
+        <source srcset="figures/twins-dark.svg" media="(prefers-color-scheme: dark)">
+        <img src="figures/twins-light.svg" alt="Spacetime diagram of the twin paradox: a one-gravity round trip to Proxima Centauri." width="720" height="751">
+      </picture>
+      <figcaption>The twin paradox at one gravity, to Proxima Centauri and back. <code>srkit-edu</code>, built with this page.</figcaption>
+    </figure>
+    <figure>
+      <picture>
+        <source srcset="figures/chase-dark.svg" media="(prefers-color-scheme: dark)">
+        <img src="figures/chase-light.svg" alt="Spacetime diagram of a light signal chasing a ship that holds one gravity, with the horizon behind it." loading="lazy">
+      </picture>
+      <figcaption>Light chasing a ship that holds one gravity: the horizon behind it. <code>srkit-edu</code>.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="checked">
+  <h2>How it is checked</h2>
+  <ul>
+    <li><b>Golden vectors.</b> 610 cases computed from textbook formulas at 60 significant digits by a script that shares no code with the crates. Worst errors 1e-15 to 5e-15 for segments, rides, optics and boosts.</li>
+    <li><b>The physics oracle.</b> A table of reference numbers (<code>oracle/oracle.csv</code>, 148 rows) that an independent mpmath script reproduces in full and the crates recompute through their public API.</li>
+    <li><b>Third parties.</b> Cosmology against astropy, Kerr orbits against KerrGeoPy, to 1e-9.</li>
+    <li><b>Properties.</b> Proper time inverts, nothing outruns light, the interval is invariant under boosts, burns obey the rocket equation, itineraries join in position and velocity.</li>
+    <li><b>Same bits everywhere.</b> Every transcendental goes through pure-Rust <code>libm</code>, with no fused multiply-add, so native and WebAssembly builds agree to the bit (checked on x86-64).</li>
+  </ul>
+  <p class="muted small">Counts as of version 0.3.0; the <a href="https://github.com/TonyXTYan/SRKit#how-it-is-checked">README</a> has the details and the limits.</p>
+</section>
+
+<section id="built-with">
+  <h2>Built with SRKit</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>Slow-light first person <span class="tag live">live</span></h3>
+      <p>Fly a ship with six degrees of freedom where light is slow: the view folds forward, shifts colour and
+      brightens ahead. Planes, space, a real sky, clocks, collisions, shooting at light speed. Runs in the browser and in VR.</p>
+      <p class="go"><a href="https://tonyxtyan.github.io/demo_SRKit_first_person/">Open it</a></p>
+      <p class="muted small">Uses an SRKit branch with modules not yet in main (Lorentz frames, bodies, collisions, shots).</p>
+    </div>
+    <div class="card">
+      <h3>Relativistic Navigator <span class="tag">page coming</span></h3>
+      <p>Plan a ride at constant acceleration to a real star, the Galactic centre or Andromeda, and see the clocks,
+      sky, maps and spacetime charts as the traveller would. 9,715 real stars.</p>
+      <p class="go"><a href="https://github.com/TonyXTYan/demo_SRKit_Navigator">Source</a> ·
+      <a href="https://tonyxtyan.github.io/demo_TeXCast_SRKit/navigator/relativistic-navigator.html">a copy to try now</a></p>
+    </div>
+    <div class="card">
+      <h3>A first course in special relativity <span class="tag live">live</span></h3>
+      <p>Lessons and a talk, "How far could you go in one lifetime?", written in LaTeX with
+      <a href="https://github.com/TonyXTYan/TeXCast">TeXCast</a>: SRKit draws the spacetime diagrams and the live scenes.</p>
+      <p class="go"><a href="https://tonyxtyan.github.io/demo_TeXCast_SRKit/">Open the course</a> ·
+      <a href="https://tonyxtyan.github.io/demo_TeXCast_SRKit/showcase/showcase.html">the talk</a></p>
+    </div>
+    <div class="card">
+      <h3>The Special Relativity Game <span class="tag">in development</span></h3>
+      <p>An idle game that runs from a space start-up in the 2000s to the heat death of the universe, under real
+      special relativity. SRKit is its engine; the game is not public yet.</p>
+    </div>
+    <div class="card">
+      <h3>A 2D relativity sandbox <span class="tag">coming</span></h3>
+      <p>A puzzle board where you place pieces and press Run, and each level is won by events every frame agrees on:
+      a detector clicks, two pulses meet, a clock reads a set value. Planned; its name is not settled.</p>
+    </div>
+  </div>
+</section>
+
+<section id="use">
+  <h2>Use it</h2>
+  <p>In JavaScript, one script with the module embedded, no build step in the page:</p>
+<pre><code>const g = SRKit.units.G_PER_YEAR;                       // 1 g, in light-years per year²
+const ride = SRKit.plan.line({ t: 0, tau: 0, X: [0, 0, 0] }, [4.2465, 0, 0], g);
+ride.end.tau;                                           // 3.542 years aboard to Proxima</code></pre>
+  <p>Build it from the repository (Rust is pinned by <code>rust-toolchain.toml</code>):</p>
+<pre><code>cargo test --workspace --locked
+python3 -I tools/build_js.py      # dist/srkit.js, srkit.wasm, srkit.d.ts</code></pre>
+  <p>The <a href="https://github.com/TonyXTYan/SRKit#readme">README</a> has the Rust and Python APIs, the units, and the known limits.</p>
+</section>
+
+<footer>
+  SRKit by Tony Yan, MIT licence. Code and text were written with
+  <a href="https://claude.com/claude-code">Claude Code</a>, directed and reviewed by Tony Yan.
+  <span id="build"></span>
+</footer>
+
+</main>
+<script src="srkit.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var engine = $('engine');
+  if (typeof SRKit === 'undefined' || !SRKit.plan) {
+    engine.textContent = 'The engine did not load here (it needs WebAssembly), so the numbers above are blank.';
+    ['tau', 't', 'gamma', 'beta'].forEach(function (id) { $(id).textContent = '–'; });
+    return;
+  }
+  engine.textContent = 'SRKit ' + SRKit.info.version + ', module SHA-256 ' + SRKit.info.sha256.slice(0, 12) + '…';
+  var G = SRKit.units.G_PER_YEAR;
+  var SUP = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+  function sci(x, digits) {                       // 1.88 × 10⁻¹⁰
+    var m = x.toExponential(digits).split('e');
+    return m[0] + ' × 10' + m[1].replace('+', '').split('').map(function (c) { return SUP[c]; }).join('');
+  }
+  function fmt(x) {
+    if (!isFinite(x)) return '–';
+    if (x >= 1e6) return sci(x, 3);
+    if (x >= 100) return Math.round(x).toLocaleString('en');
+    return x.toPrecision(4);
+  }
+  function run() {
+    var d = parseFloat($('dest').value), k = parseFloat($('g').value);
+    $('gval').textContent = k.toFixed(2) + ' g';
+    var r = SRKit.plan.line({ t: 0, tau: 0, X: [0, 0, 0] }, [d, 0, 0], k * G);
+    if (!r) { ['tau', 't', 'gamma', 'beta'].forEach(function (id) { $(id).textContent = '–'; }); return; }
+    var ph = r.phPeak;
+    $('tau').textContent = fmt(r.end.tau);
+    $('t').textContent = fmt(r.end.t);
+    $('gamma').textContent = fmt(Math.cosh(ph));
+    // 1 - tanh(φ) = 2 / (e^{2φ} + 1), with no cancellation near v = c
+    $('beta').textContent = sci(2 / (Math.exp(2 * ph) + 1), 2);
+  }
+  $('dest').addEventListener('change', run);
+  $('g').addEventListener('input', run);
+  run();
+})();
+</script>
+</body>
+</html>
