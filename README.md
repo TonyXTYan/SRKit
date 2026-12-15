@@ -2,9 +2,9 @@
 
 Special relativity in 3+1 Minkowski spacetime from closed forms: piecewise-analytic worldlines, exact proper time, light-cone queries, an exact integer clock, flat ΛCDM seen from inside, and a small set of general-relativity scalars. Rust, with JavaScript (WebAssembly) and Python bindings.
 
-It is the engine for *The Special Relativity Game* and stands alone: nothing here depends on the game. The game's repository carries this one as a submodule. This repository also holds the [Relativistic Navigator](navigator/README.md), a single-page explorer of relativistic travel that runs on the engine, published at <https://tonyxtyan.github.io/SRKit/>.
+It is the engine for *The Special Relativity Game* and stands alone: nothing here depends on the game. The game's repository carries this one as a submodule. The Relativistic Navigator, a single-page explorer of relativistic travel that runs on the engine, was in `navigator/` here until 15 December 2026; it now has its own repository, [`TonyXTYan/demo_SRKit_Navigator`](https://github.com/TonyXTYan/demo_SRKit_Navigator), with its history, and pins a commit of this one.
 
-**Status: version 0.3.0, the first complete one with a free choice of clock.** MIT licence ([`LICENSE`](LICENSE)); the Navigator's star table has its own terms ([`navigator/STAR-DATA.md`](navigator/STAR-DATA.md)). Nothing is on crates.io, npm or PyPI yet: the published name is not settled, so every crate is `publish = false`. Code and text were written with [Claude Code](https://claude.com/claude-code); see Credits at the end.
+**Status: version 0.3.0, the first complete one with a free choice of clock.** MIT licence ([`LICENSE`](LICENSE)). Nothing is on crates.io, npm or PyPI yet: the published name is not settled, so every crate is `publish = false`. Code and text were written with [Claude Code](https://claude.com/claude-code); see Credits at the end.
 
 Comments and READMEs cite the game's design record in places: question IDs such as R71.4, and paths under `docs/` such as `docs/engine/spacetime-package-plan.md` (the plan this package follows). That record lives in the game's repository, which is not public yet.
 
@@ -65,10 +65,10 @@ node tools/bits.js                        # native and wasm32 give the same bits
 node tools/bench_clocks.js                # the same clocks in WebAssembly
 ```
 
-One script runs all of the above, and with `--navigator` the Navigator's build and checks as well (its browser check needs Playwright):
+One script runs all of the above:
 
 ```sh
-tools/check_all.sh --navigator
+tools/check_all.sh
 ```
 
 `build_js.py` remaps source paths, so one commit gives the same module bytes on any machine; the module's SHA-256 is in `SRKit.info.sha256`, and an application that carries a built copy can show it.
@@ -118,7 +118,7 @@ clock.firstArrival(10n ** 150n, [299792458000n, 0n, 0n]) - 10n ** 150n;         
 - **The physics oracle.** [`oracle/oracle.csv`](oracle/README.md) is the table of reference numbers, 148 rows, shared with the game and kept here. `srkit-core` recomputes 47 of its rows through the public API, `srkit-flrw` and `srkit-gr` the rows that are theirs. Rows that are game design are left to `oracle/oracle_check.py`, which reproduces every row with mpmath.
 - **Properties** (proptest): proper time inverts; nothing outruns light; velocity is the derivative of position; light-cone roots lie on the cone; the interval is invariant under boosts; steered thrust holds its proper acceleration and agrees with the straight form when aligned; burns obey the rocket equation; itineraries join in position and velocity and end on their target; the event log gives one history however it is read.
 - **Exact causality.** On the oracle's adversarial test (arrivals a hair after a tick, DT-14), `ceil()` of the floating-point answer is a tick early 2,678 times in 100,000; the settled tick is never early and never late.
-- **The applications.** The [Navigator](navigator/README.md) and the game's alpha 3.3e3 prototype run on it, and each has a parity test against the JavaScript physics it replaced. The Navigator's is in [`navigator/test/`](navigator/test/README.md): 7,145 and 926 assertions against the original equations, and 61 browser checks.
+- **The applications.** The Navigator ([`TonyXTYan/demo_SRKit_Navigator`](https://github.com/TonyXTYan/demo_SRKit_Navigator)) and the game's alpha 3.3e3 prototype run on it, and each has a parity test against the JavaScript physics it replaced. The Navigator's, in its own repository: 7,145 and 926 assertions against the original equations, and 61 browser checks.
 
 ## Determinism
 
@@ -156,7 +156,6 @@ crates/            the seven crates
 js/                srkit.src.js (the loader) and srkit.d.ts
 tools/             build_js.py, test_js.js, bits.js, bench_clocks.js, golden_core.py, check_all.sh
 oracle/            the physics oracle: oracle.csv, oracle_check.py and the reference scripts the tests cite
-navigator/         the Relativistic Navigator: source, star table, tests, the built single-file page and its panels as components
 dist/              built output (not tracked)
 ```
 
@@ -166,11 +165,11 @@ An application that carries its own copy of the built script gets it with `--cop
 python3 -I tools/build_js.py --copy-to /path/to/app/srkit.js
 ```
 
-The Navigator embeds the script in its page; `navigator/README.md` has its build.
+The Navigator embeds the script in its page; its README ([`TonyXTYan/demo_SRKit_Navigator`](https://github.com/TonyXTYan/demo_SRKit_Navigator)) has its build.
 
 ## Licence
 
-The code, tests, tools and documents are under the MIT licence ([`LICENSE`](LICENSE)). The Navigator's star table, `navigator/src/stars.json`, and the copy of it embedded in `navigator/relativistic-navigator.html`, is a database derived from SIMBAD and is under the Open Database License 1.0, with star names from the IAU Catalog of Star Names (CC BY): [`navigator/STAR-DATA.md`](navigator/STAR-DATA.md). Dependencies: `bnum` and `libm` (MIT or Apache-2.0), `proptest` for tests, PyO3 for the Python binding; the Navigator loads three.js r128 (MIT) from a CDN for its 360° view.
+The code, tests, tools and documents are under the MIT licence ([`LICENSE`](LICENSE)). Dependencies: `bnum` and `libm` (MIT or Apache-2.0), `proptest` for tests, PyO3 for the Python binding.
 
 ## Credits
 
