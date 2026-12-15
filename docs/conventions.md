@@ -22,7 +22,9 @@ The bindings pick **years and light-years**. Then:
 unit of rapidity in a little under a year.
 
 The Rust core takes any time unit through `units::Scale` (`SECONDS`, `YEARS`, `METRES`). The exact clocks in
-`causal` and `time` count whole ticks (a millisecond by default) and grid steps instead of floating-point years.
+`causal` and `time` count whole ticks (a millisecond by default) and grid steps instead of floating-point years;
+the [landing page](../index.html#exact-time) gives their reach and what the tests show, and
+[example 6](examples/06-exact-clocks.html) walks through one.
 
 ## Rapidity, not speed
 
