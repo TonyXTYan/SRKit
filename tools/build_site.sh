@@ -19,7 +19,7 @@ cargo run -q --locked -p srkit-edu --example rindler_chase -- 1.0323 dark   > _s
 # documentation
 python3 -I tools/build_docs.py _site/docs
 RUSTDOCFLAGS="-D warnings" cargo doc -q --workspace --no-deps --locked --exclude srkit-py
-cp -R target/doc _site/docs/rust
+cp -R "${CARGO_TARGET_DIR:-target}/doc" _site/docs/rust
 npx -y -p typescript@5.7.3 -p typedoc@0.27.9 typedoc --logLevel Warn --entryPoints js/srkit.d.ts \
   --out _site/docs/js --name "SRKit for JavaScript" --readme none --skipErrorChecking
 # a page's own links to files of the site must exist
