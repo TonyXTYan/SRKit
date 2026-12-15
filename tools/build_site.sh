@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Builds the SRKit site (GitHub Pages) into _site/: the hand-written landing page in site/, the JavaScript build
 # for its live calculator, the two srkit-edu diagrams in light and dark, and the documentation in _site/docs/
-# (the Markdown pages in docs/, rustdoc, TypeDoc from js/srkit.d.ts, and a Python reference from the type stubs).
+# (the Markdown pages in docs/, rustdoc, TypeDoc from js/srkit.d.ts, and a Python reference from the type stubs),
+# and a sitemap.xml of the public pages.
 # Nothing built is committed. Needs cargo, python3 and node with npx (marked and TypeDoc are fetched, pinned).
 #
 #     tools/build_site.sh
@@ -31,4 +32,9 @@ check_links() { # page, the directory its relative links start from
 }
 check_links site/index.html _site
 for p in _site/docs/*.html _site/docs/examples/*.html; do check_links "$p" "$(dirname "$p")"; done
+# sitemap.xml for search engines: the landing page and the documentation, without rustdoc's source listings and
+# helper pages. The robots.txt at the domain root (the TonyXTYan.github.io repo) points crawlers to it.
+python3 -I tools/sitemap.py _site "${SITE_URL:-https://tonyxtyan.github.io/SRKit/}" \
+  --exclude 'docs/rust/src/*' --exclude 'docs/rust/help.html' --exclude 'docs/rust/settings.html' \
+  --exclude 'docs/rust/*/all.html' --lastmod "$(git log -1 --format=%cs 2>/dev/null || date -u +%F)"
 echo "site built in _site/"
