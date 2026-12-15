@@ -106,7 +106,7 @@ the Rust names as follows.
 
 ## The oracle
 
-`oracle/oracle.csv` holds 148 rows, each a stated value with a unit and a relative tolerance (1% for most).
+`oracle/oracle.csv` holds one row per checked result, each a stated value with a unit and a relative tolerance (1% for most).
 CI checks the rows against SRKit in Rust (`crates/srkit-core/tests/oracle.rs`), recomputes every row
 independently in Python with NumPy, SciPy and mpmath (`oracle/oracle_check.py`), and runs the worked examples
 against their rows in JavaScript (`tools/check_examples.js`).
