@@ -13,7 +13,7 @@ Comments and READMEs cite the game's design record in places: question IDs such 
 | Project | What it is | Where |
 |---|---|---|
 | Slow-light first person | Fly a ship with six degrees of freedom where light is slow: aberration, Doppler colour, clocks, collisions, shots at light speed; browser and VR. It uses an SRKit branch with modules not yet in `main` (Lorentz frames, bodies, collisions, shots) | [Live](https://tonyxtyan.github.io/demo_SRKit_first_person/) |
-| Relativistic Navigator | Plan a ride at constant acceleration to a real star, the Galactic centre or Andromeda, and see the clocks, sky, maps and spacetime charts as the traveller would | [Code](https://github.com/TonyXTYan/demo_SRKit_Navigator); its own page is not up yet, and a [copy](https://tonyxtyan.github.io/demo_TeXCast_SRKit/navigator/relativistic-navigator.html) runs in the course demo |
+| Relativistic Navigator | Plan a ride at constant acceleration to a real star, the Galactic centre or Andromeda, and see the clocks, sky, maps and spacetime charts as the traveller would | [Live](https://tonyxtyan.github.io/demo_SRKit_Navigator/) · [Code](https://github.com/TonyXTYan/demo_SRKit_Navigator) |
 | A first course in special relativity | Lessons and a talk written in LaTeX with [TeXCast](https://github.com/TonyXTYan/TeXCast); `srkit-edu` draws the spacetime diagrams and SRKit the live scenes | [Live](https://tonyxtyan.github.io/demo_TeXCast_SRKit/) |
 | *The Special Relativity Game* | An idle game from a space start-up in the 2000s to the heat death of the universe; SRKit is its engine | Not public yet |
 | A 2D relativity puzzle sandbox | Levels won by events every frame agrees on | Planned; name not settled |
