@@ -300,6 +300,40 @@ function finish() {
     ok(SRKit.shoot.sphereEntry(0, [10, 1.5, 0], [-1, 0, 0], 0, [0, 0, 0], [2 * b, 0, 0], 1) === null, 'shoot.sphereEntry: a miss is null');
   }
 
+  // ---- dynamics (srkit-gravity): a binary star seen from a receding observer, with slow light (c = 20) ----
+  {
+    const D = SRKit.gravity, live0 = D.live();
+    const sim = new D.Nbody({ g: 1, c: 20 });
+    ok(sim.add(0.5, [0.5, 0, 0], [0, 0.5, 0]) === 0 && sim.add(0.5, [-0.5, 0, 0], [0, -0.5, 0]) === 1 && sim.length === 2, 'two bodies, total mass 1, a = 1: period 2 pi');
+    const T = 2 * Math.PI, e0 = sim.invariants().energy;
+    near(e0, -0.25 + 0.125, 'energy of a circular binary is -G m1 m2 / 2a', 1e-15);
+    sim.step(T / 200, 1400, { record: true });
+    ok(sim.historyLength === 1401 && Math.abs(sim.t - 7 * T) < 1e-9, 'the run is recorded step by step');
+    const inv = sim.invariants();
+    ok(Math.abs(inv.energy / e0 - 1) < 1e-9 && Math.hypot(...inv.P) < 1e-14 && Math.abs(inv.L[2] - 0.25) < 1e-12, 'Yoshida keeps energy to 1e-9 and momentum, angular momentum to rounding');
+    const st = sim.state(); ok(st.length === 14 && st[0] === 0.5 && Math.abs(Math.hypot(st[1] - st[8], st[2] - st[9]) - 1) < 1e-8, 'state() rows: m, X, V; the orbit stays circular');
+    // the exact two-body step agrees with the integrator
+    const k = D.kepler(1, [1, 0, 0], [0, 1, 0], 7 * T);
+    near(st[1] - st[8], k.X[0], 'Kepler step and N-body agree after seven orbits', 1e-8);
+    const el = D.elements(1, [1, 0, 0], [0, 1.2, 0]); near(el.a, 1 / (2 - 1.44), 'elements: a from the energy', 1e-14); near(el.e, 0.44, 'elements: e', 1e-14); ok(D.elements(1, [1, 0, 0], [0, 2, 0]).period === Infinity, 'unbound: period Infinity');
+    // the observer starts 50 away on the axis and recedes at 0.6 c: the image should turn once per T sqrt((1 + b)/(1 - b)) = 2 T of proper time
+    const b = 0.6, gam = 1.25, V = [0, 0, b * 20];
+    ok(sim.seen(0, 0, [0, 0, 50], V) === null, 'light from before the recorded span: null');
+    let turned = 0, prev = null, first = null, last = 0, dop = 0, nd = 0;
+    for (let tau = 0; tau < 10 * T; tau += 0.05) {
+      const t = gam * tau, s = sim.seen(0, t, [0, 0, 50 + V[2] * t], V);
+      if (!s) continue;
+      const a = Math.atan2(s.X[1], s.X[0]);
+      if (prev !== null) { let d = a - prev; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; turned += d; } else first = tau;
+      prev = a; last = tau; dop += s.doppler; nd++;
+      if (nd === 1) ok(Math.abs(s.tEmit - (0.4 * t - 2.5)) < 1e-3 && s.dir[2] < -0.99, 'emission time on the light cone; the binary is seen behind');
+    }
+    near((last - first) / (turned / T), 2 * T, 'apparent period from the receding observer is 2 T', 1e-4);
+    near(dop / nd, 0.5, 'mean Doppler factor sqrt((1 - b)/(1 + b)) = 0.5', 1e-3);
+    sim.free(); ok(D.live() === live0, 'free() releases the system');
+    assert.throws(() => new D.Nbody({ g: 1, c: 0 }), RangeError); assert.throws(() => new D.Nbody({ g: 1, c: 1 }).step(1, 1, { scheme: 'euler' }), RangeError); checks += 2;
+  }
+
   // ---- other hosts ----
   const src = fs.readFileSync(path.join(dist, 'srkit.js'), 'utf8');
   const bare = vm.createContext({}); vm.runInContext(src, bare);   // no console, no Buffer, no atob, no require
