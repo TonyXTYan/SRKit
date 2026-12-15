@@ -14,5 +14,7 @@ step "tests";             cargo test --workspace --locked 2>&1 | grep -E '^test 
 step "JavaScript build";  python3 -I tools/build_js.py
 step "binding tests";     node --expose-gc tools/test_js.js
 step "native and wasm32 agree to the bit"; node tools/bits.js
+step "worked examples match the oracle"; node tools/check_examples.js
+step "API reference";     RUSTDOCFLAGS="-D warnings" cargo doc -q --workspace --no-deps --locked --exclude srkit-py
 
 printf '\nall checks passed\n'

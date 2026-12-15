@@ -83,16 +83,23 @@ on 15 Dec; all values are inside the oracle's 1% tolerance.
 | 6 | Exact causality (Rust only) | `Timestamp` and `causal` on 1e5 random event pairs near the light cone | 0 wrong orderings | DT-14 0 |
 
 How they stay checked: each Rust version is a doctest or an `examples/` binary with assertions; the JS versions
-run in a Node script in CI (`tools/check_examples.mjs`) that reads the stated values from `oracle.csv` rather than
+run in a Node script in CI (`tools/check_examples.js`) that reads the stated values from `oracle.csv` rather than
 copying them, so a changed oracle row fails the example, not just the crate test. Example 4's SR-95 and
 example 2's SR-76/77 are not covered by any crate test today; the example would be their first test in CI.
 
-## 6. Order of work
+## 6. Order of work, and where it stands (15 Dec 2026)
 
-1. Fix the rustdoc warning and the stale Timestamp text; add the missing_docs lint as a warning.
-2. Conventions page and the JS field table (these unblock everything else).
-3. The six examples plus `tools/check_examples.mjs` in CI.
-4. Generated references (rustdoc, TypeDoc, pdoc) wired into `build_site.sh`.
-5. Fill the 170 missing Rust docs, then deny the lint.
-
-Inferred, not tested: that TypeDoc and pdoc run cleanly on these stubs, and that pandoc is on the Pages runner.
+1. Done: the rustdoc warning (`plan::line` link) and the stale Timestamp text are fixed; `cargo doc -D warnings`
+   is in CI. The `missing_docs` lint is not added yet: CI runs clippy with `-D warnings`, so even `warn` would fail
+   it until the 170 items are documented.
+2. Done: `docs/conventions.md`, with the JS-to-Rust name table.
+3. Done: the six examples and `tools/check_examples.js` (23 checks against the oracle), run in CI's JavaScript
+   job and in `tools/check_all.sh`.
+4. Done: `tools/build_site.sh` builds `_site/docs/`: the Markdown pages through marked (`tools/build_docs.py`),
+   rustdoc, TypeDoc from `js/srkit.d.ts`, and a Python reference from the stubs (`tools/pyi_to_md.py`, stdlib
+   `ast` only, in place of pdoc, which would need the compiled module). Every relative link on the landing page
+   and the docs pages is checked to exist.
+5. Next: fill the 170 missing Rust docs, then deny the lint.
+6. When `srkit-gravity` lands on main: rustdoc picks the crate up with no change; add `SRKit.gravity` to
+   `js/srkit.d.ts` if it is not there, an example 07 (Mercury's perihelion, oracle SR-111), and a conventions
+   section saying that gravity is a weak-field patch in flat spacetime, not general relativity.

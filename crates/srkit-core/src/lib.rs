@@ -10,7 +10,7 @@
 //!   worldline whose light reaches an observer, and [`worldline::Worldline::recv`] the event where light from
 //!   somewhere reaches the worldline. Both are unique roots of a monotone function, found in closed form where
 //!   one exists and by a bracketed Newton iteration otherwise.
-//! * **Stored time is an exact integer.** [`time::Timestamp`] counts milliseconds in 384 or 512 bits, and
+//! * **Stored time is an exact integer.** [`time::Timestamp`] counts whole ticks (a millisecond by default) in 384 to 1,024 bits, and
 //!   [`causal`] decides "has this signal arrived by tick n?" in integer arithmetic.
 //!
 //! ## Units

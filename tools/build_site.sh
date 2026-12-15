@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Builds the SRKit site (GitHub Pages) into _site/: the hand-written landing page in site/, the JavaScript build
-# for its live calculator, and the two srkit-edu diagrams in light and dark. Nothing built is committed.
+# for its live calculator, the two srkit-edu diagrams in light and dark, and the documentation in _site/docs/
+# (the Markdown pages in docs/, rustdoc, TypeDoc from js/srkit.d.ts, and a Python reference from the type stubs).
+# Nothing built is committed. Needs cargo, python3 and node with npx (marked and TypeDoc are fetched, pinned).
 #
 #     tools/build_site.sh
 set -euo pipefail
@@ -14,8 +16,19 @@ cargo run -q --locked -p srkit-edu --example twin_paradox                   > _s
 cargo run -q --locked -p srkit-edu --example twin_paradox -- 4.2465 1.0323 dark > _site/figures/twins-dark.svg
 cargo run -q --locked -p srkit-edu --example rindler_chase                  > _site/figures/chase-light.svg
 cargo run -q --locked -p srkit-edu --example rindler_chase -- 1.0323 dark   > _site/figures/chase-dark.svg
+# documentation
+python3 -I tools/build_docs.py _site/docs
+RUSTDOCFLAGS="-D warnings" cargo doc -q --workspace --no-deps --locked --exclude srkit-py
+cp -R target/doc _site/docs/rust
+npx -y -p typescript@5.7.3 -p typedoc@0.27.9 typedoc --logLevel Warn --entryPoints js/srkit.d.ts \
+  --out _site/docs/js --name "SRKit for JavaScript" --readme none --skipErrorChecking
 # a page's own links to files of the site must exist
-for f in $(grep -o '\(src\|srcset\|href\)="[^":#]*"' site/index.html | sed 's/.*="\(.*\)"/\1/' | sort -u); do
-  [ -e "_site/$f" ] || { echo "missing in _site: $f" >&2; exit 1; }
-done
+check_links() { # page, the directory its relative links start from
+  for f in $(grep -o '\(src\|srcset\|href\)="[^":#]*"' "$1" | sed 's/.*="\(.*\)"/\1/' | sort -u); do
+    case "$f" in */) f="${f}index.html" ;; esac
+    [ -e "$2/$f" ] || { echo "$1: missing $2/$f" >&2; exit 1; }
+  done
+}
+check_links site/index.html _site
+for p in _site/docs/*.html _site/docs/examples/*.html; do check_links "$p" "$(dirname "$p")"; done
 echo "site built in _site/"

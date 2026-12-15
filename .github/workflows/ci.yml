@@ -25,6 +25,10 @@ jobs:
       - run: cargo test --workspace --release --locked
       - run: cargo build --workspace --target wasm32-unknown-unknown --release --locked
       - run: cargo run --example trip --locked
+      - name: The API reference builds without warnings
+        run: cargo doc --workspace --no-deps --locked --exclude srkit-py
+        env:
+          RUSTDOCFLAGS: -D warnings
 
   javascript:
     name: JavaScript binding
@@ -42,6 +46,8 @@ jobs:
         run: node --expose-gc tools/test_js.js
       - name: Native and wasm32 agree to the bit
         run: node tools/bits.js
+      - name: The worked examples in docs/ match the oracle
+        run: node tools/check_examples.js
 
   python:
     name: Python binding and the oracle

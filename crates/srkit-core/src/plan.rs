@@ -1,7 +1,7 @@
 //! Itineraries: sequences of segments that join continuously, with no instant change of velocity.
 //!
 //! A plan starts from a [`Start`] (a time, a proper time and a position) and is built from pieces, each a
-//! closed-form [`Segment`] with its proper duration. [`line`] is the workhorse: a straight run that boosts,
+//! closed-form [`Segment`] with its proper duration. [`line()`] is the workhorse: a straight run that boosts,
 //! coasts if the speed is capped, and brakes, between any two rapidities along the line. [`orbit_entry`] joins a
 //! circular orbit along a tangent so that the velocity is continuous at the join.
 //!

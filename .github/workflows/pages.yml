@@ -1,4 +1,5 @@
-# Publishes the SRKit site with GitHub Pages: the landing page in site/, built by tools/build_site.sh.
+# Publishes the SRKit site with GitHub Pages: the landing page in site/ and the documentation from docs/, the
+# Rust crates, js/srkit.d.ts and the Python stubs, built by tools/build_site.sh.
 # One-time setting: Settings -> Pages -> Build and deployment -> Source: "GitHub Actions".
 # Every branch builds the site (the artifact is a preview to download); only main deploys it.
 name: Pages
@@ -7,10 +8,13 @@ on:
   push:
     paths:
       - 'site/**'
+      - 'docs/**'
       - 'crates/**'
       - 'js/**'
       - 'tools/build_js.py'
       - 'tools/build_site.sh'
+      - 'tools/build_docs.py'
+      - 'tools/pyi_to_md.py'
       - 'Cargo.lock'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
@@ -29,6 +33,9 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Install the pinned toolchain
         run: rustup show
       - name: Build the site
