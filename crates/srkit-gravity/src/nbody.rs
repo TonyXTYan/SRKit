@@ -38,6 +38,7 @@
 //!
 //! Reference: H. Yoshida, *Construction of higher order symplectic integrators*, Phys. Lett. A 150, 262 (1990).
 
+use crate::causal::{delayed_newtonian, Propagation, Trail};
 use alloc::vec::Vec;
 use libm::sqrt;
 use srkit_core::units::{C, G_NEWTON};
@@ -90,6 +91,8 @@ pub struct Params {
     pub softening: f64,
     /// Which terms to include.
     pub order: Order,
+    /// How the Newtonian field travels between bodies ([`crate::causal`]). Instantaneous by default.
+    pub propagation: Propagation,
 }
 
 impl Params {
@@ -99,6 +102,7 @@ impl Params {
         c: C,
         softening: 0.0,
         order: Order::Newtonian,
+        propagation: Propagation::Instant,
     };
     /// Newtonian gravity with constant `g` and speed of light `c`.
     pub const fn newtonian(g: f64, c: f64) -> Self {
@@ -107,12 +111,20 @@ impl Params {
             c,
             softening: 0.0,
             order: Order::Newtonian,
+            propagation: Propagation::Instant,
         }
     }
     /// The same constants with the 1PN terms on.
     pub const fn with_1pn(self) -> Self {
         Self {
             order: Order::OnePn,
+            ..self
+        }
+    }
+    /// The same constants with the field travelling as `propagation` says.
+    pub const fn with_propagation(self, propagation: Propagation) -> Self {
+        Self {
+            propagation,
             ..self
         }
     }
@@ -123,6 +135,21 @@ impl Params {
 /// Sums run in index order, so the result is the same bits on every platform.
 pub fn accelerations(params: &Params, bodies: &[Body], out: &mut [Vec3]) {
     newtonian(params, bodies, out);
+    if params.order == Order::OnePn {
+        let inv_c2 = 1.0 / (params.c * params.c);
+        for (a, acc) in out.iter_mut().enumerate() {
+            *acc += eih_correction(params.g, bodies, a) * inv_c2;
+        }
+    }
+}
+
+/// Accelerations at time `t`, with the Newtonian part delayed if `params.propagation` says so.
+fn forces(params: &Params, bodies: &[Body], t: f64, trail: &Trail, out: &mut [Vec3]) {
+    if params.propagation == Propagation::Instant {
+        accelerations(params, bodies, out);
+        return;
+    }
+    delayed_newtonian(params, bodies, t, trail, out);
     if params.order == Order::OnePn {
         let inv_c2 = 1.0 / (params.c * params.c);
         for (a, acc) in out.iter_mut().enumerate() {
@@ -197,6 +224,8 @@ pub struct System {
     pub params: Params,
     acc: Vec<Vec3>,
     scratch: Vec<Body>,
+    trail: Trail,
+    need: Vec<usize>,
 }
 
 impl System {
@@ -208,25 +237,49 @@ impl System {
             params,
             acc: Vec::new(),
             scratch: Vec::new(),
+            trail: Trail::default(),
+            need: Vec::new(),
         }
     }
 
     /// Advance by `dt` with `scheme`.
     pub fn step(&mut self, dt: f64, scheme: Scheme) {
+        let delayed = self.params.propagation != Propagation::Instant;
+        let t0 = self.t;
+        if delayed {
+            // Record new bodies and edits made since the last step, with their accelerations now.
+            let mut need = core::mem::take(&mut self.need);
+            self.trail.sync(&self.bodies, t0, &mut need);
+            if !need.is_empty() {
+                self.eval(t0);
+                for &i in &need {
+                    self.trail.push(i, t0, &self.bodies[i], self.acc[i]);
+                }
+            }
+            self.need = need;
+        }
         match scheme {
-            Scheme::Leapfrog => self.verlet(dt),
+            Scheme::Leapfrog => self.verlet(t0, dt),
             Scheme::Yoshida4 => {
                 let cbrt2 = libm::cbrt(2.0);
                 let w1 = 1.0 / (2.0 - cbrt2);
                 let w0 = -cbrt2 * w1;
-                self.verlet(w1 * dt);
-                self.verlet(w0 * dt);
-                self.verlet(w1 * dt);
+                self.verlet(t0, w1 * dt);
+                self.verlet(t0 + w1 * dt, w0 * dt);
+                self.verlet(t0 + (w1 + w0) * dt, w1 * dt);
             }
         }
         // Set the clock from the whole step, so the substeps' rounding does not build up in `t`.
         // (`verlet` leaves `t` alone.)
         self.t += dt;
+        if delayed {
+            // The last force evaluation was at the new positions and time.
+            for i in 0..self.bodies.len() {
+                self.trail.push(i, self.t, &self.bodies[i], self.acc[i]);
+            }
+            self.trail
+                .prune(&self.bodies, self.t, self.params.c, 4.0 * dt.abs());
+        }
     }
 
     /// Advance `n` steps of `dt`.
@@ -236,32 +289,32 @@ impl System {
         }
     }
 
-    fn eval(&mut self) {
+    fn eval(&mut self, t: f64) {
         let n = self.bodies.len();
         self.acc.resize(n, Vec3::ZERO);
-        accelerations(&self.params, &self.bodies, &mut self.acc);
+        forces(&self.params, &self.bodies, t, &self.trail, &mut self.acc);
     }
 
-    fn eval_with_velocities(&mut self, v: &[Vec3]) {
+    fn eval_with_velocities(&mut self, t: f64, v: &[Vec3]) {
         let n = self.bodies.len();
         self.scratch.clear();
         self.scratch
             .extend(self.bodies.iter().zip(v).map(|(b, &v)| Body { v, ..*b }));
         self.acc.resize(n, Vec3::ZERO);
-        accelerations(&self.params, &self.scratch, &mut self.acc);
+        forces(&self.params, &self.scratch, t, &self.trail, &mut self.acc);
     }
 
     /// One Störmer-Verlet step (positions and velocities only; the caller advances `t`).
-    fn verlet(&mut self, h: f64) {
+    fn verlet(&mut self, t0: f64, h: f64) {
         let half = 0.5 * h;
         match self.params.order {
             Order::Newtonian => {
-                self.eval();
+                self.eval(t0);
                 for (b, a) in self.bodies.iter_mut().zip(&self.acc) {
                     b.v += *a * half;
                     b.x += b.v * h;
                 }
-                self.eval();
+                self.eval(t0 + h);
                 for (b, a) in self.bodies.iter_mut().zip(&self.acc) {
                     b.v += *a * half;
                 }
@@ -271,7 +324,7 @@ impl System {
                 let v0: Vec<Vec3> = self.bodies.iter().map(|b| b.v).collect();
                 let mut vh = v0.clone();
                 for _ in 0..16 {
-                    self.eval_with_velocities(&vh);
+                    self.eval_with_velocities(t0, &vh);
                     let mut change = 0.0f64;
                     let mut scale = 0.0f64;
                     for ((w, v), a) in vh.iter_mut().zip(&v0).zip(&self.acc) {
@@ -289,7 +342,7 @@ impl System {
                     b.v = *w;
                 }
                 // Explicit half-kick at the new positions with v½.
-                self.eval();
+                self.eval(t0 + h);
                 for (b, a) in self.bodies.iter_mut().zip(&self.acc) {
                     b.v += *a * half;
                 }

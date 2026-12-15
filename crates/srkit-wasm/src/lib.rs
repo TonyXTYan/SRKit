@@ -207,6 +207,12 @@ pub extern "C" fn srkit_batch(len: u32) -> usize {
         b.as_ptr() as usize
     })
 }
+/// Element `i` of the batch buffer (NaN past its end): for hosts that cannot read the module's memory, and
+/// for the native bit-for-bit check.
+#[no_mangle]
+pub extern "C" fn srkit_batch_get(i: u32) -> f64 {
+    BATCH.with(|b| b.borrow().get(i as usize).copied().unwrap_or(f64::NAN))
+}
 /// Set one input slot (for hosts without typed arrays).
 #[no_mangle]
 pub extern "C" fn srkit_set(index: u32, value: f64) {
@@ -1553,6 +1559,9 @@ pub extern "C" fn gr(code: u32, a: f64, b: f64, c: f64, d: f64) -> f64 {
 struct Sim {
     system: srkit_gravity::System,
     history: srkit_gravity::view::History,
+    /// Set by [`grav_place`]: the system is then in its own rest frame, read off in the global frame by
+    /// [`grav_global`].
+    placement: Option<srkit_gravity::Placement>,
 }
 
 thread_local! {
@@ -1590,10 +1599,12 @@ pub extern "C" fn grav_new(g: f64, c: f64, softening: f64, order: u32) -> u32 {
         } else {
             Order::Newtonian
         },
+        propagation: srkit_gravity::Propagation::Instant,
     };
     let sim = Sim {
         system: srkit_gravity::System::new(params, Vec::new()),
         history: srkit_gravity::view::History::new(0),
+        placement: None,
     };
     SIMS.with(|s| {
         let mut s = s.borrow_mut();
@@ -1641,6 +1652,7 @@ pub extern "C" fn grav_add(
     with_sim(handle, u32::MAX, |s| {
         s.system.bodies.push(srkit_gravity::Body::new(m, p, v));
         s.history = srkit_gravity::view::History::new(s.system.bodies.len());
+        s.placement = None;
         s.system.bodies.len() as u32 - 1
     })
 }
@@ -1678,6 +1690,98 @@ pub extern "C" fn grav_step(handle: u32, dt: f64, steps: u32, scheme: u32, recor
             }
         }
         OK
+    })
+}
+/// How the Newtonian field travels: 0 instantaneously (the default), 1 toward the retarded position (unstable,
+/// for showing why), 2 toward the position extrapolated from the retarded state (light-speed gravity with
+/// stable orbits). Takes effect from the next step.
+#[no_mangle]
+pub extern "C" fn grav_propagation(handle: u32, mode: u32) -> u32 {
+    use srkit_gravity::Propagation;
+    let p = match mode {
+        0 => Propagation::Instant,
+        1 => Propagation::Retarded,
+        2 => Propagation::Extrapolated,
+        _ => return INVALID,
+    };
+    with_sim(handle, INVALID, |s| {
+        s.system.params.propagation = p;
+        OK
+    })
+}
+/// Treat the system as being in its own rest frame, moving at `(vx, vy, vz)` through the global frame, with
+/// its rest origin `(t', x') = (0, 0)` at the global event `(t0, (x, y, z))`. [`grav_global`] then steps it by
+/// `dt` with `scheme` (0 leapfrog, 1 Yoshida) as needed. Adding a body removes the placement.
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub extern "C" fn grav_place(
+    handle: u32,
+    vx: f64,
+    vy: f64,
+    vz: f64,
+    t0: f64,
+    x: f64,
+    y: f64,
+    z: f64,
+    dt: f64,
+    scheme: u32,
+) -> u32 {
+    use srkit_gravity::{Placement, Scheme};
+    if scheme > 1 {
+        return INVALID;
+    }
+    let scheme = if scheme == 1 {
+        Scheme::Yoshida4
+    } else {
+        Scheme::Leapfrog
+    };
+    with_sim(handle, INVALID, |s| {
+        match Placement::new(
+            &s.system,
+            Vec3::new(vx, vy, vz),
+            t0,
+            Vec3::new(x, y, z),
+            dt,
+            scheme,
+        ) {
+            Some(p) => {
+                s.placement = Some(p);
+                OK
+            }
+            None => INVALID,
+        }
+    })
+}
+/// Remove the placement.
+#[no_mangle]
+pub extern "C" fn grav_unplace(handle: u32) {
+    with_sim(handle, (), |s| s.placement = None);
+}
+/// The bodies in the global frame at global time `t` (placed systems only), into the batch buffer as `n` rows
+/// of seven (m, x, y, z, vx, vy, vz): each body where its worldline crosses `t`. Steps the rest-frame system
+/// as far as needed. The buffer must hold `7 n` numbers.
+#[no_mangle]
+pub extern "C" fn grav_global(handle: u32, t: f64) -> u32 {
+    with_sim(handle, INVALID, |s| {
+        let Some(place) = s.placement.as_mut() else {
+            return INVALID;
+        };
+        let Some(bodies) = place.bodies_at(&mut s.system, t) else {
+            return INVALID;
+        };
+        BATCH.with(|b| {
+            let mut b = b.borrow_mut();
+            if b.len() < 7 * bodies.len() {
+                return INVALID;
+            }
+            for (i, body) in bodies.iter().enumerate() {
+                let row = [
+                    body.m, body.x.x, body.x.y, body.x.z, body.v.x, body.v.y, body.v.z,
+                ];
+                b[7 * i..7 * i + 7].copy_from_slice(&row);
+            }
+            OK
+        })
     })
 }
 /// Append the current state to the history.

@@ -330,6 +330,31 @@ function finish() {
     }
     near((last - first) / (turned / T), 2 * T, 'apparent period from the receding observer is 2 T', 1e-4);
     near(dop / nd, 0.5, 'mean Doppler factor sqrt((1 - b)/(1 + b)) = 0.5', 1e-3);
+    // light-speed gravity: a kick reaches the other body only after r/c; the extrapolated field keeps the pair bound
+    const two = (p) => { const s = new D.Nbody({ g: 1, c: 2, propagation: p }); s.add(1, [0, 0, 0], [0, 0, 0]); s.add(1, [10, 0, 0], [0, 0, 0]); return s; };
+    for (const p of ['retarded', 'extrapolated']) {
+      const a = two(p), k = two(p); a.step(0.01, 600); k.step(0.01, 600);
+      const st = k.state(); k.set(1, 1, [st[8], st[9], st[10]], [st[11], st[12] + 0.3, st[13]]);
+      let first = null;
+      for (let n = 0; n < 600 && first === null; n++) { a.step(0.01); k.step(0.01); if (a.state()[5] !== k.state()[5]) first = a.t; }
+      ok(first !== null && first > 10.5 && first < 10.7, `${p}: a kick at t = 6 reaches the body 9.3 away at t = 10.62, after the light (first change at ${first && first.toFixed(3)})`);
+      a.free(); k.free();
+    }
+    const pair = (p, c) => { const s = new D.Nbody({ g: 1, c, propagation: p }); s.add(0.5, [0.5, 0, 0], [0, 0.5, 0]); s.add(0.5, [-0.5, 0, 0], [0, -0.5, 0]); return s; };
+    { const s = pair('extrapolated', 10), e0 = s.invariants().energy; s.step(T / 800, 8000); const d = s.invariants().energy / e0 - 1;
+      ok(d > 0 && d < 2e-4, `extrapolated field at v/c = 0.05: the pair stays bound, binding energy up by ${d.toExponential(2)} in 10 orbits (about 9e-6 per orbit)`); s.free(); }
+    { const s = pair('retarded', 10), e0 = s.invariants().energy; s.step(T / 800, 800); const d = 1 - s.invariants().energy / e0;
+      ok(d > 0.3, `retarded field at v/c = 0.05: the pair gains ${d.toFixed(2)} of its binding energy in one orbit (Laplace: 4 pi v/c = 0.63)`); s.free(); }
+    // a pair placed at 0.6 c: one rest orbit takes gamma T of global time, and each body comes back displaced by V gamma T
+    { const s = pair('instant', 4); s.place({ V: [2.4, 0, 0], dt: T / 2000 });
+      const A = s.global(3), B = s.global(3 + 1.25 * T);
+      ok(Math.abs(B[1] - A[1] - 2.4 * 1.25 * T) < 1e-8 && Math.abs(B[2] - A[2]) < 1e-8 && Math.abs(B[5] - A[5]) < 1e-8, 'boosted pair at 0.6 c runs slow by gamma = 1.25');
+      let vmax = 0; for (let t = 12; t < 30; t += 0.05) { const G = s.global(t); vmax = Math.max(vmax, Math.hypot(G[4], G[5], G[6]) / 4); }
+      near(vmax, (0.6 + 0.125) / (1 + 0.075), 'fastest global speed is the relativistic composition of 0.6 c and 0.125 c', 1e-4);
+      ok(s.global(0.5) === null, "global() before the kept history (it keeps a few steps behind the latest call): null");
+      assert.throws(() => s.place({ V: [4, 0, 0], dt: 0.1 }), RangeError); checks++;
+      s.free(); }
+    assert.throws(() => new D.Nbody({ g: 1, c: 1, propagation: 'instantly' }), RangeError); checks++;
     sim.free(); ok(D.live() === live0, 'free() releases the system');
     assert.throws(() => new D.Nbody({ g: 1, c: 0 }), RangeError); assert.throws(() => new D.Nbody({ g: 1, c: 1 }).step(1, 1, { scheme: 'euler' }), RangeError); checks += 2;
   }

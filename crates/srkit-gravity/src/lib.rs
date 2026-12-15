@@ -3,11 +3,23 @@
 //! Weak-field gravitational dynamics: stars and planets that orbit each other by the physics, and how a fast
 //! observer sees them.
 //!
+//! **This is a gravity patch on special relativity, not general relativity.** Spacetime is flat (Minkowski)
+//! throughout. Gravity is a force between bodies, Newtonian with optional first post-Newtonian (1PN)
+//! corrections, that can be made to travel at the speed of light. Nothing here curves spacetime: there are no
+//! horizons, no metric, no light bending by the bodies. Exact general-relativistic results for single compact
+//! objects (Schwarzschild and Kerr orbits, horizons, Hawking radiation) are in the separate crate `srkit-gr`.
+//!
 //! * [`kepler`]: the exact two-body problem. Universal-variable propagation of any conic (ellipse, parabola,
 //!   hyperbola) over any time step, and the orbital elements of a state.
 //! * [`nbody`]: point masses under Newtonian gravity, stepped by a symplectic integrator (leapfrog, or
 //!   Yoshida's fourth-order composition of it), with optional first post-Newtonian terms (the
 //!   Einstein-Infeld-Hoffmann equations) for perihelion advance and the other `v²/c²` effects.
+//! * [`causal`]: gravity that travels at `c`. A change in one body's motion reaches another only after the
+//!   light time between them; smooth orbits stay bound (the field points at the source's position extrapolated
+//!   from its retarded state, the rule general relativity gives, rather than at its retarded position, which
+//!   would unbind every orbit).
+//! * [`moving`]: a bound system that moves fast through the global frame, integrated in its own rest frame and
+//!   placed by a Lorentz boost, so that its orbits are time dilated and length contracted.
 //! * [`view`]: a recorded history of the bodies and the light-cone query on it. Where an observer at an event
 //!   sees each body (the retarded position), in which direction once aberration is applied, and with what
 //!   Doppler factor.
@@ -20,7 +32,8 @@
 //! `c`. For SI pass `G_NEWTON` and `C`; for a game world pass its own values. Nothing here assumes the size of
 //! either.
 //!
-//! **Gravity acts instantaneously in the global frame.** At Newtonian order this is the zeroth
+//! **By default gravity acts instantaneously in the global frame** ([`causal::Propagation::Instant`]); set
+//! [`nbody::Params::propagation`] to make it travel at `c` instead ([`causal`]). At Newtonian order this is the zeroth
 //! post-Newtonian (0PN) approximation of general relativity. It is not Lorentz covariant: a bound system's
 //! dynamics are right in the global frame and in frames moving slowly through it, and wrong for a system
 //! moving at a large fraction of `c` through it. A binary flying through the global frame at `0.9c` would
@@ -50,8 +63,7 @@
 //!   switching them on does not make a slow-`c` world more correct; leave them off there.
 //! * A bound system that moves fast through the global frame shows no time dilation of its orbit (see above).
 //!   If that matters, integrate the system in its own centre-of-mass frame and place it in the global frame
-//!   with a Lorentz boost (`srkit_core::frames::RestFrame`), so that clocks, rods and orbits are all dilated
-//!   and contracted together.
+//!   with [`moving::Placement`], so that clocks, rods and orbits are all dilated and contracted together.
 //!
 //! In the real universe `ε` is `1e-8` for the planets and about `1e-6` for most binary stars, and the
 //! approximation is far better than anything a screen can show. It breaks only near compact objects, where
@@ -71,8 +83,12 @@
 
 extern crate alloc;
 
+pub mod causal;
 pub mod kepler;
+pub mod moving;
 pub mod nbody;
 pub mod view;
 
+pub use causal::Propagation;
+pub use moving::Placement;
 pub use nbody::{Body, Order, Params, Scheme, System};

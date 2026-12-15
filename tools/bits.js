@@ -37,6 +37,14 @@ out.push(x.gr(9, 1.98841e30, 1.496e11, 2.279e11, 6.957e8));
   x.grav_invariants(h); out.push(...get(0, 13));
   x.grav_seen(h, 2, 4.5, 20, -3, 2, -9, 4, 1); out.push(...get(0, 15));
   x.grav_free(h);
+  // light-speed gravity and a boosted pair: the extrapolated field, then the global frame at 0.7c
+  const g = x.grav_new(1, 5, 0, 0);
+  x.grav_add(g, 0.5, 0.5, 0, 0, 0, 0.5, 0); x.grav_add(g, 0.5, -0.5, 0, 0, 0, -0.5, 0); x.grav_add(g, 0.01, 4, 1, 0, 0, 0.3, 0.1);
+  x.grav_propagation(g, 2); x.grav_step(g, 0.01, 400, 1, 0);
+  x.grav_set(g, 1, 0.5, -0.5, 0, 0, 0.1, -0.5, 0); x.grav_step(g, 0.01, 300, 0, 0);
+  x.srkit_batch(21); x.grav_state(g); for (let i = 0; i < 21; i++) out.push(x.srkit_batch_get(i));
+  x.grav_place(g, 0, 3.5, 0, 1, 2, 0, 0, 0.005, 1); x.grav_global(g, 14); for (let i = 0; i < 21; i++) out.push(x.srkit_batch_get(i));
+  x.grav_free(g);
   [1, 0, 0.2, 0.1, 1.3, -0.2].forEach((v, i) => x.srkit_set(i, v));
   x.grav_kepler(1, 37.5); out.push(...get(0, 6));
 }

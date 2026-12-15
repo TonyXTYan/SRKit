@@ -86,6 +86,7 @@ pub fn mercury_advance_arcsec_per_century() -> f64 {
         c: C,
         softening: 0.0,
         order: Order::OnePn,
+        propagation: srkit_gravity::Propagation::Instant,
     };
     let mu = G_NEWTON * (m_sun + m_mercury);
     let rp = a * (1.0 - e);

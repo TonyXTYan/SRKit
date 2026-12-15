@@ -485,13 +485,36 @@
     //      Gravity is instantaneous (Newtonian), with the first post-Newtonian (EIH) terms if order is 1. What an
     //      observer sees is computed from the recorded history: retarded time, aberration and Doppler. ----
     const gravReg = typeof FinalizationRegistry === 'function' ? new FinalizationRegistry((h) => { x.grav_free(h); }) : null;
-    const SCHEME = { leapfrog: 0, yoshida4: 1 };
+    const SCHEME = { leapfrog: 0, yoshida4: 1 }; const PROPAGATION = { instant: 0, retarded: 1, extrapolated: 2 };
     class Nbody {
-      /* new SRKit.gravity.Nbody({ g, c, softening = 0, order = 0 }): order 1 adds the 1PN terms. Call free() when done. */
-      constructor({ g, c, softening = 0, order = 0 } = {}) {
+      /* new SRKit.gravity.Nbody({ g, c, softening = 0, order = 0, propagation = 'instant' }): order 1 adds the 1PN terms.
+         A gravity patch on special relativity, not general relativity: flat spacetime, Newtonian (+1PN) forces.
+         propagation 'extrapolated' makes the field travel at c (a kick reaches another body after r/c) with stable orbits;
+         'retarded' pulls toward retarded positions, which unbinds orbits by 4 pi v/c per orbit (for showing why). Call free() when done. */
+      constructor({ g, c, softening = 0, order = 0, propagation = 'instant' } = {}) {
+        if (!(propagation in PROPAGATION)) throw new RangeError('SRKit: gravity.Nbody propagation is instant, retarded or extrapolated');
         calls++; const h = x.grav_new(g, c, softening, order);
         if (!h) throw new RangeError('SRKit: gravity.Nbody takes g >= 0, c > 0, softening >= 0 and order 0 or 1');
         this.h = h; if (gravReg) gravReg.register(this, h, this);
+        if (propagation !== 'instant') { calls++; x.grav_propagation(h, PROPAGATION[propagation]); }
+      }
+      /* propagation = 'instant' | 'retarded' | 'extrapolated', from the next step */
+      set propagation(p) { if (!(p in PROPAGATION)) throw new RangeError('SRKit: gravity propagation is instant, retarded or extrapolated'); calls++; x.grav_propagation(this.h, PROPAGATION[p]); }
+      /* place({ V, t0 = 0, X0 = [0, 0, 0], dt, scheme = 'yoshida4' }): the bodies are now in their own rest frame, which moves at V
+         through the global frame with its origin (t' = 0, x' = 0) at the global event (t0, X0). global(t) reads them off by a Lorentz
+         boost, stepping by dt as needed: orbits run slow by gamma and contract along V. Adding a body removes the placement. */
+      place({ V, t0 = 0, X0 = ZERO, dt, scheme = 'yoshida4' } = {}) {
+        if (!(scheme in SCHEME)) throw new RangeError('SRKit: gravity.place scheme is leapfrog or yoshida4');
+        calls++; if (x.grav_place(this.h, V[0], V[1], V[2], t0, X0[0], X0[1], X0[2], dt, SCHEME[scheme]) !== 0) throw new RangeError('SRKit: gravity.place takes |V| < c, dt > 0 and finite t0, X0');
+        return this;
+      }
+      unplace() { calls++; x.grav_unplace(this.h); return this; }
+      /* global(t): a Float64Array of 7 numbers per body (m, x, y, z, vx, vy, vz) in the global frame at global time t, each body
+         where its worldline crosses t (so at different stages of the orbit: relativity of simultaneity). null if t is before the kept history. */
+      global(t) {
+        const n = this.length, p = x.srkit_batch(7 * n); live(); calls++;
+        if (x.grav_global(this.h, t) !== 0) return null;
+        return new Float64Array(mem.buffer, p, 7 * n).slice();
       }
       free() { if (this.h) { x.grav_free(this.h); if (gravReg) gravReg.unregister(this); this.h = 0; } }
       /* add(m, X, V): returns the body's index; clears the recorded history */
