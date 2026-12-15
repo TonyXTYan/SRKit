@@ -289,6 +289,13 @@
       aberrate(w, n) { live(); put3(0, w); put3(3, n); calls++; status(x.aberrate(0), 'optics.aberrate'); return { n: [O[0], O[1], O[2]], D: O[3] }; },
       /* deaberrate(w, seen): the rest-frame direction of the ray seen along `seen`, and the Doppler factor it arrives with */
       deaberrate(w, seen) { live(); put3(0, w); put3(3, seen); calls++; status(x.aberrate(1), 'optics.deaberrate'); return { n: [O[0], O[1], O[2]], D: O[3] }; },
+      /* aberrateMany(w, dirs, inverse = false): aberrate (or deaberrate) a flat array of directions (x, y, z each) for one observer.
+         Returns a Float64Array of 4 numbers per direction: n x, y, z and D (NaN for a zero or non-finite direction) */
+      aberrateMany(w, dirs, inverse = false) {
+        const n = (dirs.length / 3) | 0, p = x.srkit_batch(4 * n); live(); put3(0, w);
+        const B = new Float64Array(mem.buffer, p, 4 * n); B.set(dirs.subarray ? dirs.subarray(0, 3 * n) : dirs.slice(0, 3 * n)); calls++;
+        status(x.aberrate_batch(n, inverse ? 1 : 0), 'optics.aberrateMany'); return B.slice(0, 4 * n);
+      },
       /* searchlight(D): frequency D, specific intensity D^3, surface brightness D^4, point flux D^2, solid angle D^-2 */
       searchlight(D) { const D2 = D * D; return { frequency: D, specificIntensity: D2 * D, surfaceBrightness: D2 * D2, pointFlux: D2, solidAngle: 1 / D2 }; },
       /* emissionDistance(lightAge, D): how far back, and how far away, the observer's own frame puts the emission */

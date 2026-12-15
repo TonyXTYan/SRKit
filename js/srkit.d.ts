@@ -158,6 +158,9 @@ export interface OpticsApi {
   aberrate(w: Vec3, n: Vec3): { n: Vec3; D: number };
   /** The inverse: the rest-frame direction of the ray seen along `seen`, and the Doppler factor it arrives with. */
   deaberrate(w: Vec3, seen: Vec3): { n: Vec3; D: number };
+  /** `aberrate` (or with `inverse`, `deaberrate`) for many directions and one observer, prepared once: a flat array of
+   *  directions (x, y, z each) in, 4 numbers per direction out (n x, y, z, D; NaN for a zero or non-finite direction). */
+  aberrateMany(w: Vec3, dirs: ArrayLike<number>, inverse?: boolean): Float64Array;
   /** The searchlight laws for Doppler factor D. */
   searchlight(D: number): { frequency: number; specificIntensity: number; surfaceBrightness: number; pointFlux: number; solidAngle: number };
   /** light age x D: the observer-frame time back to, and distance of, the emission of light received now. */

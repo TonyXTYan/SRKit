@@ -243,6 +243,119 @@ impl RigidBody {
     }
 }
 
+/// [`RigidBody::seen`] for an inertial body, prepared once for many points (a mesh's vertices, say).
+///
+/// Everything that depends only on the body's motion is worked out once: `φ = |w|`, `n = w/φ`, `γ`, `v`,
+/// `1 - v² = 1/γ²` and `e^±φ`. Per point that leaves one rotation, one square root for the light-cone meeting
+/// and one for the direction `k`, with no `exp`, `cosh`, `sinh` or `tanh`. A point's offset at the body's
+/// reference time is `p₀ = x0 + r - n (r·n)(1 - 1/γ)` (contracted along `n`); it moves as `p₀ + v (t - t0)`.
+///
+/// `1 - v²` is taken as `1/γ²` rather than computed from `v`, so it stays exact where `v` rounds to 1; past
+/// `φ ≈ 19` the unprepared path divides by a rounded-away `1 - v²` and this one does not.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct InertialView {
+    body: RigidBody,
+    t0: f64,
+    x0: Vec3,
+    w: Vec3,
+    n: Vec3,
+    g: f64,
+    v: Vec3,
+    one_minus_vv: f64,
+    shrink: f64,
+    ep: f64,
+    em: f64,
+}
+
+impl InertialView {
+    /// `None` for a body that is not [`Motion::Inertial`], or so fast (`φ` past about 354) that `1/γ²`
+    /// underflows.
+    pub fn new(body: &RigidBody) -> Option<Self> {
+        let Motion::Inertial { t0, x0, w } = body.motion else {
+            return None;
+        };
+        let phi = w.norm();
+        let (g, gb) = (libm::cosh(phi), libm::sinh(phi));
+        let one_minus_vv = 1.0 / (g * g);
+        if !(one_minus_vv >= f64::MIN_POSITIVE) {
+            return None;
+        }
+        let n = if phi > 0.0 { w / phi } else { Vec3::X };
+        Some(Self {
+            body: *body,
+            t0,
+            x0,
+            w,
+            n,
+            g,
+            v: n * (gb / g),
+            one_minus_vv,
+            shrink: 1.0 - 1.0 / g,
+            ep: libm::exp(phi),
+            em: libm::exp(-phi),
+        })
+    }
+
+    pub fn body(&self) -> &RigidBody {
+        &self.body
+    }
+
+    /// As [`RigidBody::seen`]; always `Some` for an inertial body, so this returns the sight itself.
+    pub fn seen(&self, xi: Vec3, e: Event) -> Sight {
+        let r = self.body.rotation.rotate(xi);
+        let p0 = self.x0 + r - self.n * (r.dot(self.n) * self.shrink);
+        // where the point is at e.t, then back along its line to the past light cone
+        let w0 = e.x - (p0 + self.v * (e.t - self.t0));
+        let ww = w0.norm_squared();
+        let u = if ww == 0.0 {
+            0.0
+        } else {
+            let wv = w0.dot(self.v);
+            let s = crate::math::sqrt(wv * wv + self.one_minus_vv * ww);
+            if wv >= 0.0 {
+                (wv + s) / self.one_minus_vv
+            } else {
+                ww / (s - wv)
+            }
+        };
+        let t = e.t - u;
+        let x = p0 + self.v * (t - self.t0);
+        let tau = self.g * ((t - self.t0) - self.v.dot(x - self.x0));
+        let d = e.x - x;
+        let r2 = d.norm_squared();
+        let dist = if r2 > f64::MIN_POSITIVE && r2 < f64::INFINITY {
+            crate::math::sqrt(r2)
+        } else {
+            d.norm()
+        };
+        let k = if dist > 0.0 { d / dist } else { Vec3::X };
+        let denominator = if self.w == Vec3::ZERO {
+            1.0
+        } else {
+            let c2 = (k + self.n).norm_squared() * 0.25;
+            let s2 = (k - self.n).norm_squared() * 0.25;
+            self.em * c2 + self.ep * s2
+        };
+        Sight {
+            at: PointEvent {
+                t,
+                x,
+                w: self.w,
+                tau,
+            },
+            k,
+            doppler: 1.0 / denominator,
+        }
+    }
+
+    /// [`InertialView::seen`] for every offset in `xi`, into `out` (the shorter length wins).
+    pub fn seen_many(&self, xi: &[Vec3], e: Event, out: &mut [Sight]) {
+        for (x, o) in xi.iter().zip(out.iter_mut()) {
+            *o = self.seen(*x, e);
+        }
+    }
+}
+
 /// The shared rapidity `q` at which the past light cone of `e` meets the hyperbola `t = P.t + ρ sinh q`,
 /// `x = P.x + n ρ cosh q + perp`.
 ///

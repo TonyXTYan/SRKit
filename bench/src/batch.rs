@@ -6,7 +6,7 @@
 //! on this branch. Every fast path is checked against the scalar one in the crates' tests, not here.
 use core::hint::black_box;
 use srkit_core::{
-    body::RigidBody,
+    body::{InertialView, RigidBody},
     lorentz::Quat,
     optics::{self, Aberration, SeenDirection},
     Event, Vec3,
@@ -20,6 +20,7 @@ pub const CASES: &[(&str, &str)] = &[
     ("aberrate/prepared", "star"),
     ("aberrate/prepared_many", "star"),
     ("seen/inertial_scalar", "vertex"),
+    ("seen/inertial_prepared", "vertex"),
     ("seen/born_scalar", "vertex"),
     ("nbody/newton_64", "pair"),
     ("nbody/newton_512", "pair"),
@@ -149,8 +150,8 @@ pub fn run(case: usize, rounds: u32) -> u64 {
                 sum = sum.wrapping_add(black_box(&out)[rounds as usize % STARS].doppler.to_bits());
             }
         }
-        "seen/inertial_scalar" | "seen/born_scalar" => {
-            let body = if CASES[case].0 == "seen/inertial_scalar" {
+        "seen/inertial_scalar" | "seen/inertial_prepared" | "seen/born_scalar" => {
+            let body = if CASES[case].0 != "seen/born_scalar" {
                 RigidBody::inertial(
                     0.0,
                     Vec3::new(400.0, 30.0, 0.0),
@@ -169,6 +170,18 @@ pub fn run(case: usize, rounds: u32) -> u64 {
                 .unwrap()
             };
             let xs = offsets();
+            if CASES[case].0 == "seen/inertial_prepared" {
+                let view = InertialView::new(&body).unwrap();
+                let mut out = vec![view.seen(Vec3::ZERO, Event::new(0.0, Vec3::ZERO)); xs.len()];
+                for _ in 0..rounds {
+                    let e = black_box(Event::new(1500.0, Vec3::ZERO));
+                    view.seen_many(xs, e, &mut out);
+                    for s in &out {
+                        sum = sum.wrapping_add(s.doppler.to_bits());
+                    }
+                }
+                return sum;
+            }
             for _ in 0..rounds {
                 let e = black_box(Event::new(1500.0, Vec3::ZERO));
                 for &xi in xs {

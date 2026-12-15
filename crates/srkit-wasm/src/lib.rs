@@ -34,7 +34,7 @@ use std::cell::RefCell;
 use std::cell::Cell;
 
 use srkit_core::{
-    body::{Motion, RigidBody},
+    body::{InertialView, Motion, RigidBody},
     causal::{self, Clock, GridVec, Resolution},
     frames, kepler,
     kinematics::{self, Event},
@@ -212,6 +212,16 @@ pub extern "C" fn srkit_batch(len: u32) -> usize {
 #[no_mangle]
 pub extern "C" fn srkit_batch_get(i: u32) -> f64 {
     BATCH.with(|b| b.borrow().get(i as usize).copied().unwrap_or(f64::NAN))
+}
+/// Set element `i` of the batch buffer (ignored past its end): for hosts that cannot write the module's memory,
+/// and for the native bit-for-bit check.
+#[no_mangle]
+pub extern "C" fn srkit_batch_set(i: u32, value: f64) {
+    BATCH.with(|b| {
+        if let Some(slot) = b.borrow_mut().get_mut(i as usize) {
+            *slot = value;
+        }
+    });
 }
 /// Set one input slot (for hosts without typed arrays).
 #[no_mangle]
@@ -1081,6 +1091,39 @@ pub extern "C" fn aberrate(inverse: u32) -> u32 {
         }
         Err(e) => status(e),
     }
+}
+/// [`aberrate`] for many sources and one observer (prepared once: `optics::Aberration`). In: 0..3 rapidity
+/// vector. The batch holds `n` directions (3 numbers each); each becomes 4 numbers: direction x, y, z and the
+/// Doppler factor, or a row of NaN for a direction that is zero or not finite. With `inverse` != 0 the inverse.
+#[no_mangle]
+pub extern "C" fn aberrate_batch(n: u32, inverse: u32) -> u32 {
+    let w = IN.with(|i| v3(&i.borrow()[..], 0));
+    let ab = match optics::Aberration::new(w) {
+        Ok(a) => a,
+        Err(e) => return status(e),
+    };
+    BATCH.with(|buf| {
+        let mut buf = buf.borrow_mut();
+        let n = n as usize;
+        if buf.len() < 4 * n {
+            return INVALID;
+        }
+        // back to front: row i's 4 outputs never overwrite a direction still to be read
+        for i in (0..n).rev() {
+            let d = Vec3::new(buf[3 * i], buf[3 * i + 1], buf[3 * i + 2]);
+            let r = if inverse != 0 {
+                ab.unapply(d)
+            } else {
+                ab.apply(d)
+            };
+            let row = match r {
+                Ok(s) => [s.dir.x, s.dir.y, s.dir.z, s.doppler],
+                Err(_) => [f64::NAN; 4],
+            };
+            buf[4 * i..4 * i + 4].copy_from_slice(&row);
+        }
+        OK
+    })
 }
 /// Rate at which an observer sees a source's clock run. In: 0..3 observer velocity, 3..6 unit vector to the
 /// source, 6..9 source velocity.
@@ -2148,12 +2191,14 @@ pub extern "C" fn body_point_at(t: f64) -> u32 {
 /// Retarded events of many body points seen from one event. In: the body (slots 0..15). The batch holds `n`
 /// body offsets (3 numbers each); each becomes 8 numbers: emission t, x (3), Doppler factor for an observer at
 /// rest in the world frame, the point's proper time, the point's rapidity along the body's motion, and 1 (or a
-/// row of NaN with 0 last if the point is out of sight).
+/// row of NaN with 0 last if the point is out of sight). An inertial body goes through `InertialView`, prepared
+/// once for the whole batch.
 #[no_mangle]
 pub extern "C" fn body_seen_batch(n: u32, te: f64, ex: f64, ey: f64, ez: f64) -> u32 {
     let Some(b) = IN.with(|i| body_from(&i.borrow()[..])) else {
         return INVALID;
     };
+    let view = InertialView::new(&b);
     let e = Event::new(te, Vec3::new(ex, ey, ez));
     BATCH.with(|buf| {
         let mut buf = buf.borrow_mut();
@@ -2163,7 +2208,11 @@ pub extern "C" fn body_seen_batch(n: u32, te: f64, ex: f64, ey: f64, ez: f64) ->
         }
         for i in (0..n).rev() {
             let xi = Vec3::new(buf[3 * i], buf[3 * i + 1], buf[3 * i + 2]);
-            let row = match b.seen(xi, e) {
+            let seen = match &view {
+                Some(v) => Some(v.seen(xi, e)),
+                None => b.seen(xi, e),
+            };
+            let row = match seen {
                 Some(s) => [
                     s.at.t,
                     s.at.x.x,

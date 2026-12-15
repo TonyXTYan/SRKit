@@ -203,6 +203,39 @@ fn main() {
     for i in 0..6 {
         out.push(srkit_get(i));
     }
+    // prepared batches: aberration (and its inverse) for one observer, and an inertial body's retarded points
+    let dirs = [
+        0.3, -0.8, 0.5, -1.0, 0.0, 0.0, 2e5, 3.0, -1e-3, 0.0, 0.0, 0.0,
+    ];
+    for inverse in [0, 1] {
+        [1.7, -0.4, 0.9]
+            .into_iter()
+            .enumerate()
+            .for_each(|(i, v)| srkit_set(i as u32, v));
+        srkit_batch(16);
+        dirs.iter()
+            .enumerate()
+            .for_each(|(i, &v)| srkit_batch_set(i as u32, v));
+        aberrate_batch(4, inverse);
+        for i in 0..16 {
+            out.push(srkit_batch_get(i));
+        }
+    }
+    let ship = [
+        0.0, 0.9, 0.1, -0.3, 0.3, -3.0, 400.0, 30.0, -12.0, -2.2, 0.4, 0.1,
+    ];
+    ship.into_iter()
+        .enumerate()
+        .for_each(|(i, v)| srkit_set(i as u32, v));
+    srkit_batch(24);
+    [0.0, 0.0, 0.0, 1.5, -2.0, 0.25, -7.0, 3.0, 9.0]
+        .into_iter()
+        .enumerate()
+        .for_each(|(i, v)| srkit_batch_set(i as u32, v));
+    body_seen_batch(3, 1500.0, 0.0, 2.0, -1.0);
+    for i in 0..24 {
+        out.push(srkit_batch_get(i));
+    }
     for v in out {
         println!("{:016x}", v.to_bits());
     }

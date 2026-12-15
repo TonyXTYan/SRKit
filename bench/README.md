@@ -5,6 +5,8 @@ Everything here is on this folder's own Cargo workspace, so the shipped crates, 
 
     bash run_all.sh        # native and WebAssembly three times each, Python once; writes results/summary.md
 
+Batch work (many stars, vertices or bodies at once) and what was done to speed it up: [BATCH.md](BATCH.md).
+
 Python needs `gmpy2` and `mpmath` (`PYTHON=/path/to/python bash run_all.sh` to pick an interpreter that has them).
 
 ## What is timed

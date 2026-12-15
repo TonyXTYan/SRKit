@@ -48,6 +48,17 @@ out.push(x.gr(9, 1.98841e30, 1.496e11, 2.279e11, 6.957e8));
   [1, 0, 0.2, 0.1, 1.3, -0.2].forEach((v, i) => x.srkit_set(i, v));
   x.grav_kepler(1, 37.5); out.push(...get(0, 6));
 }
+{ // prepared batches: aberration (and its inverse) for one observer, and an inertial body's retarded points
+  const dirs = [0.3, -0.8, 0.5, -1, 0, 0, 2e5, 3, -1e-3, 0, 0, 0];
+  for (const inverse of [0, 1]) {
+    [1.7, -0.4, 0.9].forEach((v, i) => x.srkit_set(i, v));
+    x.srkit_batch(16); dirs.forEach((v, i) => x.srkit_batch_set(i, v));
+    x.aberrate_batch(4, inverse); for (let i = 0; i < 16; i++) out.push(x.srkit_batch_get(i));
+  }
+  [0, 0.9, 0.1, -0.3, 0.3, -3, 400, 30, -12, -2.2, 0.4, 0.1].forEach((v, i) => x.srkit_set(i, v));
+  x.srkit_batch(24); [0, 0, 0, 1.5, -2, 0.25, -7, 3, 9].forEach((v, i) => x.srkit_batch_set(i, v));
+  x.body_seen_batch(3, 1500, 0, 2, -1); for (let i = 0; i < 24; i++) out.push(x.srkit_batch_get(i));
+}
 const hex = (v) => { const b = new DataView(new ArrayBuffer(8)); b.setFloat64(0, v); return b.getBigUint64(0).toString(16).padStart(16, '0'); };
 let bad = 0;
 if (native.length !== out.length) { console.log(`FAIL the two lists differ in length: native ${native.length}, wasm ${out.length}`); bad++; }

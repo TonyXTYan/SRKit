@@ -148,6 +148,16 @@ function finish() {
     const tilt = [0.3, -0.7, 1.1], n = [0.2, 0.5, -0.8], a = SRKit.optics.aberrate(tilt, n), k = SRKit.optics.boost(tilt, 1, n.map(c => -c / Math.hypot(...n)));
     near(a.D, k.t, 'aberrate: Doppler is the boosted photon energy', 1e-13); near(a.n[2], -k.X[2] / Math.hypot(...k.X), 'aberrate: direction is the boosted photon momentum', 1e-13);
     near(SRKit.optics.emissionDistance(10, SRKit.optics.aberrate([Math.atanh(0.6), 0, 0], [0, 1, 0]).D), 12.5, 'oracle SR-130: light age times D', 1e-13);
+    // the batch form, prepared once for the observer, agrees with one-at-a-time and marks bad rows
+    const dirs = new Float64Array([Math.cos(th), Math.sin(th), 0, ...n, 0, 0, 0, 0, 1, -2]);
+    const many = SRKit.optics.aberrateMany(tilt, dirs);
+    for (let i = 0; i < 2; i++) {
+      const one = SRKit.optics.aberrate(tilt, [dirs[3 * i], dirs[3 * i + 1], dirs[3 * i + 2]]);
+      ok([0, 1, 2].every(j => Math.abs(many[4 * i + j] - one.n[j]) < 4e-16) && Math.abs(many[4 * i + 3] / one.D - 1) < 8e-16, `aberrateMany row ${i} agrees with aberrate`);
+    }
+    ok(Number.isNaN(many[8]) && Number.isNaN(many[11]) && Number.isFinite(many[12]), 'aberrateMany: a zero direction gives a NaN row, the next row is fine');
+    const backMany = SRKit.optics.aberrateMany(tilt, many.filter((_, k) => k % 4 !== 3).slice(0, 6), true);
+    near(backMany[0], Math.cos(th), 'aberrateMany inverse returns the source', 1e-14); near(backMany[3], many[3], 'aberrateMany inverse keeps the Doppler factor', 1e-14);
   }
   const basis = SRKit.optics.basis([0.5, 0, 0]); ok(basis.f[0] === 0.5 && basis.u[2] === 1 && Math.abs(basis.r[1] + 0.5) < 1e-15, 'basis');
   near(SRKit.rocket.massRatio(2), Math.exp(2), 'photon rocket'); near(SRKit.rocket.phiOf(SRKit.rocket.massRatio(1.3, 0.1), 0.1), 1.3, 'the rocket equation inverts');
