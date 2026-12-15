@@ -1,0 +1,30 @@
+# Benchmarks for SRKit's exact clocks and its drawing path, kept out of the main workspace so that the shipped
+# crates' lockfile and CI are untouched. Native:  cargo run --release
+# WebAssembly (run in Node):  node bench.js   (builds the wasm32 module first)
+[package]
+name = "srkit-bench"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "srkit-bench"
+path = "src/main.rs"
+
+[dependencies]
+srkit-core = { path = "../crates/srkit-core", features = ["alloc"] }
+num-bigint = { version = "=0.4.6", default-features = false }
+num-traits = { version = "=0.2.19", default-features = false }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+
+[workspace]

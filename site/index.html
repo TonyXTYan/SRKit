@@ -180,6 +180,32 @@
   arrived?</a> in the documentation.</p>
 </section>
 
+<section id="speed">
+  <h2>Speed</h2>
+  <p>Exactness costs something, and here is how much. The check below asks whether light from an emission tick has
+  reached a point at Proxima's distance, at an epoch 10<sup>100</sup> years out, timed on one core of a cloud machine.</p>
+  <table>
+    <tr><th>Number type</th><th>Runs in</th><th>ns per check</th></tr>
+    <tr><td>Double (<code>f64</code>)</td><td>Rust</td><td>2.5, but wrong: at this epoch it sees no time pass</td></tr>
+    <tr><td>SRKit, 384-bit</td><td>Rust</td><td>38</td></tr>
+    <tr><td>SRKit, 1,024-bit</td><td>Rust</td><td>46</td></tr>
+    <tr><td><code>num-bigint</code></td><td>Rust</td><td>180</td></tr>
+    <tr><td><code>int</code> / <code>gmpy2</code> (GMP) / <code>mpmath</code></td><td>Python</td><td>270 / 370 / 6,700</td></tr>
+    <tr><td>SRKit, 384-bit</td><td>WebAssembly</td><td>130</td></tr>
+    <tr><td><code>BigInt</code></td><td>JavaScript</td><td>220</td></tr>
+  </table>
+  <p>So SRKit is exact at about 15 times the cost of a double, and about 5 times faster than a general big-integer
+  library in Rust. In V8, the engine of Chrome and Node (measured in Node), it is about 1.7 times faster than JavaScript's <code>BigInt</code>.</p>
+  <p>Drawing needs the event on each moving body whose light reaches the eye now. For a ship's 17-segment worldline
+  SRKit solves this in closed form in 230 ns (800 ns in WebAssembly): about 73,000 bodies per 60 Hz frame on one core,
+  or 21,000 in a browser. Stepping back in fixed steps and bisecting gets the same answer in 4.0 µs, 17 times slower.
+  One vertex of a ship, with its aberration and Doppler shift, takes 300 ns; in the demos that part runs on the GPU,
+  which these numbers do not measure.</p>
+  <p class="muted small">Medians of three runs on an Intel Xeon at 2.3 GHz with Rust 1.85, Node 22 and Python 3.13. The
+  machine's speed drifted by up to two times between runs, so the ratios are firmer than the digits. Code, method and
+  every row: <a href="https://github.com/TonyXTYan/SRKit/tree/main/bench">bench/</a>.</p>
+</section>
+
 <section id="diagrams">
   <h2>Diagrams it draws</h2>
   <div class="grid">

@@ -2,3 +2,4 @@
 /proptest-regressions/
 /dist/
 _site/
+/bench/target/

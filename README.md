@@ -132,8 +132,27 @@ clock.firstArrival(10n ** 150n, [299792458000n, 0n, 0n]) - 10n ** 150n;         
 - **Third parties.** The cosmology is cross-checked against astropy and the Kerr orbits against KerrGeoPy (agreement to 1e-9; `crates/srkit-gr/README.md`).
 - **The physics oracle.** [`oracle/oracle.csv`](oracle/README.md) is the table of reference numbers, shared with the game and kept here. `srkit-core` recomputes 90 of its rows through the public API, `srkit-flrw`, `srkit-gr` and `srkit-gravity` the rows that are theirs. Rows that are game design are left to `oracle/oracle_check.py`, which reproduces every row with mpmath.
 - **Properties** (proptest): proper time inverts; nothing outruns light; velocity is the derivative of position; light-cone roots lie on the cone; the interval is invariant under boosts; steered thrust holds its proper acceleration and agrees with the straight form when aligned; burns obey the rocket equation; itineraries join in position and velocity and end on their target; the event log gives one history however it is read.
-- **Exact causality.** On the oracle's adversarial test (arrivals a hair after a tick, DT-14), `ceil()` of the floating-point answer is a tick early 2,678 times in 100,000; the settled tick is never early and never late.
+- **Exact causality.** The decision takes a 128-bit path when the distance allows and the 512-bit path otherwise; `causal::narrow_tests` checks that they agree on 20,000 random cases, exact null cases and the edges of the 128-bit range. On the oracle's adversarial test (arrivals a hair after a tick, DT-14), `ceil()` of the floating-point answer is a tick early 2,678 times in 100,000; the settled tick is never early and never late.
 - **The applications.** The Navigator ([`TonyXTYan/demo_SRKit_Navigator`](https://github.com/TonyXTYan/demo_SRKit_Navigator)) and the game's alpha 3.3e3 prototype run on it, and each has a parity test against the JavaScript physics it replaced. The Navigator's, in its own repository: 7,145 and 926 assertions against the original equations, and 61 browser checks.
+
+## Speed
+
+Exactness has a price, measured in [`bench/`](bench/README.md) (one core of a cloud Intel Xeon at 2.3 GHz; medians of
+three runs, the machine's speed drifting by up to two times between runs). The exact light-arrival check at an epoch
+10¹⁰⁰ years out, at Proxima's distance:
+
+| Number type | Runs in | ns per check |
+|---|---|--:|
+| `f64` (wrong here: it sees no time pass) | Rust | 2.5 |
+| SRKit 384-bit / 1,024-bit | Rust | 38 / 46 |
+| `num-bigint` | Rust | 180 |
+| `int` / `gmpy2` / `mpmath` (120 digits) | Python | 270 / 370 / 6,700 |
+| SRKit 384-bit | WebAssembly (Node) | 130 |
+| `BigInt` | JavaScript (Node) | 220 |
+
+The emission event of a 17-segment worldline seen from an event takes 230 ns natively and 800 ns in WebAssembly
+(73,000 and 21,000 per 60 Hz frame on one core), 17 times faster than stepping back and bisecting. One vertex of a
+ship with its aberration and Doppler shift takes 300 ns natively; the demos do that part on the GPU, not measured here.
 
 ## Determinism
 
@@ -170,6 +189,7 @@ Found by writing three bindings against the core, and not yet smoothed:
 Cargo.toml, Cargo.lock, rust-toolchain.toml
 crates/            the seven crates
 js/                srkit.src.js (the loader) and srkit.d.ts
+bench/             benchmarks: exact clocks and the drawing path, against f64 and big-integer libraries
 tools/             build_js.py, build_site.sh, test_js.js, bits.js, bench_clocks.js, golden_core.py, check_all.sh
 site/              the project site's landing page (built into _site/, not tracked)
 oracle/            the physics oracle: oracle.csv, oracle_check.py and the reference scripts the tests cite
