@@ -25,7 +25,7 @@ fn row(id: &str) -> (f64, f64) {
 
 /// SR-166: Mercury's perihelion advance from the Sun-Mercury EIH dynamics, 30 orbits at 8,000 steps each.
 #[test]
-fn sr_111_mercury_perihelion_advance() {
+fn sr_166_mercury_perihelion_advance() {
     let (stated, tolerance) = row("SR-166");
     let got = mercury_advance_arcsec_per_century();
     assert!(
@@ -50,7 +50,7 @@ fn pair(params: srkit_gravity::Params) -> srkit_gravity::System {
 /// SR-167: Laplace's bound, from one orbit of the pair with the field pulled toward retarded positions at
 /// c = 1000 (v/c = 5e-4), 1,600 steps.
 #[test]
-fn sr_112_laplace_retarded_pull() {
+fn sr_167_laplace_retarded_pull() {
     use srkit_gravity::{Params, Propagation, Scheme};
     let (stated, tolerance) = row("SR-167");
     let mut s = pair(Params::newtonian(1.0, 1000.0).with_propagation(Propagation::Retarded));
@@ -68,7 +68,7 @@ fn sr_112_laplace_retarded_pull() {
 /// successive upward zero crossings of body 0's global y-velocity (its sign follows the rest-frame one), not
 /// from the Lorentz factor.
 #[test]
-fn sr_113_boosted_binary_period() {
+fn sr_168_boosted_binary_period() {
     use srkit_core::Vec3;
     use srkit_gravity::{Params, Placement, Scheme};
     let (stated, tolerance) = row("SR-168");
