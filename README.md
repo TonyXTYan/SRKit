@@ -27,6 +27,7 @@ The project site, [tonyxtyan.github.io/SRKit](https://tonyxtyan.github.io/SRKit/
 | [`srkit-core`](crates/srkit-core) | Segments, worldlines, light cones, itineraries, rides, optics, rockets, horizons, charts, the exact clock and exact causal predicates | yes; `alloc` only for owned worldlines |
 | [`srkit-flrw`](crates/srkit-flrw) | Flat ΛCDM in closed form: scale factor, conformal time, the event horizon, reach, last contact, Hubble drag, the de Sitter limit | yes |
 | [`srkit-gr`](crates/srkit-gr) | Closed-form scalars: Schwarzschild and Kerr time dilation and ISCO, Shapiro delay, deflection, Hawking radiation | yes |
+| [`srkit-gravity`](crates/srkit-gravity) | N-body gravity in one global frame: Newtonian with symplectic integrators, the exact Kepler step, optional first post-Newtonian (EIH) terms, and what a moving observer sees through slow light | yes; needs `alloc` |
 | [`srkit-log`](crates/srkit-log) | An append-only event log read through light cones: each receiver gets events in the order their light arrives | no |
 | [`srkit-edu`](crates/srkit-edu) | Minkowski diagrams as deterministic SVG | no |
 | [`srkit-wasm`](crates/srkit-wasm) | The WebAssembly binding: a plain C ABI. [`js/srkit.src.js`](js/srkit.src.js) is its loader, [`js/srkit.d.ts`](js/srkit.d.ts) its types | no |
@@ -129,7 +130,7 @@ clock.firstArrival(10n ** 150n, [299792458000n, 0n, 0n]) - 10n ** 150n;         
 
 - **Golden vectors.** `tools/golden_core.py` computes 610 cases from their textbook formulas (or a quadrature, or a root found by mpmath) at 60 significant digits, sharing no code with the crate. `tests/golden.rs` holds each family to a stated relative tolerance. Measured worst errors: 1e-15 to 5e-15 for segments, rides, optics, boosts, burns and Kepler's equation; 1e-11 where the input is a velocity near c; 6e-12 for reach (its iteration stops at 1e-12 by design).
 - **Third parties.** The cosmology is cross-checked against astropy and the Kerr orbits against KerrGeoPy (agreement to 1e-9; `crates/srkit-gr/README.md`).
-- **The physics oracle.** [`oracle/oracle.csv`](oracle/README.md) is the table of reference numbers, 148 rows, shared with the game and kept here. `srkit-core` recomputes 47 of its rows through the public API, `srkit-flrw` and `srkit-gr` the rows that are theirs. Rows that are game design are left to `oracle/oracle_check.py`, which reproduces every row with mpmath.
+- **The physics oracle.** [`oracle/oracle.csv`](oracle/README.md) is the table of reference numbers, 149 rows, shared with the game and kept here. `srkit-core` recomputes 47 of its rows through the public API, `srkit-flrw`, `srkit-gr` and `srkit-gravity` the rows that are theirs. Rows that are game design are left to `oracle/oracle_check.py`, which reproduces every row with mpmath.
 - **Properties** (proptest): proper time inverts; nothing outruns light; velocity is the derivative of position; light-cone roots lie on the cone; the interval is invariant under boosts; steered thrust holds its proper acceleration and agrees with the straight form when aligned; burns obey the rocket equation; itineraries join in position and velocity and end on their target; the event log gives one history however it is read.
 - **Exact causality.** On the oracle's adversarial test (arrivals a hair after a tick, DT-14), `ceil()` of the floating-point answer is a tick early 2,678 times in 100,000; the settled tick is never early and never late.
 - **The applications.** The Navigator ([`TonyXTYan/demo_SRKit_Navigator`](https://github.com/TonyXTYan/demo_SRKit_Navigator)) and the game's alpha 3.3e3 prototype run on it, and each has a parity test against the JavaScript physics it replaced. The Navigator's, in its own repository: 7,145 and 926 assertions against the original equations, and 61 browser checks.
@@ -150,7 +151,8 @@ Not yet done from the plan's contract (§3): the same comparison on aarch64, a p
 - Circular segments use a floating-point phase. The clock module reduces an integer-millisecond period exactly; joining the two for deep-time orbits is not done.
 - `srkit-flrw` is matter and Λ only. Radiation is out of scope for the closed forms.
 - Kerr orbits off the equator, geodesics and imaging are out of scope for `srkit-gr` by design.
-- The Python binding covers the core. `srkit-flrw`, `srkit-gr` and `srkit-log` are not bound in Python yet; the JavaScript binding has the core, cosmology and gravity, and not the log or the diagrams.
+- `srkit-gravity` acts instantaneously in one frame (Newtonian, plus 1PN if asked): it is not Lorentz covariant, and with a small c it lets bodies outrun light. The crate docs say where that matters.
+- The Python binding covers the core. `srkit-flrw`, `srkit-gr`, `srkit-gravity` and `srkit-log` are not bound in Python yet; the JavaScript binding has the core, cosmology, the GR scalars and N-body gravity, and not the log or the diagrams.
 
 ## Rough edges in the API
 
