@@ -1,0 +1,409 @@
+//! Point masses under gravity, stepped by symplectic integrators.
+//!
+//! ## Equations of motion
+//!
+//! Newtonian order: `aᵢ = Σⱼ G mⱼ (xⱼ − xᵢ)/(rᵢⱼ² + ε²)^{3/2}`, with an optional Plummer softening length `ε`
+//! for games that let bodies pass through each other (zero by default, which is the physics).
+//!
+//! First post-Newtonian order ([`Order::OnePn`]): the Einstein-Infeld-Hoffmann equations in harmonic
+//! coordinates, as written in E. Poisson and C. M. Will, *Gravity* (2014), eq. (9.127), with
+//! `nₐᵦ = (xₐ − xᵦ)/rₐᵦ`:
+//!
+//! ```text
+//! aₐ = −Σ_b G m_b nₐᵦ / rₐᵦ²
+//!      + (1/c²) Σ_b (G m_b / rₐᵦ²) { [ −vₐ² − 2v_b² + 4 vₐ·v_b + (3/2)(nₐᵦ·v_b)²
+//!                                     + 5 G mₐ/rₐᵦ + 4 G m_b/rₐᵦ
+//!                                     + Σ_{c≠a,b} ( 4 G m_c/rₐ꜀ + G m_c/r_b꜀ − G m_c rₐᵦ (nₐᵦ·n_b꜀)/(2 r_b꜀²) ) ] nₐᵦ
+//!                                   + [ nₐᵦ·(4vₐ − 3v_b) ] (vₐ − v_b) }
+//!      − (7/2c²) Σ_b Σ_{c≠a,b} G² m_b m_c n_b꜀ / (rₐᵦ r_b꜀²)
+//! ```
+//!
+//! The conserved energy of these equations to `O(1/c²)` is [`energy_1pn`]. Softening applies to the
+//! Newtonian term only; a softened 1PN run is not physics.
+//!
+//! ## Integrators
+//!
+//! [`Scheme::Leapfrog`] is the Störmer-Verlet step (kick, drift, kick): second order, symplectic and time
+//! reversible for Newtonian gravity, so the energy error stays bounded instead of growing, and angular
+//! momentum is conserved to rounding (each kick is along the line between two bodies). [`Scheme::Yoshida4`] is
+//! Yoshida's (1990) triple composition of the same step with weights `w₁ = 1/(2 − 2^{1/3})`,
+//! `w₀ = −2^{1/3} w₁`: fourth order, still symplectic, three force evaluations per step.
+//!
+//! The 1PN acceleration depends on velocity, so the first half-kick is implicit,
+//! `v_{½} = vₙ + (h/2) a(xₙ, v_{½})`, solved by fixed-point iteration (it contracts by a factor of order
+//! `h G M/(r² c)`, so two or three passes reach rounding), and the second is explicit,
+//! `vₙ₊₁ = v_{½} + (h/2) a(xₙ₊₁, v_{½})`. That is the generalised Störmer-Verlet method (Hairer, Lubich and
+//! Wanner, *Geometric Numerical Integration*, §VI.3): second order and time reversible, though no longer
+//! exactly symplectic in these variables. Its energy error is bounded in practice; the tests measure it.
+//!
+//! Reference: H. Yoshida, *Construction of higher order symplectic integrators*, Phys. Lett. A 150, 262 (1990).
+
+use alloc::vec::Vec;
+use libm::sqrt;
+use srkit_core::units::{C, G_NEWTON};
+use srkit_core::Vec3;
+
+/// A point mass.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Body {
+    /// Mass.
+    pub m: f64,
+    /// Position in the global frame.
+    pub x: Vec3,
+    /// Velocity in the global frame (coordinate velocity `dx/dt`).
+    pub v: Vec3,
+}
+
+impl Body {
+    /// A body of mass `m` at `x` moving at `v`.
+    pub const fn new(m: f64, x: Vec3, v: Vec3) -> Self {
+        Self { m, x, v }
+    }
+}
+
+/// Which terms of the post-Newtonian expansion are included.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Order {
+    /// Newtonian gravity (0PN).
+    Newtonian,
+    /// Newtonian plus the first post-Newtonian (EIH) terms.
+    OnePn,
+}
+
+/// The integrator.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Scheme {
+    /// Störmer-Verlet (kick-drift-kick), second order.
+    Leapfrog,
+    /// Yoshida's fourth-order composition of three leapfrog steps.
+    Yoshida4,
+}
+
+/// The constants of the world the bodies live in.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Params {
+    /// The gravitational constant, in the caller's units (length³ / (mass time²)).
+    pub g: f64,
+    /// The speed of light, in the caller's units. Used by the 1PN terms and by [`crate::view`].
+    pub c: f64,
+    /// Plummer softening length, `≥ 0`. Zero is Newtonian gravity.
+    pub softening: f64,
+    /// Which terms to include.
+    pub order: Order,
+}
+
+impl Params {
+    /// SI units (CODATA `G`, exact `c`), Newtonian, no softening.
+    pub const SI: Self = Self {
+        g: G_NEWTON,
+        c: C,
+        softening: 0.0,
+        order: Order::Newtonian,
+    };
+    /// Newtonian gravity with constant `g` and speed of light `c`.
+    pub const fn newtonian(g: f64, c: f64) -> Self {
+        Self {
+            g,
+            c,
+            softening: 0.0,
+            order: Order::Newtonian,
+        }
+    }
+    /// The same constants with the 1PN terms on.
+    pub const fn with_1pn(self) -> Self {
+        Self {
+            order: Order::OnePn,
+            ..self
+        }
+    }
+}
+
+/// The accelerations of `bodies` under `params`, written to `out` (same length).
+///
+/// Sums run in index order, so the result is the same bits on every platform.
+pub fn accelerations(params: &Params, bodies: &[Body], out: &mut [Vec3]) {
+    newtonian(params, bodies, out);
+    if params.order == Order::OnePn {
+        let inv_c2 = 1.0 / (params.c * params.c);
+        for (a, acc) in out.iter_mut().enumerate() {
+            *acc += eih_correction(params.g, bodies, a) * inv_c2;
+        }
+    }
+}
+
+fn newtonian(params: &Params, bodies: &[Body], out: &mut [Vec3]) {
+    let eps2 = params.softening * params.softening;
+    for a in out.iter_mut() {
+        *a = Vec3::ZERO;
+    }
+    let n = bodies.len();
+    for i in 0..n {
+        for j in (i + 1)..n {
+            let d = bodies[j].x - bodies[i].x;
+            let r2 = d.norm_squared() + eps2;
+            let inv_r3 = 1.0 / (r2 * sqrt(r2));
+            out[i] += d * (params.g * bodies[j].m * inv_r3);
+            out[j] -= d * (params.g * bodies[i].m * inv_r3);
+        }
+    }
+}
+
+/// The 1PN part of body `a`'s acceleration, times `c²` (Poisson and Will eq. 9.127).
+fn eih_correction(g: f64, bodies: &[Body], a: usize) -> Vec3 {
+    let ba = bodies[a];
+    let mut sum = Vec3::ZERO;
+    for (b, bb) in bodies.iter().enumerate() {
+        if b == a {
+            continue;
+        }
+        let dab = ba.x - bb.x;
+        let rab = dab.norm();
+        let nab = dab / rab;
+        let nvb = nab.dot(bb.v);
+        let mut bracket = -ba.v.norm_squared() - 2.0 * bb.v.norm_squared()
+            + 4.0 * ba.v.dot(bb.v)
+            + 1.5 * nvb * nvb
+            + 5.0 * g * ba.m / rab
+            + 4.0 * g * bb.m / rab;
+        let mut three = Vec3::ZERO;
+        for (c, bc) in bodies.iter().enumerate() {
+            if c == a || c == b {
+                continue;
+            }
+            let rac = (ba.x - bc.x).norm();
+            let dbc = bb.x - bc.x;
+            let rbc = dbc.norm();
+            let nbc = dbc / rbc;
+            bracket += 4.0 * g * bc.m / rac + g * bc.m / rbc
+                - g * bc.m * rab * nab.dot(nbc) / (2.0 * rbc * rbc);
+            three += nbc * (g * g * bb.m * bc.m / (rab * rbc * rbc));
+        }
+        let rel = ba.v - bb.v;
+        let k = g * bb.m / (rab * rab);
+        sum += (nab * bracket + rel * nab.dot(ba.v * 4.0 - bb.v * 3.0)) * k;
+        sum -= three * 3.5;
+    }
+    sum
+}
+
+/// Bodies evolving together in the global frame.
+#[derive(Clone, Debug)]
+pub struct System {
+    /// The bodies. They may be edited between steps.
+    pub bodies: Vec<Body>,
+    /// Coordinate time of the current state.
+    pub t: f64,
+    /// The world's constants and which terms are on.
+    pub params: Params,
+    acc: Vec<Vec3>,
+    scratch: Vec<Body>,
+}
+
+impl System {
+    /// A system at time `t = 0`.
+    pub fn new(params: Params, bodies: Vec<Body>) -> Self {
+        Self {
+            bodies,
+            t: 0.0,
+            params,
+            acc: Vec::new(),
+            scratch: Vec::new(),
+        }
+    }
+
+    /// Advance by `dt` with `scheme`.
+    pub fn step(&mut self, dt: f64, scheme: Scheme) {
+        match scheme {
+            Scheme::Leapfrog => self.verlet(dt),
+            Scheme::Yoshida4 => {
+                let cbrt2 = libm::cbrt(2.0);
+                let w1 = 1.0 / (2.0 - cbrt2);
+                let w0 = -cbrt2 * w1;
+                self.verlet(w1 * dt);
+                self.verlet(w0 * dt);
+                self.verlet(w1 * dt);
+            }
+        }
+        // Set the clock from the whole step, so the substeps' rounding does not build up in `t`.
+        // (`verlet` leaves `t` alone.)
+        self.t += dt;
+    }
+
+    /// Advance `n` steps of `dt`.
+    pub fn run(&mut self, dt: f64, n: usize, scheme: Scheme) {
+        for _ in 0..n {
+            self.step(dt, scheme);
+        }
+    }
+
+    fn eval(&mut self) {
+        let n = self.bodies.len();
+        self.acc.resize(n, Vec3::ZERO);
+        accelerations(&self.params, &self.bodies, &mut self.acc);
+    }
+
+    fn eval_with_velocities(&mut self, v: &[Vec3]) {
+        let n = self.bodies.len();
+        self.scratch.clear();
+        self.scratch
+            .extend(self.bodies.iter().zip(v).map(|(b, &v)| Body { v, ..*b }));
+        self.acc.resize(n, Vec3::ZERO);
+        accelerations(&self.params, &self.scratch, &mut self.acc);
+    }
+
+    /// One Störmer-Verlet step (positions and velocities only; the caller advances `t`).
+    fn verlet(&mut self, h: f64) {
+        let half = 0.5 * h;
+        match self.params.order {
+            Order::Newtonian => {
+                self.eval();
+                for (b, a) in self.bodies.iter_mut().zip(&self.acc) {
+                    b.v += *a * half;
+                    b.x += b.v * h;
+                }
+                self.eval();
+                for (b, a) in self.bodies.iter_mut().zip(&self.acc) {
+                    b.v += *a * half;
+                }
+            }
+            Order::OnePn => {
+                // Implicit half-kick: v½ = vₙ + (h/2) a(xₙ, v½), by fixed-point iteration from vₙ.
+                let v0: Vec<Vec3> = self.bodies.iter().map(|b| b.v).collect();
+                let mut vh = v0.clone();
+                for _ in 0..16 {
+                    self.eval_with_velocities(&vh);
+                    let mut change = 0.0f64;
+                    let mut scale = 0.0f64;
+                    for ((w, v), a) in vh.iter_mut().zip(&v0).zip(&self.acc) {
+                        let next = *v + *a * half;
+                        change = change.max((next - *w).norm());
+                        scale = scale.max(next.norm());
+                        *w = next;
+                    }
+                    if change <= 4.0 * f64::EPSILON * scale {
+                        break;
+                    }
+                }
+                for (b, w) in self.bodies.iter_mut().zip(&vh) {
+                    b.x += *w * h;
+                    b.v = *w;
+                }
+                // Explicit half-kick at the new positions with v½.
+                self.eval();
+                for (b, a) in self.bodies.iter_mut().zip(&self.acc) {
+                    b.v += *a * half;
+                }
+            }
+        }
+    }
+
+    /// Total mass.
+    pub fn mass(&self) -> f64 {
+        self.bodies.iter().map(|b| b.m).sum()
+    }
+
+    /// Centre-of-mass position and velocity (Newtonian definition).
+    pub fn centre_of_mass(&self) -> (Vec3, Vec3) {
+        let m = self.mass();
+        let mut x = Vec3::ZERO;
+        let mut v = Vec3::ZERO;
+        for b in &self.bodies {
+            x += b.x * b.m;
+            v += b.v * b.m;
+        }
+        (x / m, v / m)
+    }
+
+    /// Shift positions and velocities so the centre of mass is at rest at the origin.
+    pub fn to_centre_of_mass_frame(&mut self) {
+        let (x, v) = self.centre_of_mass();
+        for b in &mut self.bodies {
+            b.x -= x;
+            b.v -= v;
+        }
+    }
+
+    /// Total linear momentum `Σ m v` (Newtonian).
+    pub fn momentum(&self) -> Vec3 {
+        let mut p = Vec3::ZERO;
+        for b in &self.bodies {
+            p += b.v * b.m;
+        }
+        p
+    }
+
+    /// Total angular momentum about the origin, `Σ m x × v` (Newtonian).
+    pub fn angular_momentum(&self) -> Vec3 {
+        let mut l = Vec3::ZERO;
+        for b in &self.bodies {
+            l += b.x.cross(b.v) * b.m;
+        }
+        l
+    }
+
+    /// The conserved energy of the equations being integrated: [`energy_newtonian`] or [`energy_1pn`] per
+    /// [`Params::order`].
+    pub fn energy(&self) -> f64 {
+        match self.params.order {
+            Order::Newtonian => energy_newtonian(&self.params, &self.bodies),
+            Order::OnePn => energy_1pn(&self.params, &self.bodies),
+        }
+    }
+}
+
+/// Kinetic plus potential energy, `Σ ½ m v² − Σ_{i<j} G mᵢ mⱼ /√(rᵢⱼ² + ε²)`.
+pub fn energy_newtonian(params: &Params, bodies: &[Body]) -> f64 {
+    let eps2 = params.softening * params.softening;
+    let mut e = 0.0;
+    for (i, a) in bodies.iter().enumerate() {
+        e += 0.5 * a.m * a.v.norm_squared();
+        for b in &bodies[i + 1..] {
+            e -= params.g * a.m * b.m / sqrt((a.x - b.x).norm_squared() + eps2);
+        }
+    }
+    e
+}
+
+/// The energy conserved by the EIH equations to `O(1/c²)`, without the rest-mass energy:
+///
+/// ```text
+/// E = Σₐ ½ mₐ vₐ² − ½ Σₐ Σ_{b≠a} G mₐ m_b/rₐᵦ
+///   + (1/c²) [ Σₐ (3/8) mₐ vₐ⁴
+///            + ½ Σₐ Σ_{b≠a} (G mₐ m_b/rₐᵦ) ( 3vₐ² − (7/2) vₐ·v_b − ½ (nₐᵦ·vₐ)(nₐᵦ·v_b) )
+///            + ½ Σₐ Σ_{b≠a} Σ_{c≠a} G² mₐ m_b m_c/(rₐᵦ rₐ꜀) ]
+/// ```
+///
+/// It is `Σ v·∂L/∂v − L` for the EIH Lagrangian (Landau and Lifshitz, *The Classical Theory of Fields*, §106).
+/// For two bodies in their centre-of-mass frame it reduces to the standard
+/// `μ [v²/2 − GM/r + (1/c²)( (3/8)(1 − 3ν) v⁴ + (GM/2r)((3 + ν) v² + ν ṙ² + GM/r) )]`, which the tests check.
+/// Softening is ignored.
+pub fn energy_1pn(params: &Params, bodies: &[Body]) -> f64 {
+    let g = params.g;
+    let inv_c2 = 1.0 / (params.c * params.c);
+    let mut e0 = 0.0;
+    let mut e1 = 0.0;
+    for (a, ba) in bodies.iter().enumerate() {
+        let va2 = ba.v.norm_squared();
+        e0 += 0.5 * ba.m * va2;
+        e1 += 0.375 * ba.m * va2 * va2;
+        for (b, bb) in bodies.iter().enumerate() {
+            if b == a {
+                continue;
+            }
+            let d = ba.x - bb.x;
+            let rab = d.norm();
+            let n = d / rab;
+            let u = g * ba.m * bb.m / rab;
+            e0 -= 0.5 * u;
+            e1 += 0.5 * u * (3.0 * va2 - 3.5 * ba.v.dot(bb.v) - 0.5 * n.dot(ba.v) * n.dot(bb.v));
+            for (c, bc) in bodies.iter().enumerate() {
+                if c == a {
+                    continue;
+                }
+                let rac = (ba.x - bc.x).norm();
+                e1 += 0.5 * g * g * ba.m * bb.m * bc.m / (rab * rac);
+            }
+        }
+    }
+    e0 + e1 * inv_c2
+}

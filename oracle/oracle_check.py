@@ -767,6 +767,13 @@ row('SR-162', float(2 * mp.pi * _R * _br * _gr ** 2 / 20), 'the same in lab time
 row('SR-163', float(_gr ** 2 * _br ** 2 / _R * 400), 'gamma^2 v^2 / R, times c^2 = 400')
 row('SR-164', float(2 * mp.pi * _R * _gr), 'each rim element Lorentz contracted in the lab: proper length gamma times 2 pi R')
 row('SR-165', float(mp.degrees(2 * mp.pi * (_gr - 1))), 'Thomas precession per lap 2 pi (gamma - 1)')
+# Mercury's periapsis advance per orbit 6 pi G M/(c^2 a (1 - e^2)) (Einstein 1915; srkit-gravity reproduces it from the
+# EIH two-body dynamics, tests/oracle.rs), over the orbits in a Julian century; a = 57.909e9 m = 0.387098 au.
+_GMs = Msun * G * (1 + 3.3011e23 / Msun)
+_aM, _eM = 5.7909050e10, 0.205630
+_TM = 2 * math.pi * math.sqrt(_aM ** 3 / _GMs)
+row('SR-166', 6 * math.pi * _GMs / (c * c * _aM * (1 - _eM ** 2)) * (100 * yr / _TM) * math.degrees(1) * 3600,
+    'per orbit 6 pi GM/(c^2 a (1 - e^2)) = 5.02e-7 rad, times 415.2 orbits per century')
 
 # ---- print ----
 w = max(len(r[2]) for r in rows)
