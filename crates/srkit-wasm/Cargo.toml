@@ -16,3 +16,4 @@ crate-type = ["cdylib", "rlib"]
 srkit-core = { workspace = true, features = ["alloc"] }
 srkit-flrw.workspace = true
 srkit-gr.workspace = true
+srkit-gravity.workspace = true

@@ -335,6 +335,50 @@ export interface Units {
   L_SUN: number; R_SUN: number; GM_SUN: number; G_PER_YEAR: number; AU_LY: number; PC_LY: number;
 }
 
+/** N-body gravity (srkit-gravity) in one global frame and any consistent units. */
+export type Propagation = 'instant' | 'retarded' | 'extrapolated';
+/** A gravity patch on special relativity, not general relativity: flat spacetime, Newtonian (+1PN) forces between bodies. */
+export interface NbodyOptions {
+  g: number; c: number; softening?: number;
+  /** 0 Newtonian, 1 with the first post-Newtonian (EIH) terms */
+  order?: 0 | 1;
+  /** How the field travels: 'instant' (default); 'extrapolated', at c with stable orbits; 'retarded', at c toward retarded positions (unbinds orbits, for showing why) */
+  propagation?: Propagation;
+}
+export interface PlaceOptions { V: Vec3; t0?: number; X0?: Vec3; dt: number; scheme?: 'leapfrog' | 'yoshida4' }
+export interface Sight { tEmit: number; X: Vec3; V: Vec3; dirGlobal: Vec3; dir: Vec3; distance: number; doppler: number }
+export declare class Nbody {
+  constructor(options: NbodyOptions);
+  free(): void;
+  add(m: number, X: Vec3, V: Vec3): number;
+  set(i: number, m: number, X: Vec3, V: Vec3): boolean;
+  readonly length: number;
+  readonly t: number;
+  step(dt: number, steps?: number, options?: { scheme?: 'leapfrog' | 'yoshida4'; record?: boolean }): this;
+  record(): boolean;
+  forgetBefore(t: number): void;
+  readonly historyLength: number;
+  /** 7 numbers per body: m, x, y, z, vx, vy, vz */
+  state(): Float64Array;
+  invariants(): { energy: number; P: Vec3; L: Vec3; Xc: Vec3; Vc: Vec3 };
+  /** Body i as seen at event (t, X) by an observer moving at V; null if its light left outside the recorded span. */
+  seen(i: number, t: number, X: Vec3, V?: Vec3): Sight | null;
+  /** From the next step. */
+  propagation: Propagation;
+  /** Treat the bodies as in their own rest frame, moving at V through the global frame, rest origin at global event (t0, X0). */
+  place(options: PlaceOptions): this;
+  unplace(): this;
+  /** 7 numbers per body (m, x, y, z, vx, vy, vz) in the global frame at global time t, each where its worldline crosses t; null if t is before the kept history. */
+  global(t: number): Float64Array | null;
+}
+export interface DynamicsApi {
+  Nbody: typeof Nbody;
+  kepler(mu: number, X: Vec3, V: Vec3, dt: number): { X: Vec3; V: Vec3 };
+  elements(mu: number, X: Vec3, V: Vec3): { a: number; e: number; p: number; period: number; periapsis: Vec3; normal: Vec3 };
+  /** Systems alive in the module. */
+  live(): number;
+}
+
 export interface SRKitApi {
   info: { backend: 'srkit-wasm'; version: string; abi: number; sha256: string; bytes: number };
   /** Calls made into the WebAssembly module so far. */
@@ -360,6 +404,8 @@ export interface SRKitApi {
   flrw: Cosmology & { cosmology(h0PerYear?: number, omegaM?: number): Cosmology; fromKmSMpc(h0KmSMpc: number, omegaM: number): Cosmology };
   /** Closed-form general-relativity scalars (srkit-gr). */
   gr: GravityApi;
+  /** N-body gravity with retarded-time views (srkit-gravity). */
+  gravity: DynamicsApi;
   /** The module's raw exports. */
   raw: Record<string, unknown>;
   /** Instantiate another copy from WebAssembly bytes. */

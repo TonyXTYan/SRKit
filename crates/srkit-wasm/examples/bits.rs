@@ -160,6 +160,49 @@ fn main() {
         out.push(gr(code, a, 0.0, 0.0, 0.0));
     }
     out.push(gr(9, 1.98841e30, 1.496e11, 2.279e11, 6.957e8));
+    // a hierarchical triple with the 1PN terms and slow light: integration, invariants, a sight and a Kepler step
+    let h = grav_new(1.0, 30.0, 0.0, 1);
+    grav_add(h, 1.0, 0.5, 0.0, 0.0, 0.0, 0.7, 0.0);
+    grav_add(h, 0.8, -0.6, 0.0, 0.0, 0.0, -0.9, 0.1);
+    grav_add(h, 0.05, 6.0, 1.0, -0.5, -0.1, 0.35, 0.02);
+    grav_step(h, 0.01, 300, 1, 1);
+    grav_step(h, 0.02, 100, 0, 1);
+    grav_invariants(h);
+    for i in 0..13 {
+        out.push(srkit_get(i));
+    }
+    grav_seen(h, 2, 4.5, 20.0, -3.0, 2.0, -9.0, 4.0, 1.0);
+    for i in 0..15 {
+        out.push(srkit_get(i));
+    }
+    grav_free(h);
+    // light-speed gravity and a boosted pair: the extrapolated field, then the global frame at 0.7c
+    let h = grav_new(1.0, 5.0, 0.0, 0);
+    grav_add(h, 0.5, 0.5, 0.0, 0.0, 0.0, 0.5, 0.0);
+    grav_add(h, 0.5, -0.5, 0.0, 0.0, 0.0, -0.5, 0.0);
+    grav_add(h, 0.01, 4.0, 1.0, 0.0, 0.0, 0.3, 0.1);
+    grav_propagation(h, 2);
+    grav_step(h, 0.01, 400, 1, 0);
+    grav_set(h, 1, 0.5, -0.5, 0.0, 0.0, 0.1, -0.5, 0.0);
+    grav_step(h, 0.01, 300, 0, 0);
+    srkit_batch(21);
+    grav_state(h);
+    for i in 0..21 {
+        out.push(srkit_batch_get(i));
+    }
+    grav_place(h, 0.0, 3.5, 0.0, 1.0, 2.0, 0.0, 0.0, 0.005, 1);
+    grav_global(h, 14.0);
+    for i in 0..21 {
+        out.push(srkit_batch_get(i));
+    }
+    grav_free(h);
+    for (i, v) in [1.0, 0.0, 0.2, 0.1, 1.3, -0.2].into_iter().enumerate() {
+        srkit_set(i as u32, v);
+    }
+    grav_kepler(1.0, 37.5);
+    for i in 0..6 {
+        out.push(srkit_get(i));
+    }
     for v in out {
         println!("{:016x}", v.to_bits());
     }

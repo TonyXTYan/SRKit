@@ -19,6 +19,7 @@ runs every example's code, so the numbers on these pages are the numbers the lib
 4. [A 100 ly loop at 1 g](examples/04-loop.html): lap times, Doppler range and Thomas precession.
 5. [Clocks at the innermost stable orbit of a black hole](examples/05-kerr-clocks.html): Kerr, three spins.
 6. [Exact time: has the signal arrived?](examples/06-exact-clocks.html): causality decided to the tick.
+7. [Mercury's perihelion, and gravity that travels at c](examples/07-mercury.html): 43″ per century, and why a retarded pull unbinds orbits.
 
 ## API reference
 

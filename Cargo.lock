@@ -289,6 +289,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "srkit-gravity"
+version = "0.3.0"
+dependencies = [
+ "libm",
+ "srkit-core",
+]
+
+[[package]]
 name = "srkit-log"
 version = "0.3.0"
 dependencies = [
@@ -303,6 +311,7 @@ dependencies = [
  "srkit-core",
  "srkit-flrw",
  "srkit-gr",
+ "srkit-gravity",
 ]
 
 [[package]]
