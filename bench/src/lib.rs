@@ -25,6 +25,8 @@ use srkit_core::{
 };
 use std::sync::OnceLock;
 
+pub mod batch;
+
 /// The cases, in order: `group/name`. The index is the case number taken by [`run`].
 pub const CASES: &[&str] = &[
     // exact clocks: one tick later

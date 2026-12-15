@@ -1,0 +1,16 @@
+{
+  "target": "wasm-simd128",
+  "node": "v22.23.5",
+  "ns_per_item": {
+    "aberrate/scalar": 451.356,
+    "aberrate/prepared": 59.506,
+    "aberrate/prepared_many": 62.91,
+    "seen/inertial_scalar": 488.6,
+    "seen/born_scalar": 533.679,
+    "nbody/newton_64": 35.662,
+    "nbody/newton_512": 38.588,
+    "nbody/1pn_16": 39453.584,
+    "nbody/1pn_64": 704177.906,
+    "worldline/send_scalar": 772.124
+  }
+}

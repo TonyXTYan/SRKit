@@ -16,8 +16,13 @@ crate-type = ["cdylib", "rlib"]
 name = "srkit-bench"
 path = "src/main.rs"
 
+[[bin]]
+name = "srkit-batch"
+path = "src/bin/batch.rs"
+
 [dependencies]
 srkit-core = { path = "../crates/srkit-core", features = ["alloc"] }
+srkit-gravity = { path = "../crates/srkit-gravity" }
 num-bigint = { version = "=0.4.6", default-features = false }
 num-traits = { version = "=0.2.19", default-features = false }
 

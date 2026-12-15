@@ -146,6 +146,122 @@ pub fn aberrate(rapidity: Vec3, toward: Vec3) -> Result<SeenDirection, Error> {
     })
 }
 
+/// [`aberrate`] prepared for one observer and many sources: a star field, the vertices of a sky mesh.
+///
+/// The observer's rapidity is fixed, so `e^phi`, `e^-phi` and the direction of motion are worked out once, and each
+/// source then costs a square root, a division and a few dozen multiplications, with no other function calls.
+/// With `n` the unit direction towards the source, `f` the direction of motion, `c² = |n + f|²/4` and
+/// `s² = |n - f|²/4` (`cos²` and `sin²` of half the angle between them, both without cancellation):
+///
+/// * Doppler factor `D = e^phi c² + e^-phi s²`, the form [`observe`] uses;
+/// * seen direction `(f (e^phi c² - e^-phi s²) + f × (n × f)) / D`, from `tan(theta'/2) = e^-phi tan(theta/2)`:
+///   `cos theta' = (e^phi c² - e^-phi s²) / D` and `sin theta' = sin theta / D`.
+///
+/// It agrees with [`aberrate`] to rounding (`tests` hold it to `1e-14` in `D` and `1e-14 / D` in each component of
+/// the direction over the whole sky at rapidities up to 50; the `1 / D` is the magnification of the sky behind
+/// the observer, which amplifies any rounding of the input in both). Above a rapidity of 600 `e^phi` is too near
+/// overflow, and every call falls back to [`aberrate`] itself.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Aberration {
+    rapidity: Vec3,
+    // unit direction of motion (x at rest), e^phi, e^-phi
+    f: Vec3,
+    ep: f64,
+    em: f64,
+    // phi > FAST_LIMIT: every call goes through `aberrate`
+    slow: bool,
+}
+
+/// Above this rapidity [`Aberration`] calls [`aberrate`] for each source.
+const FAST_LIMIT: f64 = 600.0;
+
+impl Aberration {
+    /// For an observer with rapidity vector `rapidity` (as [`aberrate`] takes it).
+    pub fn new(rapidity: Vec3) -> Result<Self, Error> {
+        if !rapidity.is_finite() {
+            return Err(Error::InvalidInput);
+        }
+        let phi = rapidity.norm();
+        // at rest any unit f will do: e^0 = 1 makes the map the identity to rounding
+        let f = if phi > 0.0 { rapidity / phi } else { Vec3::X };
+        Ok(Self {
+            rapidity,
+            f,
+            ep: libm::exp(phi),
+            em: libm::exp(-phi),
+            slow: phi > FAST_LIMIT,
+        })
+    }
+
+    /// The observer's rapidity vector.
+    pub fn rapidity(&self) -> Vec3 {
+        self.rapidity
+    }
+
+    /// Where a source in rest-frame direction `toward` appears, and its Doppler factor: [`aberrate`] to rounding.
+    pub fn apply(&self, toward: Vec3) -> Result<SeenDirection, Error> {
+        if self.slow {
+            return aberrate(self.rapidity, toward);
+        }
+        if !toward.is_finite() {
+            return Err(Error::InvalidInput);
+        }
+        let scale = toward.x.abs().max(toward.y.abs()).max(toward.z.abs());
+        if scale == 0.0 {
+            return Err(Error::InvalidInput);
+        }
+        Ok(self.unit(toward / scale))
+    }
+
+    /// The fast path for `m`, a finite vector whose largest component is 1 in size (so `|m|²` is in `[1, 3]` and
+    /// cannot overflow).
+    #[inline(always)]
+    fn unit(&self, m: Vec3) -> SeenDirection {
+        let n = m / libm::sqrt(m.norm_squared());
+        let f = self.f;
+        let c2 = (n + f).norm_squared() * 0.25;
+        let s2 = (n - f).norm_squared() * 0.25;
+        let a = self.ep * c2;
+        let b = self.em * s2;
+        let doppler = a + b;
+        // the part of n across the motion, as f × (n × f): exact zero along the line of motion, and accurate
+        // relative to its own size near it (n - f (n·f) would leave the rounding of |f|² = 1 behind)
+        let perp = f.cross(n.cross(f));
+        SeenDirection {
+            dir: (f * (a - b) + perp) / doppler,
+            doppler,
+        }
+    }
+
+    /// [`Aberration::apply`] for every direction in `toward`, into `out` (the shorter length of the two is used).
+    /// A direction that is zero or not finite gives a row of NaN, where `apply` would give an error.
+    pub fn apply_many(&self, toward: &[Vec3], out: &mut [SeenDirection]) {
+        const BAD: SeenDirection = SeenDirection {
+            dir: Vec3::new(f64::NAN, f64::NAN, f64::NAN),
+            doppler: f64::NAN,
+        };
+        for (t, o) in toward.iter().zip(out.iter_mut()) {
+            *o = self.apply(*t).unwrap_or(BAD);
+        }
+    }
+
+    /// [`deaberrate`] to rounding, for the same observer: which rest-frame ray lands on the seen direction `seen`,
+    /// and the Doppler factor it arrives with. A renderer's per-pixel remap.
+    pub fn unapply(&self, seen: Vec3) -> Result<SeenDirection, Error> {
+        // the inverse is the forward map with the opposite rapidity; f -> -f swaps e^phi and e^-phi's roles
+        let back = Self {
+            rapidity: -self.rapidity,
+            f: -self.f,
+            ..*self
+        }
+        .apply(seen)?;
+        Ok(SeenDirection {
+            dir: back.dir,
+            doppler: 1.0 / back.doppler,
+        })
+    }
+}
+
 /// The inverse of [`aberrate`]: from the direction `seen` in which the observer sees a source, the direction
 /// towards it in the rest frame and the Doppler factor the observer receives it with.
 ///

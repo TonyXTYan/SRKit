@@ -55,6 +55,7 @@ dependencies = [
  "num-bigint",
  "num-traits",
  "srkit-core",
+ "srkit-gravity",
 ]
 
 [[package]]
@@ -63,4 +64,12 @@ version = "0.3.0"
 dependencies = [
  "bnum",
  "libm",
+]
+
+[[package]]
+name = "srkit-gravity"
+version = "0.3.0"
+dependencies = [
+ "libm",
+ "srkit-core",
 ]
