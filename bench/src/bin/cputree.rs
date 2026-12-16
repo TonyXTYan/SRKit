@@ -15,6 +15,7 @@
 //! Usage: [LEAF=16] srkit-cputree <methods> <sizes> <dist> <threads,...> <qos,...>
 //!   e.g. srkit-cputree bh0.7,bq0.8 10000,100000,1000000 cube 1,6,12,18 ui,ut
 //! Results: one JSON line per run on stdout and appended to $OUT/cpu.jsonl (default results/round10).
+//! Round 11: `srkit-cputree mix ...` runs a paced foreground frame beside a background filler (see `fn mix`).
 
 use rayon::prelude::*;
 use std::io::Write;
@@ -290,8 +291,202 @@ fn median(mut v: Vec<f64>) -> f64 {
     v[v.len() / 2]
 }
 
+/// A number for JSON: three decimals, or null when there is none.
+fn jnum(v: f64) -> String {
+    if v.is_finite() { format!("{v:.3}") } else { "null".into() }
+}
+
+/// One quantile of sorted values.
+fn quantile(v: &[f64], q: f64) -> f64 {
+    if v.is_empty() {
+        return f64::NAN;
+    }
+    v[((v.len() - 1) as f64 * q).round() as usize]
+}
+
+/// `mix`: a paced foreground frame (tree + walk, `bq0.8`) in a user-interactive pool, beside a background filler (the
+/// same work on other bodies, over and over) in a pool of another QoS class. Measures what the filler costs the frame
+/// and what the filler gets done. A spec is `none`, or a class and a thread count (`ut18`, `bg6`, `ui18`), with a
+/// trailing `p` to promote the filler to user-interactive halfway through (the "deadline near" case).
+/// Usage: srkit-cputree mix <fg_n> <bg_n> <fg_threads> <specs,...> <seconds> <hz> [dist]; fg_threads 0 = filler alone,
+/// hz 0 = frames back to back. Results: one JSON line per spec on stdout and appended to $OUT/mix.jsonl.
+fn mix(args: &[String]) {
+    use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+    use std::sync::Arc;
+    use std::time::Duration;
+    let fg_n: usize = args[0].parse().unwrap();
+    let bg_n: usize = args[1].parse().unwrap();
+    let fg_t: usize = args[2].parse().unwrap();
+    let specs: Vec<String> = args[3].split(',').map(String::from).collect();
+    let seconds: f64 = args[4].parse().unwrap();
+    let hz: f64 = args[5].parse().unwrap();
+    let dist = args.get(6).cloned().unwrap_or("cube".into());
+    let out_dir = std::env::var("OUT").unwrap_or("results/round11".into());
+    std::fs::create_dir_all(&out_dir).unwrap();
+    let mut log = std::fs::OpenOptions::new().create(true).append(true).open(format!("{out_dir}/mix.jsonl")).unwrap();
+    let (fx, fm) = bodies(fg_n.max(1), &dist);
+    let (bx, bm) = bodies(bg_n.max(1), &dist);
+    let (fx, fm, bx, bm) = (Arc::new(fx), Arc::new(fm), Arc::new(bx), Arc::new(bm));
+    let warm = 1.0f64; // seconds dropped at the start, while both pools spin up
+    let qos_self = |c: u32| unsafe {
+        pthread_set_qos_class_self_np(c, 0);
+    };
+    qos_self(qos_code("ui"));
+    for spec in &specs {
+        let (bq, bt, promote) = if spec == "none" {
+            (String::new(), 0usize, false)
+        } else {
+            let promote = spec.ends_with('p');
+            let core = spec.trim_end_matches('p');
+            (core[..2].to_string(), core[2..].parse().unwrap(), promote)
+        };
+        let stop = Arc::new(AtomicBool::new(false));
+        let promote_now = Arc::new(AtomicBool::new(false));
+        let jobs = [Arc::new(AtomicU64::new(0)), Arc::new(AtomicU64::new(0))]; // filler jobs done, before and after half time
+        let half_flag = Arc::new(AtomicBool::new(false));
+        let filler = if bt > 0 {
+            let (stop, promote_now, half_flag) = (stop.clone(), promote_now.clone(), half_flag.clone());
+            let jobs = [jobs[0].clone(), jobs[1].clone()];
+            let (bx, bm) = (bx.clone(), bm.clone());
+            let qc = qos_code(&bq);
+            Some(std::thread::spawn(move || {
+                unsafe { pthread_set_qos_class_self_np(qc, 0) };
+                let pool = rayon::ThreadPoolBuilder::new()
+                    .num_threads(bt)
+                    .start_handler(move |_| unsafe {
+                        pthread_set_qos_class_self_np(qc, 0);
+                    })
+                    .build()
+                    .unwrap();
+                let mut promoted = false;
+                while !stop.load(Ordering::Relaxed) {
+                    if !promoted && promote_now.load(Ordering::Relaxed) {
+                        pool.broadcast(|_| unsafe {
+                            pthread_set_qos_class_self_np(0x21, 0);
+                        });
+                        unsafe { pthread_set_qos_class_self_np(0x21, 0) };
+                        promoted = true;
+                    }
+                    let acc = pool.install(|| {
+                        let (s, _, nodes) = tree(&bx, &bm);
+                        walk(&s, &nodes, 0.8, true, false)
+                    });
+                    std::hint::black_box(acc);
+                    let k = if half_flag.load(Ordering::Relaxed) { 1 } else { 0 };
+                    jobs[k].fetch_add(1, Ordering::Relaxed);
+                }
+            }))
+        } else {
+            None
+        };
+        // foreground: paced frames; times measured from each frame's start to its forces
+        let mut frames: [Vec<f64>; 2] = [vec![], vec![]];
+        let t_start = Instant::now();
+        let (mut t_half_jobs_start, mut t_half) = (None, None);
+        if fg_t > 0 {
+            let pool = rayon::ThreadPoolBuilder::new()
+                .num_threads(fg_t)
+                .start_handler(|_| unsafe {
+                    pthread_set_qos_class_self_np(0x21, 0);
+                })
+                .build()
+                .unwrap();
+            let period = if hz > 0.0 { 1.0 / hz } else { 0.0 };
+            let mut next = Instant::now();
+            loop {
+                let now = Instant::now();
+                let el = (now - t_start).as_secs_f64();
+                if el >= warm + seconds {
+                    break;
+                }
+                if el >= warm && t_half_jobs_start.is_none() {
+                    t_half_jobs_start = Some(now);
+                    jobs[0].store(0, Ordering::Relaxed);
+                }
+                if el >= warm + seconds / 2.0 && t_half.is_none() {
+                    t_half = Some(now);
+                    half_flag.store(true, Ordering::Relaxed);
+                    if promote {
+                        promote_now.store(true, Ordering::Relaxed);
+                    }
+                }
+                let f0 = Instant::now();
+                let acc = pool.install(|| {
+                    let (s, _, nodes) = tree(&fx, &fm);
+                    walk(&s, &nodes, 0.8, true, false)
+                });
+                std::hint::black_box(acc);
+                let ft = (Instant::now() - f0).as_secs_f64();
+                if el >= warm {
+                    frames[if t_half.is_some() { 1 } else { 0 }].push(ft);
+                }
+                if period > 0.0 {
+                    next += Duration::from_secs_f64(period);
+                    let now = Instant::now();
+                    if next > now {
+                        std::thread::sleep(next - now);
+                    } else {
+                        next = now; // late: start the next frame now, don't bank the debt
+                    }
+                }
+            }
+        } else {
+            std::thread::sleep(Duration::from_secs_f64(warm));
+            jobs[0].store(0, Ordering::Relaxed);
+            t_half_jobs_start = Some(Instant::now());
+            std::thread::sleep(Duration::from_secs_f64(seconds / 2.0));
+            t_half = Some(Instant::now());
+            half_flag.store(true, Ordering::Relaxed);
+            if promote {
+                promote_now.store(true, Ordering::Relaxed);
+            }
+            std::thread::sleep(Duration::from_secs_f64(seconds / 2.0));
+        }
+        let t_end = Instant::now();
+        stop.store(true, Ordering::Relaxed);
+        if let Some(h) = filler {
+            h.join().unwrap();
+        }
+        let span = |a: Option<Instant>, b: Option<Instant>| (b.unwrap() - a.unwrap()).as_secs_f64();
+        let d0 = span(t_half_jobs_start, t_half);
+        let d1 = span(t_half, Some(t_end));
+        let budget_ms = if hz > 0.0 { 1e3 / hz } else { f64::NAN };
+        let stats = |v: &mut Vec<f64>| {
+            v.sort_by(|a, b| a.partial_cmp(b).unwrap());
+            let ms: Vec<f64> = v.iter().map(|t| t * 1e3).collect();
+            let miss = if hz > 0.0 { ms.iter().filter(|&&t| t > budget_ms).count() } else { 0 };
+            format!(
+                "{{\"frames\": {}, \"median_ms\": {}, \"p95_ms\": {}, \"p99_ms\": {}, \"max_ms\": {}, \"over_budget\": {}}}",
+                ms.len(),
+                jnum(quantile(&ms, 0.5)),
+                jnum(quantile(&ms, 0.95)),
+                jnum(quantile(&ms, 0.99)),
+                jnum(ms.last().copied().unwrap_or(f64::NAN)),
+                miss
+            )
+        };
+        let (mut f0, mut f1) = (std::mem::take(&mut frames[0]), std::mem::take(&mut frames[1]));
+        let j0 = jobs[0].load(Ordering::Relaxed) as f64;
+        let j1 = jobs[1].load(Ordering::Relaxed) as f64;
+        let line = format!(
+            "{{\"mode\": \"mix\", \"spec\": \"{spec}\", \"fg_n\": {fg_n}, \"fg_threads\": {fg_t}, \"hz\": {hz}, \"bg_n\": {bg_n}, \"dist\": \"{dist}\", \"leaf\": {}, \"seconds\": {seconds}, \"fg_first_half\": {}, \"fg_second_half\": {}, \"bg_jobs_per_s_first_half\": {:.3}, \"bg_jobs_per_s_second_half\": {:.3}}}",
+            leaf(),
+            stats(&mut f0),
+            stats(&mut f1),
+            j0 / d0,
+            j1 / d1
+        );
+        println!("{line}");
+        writeln!(log, "{line}").unwrap();
+        std::thread::sleep(Duration::from_secs(2)); // let the clocks settle between specs
+    }
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().map(|a| a == "mix").unwrap_or(false) {
+        return mix(&args[1..]);
+    }
     let methods: Vec<String> = args.first().map(|s| s.split(',').map(String::from).collect()).unwrap_or(vec!["bh0.7".into()]);
     let sizes: Vec<usize> = args.get(1).map(|s| s.split(',').map(|v| v.parse().unwrap()).collect()).unwrap_or(vec![10_000, 100_000]);
     let dist = args.get(2).cloned().unwrap_or("cube".into());

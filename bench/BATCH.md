@@ -934,7 +934,8 @@ Raw: `results/round10/` (`cpu.jsonl`, `metal-*/metal.jsonl`, `web-r10-*.json`, `
   cores: there are no efficiency cores, background runs about 9× slower than the whole machine, and utility is
   within 14 % of interactive. What it buys is that frame work keeps the Super cores and slack work fills idle time.
   On chips with efficiency cores (iPhones, base M-series) it would add cores. To measure: frame times of an
-  interactive loop with and without a utility-class filler. The results must not depend on when the work finishes
+  interactive loop with and without a utility-class filler. Built: `srkit-cputree mix` and `tools/run_r11.sh`, to be
+  timed in the next quiet block (round 11). The results must not depend on when the work finishes
   (engine rule 5), so only scheduling changes, never the arithmetic.
 
   The `f64` CPU path stays the reference, and 1PN terms stay on the CPU in `f64`.
