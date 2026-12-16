@@ -825,7 +825,9 @@ its errors match the GPU tree's (θ 0.5: median 8.9 × 10⁻⁴).
   on a Super core at about 4.5 GHz.
 - **Each thread from 7 to 18** adds about 0.6–0.7 of a Super core: the Performance cores. All 18 give 11.7× one
   thread.
-- **Utility QoS** is within 0–14 % of interactive; it does not move work off the fast cores here.
+- **Utility QoS** is within 0–14 % of interactive; it does not move work off the fast cores here. *Corrected in
+  round 11:* only for runs under about a second. Sustained utility work is confined to one Performance cluster,
+  like background (5.6× slower at 10⁶ bodies).
 - **Background QoS** runs about 3× slower per thread and stops near 4 threads' worth. `powermetrics` shows it mostly on
   one Performance cluster at about 2.7 GHz, so it is no use for frame work. Per-core attribution beyond this is noisy
   in short steps.
