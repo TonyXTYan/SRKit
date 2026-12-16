@@ -1211,8 +1211,9 @@ This is the clearest case of precision deciding the CPU–GPU split.
 - **With an N-body frame, the GPU sets the pace.** The frame waits about 8–10.5 ms for the GPU. Safari's timestamps
   say the GPU works 6.3 ms of that at 3 × 10⁵ bodies and 9.1 ms at 10⁶, at the low clocks the governor picks for a
   60 Hz display (round 10). The CPU scan then looks no slower, because it runs alongside the GPU, but it keeps 16
-  cores busy. Round 14 showed what that costs a GPU frame near its budget. Every frame fit 16.7 ms except one
-  (Chrome, 1 worker, 17.9 ms).
+  cores busy. Round 14 showed what that costs a GPU frame near its budget. Every frame fit 16.7 ms except a few:
+  one in Chrome with 1 worker (17.9 ms), one in Chrome at 10⁶ with 2 workers (20.4 ms), and Safari's frames while
+  its page was hidden.
 - **Extra game logic** (2,000 rounds of mixing per arrival) added about 0.6 ms per worker.
 - **The controller stayed at 1 worker** when the GPU set the pace or one worker sufficed, and rose to 2–3 workers
   with the logic load. That is the intended behaviour: more workers would not shorten the frame and would take power
