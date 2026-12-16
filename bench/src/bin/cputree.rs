@@ -16,11 +16,16 @@
 //!   e.g. srkit-cputree bh0.7,bq0.8 10000,100000,1000000 cube 1,6,12,18 ui,ut
 //! Results: one JSON line per run on stdout and appended to $OUT/cpu.jsonl (default results/round10).
 //! Round 11: `srkit-cputree mix ...` runs a paced foreground frame beside a background filler (see `fn mix`).
+//! Round 12: `srkit-cputree pools ...` runs any frame pool beside any filler pool (see `fn pools`);
+//! `srkit-cputree machine` prints the core types it sees.
 
 use rayon::prelude::*;
 use std::io::Write;
 use std::time::Instant;
 
+// QoS classes steer macOS's scheduler between core types. Elsewhere this is a no-op for now (recorded as
+// "qos_supported": false); Linux and Windows would need nice values or thread priorities instead.
+#[cfg(target_os = "macos")]
 extern "C" {
     fn pthread_set_qos_class_self_np(qos: u32, relative_priority: i32) -> i32;
 }
@@ -32,6 +37,49 @@ fn qos_code(name: &str) -> u32 {
         "ut" => 0x11, // QOS_CLASS_UTILITY
         "bg" => 0x09, // QOS_CLASS_BACKGROUND
         _ => panic!("qos {name}: ui, in, df, ut or bg"),
+    }
+}
+const QOS_SUPPORTED: bool = cfg!(target_os = "macos");
+/// Set the calling thread's QoS class (a code from `qos_code`).
+fn set_qos(code: u32) {
+    #[cfg(target_os = "macos")]
+    unsafe {
+        pthread_set_qos_class_self_np(code, 0);
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = code;
+}
+
+/// The machine: its name and its core types, fastest first, as (name, logical cores). macOS reports them through
+/// sysctl (hw.perflevelN); elsewhere one level of every core, for now.
+fn machine() -> (String, Vec<(String, usize)>) {
+    let total = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1);
+    let sysctl = |k: &str| {
+        std::process::Command::new("sysctl").arg("-n").arg(k).output().ok().filter(|o| o.status.success()).map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+    };
+    let name = sysctl("machdep.cpu.brand_string").unwrap_or("unknown".into());
+    let levels: usize = sysctl("hw.nperflevels").and_then(|v| v.parse().ok()).unwrap_or(0);
+    let mut out = vec![];
+    for l in 0..levels {
+        let n = sysctl(&format!("hw.perflevel{l}.logicalcpu")).and_then(|v| v.parse().ok()).unwrap_or(0);
+        out.push((sysctl(&format!("hw.perflevel{l}.name")).unwrap_or(format!("level{l}")), n));
+    }
+    if out.is_empty() {
+        out.push(("all".into(), total));
+    }
+    (name, out)
+}
+
+/// A thread count: a number, `all`, `top` (the fastest core type's count), `rest` (all but those), or a core type's
+/// name from `machine()` (e.g. `Super`, `Performance`). Lets one script run on any machine.
+fn threads_of(tok: &str, levels: &[(String, usize)]) -> usize {
+    let total: usize = levels.iter().map(|l| l.1).sum();
+    match tok {
+        "all" => total,
+        "top" => levels[0].1,
+        "rest" => (total - levels[0].1).max(1),
+        "half" => (total / 2).max(1),
+        _ => tok.parse().unwrap_or_else(|_| levels.iter().find(|l| l.0.eq_ignore_ascii_case(tok)).unwrap_or_else(|| panic!("threads {tok}")).1),
     }
 }
 
@@ -291,6 +339,8 @@ fn median(mut v: Vec<f64>) -> f64 {
     v[v.len() / 2]
 }
 
+
+
 /// A number for JSON: three decimals, or null when there is none.
 fn jnum(v: f64) -> String {
     if v.is_finite() { format!("{v:.3}") } else { "null".into() }
@@ -304,193 +354,280 @@ fn quantile(v: &[f64], q: f64) -> f64 {
     v[((v.len() - 1) as f64 * q).round() as usize]
 }
 
-/// `mix`: a paced foreground frame (tree + walk, `bq0.8`) in a user-interactive pool, beside a background filler (the
-/// same work on other bodies, over and over) in a pool of another QoS class. Measures what the filler costs the frame
-/// and what the filler gets done. A spec is `none`, or a class and a thread count (`ut18`, `bg6`, `ui18`), with a
-/// trailing `p` to promote the filler to user-interactive halfway through (the "deadline near" case).
-/// Usage: srkit-cputree mix <fg_n> <bg_n> <fg_threads> <specs,...> <seconds> <hz> [dist]; fg_threads 0 = filler alone,
-/// hz 0 = frames back to back. Results: one JSON line per spec on stdout and appended to $OUT/mix.jsonl.
-fn mix(args: &[String]) {
+/// The last thermal pressure level in a powermetrics log (env PM), or "" without one.
+fn thermal_now() -> String {
+    let Ok(path) = std::env::var("PM") else { return String::new() };
+    let Ok(text) = std::fs::read_to_string(path) else { return String::new() };
+    text.lines().rev().find_map(|l| l.strip_prefix("Current pressure level: ")).unwrap_or("").trim().to_string()
+}
+
+/// With env PM (a powermetrics log) and COOL=1: wait, at most `COOL_MAX` s (default 180), until thermal pressure
+/// is Nominal, so every case starts on a cool chip. Returns the seconds waited.
+fn cool_down() -> f64 {
+    if std::env::var("COOL").ok().as_deref() != Some("1") {
+        return 0.0;
+    }
+    let max: f64 = std::env::var("COOL_MAX").ok().and_then(|v| v.parse().ok()).unwrap_or(180.0);
+    let t0 = Instant::now();
+    while (Instant::now() - t0).as_secs_f64() < max {
+        let t = thermal_now();
+        if t.is_empty() || t == "Nominal" {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_secs(2));
+    }
+    (Instant::now() - t0).as_secs_f64()
+}
+
+/// One case: a frame pool and a filler pool, each with its QoS class and thread count (0 = absent).
+struct Case {
+    label: String,
+    fg_q: String,
+    fg_t: usize,
+    bg_q: String,
+    bg_t: usize,
+    promote: bool, // the filler goes to user-interactive halfway (its deadline near)
+}
+
+/// Run one case: frames of fg_n bodies (tree + walk, `bq0.8`), paced at hz (0 = back to back), beside a filler that
+/// does the same on bg_n other bodies over and over. Returns its JSON line.
+#[allow(clippy::too_many_arguments)]
+fn run_case(c: &Case, fx: &std::sync::Arc<Vec<[f64; 3]>>, fm: &std::sync::Arc<Vec<f64>>, bx: &std::sync::Arc<Vec<[f64; 3]>>, bm: &std::sync::Arc<Vec<f64>>, seconds: f64, hz: f64, extra: &str) -> String {
     use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
     use std::sync::Arc;
     use std::time::Duration;
-    let fg_n: usize = args[0].parse().unwrap();
-    let bg_n: usize = args[1].parse().unwrap();
-    let fg_t: usize = args[2].parse().unwrap();
-    let specs: Vec<String> = args[3].split(',').map(String::from).collect();
-    let seconds: f64 = args[4].parse().unwrap();
-    let hz: f64 = args[5].parse().unwrap();
-    let dist = args.get(6).cloned().unwrap_or("cube".into());
-    let out_dir = std::env::var("OUT").unwrap_or("results/round11".into());
-    std::fs::create_dir_all(&out_dir).unwrap();
-    let mut log = std::fs::OpenOptions::new().create(true).append(true).open(format!("{out_dir}/mix.jsonl")).unwrap();
-    let (fx, fm) = bodies(fg_n.max(1), &dist);
-    let (bx, bm) = bodies(bg_n.max(1), &dist);
-    let (fx, fm, bx, bm) = (Arc::new(fx), Arc::new(fm), Arc::new(bx), Arc::new(bm));
-    let warm = 1.0f64; // seconds dropped at the start, while both pools spin up
-    let qos_self = |c: u32| unsafe {
-        pthread_set_qos_class_self_np(c, 0);
-    };
-    qos_self(qos_code("ui"));
-    for spec in &specs {
-        let (bq, bt, promote) = if spec == "none" {
-            (String::new(), 0usize, false)
-        } else {
-            let promote = spec.ends_with('p');
-            let core = spec.trim_end_matches('p');
-            (core[..2].to_string(), core[2..].parse().unwrap(), promote)
-        };
-        let stop = Arc::new(AtomicBool::new(false));
-        let promote_now = Arc::new(AtomicBool::new(false));
-        let jobs = [Arc::new(AtomicU64::new(0)), Arc::new(AtomicU64::new(0))]; // filler jobs done, before and after half time
-        let half_flag = Arc::new(AtomicBool::new(false));
-        let filler = if bt > 0 {
-            let (stop, promote_now, half_flag) = (stop.clone(), promote_now.clone(), half_flag.clone());
-            let jobs = [jobs[0].clone(), jobs[1].clone()];
-            let (bx, bm) = (bx.clone(), bm.clone());
-            let qc = qos_code(&bq);
-            // FILLER_CALLER: the QoS of the thread that hands the filler's jobs to its pool and waits on them (default:
-            // the filler's own class). A higher-QoS waiter may lift the pool's threads (a QoS override), as round 10's
-            // main thread may have done.
-            let caller = std::env::var("FILLER_CALLER").ok().filter(|v| !v.is_empty()).map(|v| qos_code(&v)).unwrap_or(qc);
-            Some(std::thread::spawn(move || {
-                unsafe { pthread_set_qos_class_self_np(caller, 0) };
-                let pool = rayon::ThreadPoolBuilder::new()
-                    .num_threads(bt)
-                    .start_handler(move |_| unsafe {
-                        pthread_set_qos_class_self_np(qc, 0);
-                    })
-                    .build()
-                    .unwrap();
-                let mut promoted = false;
-                while !stop.load(Ordering::Relaxed) {
-                    if !promoted && promote_now.load(Ordering::Relaxed) {
-                        pool.broadcast(|_| unsafe {
-                            pthread_set_qos_class_self_np(0x21, 0);
-                        });
-                        unsafe { pthread_set_qos_class_self_np(0x21, 0) };
-                        promoted = true;
-                    }
-                    let acc = pool.install(|| {
-                        let (s, _, nodes) = tree(&bx, &bm);
-                        walk(&s, &nodes, 0.8, true, false)
-                    });
-                    std::hint::black_box(acc);
-                    let k = if half_flag.load(Ordering::Relaxed) { 1 } else { 0 };
-                    jobs[k].fetch_add(1, Ordering::Relaxed);
+    let waited = cool_down();
+    let thermal_start = thermal_now();
+    let warm = 1.0f64;
+    let stop = Arc::new(AtomicBool::new(false));
+    let promote_now = Arc::new(AtomicBool::new(false));
+    let half_flag = Arc::new(AtomicBool::new(false));
+    let jobs = [Arc::new(AtomicU64::new(0)), Arc::new(AtomicU64::new(0))];
+    let filler = if c.bg_t > 0 {
+        let (stop, promote_now, half_flag) = (stop.clone(), promote_now.clone(), half_flag.clone());
+        let jobs = [jobs[0].clone(), jobs[1].clone()];
+        let (bx, bm) = (bx.clone(), bm.clone());
+        let qc = qos_code(&c.bg_q);
+        // FILLER_CALLER: the QoS of the thread that hands the filler's jobs to its pool and waits on them (default:
+        // the filler's own class). Round 11: a higher-QoS waiter did not lift the pool.
+        let caller = std::env::var("FILLER_CALLER").ok().filter(|v| !v.is_empty()).map(|v| qos_code(&v)).unwrap_or(qc);
+        let bt = c.bg_t;
+        Some(std::thread::spawn(move || {
+            set_qos(caller);
+            let pool = rayon::ThreadPoolBuilder::new().num_threads(bt).start_handler(move |_| set_qos(qc)).build().unwrap();
+            let mut promoted = false;
+            while !stop.load(Ordering::Relaxed) {
+                if !promoted && promote_now.load(Ordering::Relaxed) {
+                    pool.broadcast(|_| set_qos(0x21));
+                    set_qos(0x21);
+                    promoted = true;
                 }
-            }))
-        } else {
-            None
-        };
-        // foreground: paced frames; times measured from each frame's start to its forces
-        let mut frames: [Vec<f64>; 2] = [vec![], vec![]];
-        let t_start = Instant::now();
-        let (mut t_half_jobs_start, mut t_half) = (None, None);
-        if fg_t > 0 {
-            let pool = rayon::ThreadPoolBuilder::new()
-                .num_threads(fg_t)
-                .start_handler(|_| unsafe {
-                    pthread_set_qos_class_self_np(0x21, 0);
-                })
-                .build()
-                .unwrap();
-            let period = if hz > 0.0 { 1.0 / hz } else { 0.0 };
-            let mut next = Instant::now();
-            loop {
-                let now = Instant::now();
-                let el = (now - t_start).as_secs_f64();
-                if el >= warm + seconds {
-                    break;
-                }
-                if el >= warm && t_half_jobs_start.is_none() {
-                    t_half_jobs_start = Some(now);
-                    jobs[0].store(0, Ordering::Relaxed);
-                }
-                if el >= warm + seconds / 2.0 && t_half.is_none() {
-                    t_half = Some(now);
-                    half_flag.store(true, Ordering::Relaxed);
-                    if promote {
-                        promote_now.store(true, Ordering::Relaxed);
-                    }
-                }
-                let f0 = Instant::now();
                 let acc = pool.install(|| {
-                    let (s, _, nodes) = tree(&fx, &fm);
+                    let (s, _, nodes) = tree(&bx, &bm);
                     walk(&s, &nodes, 0.8, true, false)
                 });
                 std::hint::black_box(acc);
-                let ft = (Instant::now() - f0).as_secs_f64();
-                if el >= warm {
-                    frames[if t_half.is_some() { 1 } else { 0 }].push(ft);
-                }
-                if period > 0.0 {
-                    next += Duration::from_secs_f64(period);
-                    let now = Instant::now();
-                    if next > now {
-                        std::thread::sleep(next - now);
-                    } else {
-                        next = now; // late: start the next frame now, don't bank the debt
-                    }
-                }
+                let k = usize::from(half_flag.load(Ordering::Relaxed));
+                jobs[k].fetch_add(1, Ordering::Relaxed);
             }
-        } else {
-            std::thread::sleep(Duration::from_secs_f64(warm));
+        }))
+    } else {
+        None
+    };
+    let mut frames: [Vec<f64>; 2] = [vec![], vec![]];
+    let t_start = Instant::now();
+    let (mut t_meas, mut t_half) = (None, None);
+    let mark = |now: Instant, el: f64, t_meas: &mut Option<Instant>, t_half: &mut Option<Instant>| {
+        if el >= warm && t_meas.is_none() {
+            *t_meas = Some(now);
             jobs[0].store(0, Ordering::Relaxed);
-            t_half_jobs_start = Some(Instant::now());
-            std::thread::sleep(Duration::from_secs_f64(seconds / 2.0));
-            t_half = Some(Instant::now());
+        }
+        if el >= warm + seconds / 2.0 && t_half.is_none() {
+            *t_half = Some(now);
             half_flag.store(true, Ordering::Relaxed);
-            if promote {
+            if c.promote {
                 promote_now.store(true, Ordering::Relaxed);
             }
-            std::thread::sleep(Duration::from_secs_f64(seconds / 2.0));
         }
-        let t_end = Instant::now();
-        stop.store(true, Ordering::Relaxed);
-        if let Some(h) = filler {
-            h.join().unwrap();
+    };
+    if c.fg_t > 0 {
+        let fq = qos_code(&c.fg_q);
+        set_qos(fq);
+        let pool = rayon::ThreadPoolBuilder::new().num_threads(c.fg_t).start_handler(move |_| set_qos(fq)).build().unwrap();
+        let period = if hz > 0.0 { 1.0 / hz } else { 0.0 };
+        let mut next = Instant::now();
+        loop {
+            let now = Instant::now();
+            let el = (now - t_start).as_secs_f64();
+            if el >= warm + seconds {
+                break;
+            }
+            mark(now, el, &mut t_meas, &mut t_half);
+            let f0 = Instant::now();
+            let acc = pool.install(|| {
+                let (s, _, nodes) = tree(fx, fm);
+                walk(&s, &nodes, 0.8, true, false)
+            });
+            std::hint::black_box(acc);
+            let ft = (Instant::now() - f0).as_secs_f64();
+            if el >= warm {
+                frames[usize::from(t_half.is_some())].push(ft);
+            }
+            if period > 0.0 {
+                next += Duration::from_secs_f64(period);
+                let now = Instant::now();
+                if next > now {
+                    std::thread::sleep(next - now);
+                } else {
+                    next = now; // late: start the next frame now, don't bank the debt
+                }
+            }
         }
-        let span = |a: Option<Instant>, b: Option<Instant>| (b.unwrap() - a.unwrap()).as_secs_f64();
-        let d0 = span(t_half_jobs_start, t_half);
-        let d1 = span(t_half, Some(t_end));
-        let budget_ms = if hz > 0.0 { 1e3 / hz } else { f64::NAN };
-        let stats = |v: &mut Vec<f64>| {
-            v.sort_by(|a, b| a.partial_cmp(b).unwrap());
-            let ms: Vec<f64> = v.iter().map(|t| t * 1e3).collect();
-            let miss = if hz > 0.0 { ms.iter().filter(|&&t| t > budget_ms).count() } else { 0 };
-            format!(
-                "{{\"frames\": {}, \"median_ms\": {}, \"p95_ms\": {}, \"p99_ms\": {}, \"max_ms\": {}, \"over_budget\": {}}}",
-                ms.len(),
-                jnum(quantile(&ms, 0.5)),
-                jnum(quantile(&ms, 0.95)),
-                jnum(quantile(&ms, 0.99)),
-                jnum(ms.last().copied().unwrap_or(f64::NAN)),
-                miss
-            )
+    } else {
+        loop {
+            let now = Instant::now();
+            let el = (now - t_start).as_secs_f64();
+            if el >= warm + seconds {
+                break;
+            }
+            mark(now, el, &mut t_meas, &mut t_half);
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
+    set_qos(0x21);
+    let t_end = Instant::now();
+    stop.store(true, Ordering::Relaxed);
+    if let Some(h) = filler {
+        h.join().unwrap();
+    }
+    let d0 = (t_half.unwrap() - t_meas.unwrap()).as_secs_f64();
+    let d1 = (t_end - t_half.unwrap()).as_secs_f64();
+    let budget_ms = if hz > 0.0 { 1e3 / hz } else { f64::NAN };
+    let stats = |v: &mut Vec<f64>| {
+        v.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        let ms: Vec<f64> = v.iter().map(|t| t * 1e3).collect();
+        let miss = if hz > 0.0 { ms.iter().filter(|&&t| t > budget_ms).count() } else { 0 };
+        format!(
+            "{{\"frames\": {}, \"median_ms\": {}, \"p95_ms\": {}, \"p99_ms\": {}, \"max_ms\": {}, \"over_budget\": {}}}",
+            ms.len(),
+            jnum(quantile(&ms, 0.5)),
+            jnum(quantile(&ms, 0.95)),
+            jnum(quantile(&ms, 0.99)),
+            jnum(ms.last().copied().unwrap_or(f64::NAN)),
+            miss
+        )
+    };
+    let (mut f0, mut f1) = (std::mem::take(&mut frames[0]), std::mem::take(&mut frames[1]));
+    let j0 = jobs[0].load(Ordering::Relaxed) as f64;
+    let j1 = jobs[1].load(Ordering::Relaxed) as f64;
+    format!(
+        "{{\"case\": \"{}\", \"fg_qos\": \"{}\", \"fg_threads\": {}, \"bg_qos\": \"{}\", \"bg_threads\": {}, \"promote\": {}, \"hz\": {hz}, \"seconds\": {seconds}, {extra}\"filler_caller\": \"{}\", \"leaf\": {}, \"qos_supported\": {QOS_SUPPORTED}, \"cooled_s\": {:.0}, \"thermal_start\": \"{thermal_start}\", \"thermal_end\": \"{}\", \"fg_first_half\": {}, \"fg_second_half\": {}, \"bg_jobs_per_s_first_half\": {:.3}, \"bg_jobs_per_s_second_half\": {:.3}}}",
+        c.label,
+        c.fg_q,
+        c.fg_t,
+        c.bg_q,
+        c.bg_t,
+        c.promote,
+        std::env::var("FILLER_CALLER").unwrap_or_default(),
+        leaf(),
+        waited,
+        thermal_now(),
+        stats(&mut f0),
+        stats(&mut f1),
+        j0 / d0,
+        j1 / d1
+    )
+}
+
+fn load_bodies(n: usize, dist: &str) -> (std::sync::Arc<Vec<[f64; 3]>>, std::sync::Arc<Vec<f64>>) {
+    let (x, m) = bodies(n.max(1), dist);
+    (std::sync::Arc::new(x), std::sync::Arc::new(m))
+}
+
+fn open_log(name: &str, default_dir: &str) -> std::fs::File {
+    let out_dir = std::env::var("OUT").unwrap_or(default_dir.into());
+    std::fs::create_dir_all(&out_dir).unwrap();
+    std::fs::OpenOptions::new().create(true).append(true).open(format!("{out_dir}/{name}")).unwrap()
+}
+
+/// `mix` (round 11): a user-interactive frame of fg_threads beside fillers given as `none`, or a class and a thread
+/// count (`ut18`, `bg6`), with a trailing `p` to promote the filler halfway.
+/// Usage: srkit-cputree mix <fg_n> <bg_n> <fg_threads> <specs,...> <seconds> <hz> [dist]; results to $OUT/mix.jsonl.
+fn mix(args: &[String]) {
+    let (fg_n, bg_n): (usize, usize) = (args[0].parse().unwrap(), args[1].parse().unwrap());
+    let fg_t: usize = args[2].parse().unwrap();
+    let (seconds, hz): (f64, f64) = (args[4].parse().unwrap(), args[5].parse().unwrap());
+    let dist = args.get(6).cloned().unwrap_or("cube".into());
+    let mut log = open_log("mix.jsonl", "results/round11");
+    let (fx, fm) = load_bodies(fg_n, &dist);
+    let (bx, bm) = load_bodies(bg_n, &dist);
+    set_qos(0x21);
+    for spec in args[3].split(',') {
+        let (bq, bt, promote) = if spec == "none" {
+            (String::new(), 0usize, false)
+        } else {
+            let core = spec.trim_end_matches('p');
+            (core[..2].to_string(), core[2..].parse().unwrap(), spec.ends_with('p'))
         };
-        let (mut f0, mut f1) = (std::mem::take(&mut frames[0]), std::mem::take(&mut frames[1]));
-        let j0 = jobs[0].load(Ordering::Relaxed) as f64;
-        let j1 = jobs[1].load(Ordering::Relaxed) as f64;
-        let line = format!(
-            "{{\"mode\": \"mix\", \"spec\": \"{spec}\", \"fg_n\": {fg_n}, \"fg_threads\": {fg_t}, \"hz\": {hz}, \"bg_n\": {bg_n}, \"dist\": \"{dist}\", \"filler_caller\": \"{}\", \"leaf\": {}, \"seconds\": {seconds}, \"fg_first_half\": {}, \"fg_second_half\": {}, \"bg_jobs_per_s_first_half\": {:.3}, \"bg_jobs_per_s_second_half\": {:.3}}}",
-            std::env::var("FILLER_CALLER").unwrap_or_default(),
-            leaf(),
-            stats(&mut f0),
-            stats(&mut f1),
-            j0 / d0,
-            j1 / d1
-        );
+        let c = Case { label: spec.into(), fg_q: "ui".into(), fg_t, bg_q: bq, bg_t: bt, promote };
+        let extra = format!("\"mode\": \"mix\", \"spec\": \"{spec}\", \"fg_n\": {fg_n}, \"bg_n\": {bg_n}, \"dist\": \"{dist}\", ");
+        let line = run_case(&c, &fx, &fm, &bx, &bm, seconds, hz, &extra);
         println!("{line}");
         writeln!(log, "{line}").unwrap();
-        std::thread::sleep(Duration::from_secs(2)); // let the clocks settle between specs
+        std::thread::sleep(std::time::Duration::from_secs(2));
+    }
+}
+
+/// `pools` (round 12): any frame pool beside any filler pool. A case is `FG/BG`, each side `-` (absent) or
+/// `qos:threads`, threads as in `threads_of` (a number, all, top, rest, half or a core type's name); a trailing `p`
+/// on the filler promotes it halfway. E.g. `ui:top/ut:rest`, `ui:all/-`, `-/ui:all` (the filler alone, the
+/// machine's whole throughput), `in:top/in:rest`, `ui:top/bg:allp`.
+/// Usage: srkit-cputree pools <fg_n> <bg_n> <cases,...> <seconds> <hz> [dist]; results to $OUT/pools.jsonl. Env as
+/// for mix, plus PM (a powermetrics log: thermal pressure is recorded) and COOL=1 (wait for Nominal before each case).
+fn pools(args: &[String]) {
+    let (fg_n, bg_n): (usize, usize) = (args[0].parse().unwrap(), args[1].parse().unwrap());
+    let (seconds, hz): (f64, f64) = (args[3].parse().unwrap(), args[4].parse().unwrap());
+    let dist = args.get(5).cloned().unwrap_or("cube".into());
+    let (name, levels) = machine();
+    let lv: Vec<String> = levels.iter().map(|(n, c)| format!("\"{n}\": {c}")).collect();
+    let mut log = open_log("pools.jsonl", "results/round12");
+    let (fx, fm) = load_bodies(fg_n, &dist);
+    let (bx, bm) = load_bodies(bg_n, &dist);
+    set_qos(0x21);
+    let side = |t: &str| -> (String, usize, bool) {
+        if t == "-" {
+            return (String::new(), 0, false);
+        }
+        let promote = t.ends_with('p') && !t.ends_with("top");
+        let t = if promote { &t[..t.len() - 1] } else { t };
+        let (q, n) = t.split_once(':').unwrap_or_else(|| panic!("side {t}: qos:threads or -"));
+        qos_code(q);
+        (q.into(), threads_of(n, &levels), promote)
+    };
+    for case in args[2].split(',') {
+        let (f, b) = case.split_once('/').unwrap_or_else(|| panic!("case {case}: FG/BG"));
+        let (fq, ft, _) = side(f);
+        let (bq, bt, promote) = side(b);
+        let c = Case { label: case.into(), fg_q: fq, fg_t: ft, bg_q: bq, bg_t: bt, promote };
+        let extra = format!("\"mode\": \"pools\", \"machine\": \"{name}\", \"core_types\": {{{}}}, \"fg_n\": {fg_n}, \"bg_n\": {bg_n}, \"dist\": \"{dist}\", ", lv.join(", "));
+        let line = run_case(&c, &fx, &fm, &bx, &bm, seconds, hz, &extra);
+        println!("{line}");
+        writeln!(log, "{line}").unwrap();
+        std::thread::sleep(std::time::Duration::from_secs(2));
     }
 }
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if args.first().map(|a| a == "mix").unwrap_or(false) {
-        return mix(&args[1..]);
+    match args.first().map(String::as_str) {
+        Some("mix") => return mix(&args[1..]),
+        Some("pools") => return pools(&args[1..]),
+        Some("machine") => {
+            let (name, levels) = machine();
+            println!("{name}: {levels:?}; QoS supported: {QOS_SUPPORTED}");
+            return;
+        }
+        _ => {}
     }
     let methods: Vec<String> = args.first().map(|s| s.split(',').map(String::from).collect()).unwrap_or(vec!["bh0.7".into()]);
     let sizes: Vec<usize> = args.get(1).map(|s| s.split(',').map(|v| v.parse().unwrap()).collect()).unwrap_or(vec![10_000, 100_000]);
@@ -540,9 +677,7 @@ fn main() {
                     let qc = qos_code(qn);
                     let pool = rayon::ThreadPoolBuilder::new()
                         .num_threads(t)
-                        .start_handler(move |_| unsafe {
-                            pthread_set_qos_class_self_np(qc, 0);
-                        })
+                        .start_handler(move |_| set_qos(qc))
                         .build()
                         .unwrap();
                     let reps = if n >= 1_000_000 { 5 } else { 9 };

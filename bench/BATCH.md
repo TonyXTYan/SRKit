@@ -1004,7 +1004,19 @@ at 3 × 10⁵, and the longer build takes back part of that. The CPU tree keeps 
   Performance cluster at reduced clocks, 12–16 % of the machine. The results must not depend on when the work
   finishes (engine rule 5). Open for Tony: whether the engine schedules work by light-cone deadline at all. If it
   does, either accept the small low-priority share, or split the cores between fixed pools by hand. Untried: fixed
-  pools (6 frame + 12 slack at user-initiated priority). The results must not depend on when the work finishes
+  pools (6 frame + 12 slack at user-initiated priority). Built for round 12: `srkit-cputree pools`, any frame pool beside any
+  slack pool, with threads named by core type (`top`, `rest`, `half`, `all`, or a type's name) so the same cases run
+  on any machine. Each line records the machine and its core types, and thermal pressure at the start and end
+  (`PM=`, a powermetrics log); `COOL=1` waits for Nominal before each case. Script: `tools/run_r12.sh`; tables:
+  `tools/summarise_r12.py`. QoS is macOS-only: elsewhere the tool runs with no QoS (`"qos_supported": false`) until
+  nice values or thread priorities are added.
+- **Other devices.** The M5 Max figures are a reference. The tools are written to run elsewhere:
+  - the CPU tree anywhere Rust runs;
+  - the WebGPU pages in any WebGPU browser, including Chrome on Windows or Linux with an Nvidia GPU;
+  - Metal only on Apple hardware.
+
+  A native Nvidia path (CUDA or Vulkan) would be a new backend. Not planned; WebGPU in Chrome covers Nvidia GPUs for
+  a first look. The results must not depend on when the work finishes
   (engine rule 5), so only scheduling changes, never the arithmetic.
 
   The `f64` CPU path stays the reference, and 1PN terms stay on the CPU in `f64`.
