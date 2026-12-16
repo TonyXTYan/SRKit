@@ -1,0 +1,22 @@
+Apple M5 Max: [("Super", 6), ("Performance", 12)]; QoS supported: true
+20:25:48 block start
+20:25:48 slack alone
+20:26:34 gpu 1000000 slack none frame ui
+20:27:05 gpu 1000000 slack ui:all:free frame ui
+20:27:35 gpu 1000000 slack in:all:free frame ui
+20:29:37 gpu 1000000 slack ut:all:free frame ui
+20:30:07 gpu 1000000 slack bg:all:free frame ui
+20:30:38 gpu 1000000 slack in:rest:free frame ui
+20:31:08 gpu 1000000 slack in:all-1:free frame ui
+20:32:43 gpu 1000000 slack in:all:free frame df
+20:33:13 gpu 1000000 slack none frame ui
+20:33:43 gpu 300000 slack none frame ui
+20:34:13 gpu 300000 slack ui:all:free frame ui
+20:34:43 gpu 300000 slack in:all:free frame ui
+20:36:02 gpu 300000 slack ut:all:free frame ui
+20:36:32 gpu 300000 slack bg:all:free frame ui
+20:37:02 gpu 300000 slack in:rest:free frame ui
+20:37:32 gpu 300000 slack in:all-1:free frame ui
+20:38:02 gpu 300000 slack in:all:free frame df
+20:38:32 gpu 300000 slack none frame ui
+20:39:02 block end

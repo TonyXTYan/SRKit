@@ -1110,6 +1110,57 @@ into it.
 - Not tried: running the slack work's tree on a smaller working set (cache effects), and the frame on the GPU with the
   CPU free for slack work, which is the likely shape of the game's frame.
 
+## Round 14: the frame on the GPU, slack work on the CPU
+
+The game's frame will likely run on the GPU, leaving the CPU for slack work (work with time to spare). Test: the
+Metal whole frame (`flong`, `fqo0.8`, leaf 4, softened, 120 Hz, every frame from the same state) beside
+`srkit-cputree gaps -/...` (free-running CPU slack work, the walk of a fixed 10⁶-body tree) in another process. Each
+pairing measures 20 s, after a wait for Nominal thermal pressure. Wall time is commit to completion, what the player
+waits on. Slack share is against the slack work alone at user-interactive priority on every core
+(10.55 M bodies/s; user-initiated alone: 92 %). Thermal pressure: Heavy at 20:28:26–20:28:55, during the 10⁶-body
+run with user-initiated slack on every core; Moderate at times in the next run and in four others. Raw:
+`results/round14/` (`metal.jsonl`, `gaps.jsonl`, `alone/`, `timeline.txt`, `powermetrics.csv`,
+`powermetrics-gpu.txt`); table: `python3 -I tools/summarise_r14.py`.
+
+| GPU frame | CPU slack work | Frame GPU / wall median (ms) | Wall p99 (ms) | Late (wall > 8.3 ms) | Slack share |
+|---|---|---|---:|---:|---:|
+| 10⁶ bodies | none (start / end) | 6.7 / 7.1, 6.5 / 7.0 | 7.9 | 0.1–0.2 % | — |
+| | utility or background, 18 threads | 6.5 / 6.9–7.0 | 7.8 | 0 % | 11–12 % |
+| | user-initiated or -interactive, 18 | 7.3–7.5 / 8.3–8.5 | 33–38 | 49–53 % | 59–61 % |
+| | user-initiated, 12 (Super cores left free) | 7.1 / 8.7 | 26 | 57 % | 45 % |
+| | user-initiated, 17 (one core left free) | 7.0 / 8.9 | 48 | 55 % | 57 % |
+| | user-initiated, 18, frame thread at default | 7.7 / 8.5 | 22 | 56 % | 76 % |
+| 3 × 10⁵ bodies | none (start / end) | 5.2 / 5.9 | 6.8–7.0 | 0 % | — |
+| | utility or background, 18 | 5.0–5.2 / 5.4–6.0 | 6.6–7.0 | 0–0.04 % | 11 % |
+| | user-initiated or -interactive, 18 | 5.2–5.5 / 6.5–6.7 | 17 | 31–33 % | 98–100 % |
+| | **user-initiated, 12 (Super cores left free)** | **5.3 / 5.9** | **7.1** | **0.4 %** | **76 %** |
+| | user-initiated, 17 | 5.3 / 6.3 | 15 | 14 % | 97 % |
+| | user-initiated, 18, frame thread at default | 5.5 / 6.5 | 15 | 30 % | 97 % |
+
+**Two ways CPU work hurts a GPU frame** (averages over each run's measured window, from powermetrics):
+
+- **Power.** At 10⁶ bodies the GPU alone runs at 1,509 MHz, 98 % busy, at 42 W. With user-initiated slack on every
+  core it falls to 1,280 MHz at 24 W, with the CPU at 20 W; with slack on the 12 Performance cores, 1,358 MHz at 26 W.
+  The chip shares one power budget, and CPU work takes the GPU's share. Utility slack left it alone (1,543 MHz, 42 W;
+  CPU 8 W). The run with slack on every core was partly at Heavy pressure, which adds to this.
+- **The submitting thread.** At 3 × 10⁵ bodies the GPU has headroom and its governor holds it at about 520 MHz,
+  4 W, whatever the CPU does. CPU load does not change the GPU's speed there. But with slack work on every core, wall
+  time at the 99th percentile rose from 7 to 17 ms, and the GPU's busy share fell from 83 % to 67 %: the thread that
+  hands frames to the GPU and waits for them was delayed. Leaving one core free did not fix it (14 % late). Leaving
+  the 6 Super cores free did: 0.4 % late, with 76 % of the machine's CPU throughput going to slack work. The likely
+  reason is that the user-interactive frame thread runs on a Super core and is woken without delay when one is idle
+  (inferred).
+
+**What this means (inferred; this M5 Max as a reference).**
+- With the frame on the GPU and headroom in it, the CPU's Performance cores can take slack work at user-initiated
+  priority almost for free: three quarters of the CPU, under half a percent of frames late. Keep the Super cores
+  (the fastest core type, `top`) for the frame's own thread.
+- When the GPU frame is near its budget (6.7 of 8.3 ms at 10⁶), any heavy CPU work slows it through the shared power
+  budget. Then slack work must drop to utility (11–12 %, frame untouched), or the frame must shrink.
+- A scheduler can tell the two cases apart from the frame's GPU time against its budget, measured each frame.
+- Not tried: Chrome or Safari (WebGPU) frames beside CPU work in the page's workers, the case the browser build will
+  have; and frames with two or three in flight, which hide submission delays.
+
 ## Next
 
 - **The GPU N-body backend, after round 10.** Built: the tree on the GPU (0.9 ms Metal, 1.1 ms Chrome, 2.2 ms Safari at
@@ -1136,11 +1187,9 @@ into it.
   (`PM=`, a powermetrics log); `COOL=1` waits for Nominal before each case. Script: `tools/run_r12.sh`; tables:
   `tools/summarise_r12.py`. QoS is macOS-only: elsewhere the tool runs with no QoS (`"qos_supported": false`) until
   nice values or thread priorities are added.
-- **The frame on the GPU, the CPU free for slack work** (built for round 14, not yet timed): `tools/run_r14.sh` runs
-  the Metal whole-frame loop (`flong`, 120 Hz, `LOOP_RESET=1`) beside `srkit-cputree gaps -/...` in another process.
-  It records GPU time and wall time per frame (commit to completion), and the slack share. A dry run at 3 × 10⁴
-  bodies: GPU time unchanged beside slack work on 17 cores, but wall time at the 99th percentile went from 2.2 to
-  9.8 ms. The thread that submits and waits is the likely weak point, not the GPU.
+- **The frame on the GPU, the CPU free for slack work** (round 14): with GPU headroom, user-initiated slack on the
+  Performance cores takes 76 % of the CPU at 0.4 % frames late; near the GPU budget, CPU load takes the GPU's power.
+  Next: the same in a browser (WebGPU frame, slack in web workers), and frames with two or three in flight.
 - **Slack work in the frame's idle time** (after round 12; timed in round 13: a quarter of the machine at 0.3 % frames late): `srkit-cputree gaps`
   runs slack work in chunks of 256 bodies (about 0.3 ms on one core), free or only between frames. Each slack thread
   starts a chunk only if its own running estimate of a chunk's time ends `MARGIN_MS` (0.5) before the next frame.
