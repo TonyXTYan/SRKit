@@ -61,3 +61,7 @@ result r15-chrome-far-rebased: 1191 bytes
 result r15-chrome-beta: 653 bytes
 result r15-chrome-beta: 1132 bytes
 result r15-chrome-beta: 1148 bytes
+result r15b-smoke: 670 bytes
+result r15b-smoke: 1254 bytes
+result r15b-smoke: 1818 bytes
+result r15b-smoke: 1834 bytes

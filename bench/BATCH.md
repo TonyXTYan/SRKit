@@ -1263,8 +1263,10 @@ This is the clearest case of precision deciding the CPU–GPU split.
   `tools/summarise_r12.py`. QoS is macOS-only: elsewhere the tool runs with no QoS (`"qos_supported": false`) until
   nice values or thread priorities are added.
 - **CPU and GPU together on light arrivals** (round 15): the GPU filter plus exact CPU settling is exact, and about
-  30–50× cheaper for the CPU than scanning. Far events need f64 rebasing on the CPU. Next: fix Chrome's GPU
-  timestamps, frames in flight, and a seat that changes course mid-run (rebasing spread over frames).
+  30–50× cheaper for the CPU than scanning. Far events need f64 rebasing on the CPU. Built for round 15b (a 120 Hz
+  display, not yet timed): the end timestamp on a marker pass that binds the frame's last outputs, so the browser
+  orders it after them (a smoke test gives 2.7 ms in Chrome), and `?inflight=1..3` frames in flight. Script
+  `tools/run_r15b.sh`. Still to do: a seat that changes course mid-run (rebasing spread over frames).
 - **The frame on the GPU, the CPU free for slack work** (round 14): with GPU headroom, user-initiated slack on the
   Performance cores takes 76 % of the CPU at 0.4 % frames late; near the GPU budget, CPU load takes the GPU's power.
   Next: the same in a browser (WebGPU frame, slack in web workers), and frames with two or three in flight.

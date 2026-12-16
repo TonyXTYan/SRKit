@@ -15,6 +15,7 @@ const num = (k, d) => Number(q.get(k) ?? d);
 const label = q.get('label') || 'arrive', E = num('events', 1000000), perframe = num('perframe', 400), radius = num('radius', 100);
 const est = q.get('est') || 'raw';   // raw: f32 (t, x) of each event; rebased: f64 arrival times from the CPU
 const beta = num('beta', 0), hz = num('hz', 120), margin = num('margin', 1), nb = num('nbody', 0), seconds = num('seconds', 10);
+const inflight = num('inflight', 1);   // frames in flight: the CPU settles one frame while the GPU works on the next
 const maxW = num('workers', Math.min(navigator.hardwareConcurrency || 8, 16)), checkN = num('check', 30), build = q.get('build') || 'plain';
 const configs = (q.get('configs') || 'gpu:1,gpu:2,gpu:4,gpu:8,cpu:4,cpu:8,auto').split(',');
 const nextTick = q.get('driver') === 'timer' ? (f) => setTimeout(f, 1) : (f) => requestAnimationFrame(f);
@@ -47,7 +48,14 @@ const ARRIVE = `struct A { n: u32, cap: u32, lo: f32, hi: f32, beta: f32, p0: f3
   let ta = select(e.x + s, e.x, a.p0 > 0.5);
   if (ta >= a.lo && ta < a.hi) { let k = atomicAdd(&out[0], 1u); if (k < a.cap) { atomicStore(&out[k + 1u], i); } }
 }`;
-const NOOP = `@compute @workgroup_size(1) fn main() {}`;   // carries the timestamps (an empty pass lost the device)
+// carries the timestamps (an empty pass lost the device). It binds the flag list and the frame's last output, so the
+// browser orders it after the passes that write them: with no bindings, Chrome ran the end marker before the frame's
+// work (round 15: GPU times of -0.07 ms). The guarded statements never run; they only make the bindings used.
+const MARK = `@group(0) @binding(0) var<storage, read_write> o: array<atomic<u32>>;
+@group(0) @binding(1) var<storage, read_write> p: array<vec4f>;
+@compute @workgroup_size(1) fn main(@builtin(global_invocation_id) g: vec3u) {
+  if (g.x == 7u) { atomicAdd(&o[0], 0u); p[0] = p[0]; }
+}`;
 const KICK = `struct ND { n: u32, dt: f32, a: u32, b: u32 };
 @group(0) @binding(0) var<storage, read_write> pm: array<vec4f>;
 @group(0) @binding(1) var<storage, read_write> vel: array<vec4f>;
@@ -106,15 +114,18 @@ function makeWorker() {
   const aB = device.createBuffer({ size: 32, usage: S.UNIFORM | S.COPY_DST });
   const arrive = device.createComputePipeline({ layout: 'auto', compute: { module: device.createShaderModule({ code: ARRIVE }), entryPoint: 'main' } });
   const ag = device.createBindGroup({ layout: arrive.getBindGroupLayout(0), entries: [evB, outB, aB].map((buffer, binding) => ({ binding, resource: { buffer } })) });
-  const qs = ts ? device.createQuerySet({ type: 'timestamp', count: 2 }) : null;
-  const qb = ts ? device.createBuffer({ size: 16, usage: S.QUERY_RESOLVE | S.COPY_SRC }) : null;
-  const noop = device.createComputePipeline({ layout: 'auto', compute: { module: device.createShaderModule({ code: NOOP }), entryPoint: 'main' } });
-  const mark = (enc, w) => { const cp = enc.beginComputePass({ timestampWrites: { querySet: qs, ...w } }); cp.setPipeline(noop); cp.dispatchWorkgroups(1); cp.end(); };
+  // one slot per frame in flight: its timestamps and its read-back buffer
+  const slots = [...Array(inflight)].map(() => ({ free: true,
+    qs: ts ? device.createQuerySet({ type: 'timestamp', count: 2 }) : null,
+    qb: ts ? device.createBuffer({ size: 16, usage: S.QUERY_RESOLVE | S.COPY_SRC }) : null,
+    stage: device.createBuffer({ size: 16 + 4 * (cap + 1), usage: S.MAP_READ | S.COPY_DST }) }));
+  const markP = device.createComputePipeline({ layout: 'auto', compute: { module: device.createShaderModule({ code: MARK }), entryPoint: 'main' } });
+  let markG = null;   // made once the frame's last output buffer is known
+  const mark = (enc, qs, w) => { const cp = enc.beginComputePass({ timestampWrites: { querySet: qs, ...w } }); cp.setPipeline(markP); cp.setBindGroup(0, markG); cp.dispatchWorkgroups(1); cp.end(); };
   const zero = new Uint32Array(1);
-  const stage = device.createBuffer({ size: 16 + 4 * (cap + 1), usage: S.MAP_READ | S.COPY_DST });
 
   // the N-body frame (round 9's fqo0.8, softened, every frame from the same state)
-  let encodeNbody = null, resetNbody = null;
+  let encodeNbody = null, resetNbody = null, lastB = evB;
   if (nb > 0) {
     const P = makeTreePipelines(device, { subgroups: useSg, leaf: leafFrom(q.get('leaf')) });
     const kick = device.createComputePipeline({ layout: 'auto', compute: { module: device.createShaderModule({ code: KICK }), entryPoint: 'main' } });
@@ -128,13 +139,14 @@ function makeWorker() {
     const ub = device.createBuffer({ size: 16, usage: S.UNIFORM | S.COPY_DST }); const w = new ArrayBuffer(16);
     new Uint32Array(w, 0, 1)[0] = nb; new Float32Array(w, 4, 1)[0] = 1e-3; device.queue.writeBuffer(ub, 0, w);
     const kg = device.createBindGroup({ layout: kick.getBindGroupLayout(0), entries: [inB, velB, accB, T.valsA, ub].map((buffer, binding) => ({ binding, resource: { buffer } })) });
+    lastB = inB;
     const build = ['keys', 'sort', 'sums', 'nodes', 'quad', 'relink'].flatMap((st) => T.stages[st]), walk = T.walk(0.8, 0.1);
     // the reset (a copy and a clear) goes first in the command buffer, as in frame.js: after a compute pass it lost
     // the device in Chrome ("Insufficient Memory", as round 10's separate copy-and-clear submission did)
     resetNbody = (enc) => { enc.copyBufferToBuffer(pristine, 0, inB, 0, 16 * nb); enc.clearBuffer(velB); };
     // as frame.js: the whole build in one pass (it carries the first timestamp), the walk passes, the kick
-    encodeNbody = (enc, tsw) => {
-      let cp = enc.beginComputePass(tsw ? { timestampWrites: { querySet: qs, beginningOfPassWriteIndex: 0 } } : undefined);
+    encodeNbody = (enc, qs) => {
+      let cp = enc.beginComputePass(qs ? { timestampWrites: { querySet: qs, beginningOfPassWriteIndex: 0 } } : undefined);
       for (const ps of build) { cp.setPipeline(ps.p); cp.setBindGroup(0, ps.g); (ps.ind ? cp.dispatchWorkgroupsIndirect(ps.ind, ps.off) : cp.dispatchWorkgroups(...ps.wg)); }
       cp.end();
       for (const ps of walk) { cp = enc.beginComputePass(); cp.setPipeline(ps.p); cp.setBindGroup(0, ps.g); (ps.ind ? cp.dispatchWorkgroupsIndirect(ps.ind, ps.off) : cp.dispatchWorkgroups(...ps.wg)); cp.end(); }
@@ -142,13 +154,17 @@ function makeWorker() {
     };
   }
 
+  markG = device.createBindGroup({ layout: markP.getBindGroupLayout(0), entries: [outB, lastB].map((buffer, binding) => ({ binding, resource: { buffer } })) });
+
   // one frame: GPU work, read back the flags (and last frame's... this frame's timestamps), settle on the workers
   async function frame(f, mode, k, work, check, tsOn = ts) {
     const t0 = now(); const ts = tsOn;
+    const slot = slots.find((x) => x.free); slot.free = false;
+    const { qs, qb, stage } = slot;
     const fw = f % framesTotal;
     const enc = device.createCommandEncoder();
     if (resetNbody) resetNbody(enc);
-    if (encodeNbody) encodeNbody(enc, ts); else if (ts) mark(enc, { beginningOfPassWriteIndex: 0 });
+    if (encodeNbody) encodeNbody(enc, ts ? qs : null); else if (ts) mark(enc, qs, { beginningOfPassWriteIndex: 0 });
     if (mode !== 'cpu') {
       const u = new ArrayBuffer(32); new Uint32Array(u, 0, 2).set([E, cap]);
       new Float32Array(u, 8, 4).set([(fw - margin) * dtYr, (fw + 1 + margin) * dtYr, beta, est === 'rebased' ? 1 : 0]);
@@ -156,7 +172,7 @@ function makeWorker() {
       device.queue.writeBuffer(outB, 0, zero);   // (a clearBuffer at the start of the frame lost the device in Chrome)
       const cp = enc.beginComputePass(); cp.setPipeline(arrive); cp.setBindGroup(0, ag); cp.dispatchWorkgroups(Math.ceil(E / 256)); cp.end();
     }
-    if (ts) { mark(enc, { endOfPassWriteIndex: 1 }); enc.resolveQuerySet(qs, 0, 2, qb, 0); enc.copyBufferToBuffer(qb, 0, stage, 0, 16); }
+    if (ts) { mark(enc, qs, { endOfPassWriteIndex: 1 }); enc.resolveQuerySet(qs, 0, 2, qb, 0); enc.copyBufferToBuffer(qb, 0, stage, 0, 16); }
     if (mode !== 'cpu') enc.copyBufferToBuffer(outB, 0, stage, 16, 4 * (cap + 1));
     let cpuP = null;
     if (mode === 'cpu') {   // the CPU scans while the GPU does its frame
@@ -173,7 +189,7 @@ function makeWorker() {
       const c = new Uint32Array(buf, 16, 1)[0]; flagged = c; overflow = c > cap;
       idx = new Uint32Array(buf, 20, Math.min(c, cap)).slice();
     }
-    stage.unmap();
+    stage.unmap(); slot.free = true;
     let reps;
     if (mode === 'cpu') reps = await cpuP;
     else {
@@ -210,17 +226,18 @@ function makeWorker() {
     const work = Number((parts.find((p) => p.startsWith('w')) || 'w0').slice(1));
     let k = mode === 'auto' ? 1 : Math.min(maxW, Number(parts[1]));
     // warm-up 1 s, then `seconds` of frames, one in flight, started from the display's animation frames
-    const recs = [], gaps = []; let f = 0, busy = false, last = now(), hold = 0; const kHist = {};
+    const recs = [], gaps = [], done = []; let f = 0, pending = 0, last = now(), hold = 0; const kHist = {};
     await new Promise((resolve) => {
       const tStart = now();
       const tick = () => {
         const t = now(); gaps.push(t - last); last = t;
         if (t - tStart > 1000 * (seconds + 1)) { resolve(); return; }
-        if (!busy) {
-          busy = true;
+        if (pending < inflight) {
+          pending++;
           frame(f++, mode, k, work, false).then((r) => {
-            busy = false;
-            if (now() - tStart > 1000) { recs.push(r); kHist[k] = (kHist[k] || 0) + 1; }
+            pending--;
+            const tEnd = now(); done.push(tEnd);
+            if (tEnd - tStart > 1000) { recs.push(r); kHist[k] = (kHist[k] || 0) + 1; }
             if (mode === 'auto' && ++hold >= 10) {   // the controller: enough workers that the frame fits, no more
               const target = 0.7 * budget;
               if (r.wall > target && r.cpu > 0.3 * r.wall && k < maxW) { k++; hold = 0; }
@@ -232,14 +249,15 @@ function makeWorker() {
       };
       nextTick(tick);
     });
-    while (busy) await new Promise((r) => setTimeout(r, 5));
+    while (pending > 0) await new Promise((r) => setTimeout(r, 5));
+    const intervals = done.slice(1).map((t, i) => t - done[i]).slice(Math.floor(done.length / (seconds + 1)));
     const col = (key) => recs.map((r) => r[key]).filter((v) => v !== null);
     const row = { config: cfg, mode, workers: mode === 'auto' ? kHist : k, work, frames: recs.length, hidden: document.hidden,
       wall_ms_median: pct(col('wall'), 0.5), wall_ms_p99: pct(col('wall'), 0.99), wall_ms_max: pct(col('wall'), 1),
       late: recs.filter((r) => r.wall > budget).length, gpu_ms_median: pct(col('gpu'), 0.5), readback_ms_median: pct(col('readback'), 0.5),
       cpu_ms_median: pct(col('cpu'), 0.5), cpu_ms_p99: pct(col('cpu'), 0.99), worker_ms_median: pct(col('worker_ms'), 0.5),
       flagged_mean: mean(col('flagged')), inside_mean: mean(col('inside')), overflow_frames: recs.filter((r) => r.overflow).length,
-      raf_gap_ms_median: pct(gaps, 0.5) };
+      raf_gap_ms_median: pct(gaps, 0.5), inflight, frame_interval_ms_median: pct(intervals, 0.5), frame_interval_ms_p99: pct(intervals, 0.99) };
     result.rows.push(row); log(JSON.stringify(row)); await post();
   }
   workers.forEach((w) => w.w.terminate());
