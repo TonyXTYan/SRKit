@@ -1,0 +1,8 @@
+setup,ms,round,note
+# A whole N-body step on the GPU at 10^6 bodies (tree build, quadrupole walk at theta 0.8, kick and drift), leaf 4.
+# Measured on an Apple M5 Max (40-core GPU), macOS 27.2, 16 Dec 2026. Copied from bench/BATCH.md round 10
+# ("Whole frames"); raw files bench/results/round10/ (metal-frame, web-r10-chrome-frame.json, web-r10-safari-frame.json).
+"Metal, uniform cluster",6.24,10,fqo0.8
+"Chrome 159 (WebGPU), uniform",7.4,10,
+"Safari 27.2 (WebGPU), uniform",12.2,10,
+"Metal, dense (Plummer) cluster",9.8,10,

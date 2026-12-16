@@ -43,6 +43,7 @@ pub const CASES: &[(&str, &str)] = &[
     ("nb/simd64_mt", "pair"),
     ("nb/simd32_mt", "pair"),
     ("pn/srkit", "body"),
+    ("nb/exact64", "pair"),
 ];
 
 /// Items one pass of `case` at size `n` is reported over: stars, vertices, unordered pairs or bodies.
@@ -658,6 +659,19 @@ impl State {
             "nb/simd32_mt" => {
                 par::simd32(&self.bpos32, &self.bm32, &mut self.acc32);
                 self.acc32.x[0].to_bits() as u64
+            }
+            "nb/exact64" => {
+                // G = 1 as in "nb/srkit", so G·m is m; bit-identical to "nb/srkit" (tests/bitwise.rs)
+                let a = &mut self.acc64;
+                crate::simd::newton_pairs_exact64(
+                    &self.bpos64,
+                    &self.bm64,
+                    0.0,
+                    &mut a.x,
+                    &mut a.y,
+                    &mut a.z,
+                );
+                a.x[0].to_bits()
             }
             "nb/soa32_mt" => {
                 par::newton32(&self.bpos32, &self.bm32, &mut self.acc32);

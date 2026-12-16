@@ -1,0 +1,12 @@
+nb/srkit     n   100      0.024 ms/pass    4.81 ns/pair
+nb/exact64   n   100      0.016 ms/pass    3.15 ns/pair
+nb/simd64    n   100      0.021 ms/pass    4.28 ns/pair
+nb/soa64     n   100      0.038 ms/pass    7.77 ns/pair
+nb/srkit     n  1000      2.251 ms/pass    4.51 ns/pair
+nb/exact64   n  1000      1.488 ms/pass    2.98 ns/pair
+nb/simd64    n  1000      2.104 ms/pass    4.21 ns/pair
+nb/soa64     n  1000      3.994 ms/pass    8.00 ns/pair
+nb/srkit     n  4000     38.042 ms/pass    4.76 ns/pair
+nb/exact64   n  4000     24.557 ms/pass    3.07 ns/pair
+nb/simd64    n  4000     32.828 ms/pass    4.10 ns/pair
+nb/soa64     n  4000     67.733 ms/pass    8.47 ns/pair

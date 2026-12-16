@@ -45,9 +45,10 @@ impl Scene {
             let ta = t_span * xorshift(&mut s);
             let z = 2.0 * xorshift(&mut s) - 1.0;
             let ph = 2.0 * std::f64::consts::PI * xorshift(&mut s);
-            let r = radius * xorshift(&mut s).cbrt().max(1e-6);
-            let q = (1.0 - z * z).sqrt();
-            ev.push([ta - r, r * q * ph.cos(), r * q * ph.sin(), r * z]);
+            // libm, not the platform's maths: with the platform's, aarch64 made a different scene from x86_64 (CI, round 17)
+            let r = radius * libm::cbrt(xorshift(&mut s)).max(1e-6);
+            let q = libm::sqrt(1.0 - z * z);
+            ev.push([ta - r, r * q * libm::cos(ph), r * q * libm::sin(ph), r * z]);
         }
         // the seat: through the origin at t = 0, from long before every emission
         let t0 = -4.0 * radius - 1.0;

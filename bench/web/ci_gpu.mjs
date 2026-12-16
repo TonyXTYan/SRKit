@@ -47,6 +47,59 @@ if (process.argv[2] === 'page') {
   process.exit(0);
 }
 
+// ---- child: section 5's GPU work, in its own process, as the pages are ----
+if (process.argv[2] === 'arrive') {
+  const fs = await import('node:fs');
+  const src = fs.readFileSync(path.join(here, 'arrive.js'), 'utf8');
+  const ARRIVE = src.match(/const ARRIVE = `([^`]*)`/)[1];
+  const fx = JSON.parse(fs.readFileSync(path.join(here, 'arrive-ci.json'), 'utf8'));
+  const { create, globals } = await import('webgpu');
+  Object.assign(globalThis, globals);
+  const gpu = create([]);   // kept referenced: when the instance was collected mid-run, Dawn aborted (futex error)
+  globalThis.__gpu = gpu;
+  const adapter = await gpu.requestAdapter();
+  const device = await adapter.requestDevice();
+  const S = GPUBufferUsage;
+  const pipe = device.createComputePipeline({ layout: 'auto', compute: { module: device.createShaderModule({ code: ARRIVE }), entryPoint: 'main' } });
+  let windows = 0, flagged = 0, due = 0, misses = 0, wrong = 0;
+  for (const sc of fx.scenes) {
+    const n = sc.n, cap = n;
+    for (const mode of ['raw', 'rebased']) {
+      const ev = new Float32Array(4 * n);
+      for (let i = 0; i < n; i++) ev.set(mode === 'rebased' ? [sc.recv[i], 0, 0, 0] : sc.events.slice(4 * i, 4 * i + 4), 4 * i);
+      const evB = device.createBuffer({ size: ev.byteLength, usage: S.STORAGE | S.COPY_DST }); device.queue.writeBuffer(evB, 0, ev);
+      const outB = device.createBuffer({ size: 4 * (cap + 1), usage: S.STORAGE | S.COPY_SRC | S.COPY_DST });
+      const uB = device.createBuffer({ size: 32, usage: S.UNIFORM | S.COPY_DST });
+      const rb = device.createBuffer({ size: 4 * (cap + 1), usage: S.MAP_READ | S.COPY_DST });
+      const bg = device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [evB, outB, uB].map((buffer, binding) => ({ binding, resource: { buffer } })) });
+      const m = sc.margin_frames[mode] * sc.dt_yr;
+      for (const w of sc.windows) {
+        const u = new ArrayBuffer(32);
+        new Uint32Array(u, 0, 2).set([n, cap]);
+        new Float32Array(u, 8, 6).set([w.lo_ms / fx.year_ms - m, w.hi_ms / fx.year_ms + m, sc.beta, mode === 'rebased' ? 1 : 0, 0, 0]);
+        device.queue.writeBuffer(uB, 0, u);
+        const enc = device.createCommandEncoder();
+        enc.clearBuffer(outB);
+        const cp = enc.beginComputePass(); cp.setPipeline(pipe); cp.setBindGroup(0, bg); cp.dispatchWorkgroups(Math.ceil(n / 256)); cp.end();
+        enc.copyBufferToBuffer(outB, 0, rb, 0, 4 * (cap + 1));
+        device.queue.submit([enc.finish()]);
+        await rb.mapAsync(GPUMapMode.READ);
+        const o = new Uint32Array(rb.getMappedRange().slice(0)); rb.unmap();
+        const cand = [...o.subarray(1, 1 + Math.min(o[0], cap))].sort((a, b) => a - b);
+        const set = new Set(cand);
+        // never a miss
+        for (const i of w.due) if (!set.has(i)) misses++;
+        // the exact ticks decide; the result must be the exact answer, in index order
+        const got = cand.filter((i) => sc.ticks_ms[i] >= w.lo_ms && sc.ticks_ms[i] < w.hi_ms);
+        if (got.length !== w.due.length || got.some((i, k) => i !== w.due[k])) wrong++;
+        windows++; flagged += cand.length; due += w.due.length;
+      }
+    }
+  }
+  process.stdout.write('\n' + JSON.stringify({ windows, flagged, due, misses, wrong }) + '\n');
+  process.exit(0);
+}
+
 // ---- parent ----
 let checks = 0, failures = 0;
 const ok = (cond, what) => { checks++; if (!cond) { failures++; console.error(`FAIL ${what}`); } };
@@ -167,6 +220,24 @@ for (const dist of ['cube', 'plummer']) {
   }
   ok(wT < 1e-13 && wX < 1e-13 && wDop < 1e-13, `page.js's light-cone formula against SRKit body.seenBatch: t ${fmt(wT)}, position ${fmt(wX)}, Doppler ${fmt(wDop)}`);
   console.log(`SRKit  light-cone formula: emission t ${fmt(wT)}, position ${fmt(wX)}, Doppler ${fmt(wDop)} (relative, ${n} points)`);
+}
+
+// 5. light arrivals: the GPU only picks candidates, the exact clock decides, and the answer is the same bytes (round 17).
+// arrive.js's own WGSL (ARRIVE, read from the file so it cannot drift) flags each event whose f32 arrival estimate
+// lies in a window widened by a margin; the exact 384-bit ticks then decide. web/arrive-ci.json holds the scenes, the
+// windows (the loop's frames, and windows whose ends sit exactly on an event's tick) and the exact answers, written
+// and checked against SRKit by bench/tests/arrival_bytes.rs. Checked here, for both of the kernel's modes: the
+// flags include every event that is due (never a miss), and flags-then-exact equals the exact answer, index for index.
+{
+  const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), 'arrive'], { encoding: 'utf8', maxBuffer: 1 << 28 });
+  let res = null;
+  try { res = JSON.parse(r.stdout.trim().split('\n').pop()); } catch { /* reported below */ }
+  ok(r.status === 0 && res, `arrival check ran (${r.status}) ${r.stderr.slice(-2000)}`);
+  const { windows = 0, flagged = 0, due = 0, misses = -1, wrong = -1 } = res || {};
+  ok(windows > 2000 && due > 3000, `arrival windows checked: ${windows}, arrivals ${due}`);
+  ok(misses === 0, `GPU f32 filter missed ${misses} due arrivals`);
+  ok(wrong === 0, `GPU filter then exact ticks differed from the exact answer in ${wrong} windows`);
+  console.log(`arrive  ${windows} windows (both modes), ${due} arrivals due, ${flagged} flagged by the GPU: no miss, every list the same as the exact scan`);
 }
 
 console.log(`${checks - failures} passed, ${failures} failed`);
