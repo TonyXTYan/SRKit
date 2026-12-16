@@ -3,3 +3,6 @@
 /dist/
 _site/
 /bench/target/
+/bench/target-simd/
+/bench/gpu/metal_bench
+/bench/tools/thermal

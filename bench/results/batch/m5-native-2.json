@@ -1,0 +1,16 @@
+{
+  "target": "native",
+  "ns_per_item": {
+    "aberrate/scalar": 125.926,
+    "aberrate/prepared": 5.414,
+    "aberrate/prepared_many": 5.524,
+    "seen/inertial_scalar": 84.108,
+    "seen/inertial_prepared": 10.897,
+    "seen/born_scalar": 132.465,
+    "nbody/newton_64": 2.508,
+    "nbody/newton_512": 2.717,
+    "nbody/1pn_16": 460.303,
+    "nbody/1pn_64": 1927.191,
+    "worldline/send_scalar": 161.212
+  }
+}

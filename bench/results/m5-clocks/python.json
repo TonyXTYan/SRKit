@@ -1,0 +1,25 @@
+{
+  "target": "python",
+  "python": "3.14.7",
+  "gmpy2": "2.3.2",
+  "mpmath": "1.4.1",
+  "machine": "arm",
+  "ns_per_op": {
+    "add/int": 10.956,
+    "sub/int": 9.809,
+    "cmp/int": 8.151,
+    "arrived/int": 132.239,
+    "add/gmpy2": 12.888,
+    "sub/gmpy2": 14.738,
+    "cmp/gmpy2": 10.727,
+    "arrived/gmpy2": 148.064,
+    "add/fraction": 191.811,
+    "sub/fraction": 194.332,
+    "cmp/fraction": 163.867,
+    "arrived/fraction": 2180.154,
+    "add/mpmath": 306.367,
+    "sub/mpmath": 336.929,
+    "cmp/mpmath": 416.622,
+    "arrived/mpmath": 3312.656
+  }
+}

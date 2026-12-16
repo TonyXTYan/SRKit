@@ -7,6 +7,15 @@ Everything here is on this folder's own Cargo workspace, so the shipped crates, 
 
 Batch work (many stars, vertices or bodies at once) and what was done to speed it up: [BATCH.md](BATCH.md).
 
+Scaling (round 6 of BATCH.md): every compute path from 10 to 10⁶ items, ramped, with a system check before each step.
+
+    cargo run --release --bin srkit-scale -- 'ab/|vx/|nb/|pn/' 10,100,1000,10000,100000,1000000 30
+    cargo run --release --bin srkit-scale -- --accuracy
+    swiftc -O -o gpu/metal_bench gpu/metal_bench.swift -framework Metal && gpu/metal_bench ab,vx,nb
+    RUSTFLAGS='-C target-feature=+simd128' cargo build --release --lib --target wasm32-unknown-unknown --target-dir target-simd
+    python3 -I web/server.py      # then open http://localhost:8765/?label=chrome (keep the page visible)
+    python numpy_bench.py; python3 -I summarise_scale.py > results/scale/summary.md
+
 Python needs `gmpy2` and `mpmath` (`PYTHON=/path/to/python bash run_all.sh` to pick an interpreter that has them).
 
 ## What is timed

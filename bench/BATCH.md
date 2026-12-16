@@ -5,7 +5,8 @@ Every change is checked against the one-at-a-time path and the oracle, and the n
 agree to the bit (`tools/bits.js`). Numbers are nanoseconds per item on one shared 4-core Xeon at 2.3 GHz, the
 median of nine batches (`src/batch.rs`; `cargo run --release --bin srkit-batch`, and `node bench_batch.js` on the
 `wasm32-unknown-unknown` build). The machine is shared and drifts by up to 1.5× between runs, so the gains below are
-ratios taken within one run. Raw files: `results/batch/r<round>-<target>.json`.
+ratios taken within one run. Raw files: `results/batch/r<round>-<target>.json`. Round 6 (below) measures every path
+again on an Apple M5 Max, at sizes from 10 to 10⁶, with the GPU, both browsers and numpy beside them.
 
 | case | per | native before | native now | wasm before | wasm now |
 |---|---|---:|---:|---:|---:|
@@ -47,11 +48,13 @@ the `c = a` term, so the full sums are worked out once per body and the 1PN part
 three-loop form (kept in `crates/srkit-gravity/tests/eih_fast.rs`) to 0.5 ε of the largest term, over clusters of 3
 to 33 bodies with mass ratios to 10⁶ and the Sun with five planets in SI; the oracle rows SR-166 to SR-168 pass.
 
-**3b. SIMD for the Newtonian pair loop: no gain, dropped.** Building with `+simd128` (auto-vectorisation) changed
-nothing measurable, and nor did rewriting the pair loop into explicit lanes of four (bit-identical; not kept): native 4.4–5.9 ns per pair before and 4.6–6.2 after, wasm 5.5–6.1 and 5.6–6.2. Inferred, not profiled: each
-pair costs one division and one square root in `f64`, the vector forms of those have about the same per-element
-throughput as the scalar ones on this class of core, and `f64` lanes are only two wide in `simd128`. The pair loop is
-bound by `1/(r² √r²)`, not by the arithmetic around it.
+**3b. SIMD for the Newtonian pair loop: no gain, dropped** (corrected in round 6). Building with `+simd128`
+(auto-vectorisation) changed nothing measurable, and nor did rewriting the pair loop into explicit lanes of four
+(bit-identical; not kept): native 4.4–5.9 ns per pair before and 4.6–6.2 after, wasm 5.5–6.1 and 5.6–6.2. The
+explanation given then (the vector division and square root are no faster than the scalar ones) was wrong. Round 6
+read the machine code and found that the compiler never vectorised the loop, with or without the lanes, because it
+may not reorder a floating-point sum. With explicit SIMD intrinsics (`src/simd.rs`) the same loop is 2.1–2.4× faster
+in `f64` and 4.8× in `f32` on one Apple core, and 3.5–3.9× in `f32` in WebAssembly with `simd128`.
 
 **4. Retarded points of an inertial body prepared once** (`body::InertialView`). A ship's mesh is one motion and a
 thousand vertices. `RigidBody::seen` works out `|w|` four times, `cosh` and `sinh` twice, `tanh` once and `e^±φ`
@@ -116,14 +119,177 @@ What this settles and what it does not:
   browser. Lensing in the demos is a closed-form deflection per pixel, which needs none.
 - **The CPU side on this Mac:** WebAssembly in Chrome ran at about the same speed as Node on the 2.3 GHz Xeon
   (`aberrate/prepared` 17 ns, `newton_512` 6 ns a pair). Not explained: the page's timer is coarse when the page is not
-  cross-origin isolated, and two runs differed by up to 40% on some cases. Native numbers on the Mac are still to do.
+  cross-origin isolated, and two runs differed by up to 40% on some cases. Native numbers on the Mac: round 6.
+
+## Round 6: every path on an Apple M5 Max, from 10 to 10⁶ items
+
+Run on 16 Dec 2026 on a MacBook Pro with an Apple M5 Max (18 CPU cores, 40-core GPU, Metal 4, 128 GB), macOS 27.2.1,
+Rust 1.85.1, Chrome 159, Safari 27.2, Node 22.23, numpy 2.5.5 (Accelerate). Each workload ran at 10, 100, 1,000, ...
+items. Before every step a system check (`tools/sysmon.sh`: memory available and pressure, swap, CPU load, GPU
+utilisation, thermal state) could stop the ramp, and a step was skipped when the pass time estimated from the step
+before was over a budget (30 s natively, 15 s in the browsers). No step was stopped for memory or heat. Memory was
+never close: the largest run (10⁷ stars on the GPU) held 1.7 GB, and a million bodies hold 16 to 48 MB. Thermal state
+reached "fair" after the CPU's million-body pass and went no further. Other load on the machine (a malware scanner at
+about two cores, a few background apps) was there throughout; the multi-core figures are the ones it touches most.
+
+New files: `src/scale.rs` (the sized cases and their accuracy checks), `src/simd.rs` (explicit NEON and `simd128`
+kernels), `src/bin/scale.rs` (the native ramp), `gpu/metal_bench.swift` (native Metal), `web/` (one page for WebGPU
+and both WebAssembly builds in Chrome and Safari, with its server), `numpy_bench.py`, `summarise_scale.py`, and
+`tools/sysmon.sh`. Raw results: `results/scale/` (every row carries the system state before it),
+`results/batch/m5-*.json` (the round 1–5 cases, three runs each) and `results/m5-clocks/` (`run_all.sh`'s
+exact-clock cases). The full tables, every path at every size, are in `results/scale/summary.md`.
+
+Paths: **scalar** is one SRKit call per item; **prepared** is SRKit's batch API (`Aberration::apply_many`,
+`InertialView::seen_many`, `nbody::accelerations`); **soa64** and **soa32** are the same formulas over arrays of x, y
+and z, written for auto-vectorisation; **simd64** and **simd32** are the N-body loop in explicit two-lane `f64` or
+four-lane `f32` SIMD; **×18** is the same split over all cores with rayon. The GPU kernels (Metal and WGSL) are the
+`soa32` formulas in `f32`. GPU "kernel" times are steady-state GPU time a pass; "with upload and read-back" includes
+packing the inputs, the dispatch and reading every output on the CPU.
+
+**One caution about the browser runs.** A page that is hidden (another tab, another desktop, minimised) is throttled,
+and its threads may be moved to slower cores. Safari's first run was partly hidden, and every case in the hidden
+stretch ran 2.0 to 2.6× slower, whatever the code. The page now logs every visibility change; the browser figures
+below come only from runs whose rows were visible throughout, and the partly hidden run is kept beside them as
+`web-safari-run1-maybe-hidden.json`.
+
+### Headline figures: milliseconds a pass (the full tables, every path and size, are in `results/scale/summary.md`)
+
+| | 10³ | 10⁴ | 10⁵ | 10⁶ |
+|---|---:|---:|---:|---:|
+| **Aberration and Doppler, stars** | | | | |
+| native, scalar (`aberrate` per star) | 0.128 | 1.28 | 12.8 | 129 |
+| native, prepared (`Aberration::apply_many`) | 0.0056 | 0.055 | 0.59 | 5.7 |
+| native, `soa32` / ×18 cores | 0.0011 / 0.048 | 0.011 / 0.084 | 0.11 / 0.11 | 1.22 / 0.25 |
+| wasm, prepared, plain / `simd128` (Chrome) | 0.0088 / 0.0066 | 0.087 / 0.067 | 0.88 / 0.70 | 8.7 / 6.7 |
+| wasm, `soa32`, `simd128` (Chrome / Safari) | 0.0011 / 0.0011 | 0.010 / 0.011 | 0.10 / 0.10 | 1.12 / 1.04 |
+| numpy `f64` | 0.059 | 0.41 | 3.9 | 40 |
+| GPU kernel: Metal / WebGPU Chrome / Safari | 0.004 / 0.0015 / 0.0014 | 0.005 / 0.0016 / 0.0015 | 0.009 / 0.0025 / 0.0024 | 0.049 / 0.035 / 0.034 |
+| GPU with upload and read-back: Metal / Chrome / Safari | 0.15 / 0.38 / 0.44 | 0.22 / 0.47 / 0.46 | 0.55 / 1.2 / 1.2 | 1.6 / 5.6 / 10.5 |
+| **Ship vertices, light-cone meeting** | | | | |
+| native, scalar (`RigidBody::seen`) | 0.083 | 0.89 | 8.4 | 85 |
+| native, prepared (`InertialView::seen_many`) / ×18 | 0.012 / 0.036 | 0.11 / 0.094 | 1.08 / 0.20 | 11.1 / 1.2 |
+| native, `soa32` / ×18 | 0.0025 / 0.045 | 0.027 / 0.088 | 0.26 / 0.10 | 2.7 / 0.42 |
+| wasm, prepared (Chrome, either build) | 0.024 | 0.24 | 2.4 | 24 |
+| wasm, `soa32`, `simd128` (Chrome / Safari) | 0.0023 / 0.0024 | 0.023 / 0.023 | 0.23 / 0.23 | 2.4 / 2.3 |
+| GPU kernel: Metal / WebGPU Chrome / Safari | 0.005 / 0.0018 / 0.0015 | 0.006 / 0.0020 / 0.0016 | 0.012 / 0.0033 / 0.0029 | 0.063 / 0.061 / 0.059 |
+| GPU with upload and read-back: Metal / Chrome / Safari | 0.63 / 0.43 / 0.34 | 0.73 / 0.53 / 0.54 | 0.54 / 1.3 / 1.7 | 1.7 / 7.3 / 16 |
+| **Newtonian forces, bodies (one pass)** | | | | |
+| native, SRKit `accelerations` (`f64`, pairs once) | 1.18 | 98 | 9,711 | (16 min, estimated) |
+| native, `simd64` / `simd32`, one core | 0.65 / 0.29 | 68 / 27 | 6,015 / 2,843 | |
+| native, `simd64` / `simd32`, ×18 | 0.22 / 0.15 | 4.9 / 2.8 | 539 / 257 | — / 46,940 |
+| wasm, SRKit, plain / `simd128` (Chrome) | 1.5 / 1.1 | 152 / 100 | — / 10,361 | |
+| wasm, `simd32`, `simd128` (Chrome / Safari) | 0.39 / 0.36 | 42 / 35 | 3,924 / 3,533 | |
+| numpy `f64` | 19 | 1,696 | | |
+| GPU kernel: Metal / WebGPU Chrome / Safari | 0.25 / 0.058 / 0.087 | 2.7 / 0.65 / 0.89 | 26 / 32 / 41 | 2,854 / 4,328 / 4,406 |
+| GPU with upload and read-back: Metal / Chrome / Safari | 0.39 / 0.48 / 0.52 | 3.0 / 1.1 / 1.4 | 26 / 33 / 41 | 2,863 / 3,985 / 4,232 |
+| **Newtonian + 1PN, bodies** | | | | |
+| native, SRKit | 32 | 3,053 | (5 min, estimated) | |
+| wasm, SRKit (Chrome / Safari, either build) | 36 / 31 | 3,450 / 3,300 | | |
+
+Blank cells were not run: the ramp skips a step whose estimated pass is over the budget. "—" is a size that ran but
+is not shown, to keep the table short. The Metal N-body pass at 10⁴ and 10⁶ varied between two runs (1.2 and 2.7 ms;
+2.9 and 3.7 s, the slower one after the CPU's million-body pass had warmed the machine to "fair").
+
+**Where a million bodies ran.** Direct-sum Newtonian forces for 10⁶ bodies, one pass: Metal in 2.9 to 3.7 s, WebGPU
+in Chrome and Safari in 4.0 to 4.4 s, and the CPU on all 18 cores with `simd32` in 47 s. Nothing else was run at 10⁶:
+SRKit's `f64` loop on one core would take an estimated 16 minutes, and `simd64` on 18 cores about 54 s. No path hit a
+memory limit; time was the only limit.
+
+### Where the GPU starts to win
+
+- **When the results stay on the GPU** (drawing): from about 10⁴ items for stars and vertices against one CPU core
+  with SIMD, and from about 10⁵ against all 18 cores. A million stars or vertices take 0.03 to 0.06 ms of GPU time,
+  0.4 to 0.7 % of a 120 Hz frame.
+- **When the CPU needs the results back**: never, for stars and vertices, at any size measured. Read-back costs about
+  0.4 ms plus 5 ns (Chrome) to 10 ns (Safari) an item in the browser, and the CPU's own SIMD path is 1 to 2.4 ns an
+  item on one core.
+- **N-body**, with upload and read-back counted: in the browser, from about 1,000 bodies against WebAssembly with
+  `simd128` (0.48 against 0.39 ms at 1,000; 1.1 against 42 ms at 10⁴). Natively, from about 10⁴ against all 18 cores
+  (3.0 against 2.8 ms; at 10⁵, 26 against 257 ms; at 10⁶, 2.9 s against 47 s).
+
+### Accuracy (against SRKit's `f64` paths; `results/scale/accuracy-native.json` and the GPU rows)
+
+| path | aberration: direction, Doppler (max) | vertices: emission time, direction (max) | Newtonian force (max, median) |
+|---|---|---|---|
+| `soa64`, `simd64` | 5 × 10⁻¹⁵ rad, 6 × 10⁻¹⁵ | – | 8 × 10⁻¹⁵, 1.5 × 10⁻¹⁵ |
+| `soa32`, `simd32` (CPU) | 3.6 × 10⁻⁶ rad, 4 × 10⁻⁶ | 1.7 × 10⁻⁴ (at t = 1,500), 1.7 × 10⁻⁷ rad | 1.3 × 10⁻⁵, 1.6 × 10⁻⁷ |
+| GPU `f32` (Metal, Chrome, Safari alike) | 2.9 × 10⁻⁷ rad, 3 × 10⁻⁷ | 1.7 × 10⁻⁴, 1.5 × 10⁻⁷ rad | 10⁴ bodies 7 × 10⁻⁶; 10⁶ bodies 7 × 10⁻⁵, 1.4 × 10⁻⁵ |
+| GPU `f32`, cluster 1,000 radii from the origin | | | raw 1.7 × 10⁻², re-centred first 10⁻⁵ |
+
+- The `f64` fast paths agree with SRKit to a few ulps. The engine's own tests (290) and the oracle (234 rows matched,
+  36 cited, 4 ambiguous, none wrong) pass on this branch; round 6 changed no engine code.
+- `f32` loses absolute precision on large coordinates: the emission time is 1.7 × 10⁻⁴ out at t = 1,500, about one
+  `f32` ulp of 1,500. A GPU path needs times and positions relative to the observer or a nearby centre. Measured on
+  N-body: re-centring before the conversion to `f32` takes the worst error from 1.7 × 10⁻² to 10⁻⁵.
+- The CPU `soa32` aberration's worst direction error (3.6 × 10⁻⁶ rad at φ = 5) is larger than the GPU's
+  (2.9 × 10⁻⁷ at φ = 0.88). That is the forward direction at higher rapidity, round 5's known `f32` weak spot, not a
+  difference between CPU and GPU (inferred from where it occurs).
+- 1PN corrections stay in `f64` on the CPU, as round 5 said: in the solar system they are about 10⁻⁸ of the
+  Newtonian force, below `f32` rounding.
+
+### What limits a first-person renderer with very many bodies
+
+- **Per-body relativity is cheap on the GPU.** A million light-cone meetings plus aberration and Doppler is under
+  0.1 ms of GPU time. Even 10⁷ fit: 0.64 ms for stars and 0.99 ms for vertices in Metal.
+- **The direct-sum force pass is the wall.** At 120 Hz (8.3 ms) the GPU fits a force pass every frame up to about
+  2–3 × 10⁴ bodies (10⁴ take 0.65 ms steady in WebGPU and 1.2 to 2.7 ms in one Metal pass; 10⁵ take 26 to 41 ms). A million bodies at a high frame rate needs either
+  an O(N log N) method (Barnes–Hut, particle–mesh) or forces at a lower rate than frames: each body's worldline is
+  drawn in closed form every frame, and its force is updated every k-th frame. SRKit's piecewise-analytic worldlines
+  suit the second (inferred; not built).
+- **Small N underfills the GPU.** 1,000 bodies make 4 threadgroups on a 40-core GPU (0.25 ms where 10⁴ bodies take
+  only 2.7 ms). Splitting each body's sources over a threadgroup would fill it (inferred).
+- **Kernel headroom.** At 10⁶ the Metal pass ran about 3.5 × 10¹¹ body-body interactions a second, at roughly 20
+  `f32` operations each, about 7 TFLOP/s. Apple's peak `f32` rate for this GPU was not measured here, so the headroom
+  is unknown.
+- **Read-back.** Browsers cost about 0.4 ms a read-back plus 5 to 10 ns an item, so results should stay on the GPU
+  and be drawn from there. Native Metal on unified memory has no copy, and its "with upload and read-back" figures are
+  mostly this benchmark's own single-threaded packing of `f64` into `f32`.
+- **Frame-rate caps and visibility.** Safari caps `requestAnimationFrame` at 60 Hz on this display, and throttles a
+  hidden page. The crowd test in `demo_SRKit_first_person` (`bench/CROWD-M5M-2026-12-16.md`, branch
+  `claude/crowd-m5max-2026-12-16`) held 30,000 bodies at 120 fps in Chrome and 60 fps in Safari. It left 100,000 on
+  GPU time (Chrome: 11.8 ms a frame, the remap pass 3.1 → 8.8 ms) and on late frames (Safari). That is the renderer's
+  fill and blending, not the relativity: the same 10⁵ bodies' light-cone meetings take 0.003 ms here.
+
+### CPU, WebAssembly and numpy
+
+- **Explicit SIMD is the CPU's big gain** (round 3b corrected). On one core, `simd32` is 3.4–3.6× SRKit's `f64` pair loop
+  and `simd64` 1.4–1.6×, even though they do every ordered pair (twice the work), and 4.8× and 2.1–2.4× the same
+  loops left to the compiler. 18 cores add 10–14×; the fixed cost of
+  waking the thread pool, about 40–80 µs, means threads only pay from about 10⁴ items.
+- **The `simd128` build is worth shipping.** With the page visible, nothing got slower. SRKit's own N-body loop got
+  1.5× faster from auto-vectorisation alone (3.0 → 2.0 ns a pair), prepared aberration 1.3×, and the hand-written
+  `simd32` kernel ran at 0.7–0.8 ns a pair against 2.7–3.0 for the plain build. WebAssembly with `simd128` is within
+  1.5× of native NEON on every SIMD kernel.
+- **Chrome and Safari agree** to within about 15 % on most WebAssembly cases once both pages are visible (25 % on a few). Safari is
+  a little faster on the exact clocks (384-bit arrival check: 38 ns against 53).
+- **numpy** (`f64`, Accelerate) is 7× slower than SRKit's prepared aberration and 17× slower than its N-body loop.
+  Every step is a separate pass over the arrays, with temporaries.
+- **The round 1–5 batch cases on this Mac** (median of three, native / Node): `aberrate/prepared` 5.5 / 8.0 ns,
+  `InertialView` 10.5 / 22 ns a vertex, Newtonian 2.7 / 2.9 ns a pair at 512 bodies, 1PN at 64 bodies 1.9 / 2.1 µs a
+  body. That is 1.4–3× the Xeon's speed natively; the Node ratio is smaller.
+- **Exact clocks** (`results/m5-clocks/summary.md`): SRKit's 384-bit arrival check takes 10 ns native, 57 ns in Node,
+  and 38–53 ns in the browsers, against `num-bigint` at 99 ns and JavaScript `BigInt` at 76 ns (Node) and 130–140 ns
+  (browsers). A worldline sighting takes 164 ns native and 175–185 ns in the browsers, 14–15× faster than the naive
+  solver.
 
 ## Next
 
-- WebAssembly threads for the N-body pair loop (needs a cross-origin-isolated page; GitHub Pages cannot set those
-  headers itself, so inferred to need a service worker).
-- The demos' star field and ship drawing through the `f32` form of round 1 on the GPU (already GLSL per pixel; the
-  star catalogue could move to a compute pass).
-- A WebGPU Newtonian force pass in the demos for large swarms (debris, fleets), relative coordinates, `f64` 1PN
-  correction kept on the CPU.
-- Native timings on Apple silicon.
+- **A GPU backend for N-body**, in this order:
+  - relative coordinates: round 6 measured 1.7 × 10⁻² error without them and 10⁻⁵ with them;
+  - a decomposition that fills the GPU at small N: split each body's sources over a threadgroup, since 1,000 bodies
+    make only 4 threadgroups on a 40-core GPU;
+  - then an O(N log N) method (Barnes–Hut or particle–mesh), or forces updated less often than frames, because a
+    direct sum fits a 120 Hz frame only up to about 2–3 × 10⁴ bodies.
+
+  The `f64` CPU path stays the reference, and 1PN terms stay on the CPU in `f64`.
+- **The first-person renderer at many bodies**: per-body relativity is not its limit (10⁶ light-cone meetings take
+  0.06 ms on the GPU). The thing to profile is the crowd test's remap pass, which grew from 3.1 to 8.8 ms between
+  3 × 10⁴ and 10⁵ points (a GPU frame capture of that step).
+- **Ship the `simd128` build**, and the explicit SIMD kernels (`src/simd.rs`) in SRKit's own N-body loop; both are
+  bench-only for now. The engine's loop would then do ordered pairs in lanes, which changes the summation order, so
+  bit-identity between native and wasm needs the same lane order on both (inferred; to check with `tools/bits.js`).
+- **Threads**: WebAssembly threads for the pair loop need a cross-origin-isolated page. GitHub Pages cannot set those
+  headers itself, so this is inferred to need a service worker. Natively, 18 threads gave 10–14× over one core.
+- **Keep GPU outputs on the GPU.** Browser read-back costs 0.4 ms plus 5 to 10 ns an item. For aberration and
+  vertices that is more than the CPU's own SIMD path at every size measured.
+- **Benchmark with the page visible.** The page now logs visibility; a hidden page ran 2–2.6× slower in round 6.

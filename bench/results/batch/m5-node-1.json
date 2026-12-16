@@ -1,0 +1,17 @@
+{
+  "target": "m5-node-1",
+  "node": "v22.23.1",
+  "ns_per_item": {
+    "aberrate/scalar": 136.534,
+    "aberrate/prepared": 7.991,
+    "aberrate/prepared_many": 9.222,
+    "seen/inertial_scalar": 121.033,
+    "seen/inertial_prepared": 22.384,
+    "seen/born_scalar": 209.903,
+    "nbody/newton_64": 2.899,
+    "nbody/newton_512": 3.069,
+    "nbody/1pn_16": 533.483,
+    "nbody/1pn_64": 2134.686,
+    "worldline/send_scalar": 189.749
+  }
+}
