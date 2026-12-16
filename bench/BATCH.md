@@ -1255,19 +1255,19 @@ whose latency is over 8.3 ms:
 | 3 | 7.2–7.5 ms / 8.35–8.37 ms / 6 % | 6.9–7.3 ms / 8.34–8.36 ms / 2–4 % |
 
 With one frame in flight, the GPU's frame and the CPU's settling run one after the other: 5–6.5 ms on the GPU,
-1–2.5 ms of round trip and settling. Together they just miss 8.3 ms, so only every other display frame gets a new
+2.5–3.3 ms of round trip and settling. Together they just miss 8.3 ms, so only every other display frame gets a new
 frame, about 60 a second. With two in flight, the CPU settles one frame while the GPU runs the next: 120 frames a
 second, with decisions 7.2–7.5 ms after each frame starts. A third frame in flight adds little.
 
 The CPU scan (16 workers, no GPU filter) already reached 120 Hz with one frame in flight. It runs alongside the GPU's
-frame, and its 6.3–7.0 ms fits, at the cost of 16 busy cores.
+frame, and its 6.1–7.0 ms fits, at the cost of 16 busy cores.
 
 **Without an N-body frame,** the GPU filter plus 4 workers takes 1.3–1.6 ms a frame (0 late in both browsers); a
 4-worker CPU scan takes 8 ms (31–43 % late).
 
 **10⁶-body frame:** too slow for 120 Hz in both browsers. Chrome's GPU needs about 8 ms, and frames finish every
-8.5 ms with two in flight. Safari's GPU time rose from 9 ms to 15–20 ms beside the 16-worker CPU scan or with two
-frames in flight (frames every 17–25 ms). That fits round 14's shared power budget, but the browser case is not
+8.5 ms with two in flight. Safari's GPU time rose from 9 ms in the first run to 15–20 ms in every later run (beside the CPU scan, at 1 worker, and with two
+frames in flight; frames every 17–25 ms). Round 14's shared power budget may explain part of it; it was not
 measured further.
 
 **The controller.** With one frame in flight it stays at 1–2 workers, since the GPU sets the pace. With the extra
