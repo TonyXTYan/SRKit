@@ -1,0 +1,26 @@
+21:16:09 block start
+21:16:09 start r15b-chrome-main-if1 Google Chrome
+21:17:07 end r15b-chrome-main-if1
+21:17:07 start r15b-chrome-main-if2 Google Chrome
+21:18:05 end r15b-chrome-main-if2
+21:18:05 start r15b-chrome-main-if3 Google Chrome
+21:19:04 end r15b-chrome-main-if3
+21:19:04 start r15b-chrome-heavy-if1 Google Chrome
+21:19:42 end r15b-chrome-heavy-if1
+21:19:42 start r15b-chrome-heavy-if2 Google Chrome
+21:20:20 end r15b-chrome-heavy-if2
+21:20:20 start r15b-chrome-nonbody Google Chrome
+21:21:08 end r15b-chrome-nonbody
+21:21:08 start r15b-safari-main-if1 Safari
+21:22:06 end r15b-safari-main-if1
+21:22:07 start r15b-safari-main-if2 Safari
+21:23:05 end r15b-safari-main-if2
+21:23:05 start r15b-safari-main-if3 Safari
+21:24:03 end r15b-safari-main-if3
+21:24:03 start r15b-safari-heavy-if1 Safari
+21:24:41 end r15b-safari-heavy-if1
+21:24:41 start r15b-safari-heavy-if2 Safari
+21:25:19 end r15b-safari-heavy-if2
+21:25:20 start r15b-safari-nonbody Safari
+21:26:08 end r15b-safari-nonbody
+21:26:08 block end

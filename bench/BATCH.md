@@ -1236,6 +1236,54 @@ This is the clearest case of precision deciding the CPU–GPU split.
   three frames in flight would hide that, at a frame's latency: safe, because the CPU settles exactly whenever it runs.
   Not tried yet.
 
+## Round 15b: the same at 120 Hz, with frames in flight
+
+Round 15 again with the display at up to 120 Hz (animation frames 8.3 ms apart, as measured), the end timestamp on
+a marker pass that binds the frame's last outputs, and 1, 2 or 3 frames in flight (`?inflight=`). 10 s a
+configuration, 21:16–21:26, laptop idle, windows visible, thermal Nominal throughout. Exactness held: every main page
+(both browsers, 1–3 frames in flight) found all 4,049 checked arrivals, with none missed. Raw: `results/round15b/`;
+table: `python3 -I tools/summarise_r15.py results/round15b`.
+
+**3 × 10⁵-body frame plus the arrival pass, the GPU filter with 1 or 4 workers.** "Latency" is frame start to
+decisions done (median); "interval" is the time between finished frames (median); "late" is the share of frames
+whose latency is over 8.3 ms:
+
+| Frames in flight | Chrome latency / interval / late | Safari latency / interval / late |
+|---:|---|---|
+| 1 | 8.5–9.1 ms / 15.8–16.5 ms / 56–75 % | 7.7–9.4 ms / 8.6–16.4 ms / 23–85 % |
+| 2 | 7.3–7.5 ms / 8.34 ms / 5–6 % | 7.2–7.4 ms / 8.32–8.34 ms / 4.5 % |
+| 3 | 7.2–7.5 ms / 8.35–8.37 ms / 6 % | 6.9–7.3 ms / 8.34–8.36 ms / 2–4 % |
+
+With one frame in flight, the GPU's frame and the CPU's settling run one after the other: 5–6.5 ms on the GPU,
+1–2.5 ms of round trip and settling. Together they just miss 8.3 ms, so only every other display frame gets a new
+frame, about 60 a second. With two in flight, the CPU settles one frame while the GPU runs the next: 120 frames a
+second, with decisions 7.2–7.5 ms after each frame starts. A third frame in flight adds little.
+
+The CPU scan (16 workers, no GPU filter) already reached 120 Hz with one frame in flight. It runs alongside the GPU's
+frame, and its 6.3–7.0 ms fits, at the cost of 16 busy cores.
+
+**Without an N-body frame,** the GPU filter plus 4 workers takes 1.3–1.6 ms a frame (0 late in both browsers); a
+4-worker CPU scan takes 8 ms (31–43 % late).
+
+**10⁶-body frame:** too slow for 120 Hz in both browsers. Chrome's GPU needs about 8 ms, and frames finish every
+8.5 ms with two in flight. Safari's GPU time rose from 9 ms to 15–20 ms beside the 16-worker CPU scan or with two
+frames in flight (frames every 17–25 ms). That fits round 14's shared power budget, but the browser case is not
+measured further.
+
+**The controller.** With one frame in flight it stays at 1–2 workers, since the GPU sets the pace. With the extra
+logic load in Safari it swung between 2 and 16 workers. Safari's timings are noisier, and a step every 10 frames is
+too eager. It needs smoothing (an average over more frames, or a band of tolerance) before it can be trusted.
+
+**Caveats.**
+- **Chrome's GPU timer still fails in the CPU-scan configurations** (0 ms). There the marker binds only the N-body
+  output, and that did not order it. Where the arrival pass runs, the readings (4.5–6.3 ms) agree with Safari's.
+- **Safari had single frames of about 1 s** with 16 workers (three runs, one frame each).
+
+**What this means (inferred).** At 120 Hz, two frames in flight are what make GPU estimates plus exact CPU decisions
+fit: 120 frames a second, decisions 7.2–7.5 ms after each frame starts, about 1 ms of CPU on one or two workers. The
+cost is one frame of latency on decisions, and that is safe: the decisions are exact whenever they run, and a
+display frame is far shorter than any light-travel time in the game.
+
 ## Next
 
 - **The GPU N-body backend, after round 10.** Built: the tree on the GPU (0.9 ms Metal, 1.1 ms Chrome, 2.2 ms Safari at
@@ -1263,10 +1311,10 @@ This is the clearest case of precision deciding the CPU–GPU split.
   `tools/summarise_r12.py`. QoS is macOS-only: elsewhere the tool runs with no QoS (`"qos_supported": false`) until
   nice values or thread priorities are added.
 - **CPU and GPU together on light arrivals** (round 15): the GPU filter plus exact CPU settling is exact, and about
-  30–50× cheaper for the CPU than scanning. Far events need f64 rebasing on the CPU. Built for round 15b (a 120 Hz
-  display, not yet timed): the end timestamp on a marker pass that binds the frame's last outputs, so the browser
-  orders it after them (a smoke test gives 2.7 ms in Chrome), and `?inflight=1..3` frames in flight. Script
-  `tools/run_r15b.sh`. Still to do: a seat that changes course mid-run (rebasing spread over frames).
+  30–50× cheaper for the CPU than scanning. Far events need f64 rebasing on the CPU. Round 15b (120 Hz): two
+  frames in flight reach 120 frames a second with decisions 7.2–7.5 ms after each frame starts. Still to do: a seat
+  that changes course mid-run (rebasing spread over frames); a smoother controller; Chrome's GPU timer in CPU-scan
+  frames.
 - **The frame on the GPU, the CPU free for slack work** (round 14): with GPU headroom, user-initiated slack on the
   Performance cores takes 76 % of the CPU at 0.4 % frames late; near the GPU budget, CPU load takes the GPU's power.
   Next: the same in a browser (WebGPU frame, slack in web workers), and frames with two or three in flight.
