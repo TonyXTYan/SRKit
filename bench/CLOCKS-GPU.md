@@ -149,6 +149,24 @@ To time it on a Mac (Dawn runs WebGPU on Metal; the WGSL is the same):
 (cd bench/web && npm ci && node clocks_gpu.mjs /tmp/clocks.bin --time 100000)
 ```
 
+## On a real GPU: Apple M5 Max (16 Dec 2026)
+
+Run on Tony's Mac (adapter `apple / metal-3 / apple-m5-max`, Dawn through the `webgpu` package 0.6.2, macOS 27.2.1),
+with the commands above. Correctness only: the machine was in use, so no timing from it is a result.
+
+- **Every vector: bytewise equal.** All 94 sets, 74,139 items, at 384, 512, 768 and 1,024 bits, pairs and scans, all
+  seven resolutions, and the round-15 scene (18 scans at 384 bits, 6 at 1,024): no code differs (measured).
+- **Large scans: bytewise equal.** `--time N` now checks its codes too (item `k` repeats item `k mod n`, whose code
+  SRKit gave). At N = 10, 100, 10^4, 10^5, 3 × 10^5 and 10^6, at 384 and 1,024 bits: no code differs (measured; peak
+  memory about 0.56 GB at 10^6).
+- **Nothing in WGSL or Metal broke.** The adapter grants 4 GiB storage bindings and buffers; every shader compiled;
+  no validation error.
+- **One crash, in the runner, now fixed.** `clocks_gpu.mjs` held the object from `create()` only in a `const`; the
+  package keeps Dawn alive only while that object is referenced. At 1,024 bits with 3 × 10^5 events or more, V8
+  collected it mid-run and Dawn crashed in `InstanceBase::ProcessEvents` (use after free, exit 139; lldb backtrace).
+  The runner now keeps it on `globalThis`. Lavapipe in CI never hit it, probably because its runs collect at other
+  moments (*inferred*).
+
 ## What is not done
 
 - **Metal.** Not written: CI has no Apple GPU to test it on, and the WGSL already runs on Apple GPUs through WebGPU

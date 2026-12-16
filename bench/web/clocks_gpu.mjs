@@ -182,7 +182,11 @@ fn scan(@builtin(global_invocation_id) gid: vec3<u32>) {
 // ---- run ----
 const { create, globals } = await import('webgpu');
 Object.assign(globalThis, globals);
-const gpu = create([]);
+// Dawn lives only while the object from create() is referenced (the webgpu package's README, "Lifetime"), so keep it
+// on globalThis. Held only by a const, V8 collected it mid-run on an Apple M5 Max (Metal) after large allocations
+// (1,024-bit scans of 3 x 10^5 events and more), and Dawn crashed in InstanceBase::ProcessEvents (use after free,
+// exit 139). Lavapipe in CI never hit it.
+const gpu = (globalThis.__srkitGpu = create([]));
 const adapter = await gpu.requestAdapter();
 if (!adapter) { console.error('no WebGPU adapter'); process.exit(1); }
 const device = await adapter.requestDevice({
@@ -282,14 +286,19 @@ if (timeN && bad === 0) {
     const [kind, L, f0, f1, s0, s1, n] = take(7);
     const frame = kind === 1 ? take(L + 12) : new Uint32Array(0);
     const stride = kind === 0 ? 2 * L + 12 : L + 12;
-    const it = take(n * stride); take(n);
+    const it = take(n * stride); const want = take(n);
     if (kind !== 1 || seen.has(L) || n < 100) continue;
     seen.add(L);
     const big = new Uint32Array(timeN * stride);
     for (let k = 0; k < timeN; k++) big.set(it.subarray((k % n) * stride, (k % n + 1) * stride), k * stride);
     const prm = new Uint32Array([timeN, f0, f1, s0, s1, ...frame]);
-    const { ms } = await run(L, 1, prm, big, timeN, true);
-    console.log(`time: scan of ${timeN} events at ${32 * L} bits: ${ms.toFixed(2)} ms a dispatch, ${(ms * 1e6 / timeN).toFixed(2)} ns/event (no read-back)`);
+    const { out, ms } = await run(L, 1, prm, big, timeN, true);
+    // the large scan is checked too: item k repeats item k mod n, whose code SRKit gave
+    let diff = 0, first = -1;
+    for (let k = 0; k < timeN; k++) if (out[k] !== want[k % n]) { diff++; if (first < 0) first = k; }
+    if (diff) { bad += diff; console.error(`FAIL scan of ${timeN} events at ${32 * L} bits: ${diff} differ, first item ${first}: GPU ${out[first]}, SRKit ${want[first % n]}`); }
+    console.log(`time: scan of ${timeN} events at ${32 * L} bits: ${ms.toFixed(2)} ms a dispatch, ${(ms * 1e6 / timeN).toFixed(2)} ns/event (no read-back); codes ${diff ? `${diff} differ` : 'bytewise equal to SRKit\'s'}`);
   }
+  if (gpuError) { console.error(`GPU error: ${gpuError}`); bad++; }
 }
 process.exit(bad ? 1 : 0);
