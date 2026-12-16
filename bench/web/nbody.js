@@ -214,7 +214,11 @@ function check(x, m, o, order) {
   const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
   const L = adapter.limits;
   const hasTs = adapter.features.has('timestamp-query') && q.get('ts') !== '0';   // ?ts=0 leaves the feature off
-  const device = await adapter.requestDevice({ requiredFeatures: hasTs ? ['timestamp-query'] : [], requiredLimits: { maxStorageBufferBindingSize: L.maxStorageBufferBindingSize, maxBufferSize: L.maxBufferSize } });
+  // the subgroup-ballot scatter (gputree.js): with `subgroups` and a subgroup size of exactly 32; ?sg=0 turns it off
+  const ai = adapter.info || {};
+  const useSg = adapter.features.has('subgroups') && ai.subgroupMinSize === 32 && ai.subgroupMaxSize === 32 && q.get('sg') !== '0';
+  result.subgroup_sort = useSg; result.subgroup_sizes = [ai.subgroupMinSize, ai.subgroupMaxSize];
+  const device = await adapter.requestDevice({ requiredFeatures: [...(hasTs ? ['timestamp-query'] : []), ...(useSg ? ['subgroups'] : [])], requiredLimits: { maxStorageBufferBindingSize: L.maxStorageBufferBindingSize, maxBufferSize: L.maxBufferSize } });
   result.timestamp_query = hasTs;
   device.lost.then((e) => log(`DEVICE LOST: ${e.message}`));
   result.adapter = { vendor: adapter.info?.vendor, architecture: adapter.info?.architecture, maxBufferSize: L.maxBufferSize };
@@ -226,7 +230,7 @@ function check(x, m, o, order) {
     reduce: device.createComputePipeline({ layout: 'auto', compute: { module: device.createShaderModule({ code: WGSL_REDUCE }), entryPoint: 'reduce' } }),
     bh: device.createComputePipeline({ layout: 'auto', compute: { module: device.createShaderModule({ code: WGSL_BH }), entryPoint: 'bh' } }),
   };
-  const TP = makeTreePipelines(device);
+  const TP = makeTreePipelines(device, { subgroups: useSg });
   async function submitOne(passes, k = 1) {   // all dispatches in one compute pass (writes are visible between dispatches)
     const enc = device.createCommandEncoder(); const cp = enc.beginComputePass();
     for (let r = 0; r < k; r++) for (const ps of passes) { cp.setPipeline(ps.p); cp.setBindGroup(0, ps.g); cp.dispatchWorkgroups(...ps.wg); }
@@ -263,7 +267,7 @@ function check(x, m, o, order) {
   for (const method of methods) {
     let last = null;
     for (const n of sizes) {
-      const isGpuTree = method.startsWith('gbo');
+      const isGpuTree = method.startsWith('gbo') || method.startsWith('gqo'), withQuad = method.startsWith('gqo');
       const isBh = method.startsWith('bh') || isGpuTree;
       const work = (k) => (isBh ? k * Math.log2(Math.max(k, 2)) : k * k);
       if (method === 'split' && n > 300000) { result.rows.push({ method, n, skipped: 'above 3e5 the best split is one slice' }); break; }
@@ -281,11 +285,12 @@ function check(x, m, o, order) {
       const pmData = new Float32Array(4 * n);
       let order = null, extra = {}, run, cleanup = [], runPasses = null, afterWalk = null;
       if (isGpuTree) {
-        const theta = method === 'gbo' ? 0.5 : Number(method.slice(3));
+        const theta = method.length === 3 ? 0.5 : Number(method.slice(3));
         for (let i = 0; i < n; i++) pmData.set([rel[3 * i], rel[3 * i + 1], rel[3 * i + 2], m[i]], 4 * i);
         device.queue.writeBuffer(inB, 0, pmData);
-        const T = makeTree(device, TP, n, inB, accB); cleanup.push(T);
-        const names = ['keys', 'sort', 'sums', 'nodes', 'relink'], all = names.flatMap((st) => T.stages[st]);
+        const T = makeTree(device, TP, n, inB, accB, { quad: withQuad, quadPasses: Number(q.get('qpasses') || 64) }); cleanup.push(T);
+        const names = withQuad ? ['keys', 'sort', 'sums', 'nodes', 'quad', 'relink'] : ['keys', 'sort', 'sums', 'nodes', 'relink'];
+        const all = names.flatMap((st) => T.stages[st]);
         const tb = await timePass((k) => submitOne(all, k));
         extra.theta = theta; extra.tree_build_ms_gpu = tb.s * 1e3; extra.build_K = tb.K; extra.dispatches = all.length; extra.build_stages_ms = {};
         // The stage-by-stage timing and the structure check now run after the walk is timed (afterWalk below): with
@@ -293,6 +298,17 @@ function check(x, m, o, order) {
         afterWalk = async () => {
           for (const st of names) extra.build_stages_ms[st] = (await timePass((k) => submitOne(T.stages[st], k))).s * 1e3;
           await submitOne(all);
+          if (withQuad) extra.quad_passes = Number(q.get('qpasses') || 64);
+          if (withQuad && n > 1) {   // the root's flag and Q against a direct f64 sum over the bodies (relative coordinates, f32)
+            extra.quad_root_done = new Uint32Array(await readBuf(T.readyA, 4))[0] === 1;
+            const gq = new Float32Array(await readBuf(T.quadB, 32));
+            let M = 0, c = [0, 0, 0]; for (let i = 0; i < n; i++) { const w = Math.fround(m[i]); M += w; for (let a = 0; a < 3; a++) c[a] += w * Math.fround(rel[3 * i + a]); }
+            c = c.map((v) => v / M); const cq = [0, 0, 0, 0, 0, 0];
+            for (let i = 0; i < n; i++) { const w = Math.fround(m[i]), d = [0, 1, 2].map((a) => Math.fround(rel[3 * i + a]) - c[a]), r2 = d[0] ** 2 + d[1] ** 2 + d[2] ** 2;
+              for (let a = 0; a < 3; a++) cq[a] += w * (3 * d[a] * d[a] - r2); cq[3] += 3 * w * d[0] * d[1]; cq[4] += 3 * w * d[0] * d[2]; cq[5] += 3 * w * d[1] * d[2]; }
+            const g6 = [gq[0], gq[1], gq[2], gq[3], gq[4], gq[5]], sc = Math.max(...cq.map(Math.abs));
+            extra.root_quad_rel_err = Math.max(...g6.map((v, k) => Math.abs(v - cq[k]))) / sc;
+          }
           extra.check = checkTree(new Uint32Array(await readBuf(T.keysA, 4 * n)), new Uint32Array(await readBuf(T.valsA, 4 * n)), await readBuf(T.nodes2, 48 * Math.max(n - 1, 1)), new Int32Array(await readBuf(T.rope2, 4 * n)), m);
         };
         await submitOne(all);

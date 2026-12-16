@@ -268,6 +268,55 @@ struct Bh { n: u32, first: u32, theta2: f32, pad: u32 };
   }
   acc[i] = vec4f(s, capped); }`,
 };
+// Quadrupoles (gqo), level by level: WGSL has no device-wide fences, so Metal's one-pass climb with an atomic counter
+// is not safe here. Each pass finishes every node whose two children were finished in an earlier pass (bodies count
+// as finished); `rin`/`rout` are the done flags of the previous and this pass, swapped between passes. 64 passes
+// exceed the tree's depth; the check reads the root's flag. Q about the node's centre of mass, traceless, stored as
+// (Qxx, Qyy, Qzz, Qxy), (Qxz, Qyz, 0, 0).
+SRC.quad = `${U}
+struct Node { com_m: vec4f, box: vec4f, link: vec4i };
+@group(0) @binding(0) var<storage, read> nodes: array<Node>;
+@group(0) @binding(1) var<storage, read> pms: array<vec4f>;
+@group(0) @binding(2) var<storage, read_write> quad: array<vec4f>;
+@group(0) @binding(3) var<storage, read> rin: array<u32>;
+@group(0) @binding(4) var<storage, read_write> rout: array<u32>;
+@group(0) @binding(5) var<uniform> u: U;
+var<private> d1: vec3f; var<private> d2: vec3f;
+fn addChild(m: f32, d: vec3f, q0: vec4f, q1: vec4f) {
+  let r2 = dot(d, d);
+  d1 += q0.xyz + m * (3.0 * d * d - vec3f(r2));
+  d2 += vec3f(q0.w, q1.x, q1.y) + m * 3.0 * vec3f(d.x * d.y, d.x * d.z, d.y * d.z);
+}
+@compute @workgroup_size(256) fn main(@builtin(global_invocation_id) g: vec3u) {
+  let i = i32(g.x); let n = i32(u.n);
+  if (i >= n - 1) { return; }
+  if (u.a == 0u) { rout[i] = 0u; return; }            // pass 0 clears
+  if (rin[i] != 0u) { rout[i] = 1u; return; }
+  let nd = nodes[i];
+  let left = nd.link.w; let last = nd.link.z;
+  let gg = select(left, -(left + 2), left < 0);
+  let right = select(gg + 1, -(gg + 3), last == gg + 1);
+  if ((left >= 0 && rin[left] == 0u) || (right >= 0 && rin[right] == 0u)) { rout[i] = 0u; return; }
+  d1 = vec3f(0.0); d2 = vec3f(0.0);
+  let c = nd.com_m.xyz;
+  for (var t = 0; t < 2; t++) {
+    let k = select(left, right, t == 1);
+    if (k < 0) { let b = pms[-(k + 2)]; addChild(b.w, b.xyz - c, vec4f(0.0), vec4f(0.0)); }
+    else { let cm = nodes[k].com_m; addChild(cm.w, cm.xyz - c, quad[2 * k], quad[2 * k + 1]); }
+  }
+  quad[2 * i] = vec4f(d1, d2.x); quad[2 * i + 1] = vec4f(d2.y, d2.z, 0.0, 0.0);
+  rout[i] = 1u;
+}`;
+// the walk with each accepted cell's quadrupole: a = M d / r^3 - Q d / r^5 + (5/2) (d.Q.d) d / r^7, d = com - p
+SRC.walkq = SRC.walk
+  .replace('@group(0) @binding(4) var<storage, read> rope: array<i32>;', '@group(0) @binding(4) var<storage, read> rope: array<i32>;\n@group(0) @binding(5) var<storage, read> quad: array<vec4f>;')
+  .replace('let inv = inverseSqrt(r2); s += d * (nd.com_m.w * inv * inv * inv); k = nd.link.x;',
+    `let inv = inverseSqrt(r2); let inv2 = inv * inv; let inv3 = inv2 * inv; let inv5 = inv3 * inv2;
+      let q0 = quad[2 * k]; let q1 = quad[2 * k + 1];
+      let qd = vec3f(q0.x * d.x + q0.w * d.y + q1.x * d.z, q0.w * d.x + q0.y * d.y + q1.y * d.z, q1.x * d.x + q1.y * d.y + q0.z * d.z);
+      s += d * (nd.com_m.w * inv3) - qd * inv5 + d * (2.5 * dot(d, qd) * inv5 * inv2); k = nd.link.x;`);
+if (SRC.walkq === SRC.walk) throw new Error('walkq: replace failed');
+
 const scanSrc = (T, zero, add) => `${U}
 ${I64}
 @group(0) @binding(0) var<storage, read_write> a: array<${T}>;
@@ -292,8 +341,52 @@ var<workgroup> buf: array<${T}, 256>;
 SRC.scanU = scanSrc('u32', '0u', (x, y) => `(${x} + ${y})`);
 SRC.scanL = scanSrc('vec2u', 'vec2u(0u)', (x, y) => `add64(${x}, ${y})`);
 
-export function makeTreePipelines(device) {
+// The scatter with subgroup ballots (as Metal's): used when the device has `subgroups` and a subgroup size of exactly
+// 32 (pass { subgroups: true }). WGSL has no subgroup index builtin, so this assumes each subgroup is 32 consecutive
+// local invocations, as on Apple GPUs; the tree check's "keys sorted, a permutation" would catch a different layout.
+// A key's rank among equal digits in its subgroup comes from eight ballots; subgroups then take offsets in order,
+// so the scatter stays stable.
+const SCATTER_SG = `enable subgroups;
+${U}
+@group(0) @binding(0) var<storage, read> kin: array<u32>;
+@group(0) @binding(1) var<storage, read> vin: array<u32>;
+@group(0) @binding(2) var<storage, read_write> kout: array<u32>;
+@group(0) @binding(3) var<storage, read_write> vout: array<u32>;
+@group(0) @binding(4) var<storage, read> hist: array<u32>;
+@group(0) @binding(5) var<uniform> u: U;
+var<workgroup> sgc: array<u32, 2048>;   // 8 subgroups x 256 digits
+var<workgroup> base: array<u32, 256>;
+@compute @workgroup_size(256) fn main(@builtin(workgroup_id) w: vec3u, @builtin(local_invocation_index) lid: u32,
+                                      @builtin(subgroup_invocation_id) lane: u32) {
+  base[lid] = hist[lid * u.b + w.x];
+  for (var s = 0u; s < 8u; s++) { sgc[s * 256u + lid] = 0u; }
+  workgroupBarrier();
+  let k = w.x * 256u + lid;
+  let ok = k < u.n;
+  let key = select(0u, kin[min(k, u.n - 1u)], ok);
+  let d = (key >> u.a) & 255u;
+  var m = subgroupBallot(ok).x;
+  for (var bit = 0u; bit < 8u; bit++) {
+    let on = ((d >> bit) & 1u) != 0u;
+    let v = subgroupBallot(on).x;
+    m &= select(~v, v, on);
+  }
+  let rank = countOneBits(m & ((1u << lane) - 1u));
+  let sg = (lid - lane) / 32u;
+  if (ok && rank == 0u) { sgc[sg * 256u + d] = countOneBits(m); }
+  workgroupBarrier();
+  var run = 0u;
+  for (var s = 0u; s < 8u; s++) { let c = sgc[s * 256u + lid]; sgc[s * 256u + lid] = run; run += c; }
+  workgroupBarrier();
+  if (ok) { let dst = base[d] + sgc[sg * 256u + d] + rank; kout[dst] = key; vout[dst] = vin[k]; }
+}`;
+
+export function makeTreePipelines(device, opts = {}) {
   const P = {};
+  if (opts.subgroups) {
+    const module = device.createShaderModule({ code: SCATTER_SG });
+    P.scatterSG = device.createComputePipeline({ layout: 'auto', compute: { module, entryPoint: 'main' } });
+  }
   for (const [name, code] of Object.entries(SRC)) {
     const module = device.createShaderModule({ code });
     if (name.startsWith('scan')) {
@@ -307,7 +400,7 @@ export function makeTreePipelines(device) {
 /// Buffers and the list of dispatches for n bodies whose f32 positions and masses are in `inB` (original order).
 /// Returns { stages: {keys, sort, sums, nodes, relink}: [{p, g, wg}], walk(theta): passes, pms, nodes2, rope2, keysA,
 /// valsA, destroy }.
-export function makeTree(device, P, n, inB, accB) {
+export function makeTree(device, P, n, inB, accB, opts = {}) {
   const S = GPUBufferUsage, own = [];
   const mk = (size, extra = 0) => { const b = device.createBuffer({ size: Math.max(16, size), usage: S.STORAGE | extra }); own.push(b); return b; };
   const uni = (words) => { const b = device.createBuffer({ size: 16, usage: S.UNIFORM | S.COPY_DST }); device.queue.writeBuffer(b, 0, new Uint32Array(words)); own.push(b); return b; };
@@ -337,14 +430,27 @@ export function makeTree(device, P, n, inB, accB) {
     sums: [{ p: P.gather, g: bg(P.gather, [inB, valsA, bb, pms, q, un]), wg: g256(n + 1) }, ...scan(P.scanL, q, 4 * (n + 1), 8)],
     nodes: [{ p: P.nodes, g: bg(P.nodes, [keysA, q, bb, nodes, rope, un]), wg: g256(n) }],
     relink: [{ p: P.relink, g: bg(P.relink, [nodes, rope, nodes2, rope2, un]), wg: g256(n) }],
+    quad: [],
   };
   let [ki, vi, ko, vo] = [keysA, valsA, keysB, valsB];
   for (let pass = 0; pass < 4; pass++) {
     const ua = uni([n, 8 * pass, blocks, 0]);
     stages.sort.push({ p: P.hist, g: bg(P.hist, [ki, hist, ua]), wg: [blocks] });
     stages.sort.push(...scan(P.scanU, hist, 256 * blocks, 4));
-    stages.sort.push({ p: P.scatter, g: bg(P.scatter, [ki, vi, ko, vo, hist, ua]), wg: [blocks] });
+    const sc = P.scatterSG || P.scatter;
+    stages.sort.push({ p: sc, g: bg(sc, [ki, vi, ko, vo, hist, ua]), wg: [blocks] });
     [ki, vi, ko, vo] = [ko, vo, ki, vi];
+  }
+  let quadB = null, readyA = null;
+  if (opts.quad) {   // 64 level passes (pass 0 clears the flags); ends with the flags of pass 63 in readyA
+    quadB = mk(32 * Math.max(n - 1, 1), S.COPY_SRC); readyA = mk(4 * Math.max(n - 1, 1), S.COPY_SRC); const readyB = mk(4 * Math.max(n - 1, 1));
+    const NP = opts.quadPasses || 64;   // even; each pass finishes one more level
+    for (let pass = 0; pass < NP; pass++) {
+      const [rin, rout] = pass % 2 === 0 ? [readyB, readyA] : [readyA, readyB];
+      stages.quad.push({ p: P.quad, g: bg(P.quad, [nodes, pms, quadB, rin, rout, uni([n, pass, 0, 0])]), wg: g256(n) });
+    }
+    // 64 passes: pass 63 writes readyB; one more copy pass writes readyA so the check reads the final flags there
+    stages.quad.push({ p: P.quad, g: bg(P.quad, [nodes, pms, quadB, readyB, readyA, uni([n, NP, 0, 0])]), wg: g256(n) });
   }
   const walk = (theta) => {
     const passes = [];
@@ -352,11 +458,13 @@ export function makeTree(device, P, n, inB, accB) {
       const ub = device.createBuffer({ size: 16, usage: S.UNIFORM | S.COPY_DST }); own.push(ub);
       const w = new ArrayBuffer(16); new Uint32Array(w, 0, 2).set([n, first]); new Float32Array(w, 8, 1)[0] = theta * theta; new Uint32Array(w, 12, 1)[0] = 1;
       device.queue.writeBuffer(ub, 0, w);
-      passes.push({ p: P.walk, g: bg(P.walk, [pms, accB, nodes2, ub, rope2]), wg: [Math.ceil(Math.min(262144, n - first) / 128)] });
+      passes.push(quadB
+        ? { p: P.walkq, g: bg(P.walkq, [pms, accB, nodes2, ub, rope2, quadB]), wg: [Math.ceil(Math.min(262144, n - first) / 128)] }
+        : { p: P.walk, g: bg(P.walk, [pms, accB, nodes2, ub, rope2]), wg: [Math.ceil(Math.min(262144, n - first) / 128)] });
     }
     return passes;
   };
-  return { stages, walk, keysA, valsA, nodes2, rope2, destroy: () => own.forEach((b) => b.destroy()) };
+  return { stages, walk, keysA, valsA, nodes2, rope2, quadB, readyA, destroy: () => own.forEach((b) => b.destroy()) };
 }
 
 /// The structure check of gpu/nbody_gpu.swift on read-back arrays: keys sorted, order a permutation, a walk that opens
