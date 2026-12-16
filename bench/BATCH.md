@@ -516,6 +516,12 @@ are still to do:
 
 ## Next
 
+**In CI since 16 Dec 2026** (on every push, standard runners, no GPU): the CPU fast paths against SRKit's `f64` paths
+(`tests/accuracy.rs`), and the WebGPU kernels of rounds 5 to 8, the GPU tree build included, run unchanged on a
+software GPU at up to 10⁴ items and checked against `f64` (`web/ci_gpu.mjs`, 93 checks). The `f64` references are
+checked against SRKit's binding to 10⁻¹⁵. The software GPU reproduces the M5 Max's errors: re-centring at 1,000 radii
+4.6 × 10⁻² raw against 10⁻⁴, and the GPU tree's median error the CPU octree's to 1–3 %. The Metal code is not in CI.
+
 - **The GPU N-body backend, after round 8.** Built so far: relative coordinates, the split direct sum for small N,
   and Barnes–Hut with the tree built on the GPU in Metal (0.9 ms at 10⁶). Still to do, in order:
   - time the WebGPU tree build (ported, checked, 2 ms at 10⁶ in a background pane) in Chrome and Safari with the page

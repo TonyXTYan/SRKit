@@ -1,7 +1,7 @@
 # Benchmarks
 
 How fast SRKit's exact clocks and its drawing path are, against the obvious alternatives, measured on one machine.
-Everything here is on this folder's own Cargo workspace, so the shipped crates, their lockfile and CI are untouched.
+Everything here is on this folder's own Cargo workspace, so the shipped crates and their lockfile are untouched.
 
     bash run_all.sh        # native and WebAssembly three times each, Python once; writes results/summary.md
 
@@ -25,6 +25,16 @@ The tree built on the GPU (round 8): `gbh` walks the binary radix tree as built,
 
     OUT=results/round8 gpu/nbody_gpu gbo,bh,gbo0.7,bh0.7 10,100,1000,10000,30000,100000,300000,1000000 30 cube
     python3 -I web/server.py      # then http://localhost:8765/nbody.html?label=chrome (keep the page visible)
+
+Checked in CI on every push (no GPU needed, no timings checked):
+
+    CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_PANIC=unwind cargo test --release --test accuracy
+    python3 -I ../tools/build_js.py && (cd web && npm ci && node ci_gpu.mjs)    # Linux: apt install mesa-vulkan-drivers
+
+The first bounds the CPU fast paths against SRKit's own `f64` paths. The second runs `web/page.js` and `web/nbody.js`
+unchanged in Node on a software GPU (Dawn on Mesa's lavapipe), at small sizes, and checks every row: the same WGSL
+and the same GPU tree build the benchmarks time, against `f64` references that it in turn checks against
+`dist/srkit.js`. The kernels and references the pages share are in `web/kernels.js`.
 
 Python needs `gmpy2` and `mpmath` (`PYTHON=/path/to/python bash run_all.sh` to pick an interpreter that has them).
 

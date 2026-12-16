@@ -1,0 +1,8 @@
+{
+  "name": "srkit-bench-web",
+  "private": true,
+  "description": "Only for CI: runs the benchmark pages' WebGPU kernels in Node on a software GPU (ci_gpu.mjs).",
+  "type": "module",
+  "scripts": { "ci": "node ci_gpu.mjs" },
+  "dependencies": { "webgpu": "0.6.2" }
+}
