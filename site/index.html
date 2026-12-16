@@ -204,6 +204,42 @@
   <p class="muted small">Medians of three runs on an Intel Xeon at 2.3 GHz with Rust 1.85, Node 22 and Python 3.13. The
   machine's speed drifted by up to two times between runs, so the ratios are firmer than the digits. Code, method and
   every row: <a href="https://github.com/TonyXTYan/SRKit/tree/main/bench">bench/</a>.</p>
+
+  <h3 style="margin-top:22px">Many at once: batches, SIMD and the GPU</h3>
+  <p>A star field or a fleet is one observer and many items, so the batch calls do the per-observer work once. On the
+  same Xeon core: aberration for many stars costs 16 ns a star instead of 210 (12 times faster; 13 in WebAssembly), a
+  ship vertex 30 ns instead of 181 (6 times), and 1PN forces for 64 bodies 32 times less (97 in WebAssembly), because
+  the three-body sums were rewritten from O(N<sup>3</sup>) to O(N<sup>2</sup>). These calls are in the crates and
+  agree with the one-at-a-time path to a few ulps.</p>
+  <p>The rest is prototyped in <code>bench/</code> and not yet in the crates: explicit SIMD, and GPU kernels in Metal
+  and WebGPU, all in <code>f32</code>. On a MacBook Pro with an Apple M5 Max (18 CPU cores, 40-core GPU), in Chrome 159
+  and Safari 27.2, per pass at a million items:</p>
+  <table>
+    <tr><th>Work, 10<sup>6</sup> items</th><th>Fastest CPU path</th><th>GPU</th></tr>
+    <tr><td>Aberration and Doppler of stars</td><td>1.0–1.1 ms (WebAssembly SIMD, one core); 0.25 ms (native, 18 cores)</td><td>0.034–0.049 ms</td></tr>
+    <tr><td>Gravity, every pair (direct sum)</td><td>47 s (18 cores, SIMD)</td><td>2.9–3.7 s Metal; 4.0–4.4 s WebGPU</td></tr>
+    <tr><td>Barnes–Hut tree build</td><td>132–175 ms (one core)</td><td>0.9 ms Metal; 1.1 ms Chrome; 2.2 ms Safari</td></tr>
+    <tr><td>A whole gravity step: tree, forces, move</td><td></td><td>6.2 ms Metal; 7.4 ms Chrome; 12.2 ms Safari</td></tr>
+  </table>
+  <p>So a million gravitating bodies fit a 120 Hz frame in Metal and Chrome when spread evenly, and a 60 Hz frame when
+  clustered (9.8 ms in Metal). The explicit SIMD pair loop alone is 2.1–2.4 times faster in <code>f64</code> and 4.8 in
+  <code>f32</code> on one core, and 3.5–3.9 in <code>f32</code> WebAssembly.</p>
+  <p>What <code>f32</code> costs, measured against <code>f64</code>. Aberrated directions are out by at most
+  9 &times; 10<sup>&minus;7</sup> rad (0.2&Prime;). Gravity in raw coordinates went badly wrong far from the origin: for
+  10<sup>5</sup> bodies 1,000 radii out, the worst body was off by 62% of a typical force. Working relative to the
+  centre of mass, kept in <code>f64</code>, brings that to 0.075%. At a million bodies the tree with quadrupoles (θ 0.8)
+  has a median force error of 0.2–0.3% and a worst of 1.3–1.7%. The GPU-built tree uses smaller leaves than the CPU's,
+  so the two no longer agree exactly; in CI, at 4,096 bodies (θ 0.5), its median error is 0.28% (uniform) and 0.21%
+  (clustered) against the CPU tree's 0.12% and 0.13%.</p>
+  <p>Exact decisions stay on the CPU. A GPU pass estimates which of 10<sup>6</sup> events have just become visible,
+  and workers settle the flagged ones with the exact clock: 30 to 50 times less CPU than scanning everything, 120
+  frames a second with two frames in flight beside a 300,000-body gravity step, and every one of 4,049 checked
+  arrivals delivered on its exact tick.</p>
+  <p class="muted small">All measured, medians of repeated runs. The GPU figures are GPU time from timestamps, without
+  upload and read-back. Browser runs were kept visible, since a partly hidden Safari run was 2–2.6 times slower. Every push runs
+  the WebGPU kernels and the tree build in CI on a software GPU (Mesa lavapipe), 95 checks against <code>f64</code>;
+  the Metal code is not in CI. Every round, raw file and caveat:
+  <a href="https://github.com/TonyXTYan/SRKit/blob/main/bench/BATCH.md">bench/BATCH.md</a>.</p>
 </section>
 
 <section id="diagrams">

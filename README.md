@@ -154,6 +154,27 @@ The emission event of a 17-segment worldline seen from an event takes 230 ns nat
 (73,000 and 21,000 per 60 Hz frame on one core), 17 times faster than stepping back and bisecting. One vertex of a
 ship with its aberration and Doppler shift takes 300 ns natively; the demos do that part on the GPU, not measured here.
 
+Many items at once, measured on the same core: the batch calls (`Aberration::apply_many`, `InertialView::seen_many`,
+`aberrateMany` in JavaScript) cost 16 ns a star and 30 ns a vertex, 12 and 6 times less than one call each (13 and
+4–6 in WebAssembly), and 1PN forces for 64 bodies are 32 times cheaper (97 in WebAssembly) since the three-body sums
+became O(N²). Explicit SIMD and GPU kernels in `f32` are prototyped in `bench/`, not in the crates. On an Apple M5 Max
+(18 CPU cores, 40-core GPU; Chrome 159, Safari 27.2), per pass at 10⁶ items, all measured:
+
+| Work, 10⁶ items | Fastest CPU path | GPU |
+|---|---|---|
+| Aberration and Doppler of stars | 1.0–1.1 ms (wasm SIMD, one core); 0.25 ms (native, 18 cores) | 0.034–0.049 ms |
+| Gravity, direct sum | 47 s (18 cores, SIMD) | 2.9–3.7 s Metal; 4.0–4.4 s WebGPU |
+| Barnes–Hut tree build | 132–175 ms (one core) | 0.9 ms Metal; 1.1 ms Chrome; 2.2 ms Safari |
+| Whole gravity step (tree, quadrupole forces at θ 0.8, move) | | 6.2 ms Metal; 7.4 ms Chrome; 12.2 ms Safari |
+
+Accuracy in `f32`: aberrated directions within 9 × 10⁻⁷ rad; gravity relative to the centre of mass (kept in `f64`)
+took the worst body of 10⁵ placed 1,000 radii out from 62 % of a typical force to 0.075 %; the tree's median force
+error is 0.2–0.3 % at 10⁶ (worst 1.3–1.7 %). The GPU-built tree has smaller leaves than the CPU's, so they no longer
+match exactly: at 4,096 bodies its median error is 0.21–0.28 % against 0.12–0.13 %, and CI holds it within 4×. A GPU
+pass that flags newly visible events, settled exactly on the CPU, keeps 120 frames a second beside a 3 × 10⁵-body
+gravity step with every checked arrival on its exact tick. CI runs the WebGPU kernels on a software GPU (95 checks);
+the Metal code is not in CI. Every round, figure and caveat: [`bench/BATCH.md`](bench/BATCH.md).
+
 ## Determinism
 
 Every transcendental goes through the pure-Rust `libm`; there is no `unsafe` outside the binding crates' export attributes, no threads, no hash-map iteration and no fused multiply-add. One build therefore gives the same bits on any IEEE 754 platform, and the WebAssembly build gives the same bits in every browser, which JavaScript's own `Math` does not promise.
