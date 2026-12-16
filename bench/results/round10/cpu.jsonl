@@ -33,3 +33,4 @@
 {"method": "bn0.8", "n": 1000000, "dist": "plummer", "threads": 18, "qos": "ui", "nodes": 227851, "build_ms": 10.010, "walk_ms": 217.280, "rel_median": 9.984e-1, "rel_max": 1.266e0}
 {"method": "bn0.8", "n": 100000, "dist": "cube", "threads": 18, "qos": "ui", "nodes": 34572, "build_ms": 2.189, "walk_ms": 5.202, "rel_median": 9.873e-1, "rel_max": 2.290e0}
 {"method": "bn0.8", "n": 1000000, "dist": "cube", "threads": 18, "qos": "ui", "nodes": 293066, "build_ms": 10.396, "walk_ms": 62.695, "rel_median": 9.972e-1, "rel_max": 1.512e0}
+{"method": "bq0.8", "n": 30000, "dist": "plummer", "threads": 6, "qos": "ui", "leaf": 16, "nodes": 7143, "build_ms": 0.586, "walk_ms": 14.665, "rel_median": 2.287e-3, "rel_max": 2.408e-2}

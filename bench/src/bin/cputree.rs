@@ -18,6 +18,7 @@
 //! Round 11: `srkit-cputree mix ...` runs a paced foreground frame beside a background filler (see `fn mix`).
 //! Round 12: `srkit-cputree pools ...` runs any frame pool beside any filler pool (see `fn pools`);
 //! `srkit-cputree machine` prints the core types it sees.
+//! Round 13: `srkit-cputree gaps ...` runs slack work in small chunks, free or only in the frame's idle time.
 
 use rayon::prelude::*;
 use std::io::Write;
@@ -279,59 +280,61 @@ fn tree(x: &[[f64; 3]], m: &[f64]) -> (Sorted, Vec<u32>, Vec<Node>) {
     (s, order, nodes)
 }
 
-/// near_only (`bn`): only the leaf sums (the near field), the part a GPU far-field walk would leave to the CPU in f64.
-fn walk(s: &Sorted, nodes: &[Node], theta: f64, quad: bool, near_only: bool) -> Vec<[f64; 3]> {
-    let t2 = theta * theta;
-    s.x.par_iter()
-        .with_min_len(256)
-        .map(|p| {
-            let mut a = [0.0f64; 3];
-            let mut i = 0usize;
-            while i < nodes.len() {
-                let nd = &nodes[i];
-                if nd.count > 0 {
-                    for b in nd.first as usize..(nd.first + nd.count) as usize {
-                        let d = [s.x[b][0] - p[0], s.x[b][1] - p[1], s.x[b][2] - p[2]];
-                        let r2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
-                        if r2 > 0.0 {
-                            let inv = 1.0 / (r2 * r2.sqrt());
-                            for k in 0..3 {
-                                a[k] += d[k] * s.m[b] * inv;
-                            }
-                        }
-                    }
-                    i = nd.next as usize;
-                    continue;
-                }
-                let d = [nd.com[0] - p[0], nd.com[1] - p[1], nd.com[2] - p[2]];
+/// The acceleration at p from the tree (stackless walk; t2 = theta²). near_only (`bn`): only the leaf sums (the
+/// near field), the part a GPU far-field walk would leave to the CPU in f64.
+#[inline]
+fn accel(s: &Sorted, nodes: &[Node], p: &[f64; 3], t2: f64, quad: bool, near_only: bool) -> [f64; 3] {
+    let mut a = [0.0f64; 3];
+    let mut i = 0usize;
+    while i < nodes.len() {
+        let nd = &nodes[i];
+        if nd.count > 0 {
+            for b in nd.first as usize..(nd.first + nd.count) as usize {
+                let d = [s.x[b][0] - p[0], s.x[b][1] - p[1], s.x[b][2] - p[2]];
                 let r2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
-                let inside = (p[0] - nd.centre[0]).abs() <= nd.half && (p[1] - nd.centre[1]).abs() <= nd.half && (p[2] - nd.centre[2]).abs() <= nd.half;
-                let side = 2.0 * nd.half;
-                if !inside && side * side < t2 * r2 && near_only {
-                    i = nd.next as usize;
-                } else if !inside && side * side < t2 * r2 {
-                    let inv2 = 1.0 / r2;
-                    let inv3 = inv2 * inv2.sqrt();
+                if r2 > 0.0 {
+                    let inv = 1.0 / (r2 * r2.sqrt());
                     for k in 0..3 {
-                        a[k] += d[k] * nd.m * inv3;
+                        a[k] += d[k] * s.m[b] * inv;
                     }
-                    if quad {
-                        let q = &nd.q;
-                        let qd = [q[0] * d[0] + q[3] * d[1] + q[4] * d[2], q[3] * d[0] + q[1] * d[1] + q[5] * d[2], q[4] * d[0] + q[5] * d[1] + q[2] * d[2]];
-                        let dqd = d[0] * qd[0] + d[1] * qd[1] + d[2] * qd[2];
-                        let inv5 = inv3 * inv2;
-                        for k in 0..3 {
-                            a[k] += -qd[k] * inv5 + d[k] * 2.5 * dqd * inv5 * inv2;
-                        }
-                    }
-                    i = nd.next as usize;
-                } else {
-                    i += 1;
                 }
             }
-            a
-        })
-        .collect()
+            i = nd.next as usize;
+            continue;
+        }
+        let d = [nd.com[0] - p[0], nd.com[1] - p[1], nd.com[2] - p[2]];
+        let r2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
+        let inside = (p[0] - nd.centre[0]).abs() <= nd.half && (p[1] - nd.centre[1]).abs() <= nd.half && (p[2] - nd.centre[2]).abs() <= nd.half;
+        let side = 2.0 * nd.half;
+        if !inside && side * side < t2 * r2 && near_only {
+            i = nd.next as usize;
+        } else if !inside && side * side < t2 * r2 {
+            let inv2 = 1.0 / r2;
+            let inv3 = inv2 * inv2.sqrt();
+            for k in 0..3 {
+                a[k] += d[k] * nd.m * inv3;
+            }
+            if quad {
+                let q = &nd.q;
+                let qd = [q[0] * d[0] + q[3] * d[1] + q[4] * d[2], q[3] * d[0] + q[1] * d[1] + q[5] * d[2], q[4] * d[0] + q[5] * d[1] + q[2] * d[2]];
+                let dqd = d[0] * qd[0] + d[1] * qd[1] + d[2] * qd[2];
+                let inv5 = inv3 * inv2;
+                for k in 0..3 {
+                    a[k] += -qd[k] * inv5 + d[k] * 2.5 * dqd * inv5 * inv2;
+                }
+            }
+            i = nd.next as usize;
+        } else {
+            i += 1;
+        }
+    }
+    a
+}
+
+/// Every body's acceleration, over the current rayon pool.
+fn walk(s: &Sorted, nodes: &[Node], theta: f64, quad: bool, near_only: bool) -> Vec<[f64; 3]> {
+    let t2 = theta * theta;
+    s.x.par_iter().with_min_len(256).map(|p| accel(s, nodes, p, t2, quad, near_only)).collect()
 }
 
 fn median(mut v: Vec<f64>) -> f64 {
@@ -617,11 +620,208 @@ fn pools(args: &[String]) {
     }
 }
 
+/// Frame-time statistics as JSON (times in seconds; budget from hz, none when hz = 0).
+fn frame_stats(v: &mut [f64], hz: f64) -> String {
+    v.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    let ms: Vec<f64> = v.iter().map(|t| t * 1e3).collect();
+    let miss = if hz > 0.0 { ms.iter().filter(|&&t| t > 1e3 / hz).count() } else { 0 };
+    format!(
+        "{{\"frames\": {}, \"median_ms\": {}, \"p95_ms\": {}, \"p99_ms\": {}, \"max_ms\": {}, \"over_budget\": {}}}",
+        ms.len(),
+        jnum(quantile(&ms, 0.5)),
+        jnum(quantile(&ms, 0.95)),
+        jnum(quantile(&ms, 0.99)),
+        jnum(ms.last().copied().unwrap_or(f64::NAN)),
+        miss
+    )
+}
+
+/// `gaps` (round 13): slack work in chunks it can stop between, run free or only in the frame's idle time. The slack
+/// work is the walk of a fixed tree over bg_n bodies (built once), CHUNK bodies a chunk (default 256, about 0.5 ms on
+/// one core of this M5 Max). A case is `FG/BG`: FG `-` or `qos:threads`; BG `-` or `qos:threads:gate`, gate `free`
+/// (always running) or `gap` (a slack thread starts a chunk only if, by its own running estimate of a chunk's time,
+/// the chunk ends MARGIN_MS before the next frame starts; default 0.5. No chunk starts while a frame runs). Threads as in `threads_of`. The frame is round 12's (tree + walk of fg_n bodies, paced at hz).
+/// Usage: srkit-cputree gaps <fg_n> <bg_n> <cases,...> <seconds> <hz> [dist]; results to $OUT/gaps.jsonl. Env as
+/// for pools (PM, COOL).
+fn gaps(args: &[String]) {
+    use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+    use std::sync::Arc;
+    use std::time::Duration;
+    let (fg_n, bg_n): (usize, usize) = (args[0].parse().unwrap(), args[1].parse().unwrap());
+    let (seconds, hz): (f64, f64) = (args[3].parse().unwrap(), args[4].parse().unwrap());
+    let dist = args.get(5).cloned().unwrap_or("cube".into());
+    let chunk: usize = std::env::var("CHUNK").ok().and_then(|v| v.parse().ok()).unwrap_or(256);
+    let margin: f64 = std::env::var("MARGIN_MS").ok().and_then(|v| v.parse().ok()).unwrap_or(0.5) * 1e-3;
+    let (name, levels) = machine();
+    let lv: Vec<String> = levels.iter().map(|(n, c)| format!("\"{n}\": {c}")).collect();
+    let mut log = open_log("gaps.jsonl", "results/round13");
+    let (fx, fm) = load_bodies(fg_n, &dist);
+    let (bx, bm) = load_bodies(bg_n, &dist);
+    set_qos(0x21);
+    let (bs, _, bnodes) = rayon::ThreadPoolBuilder::new().build().unwrap().install(|| tree(&bx, &bm));
+    let (bs, bnodes) = (Arc::new(bs), Arc::new(bnodes));
+    let nchunks = bg_n.div_ceil(chunk);
+    for case in args[2].split(',') {
+        let (f, b) = case.split_once('/').unwrap_or_else(|| panic!("case {case}: FG/BG"));
+        let (fq, ft) = if f == "-" { (String::new(), 0) } else {
+            let (q, n) = f.split_once(':').unwrap();
+            qos_code(q);
+            (q.to_string(), threads_of(n, &levels))
+        };
+        let (bq, bt, gap) = if b == "-" { (String::new(), 0, false) } else {
+            let parts: Vec<&str> = b.split(':').collect();
+            qos_code(parts[0]);
+            let gate = parts.get(2).copied().unwrap_or("free");
+            assert!(gate == "free" || gate == "gap", "gate {gate}: free or gap");
+            (parts[0].to_string(), threads_of(parts[1], &levels), gate == "gap")
+        };
+        let waited = cool_down();
+        let thermal_start = thermal_now();
+        let warm = 1.0f64;
+        let stop = Arc::new(AtomicBool::new(false));
+        // gap: slack may run until this time (ns since t0); 0 while a frame runs. free: never closes.
+        let t0 = Instant::now();
+        let open_until = Arc::new(AtomicU64::new(if gap { 0 } else { u64::MAX }));
+        let half = Arc::new(AtomicBool::new(false));
+        let done = Arc::new([AtomicU64::new(0), AtomicU64::new(0)]); // slack bodies, before and after half time
+        let next_chunk = Arc::new(AtomicU64::new(0));
+        let inflight = Arc::new(AtomicUsize::new(0));
+        let mut handles = vec![];
+        for _ in 0..bt {
+            let (stop, open_until, half, done, next_chunk, inflight) = (stop.clone(), open_until.clone(), half.clone(), done.clone(), next_chunk.clone(), inflight.clone());
+            let (bs, bnodes) = (bs.clone(), bnodes.clone());
+            let qc = qos_code(&bq);
+            handles.push(std::thread::spawn(move || {
+                set_qos(qc);
+                let t2 = 0.8 * 0.8;
+                let mut est = 0.5e6f64; // this thread's running estimate of a chunk's time, ns
+                while !stop.load(Ordering::Relaxed) {
+                    let now = (Instant::now() - t0).as_nanos() as f64;
+                    if now + est > open_until.load(Ordering::Acquire) as f64 {
+                        std::thread::sleep(Duration::from_micros(50));
+                        continue;
+                    }
+                    let c0 = Instant::now();
+                    inflight.fetch_add(1, Ordering::AcqRel);
+                    let c = (next_chunk.fetch_add(1, Ordering::Relaxed) as usize) % nchunks;
+                    let (lo, hi) = (c * chunk, ((c + 1) * chunk).min(bg_n));
+                    let mut sink = 0.0;
+                    for p in &bs.x[lo..hi] {
+                        sink += accel(&bs, &bnodes, p, t2, true, false)[0];
+                    }
+                    std::hint::black_box(sink);
+                    inflight.fetch_sub(1, Ordering::AcqRel);
+                    let took = (Instant::now() - c0).as_nanos() as f64;
+                    est = if took > est { took } else { 0.9 * est + 0.1 * took }; // quick to rise, slow to fall
+                    done[usize::from(half.load(Ordering::Relaxed))].fetch_add((hi - lo) as u64, Ordering::Relaxed);
+                }
+            }));
+        }
+        let mut frames: [Vec<f64>; 2] = [vec![], vec![]];
+        let mut busy_at_start = 0usize; // slack chunks still running when a frame starts, summed over frames
+        let t_start = Instant::now();
+        let (mut t_meas, mut t_half) = (None::<Instant>, None::<Instant>);
+        let mut mark = |now: Instant| {
+            let el = (now - t_start).as_secs_f64();
+            if el >= warm && t_meas.is_none() {
+                t_meas = Some(now);
+                done[0].store(0, Ordering::Relaxed);
+            }
+            if el >= warm + seconds / 2.0 && t_half.is_none() {
+                t_half = Some(now);
+                half.store(true, Ordering::Relaxed);
+            }
+            el
+        };
+        if ft > 0 {
+            let fqc = qos_code(&fq);
+            set_qos(fqc);
+            let pool = rayon::ThreadPoolBuilder::new().num_threads(ft).start_handler(move |_| set_qos(fqc)).build().unwrap();
+            let period = if hz > 0.0 { 1.0 / hz } else { 0.0 };
+            let mut next = Instant::now();
+            loop {
+                let el = mark(Instant::now());
+                if el >= warm + seconds {
+                    break;
+                }
+                if gap {
+                    open_until.store(0, Ordering::Release);
+                }
+                let f0 = Instant::now();
+                let busy = inflight.load(Ordering::Acquire);
+                if std::env::var("DEBUG_GATE").is_ok() && el >= warm {
+                    let w0 = Instant::now();
+                    while inflight.load(Ordering::Acquire) > 0 && (Instant::now() - w0).as_secs_f64() < 0.01 {}
+                    eprintln!("slack chunks running at frame start {busy}, done after {:.3} ms", (Instant::now() - w0).as_secs_f64() * 1e3);
+                }
+                let acc = pool.install(|| {
+                    let (s, _, nodes) = tree(&fx, &fm);
+                    walk(&s, &nodes, 0.8, true, false)
+                });
+                std::hint::black_box(acc);
+                let tf = (Instant::now() - f0).as_secs_f64();
+                if el >= warm {
+                    frames[usize::from(half.load(Ordering::Relaxed))].push(tf);
+                    busy_at_start += busy;
+                }
+                if period > 0.0 {
+                    next += Duration::from_secs_f64(period);
+                    let now = Instant::now();
+                    if next > now {
+                        if gap {
+                            let until = (next - t0).as_secs_f64() - margin;
+                            open_until.store((until.max(0.0) * 1e9) as u64, Ordering::Release);
+                        }
+                        std::thread::sleep(next - now);
+                    } else {
+                        next = now;
+                    }
+                }
+            }
+        } else {
+            open_until.store(u64::MAX, Ordering::Release);
+            loop {
+                if mark(Instant::now()) >= warm + seconds {
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(20));
+            }
+        }
+        set_qos(0x21);
+        let t_end = Instant::now();
+        stop.store(true, Ordering::Relaxed);
+        for h in handles {
+            h.join().unwrap();
+        }
+        let d0 = (t_half.unwrap() - t_meas.unwrap()).as_secs_f64();
+        let d1 = (t_end - t_half.unwrap()).as_secs_f64();
+        let nframes = frames[0].len() + frames[1].len();
+        let (mut f0, mut f1) = (std::mem::take(&mut frames[0]), std::mem::take(&mut frames[1]));
+        let line = format!(
+            "{{\"mode\": \"gaps\", \"case\": \"{case}\", \"machine\": \"{name}\", \"core_types\": {{{}}}, \"fg_n\": {fg_n}, \"bg_n\": {bg_n}, \"dist\": \"{dist}\", \"fg_qos\": \"{fq}\", \"fg_threads\": {ft}, \"bg_qos\": \"{bq}\", \"bg_threads\": {bt}, \"gate\": \"{}\", \"chunk\": {chunk}, \"margin_ms\": {}, \"hz\": {hz}, \"seconds\": {seconds}, \"leaf\": {}, \"qos_supported\": {QOS_SUPPORTED}, \"cooled_s\": {waited:.0}, \"thermal_start\": \"{thermal_start}\", \"thermal_end\": \"{}\", \"fg_first_half\": {}, \"fg_second_half\": {}, \"slack_chunks_running_at_frame_start\": {}, \"bg_bodies_per_s_first_half\": {:.0}, \"bg_bodies_per_s_second_half\": {:.0}}}",
+            lv.join(", "),
+            if bt == 0 { "" } else if gap { "gap" } else { "free" },
+            margin * 1e3,
+            leaf(),
+            thermal_now(),
+            frame_stats(&mut f0, hz),
+            frame_stats(&mut f1, hz),
+            jnum(if nframes > 0 { busy_at_start as f64 / nframes as f64 } else { f64::NAN }),
+            done[0].load(Ordering::Relaxed) as f64 / d0,
+            done[1].load(Ordering::Relaxed) as f64 / d1
+        );
+        println!("{line}");
+        writeln!(log, "{line}").unwrap();
+        std::thread::sleep(Duration::from_secs(2));
+    }
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
         Some("mix") => return mix(&args[1..]),
         Some("pools") => return pools(&args[1..]),
+        Some("gaps") => return gaps(&args[1..]),
         Some("machine") => {
             let (name, levels) = machine();
             println!("{name}: {levels:?}; QoS supported: {QOS_SUPPORTED}");

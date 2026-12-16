@@ -1069,9 +1069,13 @@ most frames.
   (`PM=`, a powermetrics log); `COOL=1` waits for Nominal before each case. Script: `tools/run_r12.sh`; tables:
   `tools/summarise_r12.py`. QoS is macOS-only: elsewhere the tool runs with no QoS (`"qos_supported": false`) until
   nice values or thread priorities are added.
-- **Slack work in the frame's idle time** (after round 12): start slack jobs when the frame ends, stop them before
-  the next, and size the slack pool to the frame's measured headroom. Round 12 shows the frame slows with how much
-  else runs (through the clocks), not with where it runs.
+- **Slack work in the frame's idle time** (after round 12; built for round 13, not yet timed): `srkit-cputree gaps`
+  runs slack work in chunks of 256 bodies (about 0.3 ms on one core), free or only between frames. Each slack thread
+  starts a chunk only if its own running estimate of a chunk's time ends `MARGIN_MS` (0.5) before the next frame.
+  A first version closed a shared gate from the frame thread after a sleep. That sleep overran, so 12–16 of 18 slack
+  threads were still mid-chunk when frames began; the deadline check fixed it (0 in 240 frames). Script
+  `tools/run_r13.sh`; tables `tools/summarise_r13.py`. Round 12 shows the frame slows with how much else runs
+  (through the clocks), not with where it runs.
 - **Other devices.** The M5 Max figures are a reference. The tools are written to run elsewhere:
   - the CPU tree anywhere Rust runs;
   - the WebGPU pages in any WebGPU browser, including Chrome on Windows or Linux with an Nvidia GPU;
