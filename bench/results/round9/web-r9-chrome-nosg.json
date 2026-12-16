@@ -1,0 +1,194 @@
+{
+ "label": "r9-chrome-nosg",
+ "dist": "cube",
+ "offset": 0,
+ "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+ "rows": [
+  {
+   "method": "gbo0.7",
+   "n": 10000,
+   "dist": "cube",
+   "offset": 0,
+   "gpu_ms": 0.2174213836496714,
+   "K": 160,
+   "theta": 0.7,
+   "tree_build_ms_gpu": 0.11991228070110029,
+   "build_K": 400,
+   "dispatches": 29,
+   "build_stages_ms": {
+    "keys": 0.007024628078444631,
+    "sort": 0.08845864661868853,
+    "sums": 0.011169042260574292,
+    "nodes": 0.006694586823446021,
+    "relink": 0.0035360670082782665
+   },
+   "gpu_ms_timestamp": 0.196608,
+   "gpu_ms_timestamp_range": [
+    0.196608,
+    0.196608
+   ],
+   "walk_capped": 0,
+   "check": "ok",
+   "rel_max": 0.05868221162320395,
+   "rel_median": 0.0038803248169558256,
+   "err_over_typical_max": 0.014259559861554893,
+   "sampled": 2000,
+   "hidden": false,
+   "epoch_end": 1797398609.426,
+   "system_before": {
+    "time": "16:23:23",
+    "mem_total_gb": 137.4,
+    "mem_available_gb": 70.7,
+    "mem_pressure": 1,
+    "swap_used": "0.00M",
+    "cpu_pct": 669,
+    "gpu_util_pct": 13,
+    "gpu_mem_gb": 1.28,
+    "thermal": 0,
+    "risky": false
+   },
+   "system_after": {
+    "time": "16:23:29",
+    "mem_total_gb": 137.4,
+    "mem_available_gb": 71.1,
+    "mem_pressure": 1,
+    "swap_used": "0.00M",
+    "cpu_pct": 541,
+    "gpu_util_pct": 88,
+    "gpu_mem_gb": 0.94,
+    "thermal": 0,
+    "risky": false
+   }
+  },
+  {
+   "method": "gbo0.7",
+   "n": 100000,
+   "dist": "cube",
+   "offset": 0,
+   "gpu_ms": 0.8429487179486892,
+   "K": 40,
+   "theta": 0.7,
+   "tree_build_ms_gpu": 0.24773584905449805,
+   "build_K": 160,
+   "dispatches": 29,
+   "build_stages_ms": {
+    "keys": 0.00982870717718613,
+    "sort": 0.18773584905425583,
+    "sums": 0.019793621013948038,
+    "nodes": 0.016136292591470293,
+    "relink": 0.01084646161563643
+   },
+   "gpu_ms_timestamp": 0.851968,
+   "gpu_ms_timestamp_range": [
+    0.851968,
+    0.851968
+   ],
+   "walk_capped": 0,
+   "check": "ok",
+   "rel_max": 0.02422016117507143,
+   "rel_median": 0.0027244943689581,
+   "err_over_typical_max": 0.0072149141350273185,
+   "sampled": 2000,
+   "hidden": false,
+   "epoch_end": 1797398616.29,
+   "system_before": {
+    "time": "16:23:29",
+    "mem_total_gb": 137.4,
+    "mem_available_gb": 70.9,
+    "mem_pressure": 1,
+    "swap_used": "0.00M",
+    "cpu_pct": 530,
+    "gpu_util_pct": 11,
+    "gpu_mem_gb": 1.26,
+    "thermal": 0,
+    "risky": false
+   },
+   "system_after": {
+    "time": "16:23:36",
+    "mem_total_gb": 137.4,
+    "mem_available_gb": 71.1,
+    "mem_pressure": 1,
+    "swap_used": "0.00M",
+    "cpu_pct": 374,
+    "gpu_util_pct": 10,
+    "gpu_mem_gb": 0.93,
+    "thermal": 0,
+    "risky": false
+   }
+  },
+  {
+   "method": "gbo0.7",
+   "n": 1000000,
+   "dist": "cube",
+   "offset": 0,
+   "gpu_ms": 9.374999999689493,
+   "K": 4,
+   "theta": 0.7,
+   "tree_build_ms_gpu": 1.8683870967717644,
+   "build_K": 32,
+   "dispatches": 31,
+   "build_stages_ms": {
+    "keys": 0.04948685857443334,
+    "sort": 1.1887179487026436,
+    "sums": 0.27119496855416325,
+    "nodes": 0.17072100313759916,
+    "relink": 0.19691823899114916
+   },
+   "gpu_ms_timestamp": 9.043968,
+   "gpu_ms_timestamp_range": [
+    8.978432,
+    9.240576
+   ],
+   "walk_capped": 0,
+   "check": "ok",
+   "rel_max": 0.016158484412497592,
+   "rel_median": 0.0018226975250611255,
+   "err_over_typical_max": 0.004957223356836947,
+   "sampled": 301,
+   "hidden": false,
+   "epoch_end": 1797398624.467,
+   "system_before": {
+    "time": "16:23:36",
+    "mem_total_gb": 137.4,
+    "mem_available_gb": 70.7,
+    "mem_pressure": 1,
+    "swap_used": "0.00M",
+    "cpu_pct": 368,
+    "gpu_util_pct": 12,
+    "gpu_mem_gb": 1.52,
+    "thermal": 0,
+    "risky": false
+   },
+   "system_after": {
+    "time": "16:23:44",
+    "mem_total_gb": 137.4,
+    "mem_available_gb": 70.9,
+    "mem_pressure": 1,
+    "swap_used": "0.00M",
+    "cpu_pct": 368,
+    "gpu_util_pct": 99,
+    "gpu_mem_gb": 1.1,
+    "thermal": 0,
+    "risky": false
+   }
+  }
+ ],
+ "visibility": [
+  {
+   "epoch": 1797398603.108,
+   "state": "visible"
+  }
+ ],
+ "subgroup_sort": false,
+ "subgroup_sizes": [
+  32,
+  32
+ ],
+ "timestamp_query": true,
+ "adapter": {
+  "vendor": "apple",
+  "architecture": "metal-3",
+  "maxBufferSize": 4294967292
+ },
+ "finished": true
+}

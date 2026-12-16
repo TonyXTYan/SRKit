@@ -1,0 +1,123 @@
+{
+ "label": "r9-safari-frame",
+ "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+ "rows": [
+  {
+   "method": "fbo0.7",
+   "n": 10000,
+   "theta": 0.7,
+   "quad": false,
+   "frame_wall_ms": 0.6599999999998545,
+   "frame_gpu_ms": 0.436666,
+   "frame_gpu_range": [
+    0.434625,
+    0.438584
+   ],
+   "walk_capped": 0,
+   "hidden": false
+  },
+  {
+   "method": "fbo0.7",
+   "n": 100000,
+   "theta": 0.7,
+   "quad": false,
+   "frame_wall_ms": 1.6399999999998727,
+   "frame_gpu_ms": 1.384958,
+   "frame_gpu_range": [
+    0.436792,
+    1.458042
+   ],
+   "walk_capped": 0,
+   "hidden": false
+  },
+  {
+   "method": "fbo0.7",
+   "n": 300000,
+   "theta": 0.7,
+   "quad": false,
+   "frame_wall_ms": 5.179999999999836,
+   "frame_gpu_ms": 4.968459,
+   "frame_gpu_range": [
+    4.731583,
+    6.399958
+   ],
+   "walk_capped": 0,
+   "hidden": false
+  },
+  {
+   "method": "fbo0.7",
+   "n": 1000000,
+   "theta": 0.7,
+   "quad": false,
+   "frame_wall_ms": 18.519999999999527,
+   "frame_gpu_ms": 18.151416,
+   "frame_gpu_range": [
+    6.399958,
+    20.28175
+   ],
+   "walk_capped": 0,
+   "hidden": false
+  },
+  {
+   "method": "fqo0.8",
+   "n": 10000,
+   "theta": 0.8,
+   "quad": true,
+   "frame_wall_ms": 0.7200000000002547,
+   "frame_gpu_ms": 0.484333,
+   "frame_gpu_range": [
+    0.476375,
+    18.141291
+   ],
+   "walk_capped": 0,
+   "hidden": false
+  },
+  {
+   "method": "fqo0.8",
+   "n": 100000,
+   "theta": 0.8,
+   "quad": true,
+   "frame_wall_ms": 1.699999999999818,
+   "frame_gpu_ms": 1.390541,
+   "frame_gpu_range": [
+    0.480416,
+    1.452833
+   ],
+   "walk_capped": 0,
+   "hidden": false
+  },
+  {
+   "method": "fqo0.8",
+   "n": 300000,
+   "theta": 0.8,
+   "quad": true,
+   "frame_wall_ms": 4.960000000000946,
+   "frame_gpu_ms": 4.595125,
+   "frame_gpu_range": [
+    1.42075,
+    4.958542
+   ],
+   "walk_capped": 0,
+   "hidden": false
+  },
+  {
+   "method": "fqo0.8",
+   "n": 1000000,
+   "theta": 0.8,
+   "quad": true,
+   "frame_wall_ms": 14.900000000001455,
+   "frame_gpu_ms": 14.531375,
+   "frame_gpu_range": [
+    14.224625,
+    15.287458
+   ],
+   "walk_capped": 0,
+   "hidden": false
+  }
+ ],
+ "hidden": false,
+ "timestamp_query": true,
+ "subgroup_sort": false,
+ "qpasses": 32,
+ "finished": true
+}

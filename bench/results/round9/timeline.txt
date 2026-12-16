@@ -1,0 +1,25 @@
+16:14:51 block start
+16:14:51 start metal soak
+16:15:34 end metal soak
+16:15:34 start metal cube
+16:16:28 end metal cube
+16:16:28 start metal plummer
+16:17:25 end metal plummer
+16:17:27 metal fcheck done
+16:17:27 start r9-chrome-soak Google Chrome
+16:18:30 end r9-chrome-soak
+16:18:30 start r9-chrome-cube Google Chrome
+16:20:54 end r9-chrome-cube
+16:20:54 start r9-chrome-plummer Google Chrome
+16:23:22 end r9-chrome-plummer
+16:23:22 start r9-chrome-nosg Google Chrome
+16:23:46 end r9-chrome-nosg
+16:23:46 start r9-chrome-frame Google Chrome
+16:23:59 end r9-chrome-frame
+16:23:59 start r9-safari-cube Safari
+16:26:17 end r9-safari-cube
+16:26:17 start r9-safari-plummer Safari
+16:28:41 end r9-safari-plummer
+16:28:41 start r9-safari-frame Safari
+16:28:54 end r9-safari-frame
+16:28:54 block end

@@ -677,16 +677,128 @@ With correct trees, no walk was flagged and the errors did not change. Costs at 
 
 Raw: `results/round8/web-r8-chrome-cap*.json`, `web-diag-captest*-chrome.json`.
 
+## Round 9: five ways to speed up the walk, and the slow state explained
+
+Round 8 left the walk as most of a frame at 10⁶ bodies (8–22 ms, against a 1–2 ms build). Round 9 tried five ideas,
+first in Metal and then in WebGPU where they paid. It also traced round 8's unexplained 2–3× slow state. Branch
+`claude/gpu-round9-2026-12-16`.
+
+All timings come from one quiet block (16:14–16:29, `tools/run_r9.sh`), with the laptop idle, the pages visible and
+`powermetrics` sampling the GPU every 0.5 s (`results/round9/powermetrics-gpu.csv`; thermal pressure "Nominal" in
+every sample). Errors are against the f64 direct sum, as in rounds 7 and 8. Every walk finished under the step cap
+(`walk_capped` 0), and every tree passed its structure check.
+
+### The slow state: the GPU's clock, not the tree
+
+The cause is the GPU clock. While the GPU was 100 % busy, its clock fell from 1,620 MHz to 400–1,200 MHz for seconds at a time, at nominal
+thermal pressure. The slow rows are the rows that ran at a low clock (median busy clock in each row's time window):
+
+| Row at 10⁶ (cube) | Walk | Median busy clock (lowest) |
+|---|---:|---:|
+| Safari `gqo0.8` | 8.3 ms | 1,613 MHz (1,553) |
+| Chrome `gqo0.8` | 15.4 ms | 1,164 MHz (407) |
+| Chrome `gbo0.7` | 9.5 ms | 1,605 MHz (975) |
+| Chrome `gbo` (θ 0.5) | 66.3 ms | 954 MHz (392) |
+| Chrome Plummer `gbo` (θ 0.5) | 147.9 ms | 944 MHz (642) |
+
+Across the block, 11–46 % of the browsers' busy samples (by step) were below 1,400 MHz. In Metal the lowest busy clock was 1,175
+MHz, and a one-minute Metal soak at 10⁶ was steady (`gbo0.7` 7.95–8.14 ms, `bh0.7` 5.93–6.11 ms, 15 runs each).
+Chrome's one-minute soak slowed after 30 s, both trees alike (`bh0.7` 8.2 → 15.2 ms), as its clock fell from 1,620 to
+692 MHz within each busy stretch. The pattern fits a clock policy that reacts to sustained, bursty load: the browsers
+submit many short command buffers and wait between them. Rows that keep the GPU busy for seconds (the `gbo` rows'
+timing loops) were hit most, which is why round 8 saw it mostly in `gbo` rows. The user's own use of the laptop during
+round 8's runs would have added to it. macOS offers apps no way to hold the GPU clock (inferred; Xcode can only
+induce lower performance states for testing). For the renderer, this means:
+- give the GPU one command buffer per frame;
+- measure frame times in a real frame loop over minutes, not in short bursts;
+- budget for a clock 25–40 % below peak.
+
+### 1. Quadrupole moments (`gqo`; Metal and WebGPU): the gain
+
+Each node now also stores Q = Σ m(3 d dᵀ − |d|² I) about its centre of mass, and an accepted cell adds
+−Q d / r⁵ + (5/2)(d·Q·d) d / r⁷. The build differs by backend:
+- **Metal:** one thread per body climbs the tree. At each node the second child to arrive combines both children
+  (parallel-axis rule), using an atomic counter and device-scope fences. It costs 0.31 ms at 10⁶.
+- **WebGPU:** it has no device-scope fences, so the tree is built level by level instead. Each pass finishes the nodes
+  whose children were finished in an earlier pass, with done flags kept in two buffers that swap. It costs 0.9–1.5 ms
+  at 10⁶.
+
+The root's Q matches a direct f64 sum to 3 × 10⁻⁶–4 × 10⁻⁵ (f32 rounding).
+
+WebGPU needs as many passes as the tree is deep. 32 passes covered the uniform cube but not Plummer at 10⁵ and above:
+its dense core shares Morton codes, which deepens the tree. The page's check (`quad_root_done`) caught it, and with
+64 passes, the default, every root was finished (`web-r9-check-plummer64.json`).
+
+Metal, 10⁶ bodies, walk ms (median / max error):
+
+| Case | Monopole | Quadrupole | Speed-up |
+|---|---|---|---:|
+| Cube, accurate | θ 0.5: 18.7 (4.7e-4 / 1.4e-2) | θ 0.6: 13.8 (5.6e-4 / 1.0e-2) | 1.35× |
+| Cube, loose | θ 0.7: 8.0 (1.8e-3 / 3.4e-2) | θ 0.8: 6.7 (3.0e-3 / 2.0e-2) | 1.19× |
+| Plummer, accurate | θ 0.5: 57.5 (4.3e-4 / 5.0e-3) | θ 0.6: 32.3 (5.2e-4 / 5.0e-3) | 1.78× |
+| Plummer, loose | θ 0.7: 17.6 (1.8e-3 / 2.6e-2) | θ 0.8: 14.8 (1.9e-3 / 1.1e-2) | 1.19× |
+
+At equal error, quadrupoles walk 1.2–1.8× faster, or give 2–7× lower worst-case error at the same θ. In the loose
+cube case the median error is higher and the max lower. In Safari, at full clock, `gqo0.8` at 10⁶ walked in 8.3 ms
+against `gbo0.7`'s 11.2 ms. Barnes' offset test, r > side/θ + |centre of mass − box centre| (`gqd`), gave the same
+errors on the cube at more cost, and no gain at equal error on Plummer, so it stays off.
+
+### 2. A sort with subgroup ballots for Chrome: the build at 1.1 ms
+
+The scatter now ranks keys with eight `subgroupBallot`s, as Metal's does, when the device has `subgroups` and a
+subgroup size of exactly 32 (Apple). WGSL has no subgroup-index builtin, so the kernel assumes each subgroup is 32
+consecutive invocations. The tree check (keys sorted, a permutation) passed at every size from 10 to 10⁶. At 10⁶ in
+Chrome the sort took 0.41 ms with ballots against 1.19 ms without (same session), and the whole build 1.14 against 1.87 ms.
+Safari does not offer `subgroups`; its sort stays at 1.4 ms.
+
+### 3. A whole frame on the GPU (`fbo`, `fqo`; Metal and `web/frame.html`)
+
+A frame is the tree build (with quadrupoles for `fqo`), the walk and a kick-drift pass (v += a dt, x += v dt), in one
+command buffer with nothing read back. Each timed frame starts from the same state. Without softening, hundreds of
+steps from rest fling a few close pairs far out, the root box grows and the tree degenerates: 1 s a frame at 10⁶.
+`fcheck` integrates 50 steps on the GPU and compares them with an f64 direct-sum leapfrog. The median position
+difference was 0.20–0.26 % of each body's displacement, the same as the force error (median 0.22–0.26 %), and 0.7–1.9
+% of bodies differed by more than 1 % (close pairs).
+
+| Bodies | Metal `fqo0.8` cube | Metal `fqo0.8` Plummer | Chrome `fqo0.8` cube | Safari `fqo0.8` cube |
+|---:|---:|---:|---:|---:|
+| 10⁴ | 0.26 ms | 0.58 ms | 0.33 ms | 0.48 ms |
+| 10⁵ | 0.79 ms | 2.18 ms | 0.98 ms | 1.39 ms |
+| 3 × 10⁵ | 2.66 ms | 4.94 ms | 3.87 ms | 4.60 ms |
+| 10⁶ | 8.22 ms | 16.3 ms | 12.0 ms | 14.5 ms |
+
+The browser figures are GPU time from timestamp queries, first pass to last. Chrome's frames ran at a median busy
+clock of 1,505 MHz, below the 1,620 MHz peak. The monopole frame (`fbo0.7`) took 9.2 ms in Metal and 12.6 ms in Chrome
+at 10⁶. So a uniform 10⁶-body frame fits 120 Hz in Metal with quadrupoles, and a concentrated (Plummer) one fits
+60 Hz.
+
+### 4. Group walk (`ggo`; Metal only): little gain
+
+The 32 lanes of a SIMD group take 32 consecutive bodies and walk once, against the group's bounding box. Morton
+order jumps across the domain at octant boundaries, so a few groups spanned far more than their share of space. Those
+few groups made the first version 3–6× slower. A group whose box is over 4 times its expected side now walks per body.
+At equal error it took 24 % less time than per-body on the cube at θ 0.6 against 0.5 (14.3 against 18.7 ms), even at
+θ 0.8 against 0.7, and slower than quadrupoles on Plummer (37.9 against 32.3 ms). The per-body walk over Morton-ordered
+bodies is already coherent on this GPU, so there is little divergence to win back. It was not ported.
+
+### 5. Packed 32-byte nodes (`gpo`, `gpq`; Metal only): no gain
+
+Each node packs the half side, with the leaf count in its lowest 8 mantissa bits, and drops the box centre: a cell
+opens when the body is within 2 half sides of its centre of mass, which contains the cell. The walk took the same time
+(7.9 against 8.0 ms; 17.5 against 17.6 ms on Plummer), plus a 0.14 ms pack pass, with slightly lower errors from the
+wider opening test. The walk is not limited by memory traffic on this chip. Not ported.
+
+Raw: `results/round9/` (`metal-*/metal.jsonl`, `web-r9-*.json`, `timeline.txt`, `powermetrics-gpu.csv`).
+
 ## Next
 
-- **The GPU N-body backend, after round 8.** Built so far: relative coordinates, the split direct sum for small N,
-  and Barnes–Hut with the tree built on the GPU in Metal (0.9 ms at 10⁶). Still to do, in order:
-  - the WebGPU build is 2.0–2.2 ms at 10⁶ in Chrome and Safari; the walk of it falls into an unexplained 2–3× slow
-    state in some runs, both browsers (round 8, "Quiet reruns"); find the cause (the walks now have a step cap);
-  - try a `subgroups` sort for Chrome (the sort is 1.4–1.5 of those 2 ms);
-  - quadrupole moments at each node, about 10× less error at the same θ (inferred);
-  - softening, or the nearest neighbours' pull in `f64`, for close pairs (the 2.4 % case of round 7);
-  - smaller or depth-dependent leaves for concentrated clusters (Plummer costs 3–5× a uniform cube).
+- **The GPU N-body backend, after round 9.** Built: relative coordinates, the split direct sum for small N, the tree
+  built on the GPU (0.9 ms Metal, 1.1 ms Chrome, 2.2 ms Safari at 10⁶), quadrupoles, a step cap on every walk, and a
+  whole frame on the GPU (8.2 ms at 10⁶ in Metal). Still to do, in order:
+  - a frame loop over minutes in the renderer, to see what the GPU's clock management leaves at 120 Hz;
+  - softening, or the nearest neighbours' pull in `f64`, for close pairs (they ruin the tree within hundreds of steps);
+  - in WebGPU, the quadrupole pass count from the tree's depth (the nodes kernel can bound it) instead of a fixed 64;
+  - smaller or depth-dependent leaves for concentrated clusters (Plummer still costs 2–3× a uniform cube).
 
   The `f64` CPU path stays the reference, and 1PN terms stay on the CPU in `f64`.
 - **The first-person renderer at many bodies**: per-body relativity is not its limit (10⁶ light-cone meetings take
