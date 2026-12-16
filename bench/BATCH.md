@@ -6,7 +6,8 @@ agree to the bit (`tools/bits.js`). Numbers are nanoseconds per item on one shar
 median of nine batches (`src/batch.rs`; `cargo run --release --bin srkit-batch`, and `node bench_batch.js` on the
 `wasm32-unknown-unknown` build). The machine is shared and drifts by up to 1.5× between runs, so the gains below are
 ratios taken within one run. Raw files: `results/batch/r<round>-<target>.json`. Round 6 (below) measures every path
-again on an Apple M5 Max, at sizes from 10 to 10⁶, with the GPU, both browsers and numpy beside them.
+again on an Apple M5 Max, at sizes from 10 to 10⁶, with the GPU, both browsers and numpy beside them. Round 7
+prototypes a GPU N-body pass, and round 8 moves its tree build onto the GPU.
 
 | case | per | native before | native now | wasm before | wasm now |
 |---|---|---:|---:|---:|---:|
@@ -373,7 +374,7 @@ the same θ (inferred, not built).
   5.8 ms in Metal and 9–10 ms in the browsers. At θ = 0.5 it fits 60 Hz (15 ms in Metal, 25 ms in the browsers).
 - **Concentrated clusters cost 3–5× more** (Plummer, 10⁶: 18 ms at θ = 0.7), because the dense core puts many bodies
   in few leaves. Smaller leaves there, or a leaf size that depends on depth, are untried.
-- **The tree build is now the wall.** It takes 140–155 ms on one CPU core in Swift and 310–435 ms in JS for 10⁶
+- **The tree build is now the wall** (round 8 moves it to the GPU: 0.9 ms). It takes 140–155 ms on one CPU core in Swift and 310–435 ms in JS for 10⁶
   bodies. It has to move to the GPU (a Morton sort and a radix-tree build, Karras 2012). Failing that, it can be
   rebuilt every k frames on a worker while the node masses and centres are refitted each frame, which a body's
   closed-form worldline makes cheap (inferred).
@@ -396,12 +397,113 @@ next-worst sampled bodies have no neighbour closer than 0.14 and are within 2 ×
 So this is `f32` at a close pair, not a bug. Softening, or adding the few nearest neighbours' pull in `f64`, would
 remove it. Any `f32` force pass has it, the tree walk included, since its leaves are direct sums.
 
+## Round 8: the Barnes–Hut tree built on the GPU
+
+Round 7 left the tree build on one CPU core, at 132–175 ms for 10⁶ bodies against 6–57 ms for the walk. Round 8
+builds the tree on the GPU in Metal (`gpu/nbody_gpu.swift`, methods `gbh` and `gbo`), in one command buffer of
+these passes:
+
+1. **Keys**: a bounding box (SIMD-group min and max, then atomics), then a 30-bit Morton code a body (10 bits an
+   axis).
+2. **Sort**: a radix sort of the codes with the body indices, four passes of 8 bits. Each pass counts digits per block
+   of 1,024 keys, prefix-sums the counts, then scatters stably (ranks within a SIMD group from ballots).
+3. **Sums**: the bodies are gathered into Morton order. Mass and mass × position are prefix-summed as exact 64-bit
+   integers (mass in units of 2⁻¹⁶, position in 2⁻²⁰ of the root box's half side).
+4. **Nodes**: a binary radix tree (Karras 2012), one thread an internal node, n − 1 nodes. Each node knows its range
+   of bodies. Its box is the octree cell of its codes' common prefix. Its mass and centre of mass are two differences
+   of the prefix sums. Its "next node after this subtree" (rope), used by the stackless walk, depends only on the last
+   body of the range.
+5. **Relink** (`gbo` only): see below.
+
+Every size was checked on the CPU after the build:
+- the keys are sorted and the order is a permutation;
+- a walk that opens every node visits every body once, in order;
+- the root's mass is the total.
+
+All passed, at every size, for all three distributions. Times are the medians of 9–15 builds after a 0.2 s warm-up.
+Raw: `results/round8/`.
+
+### What a binary tree costs, and the fix
+
+Walked as it is (`gbh`), the binary tree was slower and less accurate than round 7's octree. At 10⁶ bodies in a cube
+and θ = 0.5, the walk took 25 ms against 15 ms. The median error was 1.3 × 10⁻³ against 4.6 × 10⁻⁴, and the gap grew
+with n: it was equal at 10³ and 2.8× at 10⁶.
+
+The cause is a binary node that holds only part of an octree cell. It carries the whole cell's box, but its centre of
+mass sits towards its own side. It can therefore pass the opening test (l < θ d) while the full cell would be opened,
+and be used as one mass with an extent of about 0.7 θ d instead of the octree children's 0.4 θ d.
+
+`gbo` uses a node as one mass only when it is a full octree cell. A full cell is one whose parent's common prefix
+ends above the cell's level, which the build can tell from two neighbouring keys. This accepts exactly the octree's
+nodes, and the errors became the CPU octree's to two or three figures:
+
+| 10⁵ bodies, cube | median error, θ 0.5 | max over typical, θ 0.5 | median error, θ 0.7 |
+|---|---:|---:|---:|
+| CPU octree (round 7's `bh`) | 8.79 × 10⁻⁴ | 2.38 × 10⁻³ | 2.71 × 10⁻³ |
+| GPU tree, `gbo` | 8.77 × 10⁻⁴ | 2.38 × 10⁻³ | 2.71 × 10⁻³ |
+
+To avoid paying for the partial cells in between, the relink pass points every link past them. A walk always opens a
+partial cell, so each link can go straight to the first full cell, small leaf or single body down its left side.
+Within one octree level that chain is at most two nodes long.
+
+### Times (Metal, ms; CPU octree in the same runs)
+
+**Uniform cube**:
+
+| bodies | build: GPU | build: CPU | walk θ 0.5: CPU tree / GPU tree | walk θ 0.7: CPU tree / GPU tree | **GPU build + walk, θ 0.7** |
+|---:|---:|---:|---:|---:|---:|
+| 10⁴ | 0.07 | 0.8 | 0.50 / 0.41 | 0.22 / 0.20 | **0.27** |
+| 10⁵ | 0.11 | 10–11 | 1.54 / 1.66 | 0.64 / 0.72 | **0.82** |
+| 3 × 10⁵ | 0.24 | 35–41 | 5.9 / 6.4 | 2.4 / 2.7 | **2.9** |
+| 10⁶ | 0.91 | 132–168 | 15.1 / 18.7 | 5.8 / 7.9 | **8.8** |
+
+**Plummer sphere**:
+
+| bodies | build: GPU | build: CPU | walk θ 0.5: CPU tree / GPU tree | walk θ 0.7: CPU tree / GPU tree | **GPU build + walk, θ 0.7** |
+|---:|---:|---:|---:|---:|---:|
+| 10⁵ | 0.11 | 11–12 | 6.7 / 6.2 | 2.5 / 2.6 | **2.7** |
+| 3 × 10⁵ | 0.24 | 37–39 | 22.1 / 21.7 | 6.7 / 7.1 | **7.4** |
+| 10⁶ | 0.91 | 157–175 | 54.9 / 57.2 | 15.3 / 17.0 | **17.9** |
+
+The cluster placed 1,000 radii from the origin gave the cube's figures to within run-to-run noise, since the bodies
+are re-centred first.
+
+The build at 10⁶, pass by pass, each in its own command buffer:
+
+| keys | sort | sums | nodes | relink |
+|---:|---:|---:|---:|---:|
+| 0.08 | 0.21 | 0.27 | 0.17 | 0.12 |
+
+Below about 10⁵ bodies the build is a flat 0.04–0.1 ms, set by the 30 or so dispatches rather than the work.
+
+### What it gives
+
+- **A 145–190× faster build**: 0.91 ms against 132–175 ms at 10⁶. With the tree rebuilt every frame, the whole force
+  pass at θ = 0.7 takes 8.8 ms for a uniform million (just over a 120 Hz frame, 8.3 ms) and 2.9 ms at 3 × 10⁵. A
+  million-body Plummer cluster takes 17.9 ms (60 Hz).
+- **The walk is now the cost.** On the GPU-built tree it is up to 8% faster to 12% slower than on round 7's octree
+  at 10⁵ to 3 × 10⁵, within the run-to-run spread, and 4–36% slower at 10⁶ (cube at θ = 0.7: 7.9 against 5.8 ms). The likely reason is that the small leaves are cut
+  differently: a binary node of 16 or fewer bodies need not be a whole cell (inferred, not profiled).
+- **Node masses are deterministic.** The prefix sums are integer, so every node's mass and centre of mass are the
+  same bits whatever order the GPU's threads ran in. The walk's `f32` sums are in a fixed order per body. So the force
+  pass gives the same bits on the same GPU and driver every time (inferred from the design; not tested across
+  devices).
+- **Limits.**
+  - The fixed-point sums overflow near 9 × 10⁷ bodies at masses up to 1.5. Masses over a wide range would need the
+    scale chosen per frame (inferred).
+  - Codes of 10 bits an axis stop splitting at 1/1,024 of the box. Bodies closer than that share a code and are split
+    by index, which is correct but gives no spatial gain.
+  - Timings start with the bodies already in GPU memory, `f32` and re-centred. On Apple's shared memory the upload is a
+    copy, but 16 MB a frame at 10⁶.
+  - WebGPU is not ported yet. The scatter needs SIMD-group ballots, which WGSL has only through the `subgroups`
+    feature; without it a slower block-local ranking is needed (inferred).
+
 ## Next
 
-- **The GPU N-body backend, after round 7.** Built so far: relative coordinates, the split direct sum for small N,
-  and Barnes–Hut with the tree on the CPU. Still to do, in order:
-  - the tree build on the GPU (Morton sort, then a Karras radix tree), or a rebuild every k frames on a worker with
-    the node masses refitted each frame: at 10⁶ the CPU build (140–435 ms) is now the wall, not the walk (6–25 ms);
+- **The GPU N-body backend, after round 8.** Built so far: relative coordinates, the split direct sum for small N,
+  and Barnes–Hut with the tree built on the GPU in Metal (0.9 ms at 10⁶). Still to do, in order:
+  - port the GPU tree build to WebGPU (the browsers still build it in JS: 311–435 ms at 10⁶), with a fallback for
+    browsers without WGSL subgroups;
   - quadrupole moments at each node, about 10× less error at the same θ (inferred);
   - softening, or the nearest neighbours' pull in `f64`, for close pairs (the 2.4 % case of round 7);
   - smaller or depth-dependent leaves for concentrated clusters (Plummer costs 3–5× a uniform cube).

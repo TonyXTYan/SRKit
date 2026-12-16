@@ -20,6 +20,10 @@ The GPU N-body prototype (round 7): tiled and split direct sums and Barnes–Hut
 
     swiftc -O -o gpu/nbody_gpu gpu/nbody_gpu.swift -framework Metal
     gpu/nbody_gpu tiled,split,bh,bh0.7 10,100,1000,10000,100000,1000000 30 cube      # or plummer; a 5th argument: offset in radii
+
+The tree built on the GPU (round 8): `gbh` walks the binary radix tree as built, `gbo` only as an octree.
+
+    OUT=results/round8 gpu/nbody_gpu gbo,bh,gbo0.7,bh0.7 10,100,1000,10000,30000,100000,300000,1000000 30 cube
     python3 -I web/server.py      # then http://localhost:8765/nbody.html?label=chrome (keep the page visible)
 
 Python needs `gmpy2` and `mpmath` (`PYTHON=/path/to/python bash run_all.sh` to pick an interpreter that has them).

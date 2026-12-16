@@ -128,7 +128,294 @@ kernel void bh(device const float4 *pm [[buffer(0)]], device float4 *acc [[buffe
     }
     acc[i] = float4(s, 0.0f);
 }
-"""
+
+// ------------------------------------------------ round 8: the tree built on the GPU (a Karras binary radix tree)
+inline int ordf(float f) { int b = as_type<int>(f); return b >= 0 ? b : b ^ 0x7fffffff; }
+inline float unordf(int b) { return as_type<float>(b >= 0 ? b : b ^ 0x7fffffff); }
+// the root cube: centre c, half side h, from the bounds the `bounds` kernel left in bb
+inline void rootBox(device const int *bb, thread float3 &c, thread float &h) {
+    float3 lo = float3(unordf(bb[0]), unordf(bb[1]), unordf(bb[2]));
+    float3 hi = float3(unordf(bb[3]), unordf(bb[4]), unordf(bb[5]));
+    c = 0.5f * (lo + hi);
+    float3 e = hi - lo;
+    h = 0.5f * max(e.x, max(e.y, e.z)) * 1.0001f + 1e-30f;
+}
+inline uint spread3(uint v) {          // 10 bits -> every third bit
+    v &= 1023u;
+    v = (v | (v << 16)) & 0x030000FFu;
+    v = (v | (v << 8)) & 0x0300F00Fu;
+    v = (v | (v << 4)) & 0x030C30C3u;
+    v = (v | (v << 2)) & 0x09249249u;
+    return v;
+}
+inline uint compact3(uint v) {         // the inverse
+    v &= 0x09249249u;
+    v = (v ^ (v >> 2)) & 0x030C30C3u;
+    v = (v ^ (v >> 4)) & 0x0300F00Fu;
+    v = (v ^ (v >> 8)) & 0xFF0000FFu;
+    v = (v ^ (v >> 16)) & 0x000003FFu;
+    return v;
+}
+kernel void bounds_init(device int *bb [[buffer(0)]], uint i [[thread_position_in_grid]]) {
+    if (i < 3) bb[i] = 0x7fffffff; else if (i < 6) bb[i] = int(0x80000000u);
+}
+kernel void bounds(device const float4 *pm [[buffer(0)]], device atomic_int *bb [[buffer(1)]], constant uint &n [[buffer(2)]],
+                   uint i [[thread_position_in_grid]], uint lane [[thread_index_in_simdgroup]]) {
+    float3 p = pm[min(i, n - 1)].xyz;
+    float lx = simd_min(p.x), ly = simd_min(p.y), lz = simd_min(p.z);
+    float hx = simd_max(p.x), hy = simd_max(p.y), hz = simd_max(p.z);
+    if (lane == 0) {
+        atomic_fetch_min_explicit(&bb[0], ordf(lx), memory_order_relaxed);
+        atomic_fetch_min_explicit(&bb[1], ordf(ly), memory_order_relaxed);
+        atomic_fetch_min_explicit(&bb[2], ordf(lz), memory_order_relaxed);
+        atomic_fetch_max_explicit(&bb[3], ordf(hx), memory_order_relaxed);
+        atomic_fetch_max_explicit(&bb[4], ordf(hy), memory_order_relaxed);
+        atomic_fetch_max_explicit(&bb[5], ordf(hz), memory_order_relaxed);
+    }
+}
+kernel void morton(device const float4 *pm [[buffer(0)]], device const int *bb [[buffer(1)]],
+                   device uint *keys [[buffer(2)]], device uint *vals [[buffer(3)]], constant uint &n [[buffer(4)]],
+                   uint i [[thread_position_in_grid]]) {
+    if (i >= n) return;
+    float3 c; float h; rootBox(bb, c, h);
+    float3 q = clamp(floor((pm[i].xyz - (c - h)) * (1024.0f / (2.0f * h))), 0.0f, 1023.0f);
+    keys[i] = spread3(uint(q.x)) << 2 | spread3(uint(q.y)) << 1 | spread3(uint(q.z));
+    vals[i] = i;
+}
+
+// LSD radix sort, 8 bits a pass, blocks of 1,024 keys (four tiles of 256): a digit histogram per block, an
+// exclusive scan of the histograms (digit-major), then a stable scatter (ranks within a SIMD group from ballots).
+struct SortArgs { uint n; uint shift; uint blocks; uint pad; };
+kernel void rs_hist(device const uint *keys [[buffer(0)]], device uint *hist [[buffer(1)]], constant SortArgs &a [[buffer(2)]],
+                    uint b [[threadgroup_position_in_grid]], uint lid [[thread_index_in_threadgroup]]) {
+    threadgroup atomic_uint cnt[256];
+    atomic_store_explicit(&cnt[lid], 0u, memory_order_relaxed);
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    for (uint t = 0; t < 4; t++) {
+        uint k = b * 1024 + t * 256 + lid;
+        if (k < a.n) atomic_fetch_add_explicit(&cnt[(keys[k] >> a.shift) & 255u], 1u, memory_order_relaxed);
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    hist[lid * a.blocks + b] = atomic_load_explicit(&cnt[lid], memory_order_relaxed);
+}
+kernel void rs_scatter(device const uint *kin [[buffer(0)]], device const uint *vin [[buffer(1)]],
+                       device uint *kout [[buffer(2)]], device uint *vout [[buffer(3)]],
+                       device const uint *hist [[buffer(4)]], constant SortArgs &a [[buffer(5)]],
+                       uint b [[threadgroup_position_in_grid]], uint lid [[thread_index_in_threadgroup]],
+                       uint lane [[thread_index_in_simdgroup]], uint sg [[simdgroup_index_in_threadgroup]]) {
+    threadgroup uint base[256];
+    threadgroup uint sgc[8][256];
+    threadgroup uint tot[256];
+    base[lid] = hist[lid * a.blocks + b];
+    for (uint s = 0; s < 8; s++) sgc[s][lid] = 0;
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    ulong lt = (1ul << lane) - 1ul;
+    for (uint t = 0; t < 4; t++) {
+        uint k = b * 1024 + t * 256 + lid;
+        bool ok = k < a.n;
+        uint key = ok ? kin[k] : 0u;
+        uint d = (key >> a.shift) & 255u;
+        ulong m = ulong(static_cast<simd_vote::vote_t>(simd_ballot(ok)));
+        for (uint bit = 0; bit < 8; bit++) {
+            bool on = ((d >> bit) & 1u) != 0u;
+            ulong v = ulong(static_cast<simd_vote::vote_t>(simd_ballot(on)));
+            m &= on ? v : ~v;
+        }
+        uint rank = popcount(m & lt), count = popcount(m);
+        if (ok && rank == 0) sgc[sg][d] = count;
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+        uint run = 0;
+        for (uint s = 0; s < 8; s++) { uint c = sgc[s][lid]; sgc[s][lid] = run; run += c; }
+        tot[lid] = run;
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+        if (ok) { uint dst = base[d] + sgc[sg][d] + rank; kout[dst] = key; vout[dst] = vin[k]; }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+        base[lid] += tot[lid];
+        for (uint s = 0; s < 8; s++) sgc[s][lid] = 0;
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+    }
+}
+
+// bodies into Morton order; mass and mass x position as exact fixed-point integers (mass in 2^-16, position in
+// 2^-20 of the root half side) in q = [m | m x | m y | m z], each n + 1 long (the last 0), to be prefix-summed
+kernel void gather(device const float4 *pm [[buffer(0)]], device const uint *vals [[buffer(1)]], device const int *bb [[buffer(2)]],
+                   device float4 *pms [[buffer(3)]], device long *q [[buffer(4)]], constant uint &n [[buffer(5)]],
+                   uint k [[thread_position_in_grid]]) {
+    if (k > n) return;
+    uint n1 = n + 1;
+    if (k == n) { q[k] = 0; q[n1 + k] = 0; q[2 * n1 + k] = 0; q[3 * n1 + k] = 0; return; }
+    float4 p = pm[vals[k]];
+    pms[k] = p;
+    float3 c; float h; rootBox(bb, c, h);
+    float3 u = (p.xyz - c) / h;
+    long qm = long(rint(p.w * 65536.0f));
+    q[k] = qm;
+    q[n1 + k] = qm * long(rint(u.x * 1048576.0f));
+    q[2 * n1 + k] = qm * long(rint(u.y * 1048576.0f));
+    q[3 * n1 + k] = qm * long(rint(u.z * 1048576.0f));
+}
+
+// Karras (2012): internal node i (0 .. n-2) covers a range of sorted bodies with i at one end; its children are
+// node g / g+1 or the single bodies g / g+1 (coded -(j+2)). Its box is the Morton cell of the range's common prefix;
+// its mass and centre of mass come from differences of the prefix sums. The walk's "next after this subtree" (rope)
+// depends only on the last body b of a subtree: the right child of the node that splits at b.
+inline int delta(device const uint *code, int n, int i, int j) {
+    if (j < 0 || j >= n) return -1;
+    uint a = code[i], b = code[j];
+    return a == b ? 32 + int(clz(uint(i) ^ uint(j))) : int(clz(a ^ b));
+}
+inline int dirOf(device const uint *code, int n, int i) { return delta(code, n, i, i + 1) > delta(code, n, i, i - 1) ? 1 : -1; }
+inline int ropeOf(device const uint *code, int n, int b) {
+    if (b >= n - 1) return -1;
+    int c = b + 1;
+    return (c <= n - 2 && dirOf(code, n, c) > 0) ? c : -(c + 2);
+}
+kernel void nodes_build(device const uint *code [[buffer(0)]], device const long *q [[buffer(1)]], device const int *bb [[buffer(2)]],
+                        device Node *nodes [[buffer(3)]], device int *rope [[buffer(4)]], constant uint &nu [[buffer(5)]],
+                        uint gi [[thread_position_in_grid]]) {
+    int n = int(nu), i = int(gi);
+    if (i >= n) return;
+    rope[i] = ropeOf(code, n, i);
+    if (i >= n - 1) return;
+    int d = dirOf(code, n, i);
+    int dmin = delta(code, n, i, i - d);
+    int lmax = 2;
+    while (delta(code, n, i, i + lmax * d) > dmin) lmax *= 2;
+    int l = 0;
+    for (int t = lmax / 2; t >= 1; t /= 2) if (delta(code, n, i, i + (l + t) * d) > dmin) l += t;
+    int j = i + l * d;
+    int dn = delta(code, n, i, j);
+    int s = 0, t = l;
+    do { t = (t + 1) / 2; if (delta(code, n, i, i + (s + t) * d) > dn) s += t; } while (t > 1);
+    int g = i + s * d + min(d, 0);
+    int first = min(i, j), last = max(i, j);
+    int left = first == g ? -(g + 2) : g;
+    int lev = min((min(dn, 32) - 2) / 3, 10);
+    uint cell = code[first] >> uint(30 - 3 * lev);
+    float3 c; float h; rootBox(bb, c, h);
+    float side = 2.0f * h / float(1u << uint(lev));
+    float3 idx = float3(float(compact3(cell >> 2)), float(compact3(cell >> 1)), float(compact3(cell)));
+    float3 bc = (c - h) + (idx + 0.5f) * side;
+    uint n1 = nu + 1;
+    long M = q[last + 1] - q[first];
+    long X = q[n1 + last + 1] - q[n1 + first];
+    long Y = q[2 * n1 + last + 1] - q[2 * n1 + first];
+    long Z = q[3 * n1 + last + 1] - q[3 * n1 + first];
+    float3 com = c + h * float3(float(X), float(Y), float(Z)) / (float(M) * 1048576.0f);
+    // a full octree cell: every body of the cell is in this node, i.e. the parent's prefix ends above this level
+    // (the parent extends the range across the boundary with the longer common prefix). A partial cell gets a
+    // negative half side, so the octree-equivalent walk (gbo) never uses it as one mass.
+    int dpar = max(delta(code, n, first - 1, first), delta(code, n, last, last + 1));
+    int parentBits = dpar < 0 ? -1 : min(dpar, 32) - 2;
+    bool full = parentBits < 3 * lev;
+    Node nd;
+    nd.com_m = float4(com, float(M) / 65536.0f);
+    nd.box = float4(bc, full ? 0.5f * side : -0.5f * side);
+    nd.link = int4(ropeOf(code, n, last), first, last, left);
+    nodes[i] = nd;
+}
+
+// gbo only: bypass the partial cells. A walk that meets a partial cell of more than 16 bodies always goes to its left
+// child, so every link (left child, rope, a body's rope) can point straight to the first node down that left spine
+// that is a full cell, a leaf of <= 16 bodies or a single body. Within one octree level the chain is at most two
+// nodes (longer only among bodies with equal codes). Racing threads read either the old or the new link; both lead
+// to the same end.
+inline int skipPartial(device const Node *nodes, int k) {
+    while (k >= 0) {
+        Node nd = nodes[k];
+        if (nd.link.z - nd.link.y < 16 || nd.box.w >= 0.0f) break;
+        k = nd.link.w;
+    }
+    return k;
+}
+kernel void relink(device Node *nodes [[buffer(0)]], device int *rope [[buffer(1)]], constant uint &nu [[buffer(2)]],
+                   uint gi [[thread_position_in_grid]]) {
+    int n = int(nu), i = int(gi);
+    if (i >= n) return;
+    rope[i] = skipPartial(nodes, rope[i]);
+    if (i >= n - 1) return;
+    nodes[i].link.x = skipPartial(nodes, nodes[i].link.x);
+    nodes[i].link.w = skipPartial(nodes, nodes[i].link.w);
+}
+
+// the walk over the binary tree: link = (rope, first body, last body, left child); a node of <= 16 bodies is a leaf
+kernel void bh2(device const float4 *pm [[buffer(0)]], device float4 *acc [[buffer(1)]],
+                device const Node *nodes [[buffer(2)]], constant BhArgs &a [[buffer(3)]], device const int *rope [[buffer(4)]],
+                uint gid [[thread_position_in_grid]]) {
+    uint i = a.first + gid;
+    if (i >= a.n) return;
+    float3 p = pm[i].xyz;
+    float3 s = float3(0.0f);
+    int k = 0;
+    while (k != -1) {
+        if (k < -1) {                               // a single body
+            int j = -(k + 2);
+            float4 q = pm[j];
+            float3 d = q.xyz - p;
+            float r2 = dot(d, d);
+            float inv = rsqrt(r2);
+            s += d * (r2 > 0.0f ? q.w * inv * inv * inv : 0.0f);
+            k = rope[j];
+            continue;
+        }
+        Node nd = nodes[k];
+        if (nd.link.z - nd.link.y < 16) {           // leaf: every body in it
+            for (int b = nd.link.y; b <= nd.link.z; b++) {
+                float4 q = pm[b];
+                float3 d = q.xyz - p;
+                float r2 = dot(d, d);
+                float inv = rsqrt(r2);
+                s += d * (r2 > 0.0f ? q.w * inv * inv * inv : 0.0f);
+            }
+            k = nd.link.x;
+            continue;
+        }
+        if (a.pad != 0 && nd.box.w < 0.0f) { k = nd.link.w; continue; }   // gbo: only full cells are used whole
+        float hw = abs(nd.box.w);
+        float3 d = nd.com_m.xyz - p;
+        float r2 = dot(d, d);
+        float side = 2.0f * hw;
+        float3 o = abs(p - nd.box.xyz);
+        bool inside = max(o.x, max(o.y, o.z)) <= hw;
+        if (!inside && side * side < a.theta2 * r2) {
+            float inv = rsqrt(r2);
+            s += d * (nd.com_m.w * inv * inv * inv);
+            k = nd.link.x;
+        } else {
+            k = nd.link.w;
+        }
+    }
+    acc[i] = float4(s, 0.0f);
+}
+""" + scanSource("uint", "u") + scanSource("long", "l")
+
+/// Exclusive prefix sum in blocks of 1,024 (256 threads, 4 elements each): scan_block leaves each block scanned and
+/// its total in sums; the host scans the sums the same way and scan_add adds them back.
+func scanSource(_ t: String, _ name: String) -> String { """
+
+kernel void scan_block_\(name)(device \(t) *a [[buffer(0)]], device \(t) *sums [[buffer(1)]], constant uint &n [[buffer(2)]],
+                         uint tg [[threadgroup_position_in_grid]], uint lid [[thread_index_in_threadgroup]]) {
+    threadgroup \(t) buf[256];
+    uint base = tg * 1024 + lid * 4;
+    \(t) v[4]; \(t) s = 0;
+    for (uint k = 0; k < 4; k++) { v[k] = base + k < n ? a[base + k] : \(t)(0); s += v[k]; }
+    buf[lid] = s;
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    for (uint off = 1; off < 256; off <<= 1) {
+        \(t) x = lid >= off ? buf[lid - off] : \(t)(0);
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+        buf[lid] += x;
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+    }
+    \(t) run = buf[lid] - s;
+    for (uint k = 0; k < 4; k++) { if (base + k < n) a[base + k] = run; run += v[k]; }
+    if (lid == 255) sums[tg] = buf[255];
+}
+kernel void scan_add_\(name)(device \(t) *a [[buffer(0)]], device const \(t) *sums [[buffer(1)]], constant uint &n [[buffer(2)]],
+                       uint i [[thread_position_in_grid]]) {
+    if (i < n) a[i] += sums[i / 1024];
+}
+""" }
 
 // ------------------------------------------------------------------------------------------------- helpers
 func uniform(_ count: Int, _ seed: UInt64) -> [Double] {
@@ -245,6 +532,9 @@ let lib = try! dev.makeLibrary(source: source, options: nil)
 let queue = dev.makeCommandQueue()!
 func pipe(_ name: String) -> MTLComputePipelineState { try! dev.makeComputePipelineState(function: lib.makeFunction(name: name)!) }
 let pTiled = pipe("tiled"), pSplit = pipe("split"), pReduce = pipe("reduce"), pBh = pipe("bh")
+let pBInit = pipe("bounds_init"), pBounds = pipe("bounds"), pMorton = pipe("morton"), pHist = pipe("rs_hist")
+let pScatter = pipe("rs_scatter"), pGather = pipe("gather"), pNodes = pipe("nodes_build"), pBh2 = pipe("bh2"), pRelink = pipe("relink")
+let pScanU = (pipe("scan_block_u"), pipe("scan_add_u")), pScanL = (pipe("scan_block_l"), pipe("scan_add_l"))
 
 func gpuTime(_ encode: (MTLComputeCommandEncoder) -> Void) -> Double {
     let cb = queue.makeCommandBuffer()!
@@ -260,9 +550,10 @@ let sizes = args.count > 1 ? args[1].split(separator: ",").map { Int($0)! } : [1
 let budget = args.count > 2 ? Double(args[2])! : 30.0
 let dist = args.count > 3 ? args[3] : "cube"
 let offsetRadii = args.count > 4 ? Double(args[4])! : 0.0
-try? FileManager.default.createDirectory(atPath: "results/round7", withIntermediateDirectories: true)
-if !FileManager.default.fileExists(atPath: "results/round7/metal.jsonl") { FileManager.default.createFile(atPath: "results/round7/metal.jsonl", contents: nil) }
-let log = FileHandle(forWritingAtPath: "results/round7/metal.jsonl")!
+let outDir = ProcessInfo.processInfo.environment["OUT"] ?? "results/round7"
+try? FileManager.default.createDirectory(atPath: outDir, withIntermediateDirectories: true)
+if !FileManager.default.fileExists(atPath: outDir + "/metal.jsonl") { FileManager.default.createFile(atPath: outDir + "/metal.jsonl", contents: nil) }
+let log = FileHandle(forWritingAtPath: outDir + "/metal.jsonl")!
 log.seekToEndOfFile()
 func emit(_ s: String) { log.write((s + "\n").data(using: .utf8)!); print(s); fflush(stdout) }
 
@@ -288,6 +579,122 @@ func accuracy(_ x: [SIMD3<Double>], _ m: [Double], _ acc: [SIMD3<Float>]) -> (Do
     let rel = zip(errs, mags).map { $0 / $1 }.filter { $0.isFinite }.sorted()
     let typical = median(mags)
     return (rel.last ?? .nan, rel[rel.count / 2], (errs.max() ?? .nan) / typical)
+}
+
+/// Round 8: every buffer of the GPU tree build for n bodies, and its encoding. Stages: "keys" (bounds, Morton
+/// codes), "sort" (4 radix passes), "sums" (gather into Morton order, prefix sums), "nodes" (Karras build).
+final class GpuTree {
+    let n: Int, blocks: Int
+    let bb, keysA, valsA, keysB, valsB, hist, pms, q, nodes, rope: MTLBuffer
+    let tempsU: [MTLBuffer], tempsL: [MTLBuffer]
+    static func temps(_ len: Int, _ elem: Int) -> [MTLBuffer] {
+        var out: [MTLBuffer] = [], l = len
+        repeat { let nb = (l + 1023) / 1024; out.append(dev.makeBuffer(length: max(nb, 1) * elem, options: .storageModePrivate)!); l = nb } while l > 1
+        return out
+    }
+    init(_ n: Int) {
+        self.n = n; blocks = (n + 1023) / 1024
+        func buf(_ len: Int, _ shared: Bool = false) -> MTLBuffer { dev.makeBuffer(length: max(len, 16), options: shared ? .storageModeShared : .storageModePrivate)! }
+        bb = buf(32, true); keysA = buf(4 * n, true); valsA = buf(4 * n, true); keysB = buf(4 * n); valsB = buf(4 * n)
+        hist = buf(4 * 256 * blocks); pms = buf(16 * n); q = buf(8 * 4 * (n + 1), true)
+        nodes = buf(MemoryLayout<Node>.stride * max(n - 1, 1), true); rope = buf(4 * n, true)
+        tempsU = GpuTree.temps(256 * blocks, 4); tempsL = GpuTree.temps(4 * (n + 1), 8)
+    }
+    func scan(_ e: MTLComputeCommandEncoder, _ a: MTLBuffer, _ len: Int, _ temps: [MTLBuffer], _ level: Int, _ p: (MTLComputePipelineState, MTLComputePipelineState)) {
+        var l = UInt32(len)
+        let nb = (len + 1023) / 1024
+        e.setComputePipelineState(p.0); e.setBuffer(a, offset: 0, index: 0); e.setBuffer(temps[level], offset: 0, index: 1); e.setBytes(&l, length: 4, index: 2)
+        e.dispatchThreadgroups(MTLSize(width: nb, height: 1, depth: 1), threadsPerThreadgroup: MTLSize(width: 256, height: 1, depth: 1))
+        if nb > 1 {
+            e.memoryBarrier(scope: .buffers)
+            scan(e, temps[level], nb, temps, level + 1, p)
+            e.memoryBarrier(scope: .buffers)
+            e.setComputePipelineState(p.1); e.setBuffer(a, offset: 0, index: 0); e.setBuffer(temps[level], offset: 0, index: 1); e.setBytes(&l, length: 4, index: 2)
+            e.dispatchThreads(MTLSize(width: len, height: 1, depth: 1), threadsPerThreadgroup: MTLSize(width: 256, height: 1, depth: 1))
+        }
+    }
+    func encode(_ e: MTLComputeCommandEncoder, _ input: MTLBuffer, stages: Set<String> = ["keys", "sort", "sums", "nodes"]) {
+        var nn = UInt32(n)
+        let t256 = MTLSize(width: 256, height: 1, depth: 1)
+        func threads(_ k: Int) -> MTLSize { MTLSize(width: k, height: 1, depth: 1) }
+        if stages.contains("keys") {
+            e.setComputePipelineState(pBInit); e.setBuffer(bb, offset: 0, index: 0)
+            e.dispatchThreads(threads(8), threadsPerThreadgroup: MTLSize(width: 8, height: 1, depth: 1))
+            e.memoryBarrier(scope: .buffers)
+            e.setComputePipelineState(pBounds); e.setBuffer(input, offset: 0, index: 0); e.setBuffer(bb, offset: 0, index: 1); e.setBytes(&nn, length: 4, index: 2)
+            e.dispatchThreads(threads(n), threadsPerThreadgroup: t256)
+            e.memoryBarrier(scope: .buffers)
+            e.setComputePipelineState(pMorton); e.setBuffer(input, offset: 0, index: 0); e.setBuffer(bb, offset: 0, index: 1)
+            e.setBuffer(keysA, offset: 0, index: 2); e.setBuffer(valsA, offset: 0, index: 3); e.setBytes(&nn, length: 4, index: 4)
+            e.dispatchThreads(threads(n), threadsPerThreadgroup: t256)
+            e.memoryBarrier(scope: .buffers)
+        }
+        if stages.contains("sort") {
+            struct SortArgs { var n: UInt32; var shift: UInt32; var blocks: UInt32; var pad: UInt32 }
+            var (ki, vi, ko, vo) = (keysA, valsA, keysB, valsB)
+            for pass in 0..<4 {
+                var sa = SortArgs(n: nn, shift: UInt32(8 * pass), blocks: UInt32(blocks), pad: 0)
+                e.setComputePipelineState(pHist); e.setBuffer(ki, offset: 0, index: 0); e.setBuffer(hist, offset: 0, index: 1)
+                e.setBytes(&sa, length: 16, index: 2)
+                e.dispatchThreadgroups(threads(blocks), threadsPerThreadgroup: t256)
+                e.memoryBarrier(scope: .buffers)
+                scan(e, hist, 256 * blocks, tempsU, 0, pScanU)
+                e.memoryBarrier(scope: .buffers)
+                e.setComputePipelineState(pScatter); e.setBuffer(ki, offset: 0, index: 0); e.setBuffer(vi, offset: 0, index: 1)
+                e.setBuffer(ko, offset: 0, index: 2); e.setBuffer(vo, offset: 0, index: 3); e.setBuffer(hist, offset: 0, index: 4)
+                e.setBytes(&sa, length: 16, index: 5)
+                e.dispatchThreadgroups(threads(blocks), threadsPerThreadgroup: t256)
+                e.memoryBarrier(scope: .buffers)
+                (ki, vi, ko, vo) = (ko, vo, ki, vi)
+            }
+        }
+        if stages.contains("sums") {
+            e.setComputePipelineState(pGather); e.setBuffer(input, offset: 0, index: 0); e.setBuffer(valsA, offset: 0, index: 1)
+            e.setBuffer(bb, offset: 0, index: 2); e.setBuffer(pms, offset: 0, index: 3); e.setBuffer(q, offset: 0, index: 4); e.setBytes(&nn, length: 4, index: 5)
+            e.dispatchThreads(threads(n + 1), threadsPerThreadgroup: t256)
+            e.memoryBarrier(scope: .buffers)
+            scan(e, q, 4 * (n + 1), tempsL, 0, pScanL)
+            e.memoryBarrier(scope: .buffers)
+        }
+        if stages.contains("nodes") {
+            e.setComputePipelineState(pNodes); e.setBuffer(keysA, offset: 0, index: 0); e.setBuffer(q, offset: 0, index: 1)
+            e.setBuffer(bb, offset: 0, index: 2); e.setBuffer(nodes, offset: 0, index: 3); e.setBuffer(rope, offset: 0, index: 4); e.setBytes(&nn, length: 4, index: 5)
+            e.dispatchThreads(threads(n), threadsPerThreadgroup: t256)
+            e.memoryBarrier(scope: .buffers)
+        }
+        if stages.contains("relink") {
+            e.setComputePipelineState(pRelink); e.setBuffer(nodes, offset: 0, index: 0); e.setBuffer(rope, offset: 0, index: 1); e.setBytes(&nn, length: 4, index: 2)
+            e.dispatchThreads(threads(n), threadsPerThreadgroup: t256)
+            e.memoryBarrier(scope: .buffers)
+        }
+    }
+    /// Structure check on the CPU: keys sorted, the order a permutation, and a walk that opens every node visits
+    /// every body once, in order; the root's mass is the total. Returns "ok" or what failed.
+    func check(_ m: [Double]) -> String {
+        let k = keysA.contents().bindMemory(to: UInt32.self, capacity: n)
+        let v = valsA.contents().bindMemory(to: UInt32.self, capacity: n)
+        var seen = [Bool](repeating: false, count: n)
+        for i in 0..<n {
+            if i > 0 && k[i] < k[i - 1] { return "keys not sorted at \(i)" }
+            let j = Int(v[i]); if j >= n || seen[j] { return "order not a permutation at \(i)" }; seen[j] = true
+        }
+        let nd = nodes.contents().bindMemory(to: Node.self, capacity: max(n - 1, 1))
+        let rp = rope.contents().bindMemory(to: Int32.self, capacity: n)
+        var at = 0, kk: Int32 = 0, steps = 0
+        while kk != -1 {
+            steps += 1; if steps > 4 * n + 8 { return "walk does not end" }
+            if kk < -1 { let j = Int(-(kk + 2)); if j != at { return "body \(j) visited where \(at) expected" }; at += 1; kk = rp[j]; continue }
+            let node = nd[Int(kk)]
+            if node.link.z - node.link.y < 16 {
+                if Int(node.link.y) != at { return "leaf starts at \(node.link.y) where \(at) expected" }
+                at = Int(node.link.z) + 1; kk = node.link.x
+            } else { kk = node.link.w }
+        }
+        if at != n { return "walk saw \(at) of \(n) bodies" }
+        let total = m.reduce(0, +)
+        if n > 1 && abs(Double(nd[0].com_m.w) - total) > 1e-5 * total { return "root mass \(nd[0].com_m.w) against \(total)" }
+        return "ok"
+    }
 }
 
 /// One method at one size: (GPU seconds a pass, extra JSON).
@@ -380,6 +787,44 @@ func run(_ method: String, _ x: [SIMD3<Double>], _ m: [Double]) -> (Double, Stri
             }
             return total
         }
+    case let mm where mm.hasPrefix("gbh") || mm.hasPrefix("gbo"):
+        let theta = mm.count == 3 ? 0.5 : Double(mm.dropFirst(3))!   // gbh, gbh0.7, gbo, gbo0.7
+        let octMode: UInt32 = mm.hasPrefix("gbo") ? 1 : 0
+        let p = inB.contents().bindMemory(to: SIMD4<Float>.self, capacity: n)
+        for i in 0..<n { let r = x[i] - centre; p[i] = SIMD4<Float>(Float(r.x), Float(r.y), Float(r.z), Float(m[i])) }
+        let g = GpuTree(n)
+        func buildTime(_ stages: Set<String>) -> Double { gpuTime { e in g.encode(e, inB, stages: stages) } }
+        let stageList = octMode == 1 ? ["keys", "sort", "sums", "nodes", "relink"] : ["keys", "sort", "sums", "nodes"]
+        let all = Set(stageList)
+        _ = buildTime(all)
+        let w0 = now(); while now() - w0 < 0.2 { _ = buildTime(all) }
+        let reps = n > 300_000 ? 9 : 15
+        let tb = median((0..<reps).map { _ in buildTime(all) })
+        var stageMs: [String] = []
+        for st in stageList where st != "relink" { stageMs.append("\"\(st)\": \(fmt(median((0..<reps).map { _ in buildTime([st]) }) * 1e3))") }
+        if octMode == 1 { stageMs.append("\"relink\": \(fmt(median((0..<reps).map { _ in buildTime(["nodes", "relink"]) - buildTime(["nodes"]) }) * 1e3))") }
+        _ = buildTime(all)                                   // leave a full, consistent tree in the buffers
+        let ok = g.check(m)
+        if ok != "ok" { emit("{\"method\": \"\(method)\", \"n\": \(n), \"check_failed\": \"\(ok)\"}") }
+        let v = g.valsA.contents().bindMemory(to: UInt32.self, capacity: n)
+        order = (0..<n).map { Int(v[$0]) }
+        struct BhArgs { var n: UInt32; var first: UInt32; var theta2: Float; var pad: UInt32 }
+        extra = "\"theta\": \(theta), \"nodes\": \(n - 1), \"tree_build_ms_gpu\": \(fmt(tb * 1e3)), \"build_stages_ms\": {\(stageMs.joined(separator: ", "))}, \"check\": \"\(ok)\", "
+        pass = {
+            var total = 0.0, first = 0
+            while first < n {
+                let count = min(262144, n - first)
+                var a = BhArgs(n: UInt32(n), first: UInt32(first), theta2: Float(theta * theta), pad: octMode)
+                total += gpuTime { e in
+                    e.setComputePipelineState(pBh2); e.setBuffer(g.pms, offset: 0, index: 0); e.setBuffer(outB, offset: 0, index: 1)
+                    e.setBuffer(g.nodes, offset: 0, index: 2); e.setBytes(&a, length: MemoryLayout<BhArgs>.stride, index: 3)
+                    e.setBuffer(g.rope, offset: 0, index: 4)
+                    e.dispatchThreads(MTLSize(width: count, height: 1, depth: 1), threadsPerThreadgroup: MTLSize(width: 128, height: 1, depth: 1))
+                }
+                first += count
+            }
+            return total
+        }
     default: fatalError("unknown method \(method)")
     }
     let one = pass()
@@ -396,7 +841,7 @@ emit("{\"device\": \"\(dev.name)\", \"dist\": \"\(dist)\", \"offset_radii\": \(o
 for method in methods {
     var last: (Int, Double)? = nil
     for n in sizes {
-        let isBh = method.hasPrefix("bh")
+        let isBh = method.contains("bh") || method.hasPrefix("gbo")
         let work = { (k: Int) -> Double in isBh ? Double(k) * log2(Double(max(k, 2))) : Double(k) * Double(k) }
         if method == "split" && n > 300_000 { emit("{\"method\": \"split\", \"n\": \(n), \"skipped\": \"above 3e5 the best split is one slice (= tiled)\"}"); break }
         if let (pn, pt) = last, pt * work(n) / work(pn) > budget {
