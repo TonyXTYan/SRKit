@@ -40,3 +40,7 @@ codegen-units = 1
 panic = "abort"
 
 [workspace]
+
+[[bin]]
+name = "srkit-cputree"
+path = "src/bin/cputree.rs"

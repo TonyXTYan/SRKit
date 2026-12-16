@@ -91,7 +91,7 @@ kernel void reduce(device const float4 *partial [[buffer(0)]], device float4 *ac
 // Barnes-Hut walk. Node: com_m = (centre of mass, mass); box = (box centre, half side);
 // link = (next node after this subtree, first body if a leaf else -1, body count, unused).
 struct Node { float4 com_m; float4 box; int4 link; };
-struct BhArgs { uint n; uint first; float theta2; uint pad; };
+struct BhArgs { uint n; uint first; float theta2; uint pad; float eps2; uint p1; uint p2; uint p3; };   // eps2: Plummer softening of body-body pairs (round 10)
 kernel void bh(device const float4 *pm [[buffer(0)]], device float4 *acc [[buffer(1)]],
                device const Node *nodes [[buffer(2)]], constant BhArgs &a [[buffer(3)]],
                uint gid [[thread_position_in_grid]]) {
@@ -111,7 +111,7 @@ kernel void bh(device const float4 *pm [[buffer(0)]], device float4 *acc [[buffe
                 float4 q = pm[b];
                 float3 d = q.xyz - p;
                 float r2 = dot(d, d);
-                float inv = rsqrt(r2);
+                float inv = rsqrt(r2 + a.eps2);
                 s += d * (r2 > 0.0f ? q.w * inv * inv * inv : 0.0f);
             }
             k = nd.link.x;
@@ -332,7 +332,7 @@ kernel void nodes_build(device const uint *code [[buffer(0)]], device const long
 inline int skipPartial(device const Node *nodes, int k) {   // at most 128 steps; stopping early only trims less
     for (int t = 0; t < 128 && k >= 0; t++) {
         Node nd = nodes[k];
-        if (nd.link.z - nd.link.y < 16 || nd.box.w >= 0.0f) break;
+        if (nd.link.z - nd.link.y < LEAF || nd.box.w >= 0.0f) break;
         k = nd.link.w;
     }
     return k;
@@ -364,18 +364,18 @@ kernel void bh2(device const float4 *pm [[buffer(0)]], device float4 *acc [[buff
             float4 q = pm[j];
             float3 d = q.xyz - p;
             float r2 = dot(d, d);
-            float inv = rsqrt(r2);
+            float inv = rsqrt(r2 + a.eps2);
             s += d * (r2 > 0.0f ? q.w * inv * inv * inv : 0.0f);
             k = rope[j];
             continue;
         }
         Node nd = nodes[k];
-        if (nd.link.z - nd.link.y < 16) {           // leaf: every body in it
+        if (nd.link.z - nd.link.y < LEAF) {           // leaf: every body in it
             for (int b = max(nd.link.y, 0); b <= min(nd.link.z, int(a.n) - 1); b++) {
                 float4 q = pm[b];
                 float3 d = q.xyz - p;
                 float r2 = dot(d, d);
-                float inv = rsqrt(r2);
+                float inv = rsqrt(r2 + a.eps2);
                 s += d * (r2 > 0.0f ? q.w * inv * inv * inv : 0.0f);
             }
             k = nd.link.x;
@@ -433,18 +433,18 @@ kernel void bhg(device const float4 *pm [[buffer(0)]], device float4 *acc [[buff
             float4 q = pm[j];
             float3 d = q.xyz - p;
             float r2 = dot(d, d);
-            float inv = rsqrt(r2);
+            float inv = rsqrt(r2 + a.eps2);
             s += d * (r2 > 0.0f ? q.w * inv * inv * inv : 0.0f);
             k = rope[j];
             continue;
         }
         Node nd = nodes[k];
-        if (nd.link.z - nd.link.y < 16) {
+        if (nd.link.z - nd.link.y < LEAF) {
             for (int b = max(nd.link.y, 0); b <= min(nd.link.z, int(a.n) - 1); b++) {
                 float4 q = pm[b];
                 float3 d = q.xyz - p;
                 float r2 = dot(d, d);
-                float inv = rsqrt(r2);
+                float inv = rsqrt(r2 + a.eps2);
                 s += d * (r2 > 0.0f ? q.w * inv * inv * inv : 0.0f);
             }
             k = nd.link.x;
@@ -520,30 +520,23 @@ kernel void bh2q(device const float4 *pm [[buffer(0)]], device float4 *acc [[buf
     uint steps = 0, cap = 4 * a.n + 8; float capped = 0.0f;
     while (k != -1) {
         if (++steps > cap) { capped = 1.0f; break; }
+        if (k < -1 && a.p1 == 1u) { k = rope[-(k + 2)]; continue; }   // gfq: far field only, bodies left to the CPU
         if (k < -1) {
             int j = -(k + 2);
             float4 q = pm[j];
             float3 d = q.xyz - p;
             float r2 = dot(d, d);
-            float inv = rsqrt(r2);
+            float inv = rsqrt(r2 + a.eps2);
             s += d * (r2 > 0.0f ? q.w * inv * inv * inv : 0.0f);
             k = rope[j];
             continue;
         }
         Node nd = nodes[k];
-        if (nd.link.z - nd.link.y < 16) {
-            for (int b = max(nd.link.y, 0); b <= min(nd.link.z, int(a.n) - 1); b++) {
-                float4 q = pm[b];
-                float3 d = q.xyz - p;
-                float r2 = dot(d, d);
-                float inv = rsqrt(r2);
-                s += d * (r2 > 0.0f ? q.w * inv * inv * inv : 0.0f);
-            }
-            k = nd.link.x;
-            continue;
-        }
-        if (nd.box.w < 0.0f) { k = nd.link.w; continue; }
-        float hw = nd.box.w;
+        // Round 10: the "far enough" test comes first, for small nodes too (leaf-first summed far leaves body by body);
+        // a small node that is not used whole is summed body by body; a partial cell is never used whole.
+        bool small = nd.link.z - nd.link.y < LEAF;
+        bool full = nd.box.w >= 0.0f;
+        float hw = abs(nd.box.w);
         float3 d = nd.com_m.xyz - p;
         float r2 = dot(d, d);
         float side = 2.0f * hw;
@@ -553,7 +546,7 @@ kernel void bh2q(device const float4 *pm [[buffer(0)]], device float4 *acc [[buf
         bool far;
         if (a.pad == 1) { float delta = length(nd.com_m.xyz - nd.box.xyz), rr = sqrt(r2) - delta; far = rr > 0.0f && side * side < a.theta2 * rr * rr; }
         else far = side * side < a.theta2 * r2;
-        if (!inside && far) {
+        if (full && !inside && far) {
             float inv = rsqrt(r2), inv2 = inv * inv, inv3 = inv2 * inv, inv5 = inv3 * inv2;
             float4 q0 = quad[2 * k], q1 = quad[2 * k + 1];
             float3 qd = float3(q0.x * d.x + q0.w * d.y + q1.x * d.z,
@@ -561,6 +554,17 @@ kernel void bh2q(device const float4 *pm [[buffer(0)]], device float4 *acc [[buf
                                q1.x * d.x + q1.y * d.y + q0.z * d.z);
             float dqd = dot(d, qd);
             s += d * (nd.com_m.w * inv3) - qd * inv5 + d * (2.5f * dqd * inv5 * inv2);
+            k = nd.link.x;
+        } else if (small) {
+            if (a.p1 != 1u) {   // gfq leaves the near field to the CPU
+                for (int b = max(nd.link.y, 0); b <= min(nd.link.z, int(a.n) - 1); b++) {
+                    float4 q = pm[b];
+                    float3 dd = q.xyz - p;
+                    float rr2 = dot(dd, dd);
+                    float inv = rsqrt(rr2 + a.eps2);
+                    s += dd * (rr2 > 0.0f ? q.w * inv * inv * inv : 0.0f);
+                }
+            }
             k = nd.link.x;
         } else {
             k = nd.link.w;
@@ -616,7 +620,7 @@ kernel void bh2p(device const float4 *pm [[buffer(0)]], device float4 *acc [[buf
             float4 q = pm[j];
             float3 d = q.xyz - p;
             float r2 = dot(d, d);
-            float inv = rsqrt(r2);
+            float inv = rsqrt(r2 + a.eps2);
             s += d * (r2 > 0.0f ? q.w * inv * inv * inv : 0.0f);
             k = rope[j];
             continue;
@@ -624,13 +628,13 @@ kernel void bh2p(device const float4 *pm [[buffer(0)]], device float4 *acc [[buf
         PNode nd = nodes[k];
         uint w = uint(nd.link.w);
         int dl = int(w & 0xffu);
-        if (dl < 16) {
+        if (dl < LEAF) {
             int first = max(nd.link.z, 0), last = min(nd.link.z + dl, int(a.n) - 1);
             for (int b = first; b <= last; b++) {
                 float4 q = pm[b];
                 float3 d = q.xyz - p;
                 float r2 = dot(d, d);
-                float inv = rsqrt(r2);
+                float inv = rsqrt(r2 + a.eps2);
                 s += d * (r2 > 0.0f ? q.w * inv * inv * inv : 0.0f);
             }
             k = nd.link.x;
@@ -800,8 +804,13 @@ func buildTree(_ x: [SIMD3<Double>], _ m: [Double], leaf: Int) -> (order: [Int],
 
 // ------------------------------------------------------------------------------------------------ set-up
 let dev = MTLCreateSystemDefaultDevice()!
-let lib = try! dev.makeLibrary(source: source, options: nil)
+/// GPU tree leaf: a node of last - first < LEAF is summed body by body (env LEAF, default 16; round 10's sweep)
+let leafSize = Int(ProcessInfo.processInfo.environment["LEAF"] ?? "16") ?? 16
+let lib = try! dev.makeLibrary(source: "#define LEAF \(leafSize)\n" + source, options: nil)
 let queue = dev.makeCommandQueue()!
+/// The walk kernels' arguments (MSL BhArgs); eps2 = softening squared of body-body pairs, 0 unless set.
+struct BhArgs { var n: UInt32; var first: UInt32; var theta2: Float; var pad: UInt32; var eps2: Float = 0; var p1: UInt32 = 0; var p2: UInt32 = 0; var p3: UInt32 = 0 }
+let softEps = Float(ProcessInfo.processInfo.environment["EPS"] ?? "0") ?? 0
 func pipe(_ name: String) -> MTLComputePipelineState { try! dev.makeComputePipelineState(function: lib.makeFunction(name: name)!) }
 let pTiled = pipe("tiled"), pSplit = pipe("split"), pReduce = pipe("reduce"), pBh = pipe("bh")
 let pBInit = pipe("bounds_init"), pBounds = pipe("bounds"), pMorton = pipe("morton"), pHist = pipe("rs_hist")
@@ -975,7 +984,7 @@ final class GpuTree {
             steps += 1; if steps > 4 * n + 8 { return "walk does not end" }
             if kk < -1 { let j = Int(-(kk + 2)); if j != at { return "body \(j) visited where \(at) expected" }; at += 1; kk = rp[j]; continue }
             let node = nd[Int(kk)]
-            if node.link.z - node.link.y < 16 {
+            if node.link.z - node.link.y < Int32(leafSize) {
                 if Int(node.link.y) != at { return "leaf starts at \(node.link.y) where \(at) expected" }
                 at = Int(node.link.z) + 1; kk = node.link.x
             } else { kk = node.link.w }
@@ -997,7 +1006,7 @@ func run(_ method: String, _ x: [SIMD3<Double>], _ m: [Double]) -> (Double, Stri
     var nn = UInt32(n)
     var extra = ""
     var order: [Int] = Array(0..<n)
-    let isTreeWalk = method.contains("bh") || method.hasPrefix("gbo") || method.hasPrefix("ggo") || method.hasPrefix("gq") || method.hasPrefix("gp") || method.hasPrefix("fbo") || method.hasPrefix("fqo") || method == "fcheck"
+    let isTreeWalk = method.contains("bh") || method.hasPrefix("gbo") || method.hasPrefix("ggo") || method.hasPrefix("gq") || method.hasPrefix("gp") || method.hasPrefix("gfq") || method.hasPrefix("fbo") || method.hasPrefix("fqo") || method == "fcheck"
     func reps(_ one: Double) -> Int { one > 0.3 ? 2 : (one > 0.03 ? 5 : 15) }
 
     var pass: () -> Double
@@ -1062,7 +1071,6 @@ func run(_ method: String, _ x: [SIMD3<Double>], _ m: [Double]) -> (Double, Stri
         let p = inB.contents().bindMemory(to: SIMD4<Float>.self, capacity: n)
         for k in 0..<n { let j = ord[k]; let r = rel[j]; p[k] = SIMD4<Float>(Float(r.x), Float(r.y), Float(r.z), Float(m[j])) }
         let nodeB = dev.makeBuffer(bytes: nodes, length: MemoryLayout<Node>.stride * nodes.count, options: .storageModeShared)!
-        struct BhArgs { var n: UInt32; var first: UInt32; var theta2: Float; var pad: UInt32 }
         extra = "\"theta\": \(theta), \"nodes\": \(nodes.count), \"tree_build_ms_cpu\": \(fmt(build * 1e3)), \"tree_mb\": \(fmt(Double(MemoryLayout<Node>.stride * nodes.count) / 1e6)), "
         pass = {
             var total = 0.0, first = 0
@@ -1078,17 +1086,18 @@ func run(_ method: String, _ x: [SIMD3<Double>], _ m: [Double]) -> (Double, Stri
             }
             return total
         }
-    case let mm where mm.hasPrefix("gbh") || mm.hasPrefix("gbo") || mm.hasPrefix("ggo") || mm.hasPrefix("gqo") || mm.hasPrefix("gqd") || mm.hasPrefix("gpo") || mm.hasPrefix("gpq"):
+    case let mm where mm.hasPrefix("gbh") || mm.hasPrefix("gbo") || mm.hasPrefix("ggo") || mm.hasPrefix("gqo") || mm.hasPrefix("gqd") || mm.hasPrefix("gpo") || mm.hasPrefix("gpq") || mm.hasPrefix("gfq"):
         let theta = mm.count == 3 ? 0.5 : Double(mm.dropFirst(3))!   // gbh, gbh0.7, gbo, gbo0.7, ggo, ggo0.7
         let octMode: UInt32 = mm.hasPrefix("gbh") ? 0 : 1
         let packedWalk = mm.hasPrefix("gp")
-        let walkPipe = packedWalk ? pBh2p : (mm.hasPrefix("ggo") ? pBhg : (mm.hasPrefix("gq") ? pBh2q : pBh2))
+        let walkPipe = packedWalk ? pBh2p : (mm.hasPrefix("ggo") ? pBhg : (mm.hasPrefix("gq") || mm.hasPrefix("gfq") ? pBh2q : pBh2))
         let groupLog2 = UInt32(ProcessInfo.processInfo.environment["GROUP"].flatMap { Int($0) }.map { Int(log2(Double($0))) } ?? 5)
         let p = inB.contents().bindMemory(to: SIMD4<Float>.self, capacity: n)
         for i in 0..<n { let r = x[i] - centre; p[i] = SIMD4<Float>(Float(r.x), Float(r.y), Float(r.z), Float(m[i])) }
         let g = GpuTree(n)
         func buildTime(_ stages: Set<String>) -> Double { gpuTime { e in g.encode(e, inB, stages: stages) } }
-        let stageList = mm.hasPrefix("gpq") ? ["keys", "sort", "sums", "nodes", "quad", "relink", "pack"]
+        let stageList = mm.hasPrefix("gfq") ? ["keys", "sort", "sums", "nodes", "quad", "relink"]
+            : mm.hasPrefix("gpq") ? ["keys", "sort", "sums", "nodes", "quad", "relink", "pack"]
             : mm.hasPrefix("gpo") ? ["keys", "sort", "sums", "nodes", "relink", "pack"]
             : mm.hasPrefix("gq") ? ["keys", "sort", "sums", "nodes", "quad", "relink"]
             : (octMode == 1 ? ["keys", "sort", "sums", "nodes", "relink"] : ["keys", "sort", "sums", "nodes"])
@@ -1105,8 +1114,7 @@ func run(_ method: String, _ x: [SIMD3<Double>], _ m: [Double]) -> (Double, Stri
         if ok != "ok" { emit("{\"method\": \"\(method)\", \"n\": \(n), \"check_failed\": \"\(ok)\"}") }
         let v = g.valsA.contents().bindMemory(to: UInt32.self, capacity: n)
         order = (0..<n).map { Int(v[$0]) }
-        struct BhArgs { var n: UInt32; var first: UInt32; var theta2: Float; var pad: UInt32 }
-        extra = "\"theta\": \(theta), \"nodes\": \(n - 1), \"tree_build_ms_gpu\": \(fmt(tb * 1e3)), \"build_stages_ms\": {\(stageMs.joined(separator: ", "))}, \"check\": \"\(ok)\", " + (mm.hasPrefix("ggo") ? "\"group\": \(1 << groupLog2), " : "")
+        extra = "\"theta\": \(theta), \"leaf\": \(leafSize), \"nodes\": \(n - 1), \"tree_build_ms_gpu\": \(fmt(tb * 1e3)), \"build_stages_ms\": {\(stageMs.joined(separator: ", "))}, \"check\": \"\(ok)\", " + (mm.hasPrefix("ggo") ? "\"group\": \(1 << groupLog2), " : "")
         if (mm.hasPrefix("gq") || mm.hasPrefix("gpq")) && n > 1 {   // check: the root's Q against a direct f64 sum over the bodies
             var M = 0.0, c = SIMD3<Double>.zero
             for i in 0..<n { let b = SIMD3<Double>(Double(p[i].x), Double(p[i].y), Double(p[i].z)); M += Double(p[i].w); c += Double(p[i].w) * b }
@@ -1130,7 +1138,7 @@ func run(_ method: String, _ x: [SIMD3<Double>], _ m: [Double]) -> (Double, Stri
             var total = 0.0, first = 0
             while first < n {
                 let count = min(262144, n - first)
-                var a = BhArgs(n: UInt32(n), first: UInt32(first), theta2: Float(theta * theta), pad: packedWalk ? (mm.hasPrefix("gpq") ? 2 : 0) : (mm.hasPrefix("ggo") ? groupLog2 : (mm.hasPrefix("gqd") ? 1 : (mm.hasPrefix("gqo") ? 0 : octMode))))
+                var a = BhArgs(n: UInt32(n), first: UInt32(first), theta2: Float(theta * theta), pad: packedWalk ? (mm.hasPrefix("gpq") ? 2 : 0) : (mm.hasPrefix("ggo") ? groupLog2 : (mm.hasPrefix("gqd") ? 1 : (mm.hasPrefix("gqo") || mm.hasPrefix("gfq") ? 0 : octMode))), p1: mm.hasPrefix("gfq") ? 1 : 0)
                 total += gpuTime { e in
                     e.setComputePipelineState(walkPipe); e.setBuffer(g.pms, offset: 0, index: 0); e.setBuffer(outB, offset: 0, index: 1)
                     e.setBuffer(packedWalk ? g.packed : g.nodes, offset: 0, index: 2); e.setBytes(&a, length: MemoryLayout<BhArgs>.stride, index: 3)
@@ -1141,12 +1149,12 @@ func run(_ method: String, _ x: [SIMD3<Double>], _ m: [Double]) -> (Double, Stri
             }
             return total
         }
-    case let mm where mm.hasPrefix("fbo") || mm.hasPrefix("fqo") || mm == "fcheck":
+    case let mm where mm.hasPrefix("fbo") || mm.hasPrefix("fqo") || mm == "fcheck" || mm == "flong":
         // A whole frame on the GPU, nothing read back: tree build (+ quadrupoles for fqo), walk, kick-drift, in one
         // command buffer. fcheck: 50 steps of fqo0.7 against an f64 direct-sum leapfrog on the CPU from the same start.
-        let check = mm == "fcheck"
-        let theta = check ? 0.7 : (mm.count == 3 ? 0.5 : Double(mm.dropFirst(3))!)
-        let quadOn = check || mm.hasPrefix("fqo")
+        let check = mm == "fcheck", long = mm == "flong"
+        let theta = check ? 0.7 : (long ? 0.8 : (mm.count == 3 ? 0.5 : Double(mm.dropFirst(3))!))
+        let quadOn = check || long || mm.hasPrefix("fqo")
         let p = inB.contents().bindMemory(to: SIMD4<Float>.self, capacity: n)
         var start = [SIMD4<Float>](repeating: .zero, count: n)
         for i in 0..<n { let r = x[i] - centre; start[i] = SIMD4<Float>(Float(r.x), Float(r.y), Float(r.z), Float(m[i])) }
@@ -1154,7 +1162,6 @@ func run(_ method: String, _ x: [SIMD3<Double>], _ m: [Double]) -> (Double, Stri
         let velB = dev.makeBuffer(length: 16 * n, options: .storageModeShared)!
         let stages: Set<String> = quadOn ? ["keys", "sort", "sums", "nodes", "quad", "relink"] : ["keys", "sort", "sums", "nodes", "relink"]
         let dt: Float = 1e-3
-        struct BhArgs { var n: UInt32; var first: UInt32; var theta2: Float; var pad: UInt32 }
         func reset() { for i in 0..<n { p[i] = start[i] }; memset(velB.contents(), 0, 16 * n) }
         func frame() -> Double {
             gpuTime { e in
@@ -1162,7 +1169,7 @@ func run(_ method: String, _ x: [SIMD3<Double>], _ m: [Double]) -> (Double, Stri
                 var first = 0
                 while first < n {
                     let count = min(262144, n - first)
-                    var a = BhArgs(n: UInt32(n), first: UInt32(first), theta2: Float(theta * theta), pad: quadOn ? 0 : 1)
+                    var a = BhArgs(n: UInt32(n), first: UInt32(first), theta2: Float(theta * theta), pad: quadOn ? 0 : 1, eps2: softEps * softEps)
                     e.setComputePipelineState(quadOn ? pBh2q : pBh2); e.setBuffer(g.pms, offset: 0, index: 0); e.setBuffer(outB, offset: 0, index: 1)
                     e.setBuffer(g.nodes, offset: 0, index: 2); e.setBytes(&a, length: MemoryLayout<BhArgs>.stride, index: 3)
                     e.setBuffer(g.rope, offset: 0, index: 4); e.setBuffer(g.quad, offset: 0, index: 5)
@@ -1176,7 +1183,43 @@ func run(_ method: String, _ x: [SIMD3<Double>], _ m: [Double]) -> (Double, Stri
                 e.dispatchThreads(MTLSize(width: n, height: 1, depth: 1), threadsPerThreadgroup: MTLSize(width: 256, height: 1, depth: 1))
             }
         }
-        if check {
+        if long, let secs = ProcessInfo.processInfo.environment["SECONDS_LOOP"].flatMap({ Double($0) }) {
+            // a paced loop: one frame every 1/PACE s (default 120 Hz) for SECONDS_LOOP seconds, no reset, softening EPS;
+            // GPU time of each frame, summarised every 10 s (median, p95, the share over the 1/PACE budget)
+            let pace = Double(ProcessInfo.processInfo.environment["PACE"] ?? "120") ?? 120
+            reset()
+            var wins: [String] = [], win: [Double] = [], w0 = now(), missed = 0
+            let t0 = now(); var next = t0
+            while now() - t0 < secs {
+                win.append(frame())
+                next += 1 / pace
+                let wait = next - now()
+                if wait > 0 { usleep(UInt32(wait * 1e6)) } else { missed += 1; next = now() }
+                if now() - w0 >= 10 {
+                    let sorted = win.sorted()
+                    wins.append("{\"t\": \(fmt(w0 - t0, "%.0f")), \"frames\": \(win.count), \"gpu_ms_median\": \(fmt(median(win) * 1e3)), \"gpu_ms_p95\": \(fmt(sorted[Int(0.95 * Double(sorted.count - 1))] * 1e3)), \"over_budget\": \(fmt(Double(win.filter { $0 > 1 / pace }.count) / Double(win.count), "%.3f")), \"missed_ticks\": \(missed)}")
+                    win = []; w0 = now(); missed = 0
+                }
+            }
+            extra = "\"eps\": \(softEps), \"pace_hz\": \(pace), \"seconds\": \(secs), \"dt\": \(dt), \"windows\": [\(wins.joined(separator: ", "))], "
+        } else if long {
+            // FRAMES frames (default 2000) with no reset, softening EPS: frame time and the root box every 10 % of the run
+            let frames = Int(ProcessInfo.processInfo.environment["FRAMES"] ?? "2000") ?? 2000
+            reset()
+            var marks: [String] = []
+            var window: [Double] = []
+            for f in 1...frames {
+                window.append(frame())
+                if f % max(frames / 10, 1) == 0 {
+                    let bbp = g.bb.contents().bindMemory(to: Int32.self, capacity: 6)
+                    func unord(_ b: Int32) -> Float { Float(bitPattern: UInt32(bitPattern: b >= 0 ? b : b ^ 0x7fffffff)) }
+                    let ext = (0..<3).map { unord(bbp[3 + $0]) - unord(bbp[$0]) }.max()!
+                    marks.append("{\"frame\": \(f), \"frame_ms\": \(fmt(median(window) * 1e3)), \"root_side\": \(fmt(Double(ext)))}")
+                    window = []
+                }
+            }
+            extra = "\"eps\": \(softEps), \"frames\": \(frames), \"dt\": \(dt), \"run\": [\(marks.joined(separator: ", "))], "
+        } else if check {
             reset()
             let steps = 50
             for _ in 0..<steps { _ = frame() }
@@ -1234,7 +1277,7 @@ emit("{\"device\": \"\(dev.name)\", \"dist\": \"\(dist)\", \"offset_radii\": \(o
 for method in methods {
     var last: (Int, Double)? = nil
     for n in sizes {
-        let isBh = method.contains("bh") || method.hasPrefix("gbo") || method.hasPrefix("ggo") || method.hasPrefix("gq") || method.hasPrefix("gp") || method.hasPrefix("fbo") || method.hasPrefix("fqo") || method == "fcheck"
+        let isBh = method.contains("bh") || method.hasPrefix("gbo") || method.hasPrefix("ggo") || method.hasPrefix("gq") || method.hasPrefix("gp") || method.hasPrefix("gfq") || method.hasPrefix("fbo") || method.hasPrefix("fqo") || method == "fcheck"
         let work = { (k: Int) -> Double in isBh ? Double(k) * log2(Double(max(k, 2))) : Double(k) * Double(k) }
         if method == "split" && n > 300_000 { emit("{\"method\": \"split\", \"n\": \(n), \"skipped\": \"above 3e5 the best split is one slice (= tiled)\"}"); break }
         if let (pn, pt) = last, pt * work(n) / work(pn) > budget {

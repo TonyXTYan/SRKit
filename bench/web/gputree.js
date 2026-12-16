@@ -214,7 +214,7 @@ fn skip(k0: i32) -> i32 {   // at most 128 steps (deeper than any tree here); st
   for (var t = 0; t < 128; t++) {
     if (k < 0) { break; }
     let nd = nodes[k];
-    if (nd.link.z - nd.link.y < 16 || nd.box.w >= 0.0) { break; }
+    if (nd.link.z - nd.link.y < LEAFN || nd.box.w >= 0.0) { break; }
     k = nd.link.w;
   }
   return k; }
@@ -227,7 +227,7 @@ fn skip(k0: i32) -> i32 {   // at most 128 steps (deeper than any tree here); st
   nd.link.x = skip(nd.link.x); nd.link.w = skip(nd.link.w);
   nodes2[i] = nd; }`,
   walk: `struct Node { com_m: vec4f, box: vec4f, link: vec4i };
-struct Bh { n: u32, first: u32, theta2: f32, pad: u32 };
+struct Bh { n: u32, first: u32, theta2: f32, pad: u32 };   // pad: softening squared of body-body pairs, as f32 bits
 @group(0) @binding(0) var<storage, read> pm: array<vec4f>;
 @group(0) @binding(1) var<storage, read_write> acc: array<vec4f>;
 @group(0) @binding(2) var<storage, read> nodes: array<Node>;
@@ -245,25 +245,27 @@ struct Bh { n: u32, first: u32, theta2: f32, pad: u32 };
     steps++; if (steps > cap) { capped = 1.0; break; }
     if (k < -1) {
       let j = -(k + 2);
-      let q = pm[j]; let d = q.xyz - p; let r2 = dot(d, d); let inv = inverseSqrt(r2);
+      let q = pm[j]; let d = q.xyz - p; let r2 = dot(d, d); let inv = inverseSqrt(r2 + bitcast<f32>(a.pad));
       s += d * select(0.0, q.w * inv * inv * inv, r2 > 0.0);
       k = rope[j]; continue;
     }
     let nd = nodes[k];
-    if (nd.link.z - nd.link.y < 16) {
-      // at most 16 bodies by the test above, and WGSL keeps every read in bounds, so no clamp (one cost 25 % in Chrome)
-      for (var b = nd.link.y; b <= nd.link.z; b++) {
-        let q = pm[b]; let d = q.xyz - p; let r2 = dot(d, d); let inv = inverseSqrt(r2);
-        s += d * select(0.0, q.w * inv * inv * inv, r2 > 0.0);
-      }
-      k = nd.link.x; continue;
-    }
-    if (nd.box.w < 0.0) { k = nd.link.w; continue; }
-    let d = nd.com_m.xyz - p; let r2 = dot(d, d); let side = 2.0 * nd.box.w;
+    // Round 10: the "far enough" test first, small nodes included (testing "small" first summed far leaves body by
+    // body); a small node not used whole is summed body by body; a partial cell (box.w < 0) is never used whole.
+    let small = nd.link.z - nd.link.y < LEAFN;
+    let hw = abs(nd.box.w);
+    let d = nd.com_m.xyz - p; let r2 = dot(d, d); let side = 2.0 * hw;
     let o = abs(p - nd.box.xyz);
-    let inside = max(o.x, max(o.y, o.z)) <= nd.box.w;
-    if (!inside && side * side < a.theta2 * r2) {
+    let inside = max(o.x, max(o.y, o.z)) <= hw;
+    if (nd.box.w >= 0.0 && !inside && side * side < a.theta2 * r2) {
       let inv = inverseSqrt(r2); s += d * (nd.com_m.w * inv * inv * inv); k = nd.link.x;
+    } else if (small) {
+      // at most LEAFN bodies by the test above, and WGSL keeps every read in bounds, so no clamp (one cost 25 % in Chrome)
+      for (var b = nd.link.y; b <= nd.link.z; b++) {
+        let q = pm[b]; let dd = q.xyz - p; let rr2 = dot(dd, dd); let inv = inverseSqrt(rr2 + bitcast<f32>(a.pad));
+        s += dd * select(0.0, q.w * inv * inv * inv, rr2 > 0.0);
+      }
+      k = nd.link.x;
     } else { k = nd.link.w; }
   }
   acc[i] = vec4f(s, capped); }`,
@@ -306,6 +308,49 @@ fn addChild(m: f32, d: vec3f, q0: vec4f, q1: vec4f) {
   }
   quad[2 * i] = vec4f(d1, d2.x); quad[2 * i + 1] = vec4f(d2.y, d2.z, 0.0, 0.0);
   rout[i] = 1u;
+}`;
+// The quadrupole pass count from the tree's depth, with nothing read back. `parents` records each node's and body's
+// parent; `depth` climbs from every body to the root and keeps the longest climb (atomicMax), the number of internal
+// nodes on the deepest path; `qargs` writes the indirect arguments of the NP level passes, zero workgroups past
+// depth + 2 (rounded up to even, so the final flag copy reads the right buffer). (A bound from the nodes' prefix
+// lengths was too loose: one pair of equal codes pushes it to 64.)
+SRC.dclear = `@group(0) @binding(0) var<storage, read_write> dep: array<u32>;
+@compute @workgroup_size(1) fn main() { dep[0] = 0u; }`;
+SRC.parents = `${U}
+struct Node { com_m: vec4f, box: vec4f, link: vec4i };
+@group(0) @binding(0) var<storage, read> nodes: array<Node>;
+@group(0) @binding(1) var<storage, read_write> parent: array<i32>;   // node k at k, body j at n + j
+@group(0) @binding(2) var<uniform> u: U;
+@compute @workgroup_size(256) fn main(@builtin(global_invocation_id) g: vec3u) {
+  let i = i32(g.x); let n = i32(u.n); if (i >= n - 1) { return; }
+  if (i == 0) { parent[0] = -1; }
+  let nd = nodes[i];
+  let left = nd.link.w; let last = nd.link.z;
+  let gm = select(left, -(left + 2), left < 0);
+  parent[select(left, n + gm, left < 0)] = i;
+  parent[select(gm + 1, n + gm + 1, last == gm + 1)] = i;
+}`;
+SRC.depth = `${U}
+@group(0) @binding(0) var<storage, read> parent: array<i32>;
+@group(0) @binding(1) var<storage, read_write> dep: array<atomic<u32>>;
+@group(0) @binding(2) var<uniform> u: U;
+@compute @workgroup_size(256) fn main(@builtin(global_invocation_id) g: vec3u) {
+  let j = i32(g.x); let n = i32(u.n); if (j >= n || n < 2) { return; }
+  var k = parent[n + j]; var steps = 0u;
+  for (var t = 0; t < 128 && k >= 0; t++) { steps++; k = parent[k]; }
+  atomicMax(&dep[0], steps);
+}`;
+SRC.qargs = `${U}
+@group(0) @binding(0) var<storage, read> dep: array<u32>;
+@group(0) @binding(1) var<storage, read_write> args: array<u32>;
+@group(0) @binding(2) var<uniform> u: U;   // n, NP
+@compute @workgroup_size(1) fn main() {
+  var passes = min(u.a, dep[0] + 2u);
+  passes = max(2u, passes + (passes & 1u));
+  let wg = (u.n + 255u) / 256u;
+  for (var p = 0u; p < u.a; p++) { args[3u * p] = select(0u, wg, p < passes); args[3u * p + 1u] = 1u; args[3u * p + 2u] = 1u; }
+  args[3u * u.a] = passes;   // for the check: the passes used
+  args[3u * u.a + 1u] = dep[0];   // and the depth
 }`;
 // the walk with each accepted cell's quadrupole: a = M d / r^3 - Q d / r^5 + (5/2) (d.Q.d) d / r^7, d = com - p
 SRC.walkq = SRC.walk
@@ -382,13 +427,14 @@ var<workgroup> base: array<u32, 256>;
 }`;
 
 export function makeTreePipelines(device, opts = {}) {
-  const P = {};
+  const P = {}, leaf = String(opts.leaf || 16);   // a node of last - first < leaf is summed body by body
+  P.leaf = Number(leaf);
   if (opts.subgroups) {
     const module = device.createShaderModule({ code: SCATTER_SG });
     P.scatterSG = device.createComputePipeline({ layout: 'auto', compute: { module, entryPoint: 'main' } });
   }
   for (const [name, code] of Object.entries(SRC)) {
-    const module = device.createShaderModule({ code });
+    const module = device.createShaderModule({ code: code.replaceAll('LEAFN', leaf) });
     if (name.startsWith('scan')) {
       P[name] = { block: device.createComputePipeline({ layout: 'auto', compute: { module, entryPoint: 'block' } }),
                   add: device.createComputePipeline({ layout: 'auto', compute: { module, entryPoint: 'add' } }) };
@@ -441,22 +487,27 @@ export function makeTree(device, P, n, inB, accB, opts = {}) {
     stages.sort.push({ p: sc, g: bg(sc, [ki, vi, ko, vo, hist, ua]), wg: [blocks] });
     [ki, vi, ko, vo] = [ko, vo, ki, vi];
   }
-  let quadB = null, readyA = null;
+  let quadB = null, readyA = null, qArgs = null;
   if (opts.quad) {   // 64 level passes (pass 0 clears the flags); ends with the flags of pass 63 in readyA
     quadB = mk(32 * Math.max(n - 1, 1), S.COPY_SRC); readyA = mk(4 * Math.max(n - 1, 1), S.COPY_SRC); const readyB = mk(4 * Math.max(n - 1, 1));
-    const NP = opts.quadPasses || 64;   // even; each pass finishes one more level
+    const NP = opts.quadPasses || 64;   // even; at most NP passes, fewer by the depth bound (indirect)
+    const dep = mk(16), parent = mk(4 * 2 * n); qArgs = mk(12 * NP + 16, S.INDIRECT | S.COPY_SRC);
+    stages.quad.push({ p: P.dclear, g: bg(P.dclear, [dep]), wg: [1] });
+    stages.quad.push({ p: P.parents, g: bg(P.parents, [nodes, parent, un]), wg: g256(n) });
+    stages.quad.push({ p: P.depth, g: bg(P.depth, [parent, dep, un]), wg: g256(n) });
+    stages.quad.push({ p: P.qargs, g: bg(P.qargs, [dep, qArgs, uni([n, NP, 0, 0])]), wg: [1] });
     for (let pass = 0; pass < NP; pass++) {
       const [rin, rout] = pass % 2 === 0 ? [readyB, readyA] : [readyA, readyB];
-      stages.quad.push({ p: P.quad, g: bg(P.quad, [nodes, pms, quadB, rin, rout, uni([n, pass, 0, 0])]), wg: g256(n) });
+      stages.quad.push({ p: P.quad, g: bg(P.quad, [nodes, pms, quadB, rin, rout, uni([n, pass, 0, 0])]), wg: g256(n), ind: opts.fixedPasses ? null : qArgs, off: 12 * pass });
     }
     // 64 passes: pass 63 writes readyB; one more copy pass writes readyA so the check reads the final flags there
     stages.quad.push({ p: P.quad, g: bg(P.quad, [nodes, pms, quadB, readyB, readyA, uni([n, NP, 0, 0])]), wg: g256(n) });
   }
-  const walk = (theta) => {
+  const walk = (theta, eps = 0) => {
     const passes = [];
     for (let first = 0; first < n; first += 262144) {
       const ub = device.createBuffer({ size: 16, usage: S.UNIFORM | S.COPY_DST }); own.push(ub);
-      const w = new ArrayBuffer(16); new Uint32Array(w, 0, 2).set([n, first]); new Float32Array(w, 8, 1)[0] = theta * theta; new Uint32Array(w, 12, 1)[0] = 1;
+      const w = new ArrayBuffer(16); new Uint32Array(w, 0, 2).set([n, first]); new Float32Array(w, 8, 2).set([theta * theta, eps * eps]);
       device.queue.writeBuffer(ub, 0, w);
       passes.push(quadB
         ? { p: P.walkq, g: bg(P.walkq, [pms, accB, nodes2, ub, rope2, quadB]), wg: [Math.ceil(Math.min(262144, n - first) / 128)] }
@@ -464,12 +515,12 @@ export function makeTree(device, P, n, inB, accB, opts = {}) {
     }
     return passes;
   };
-  return { stages, walk, keysA, valsA, nodes2, rope2, quadB, readyA, destroy: () => own.forEach((b) => b.destroy()) };
+  return { stages, walk, keysA, valsA, nodes2, rope2, quadB, readyA, qArgs, quadPassesMax: opts.quadPasses || 64, destroy: () => own.forEach((b) => b.destroy()) };
 }
 
 /// The structure check of gpu/nbody_gpu.swift on read-back arrays: keys sorted, order a permutation, a walk that opens
 /// every node visits every body once in order, root mass the total. Returns 'ok' or what failed.
-export function checkTree(keys, vals, nodesBuf, rope, m) {
+export function checkTree(keys, vals, nodesBuf, rope, m, leaf = 16) {
   const n = m.length, seen = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
     if (i > 0 && keys[i] < keys[i - 1]) return `keys not sorted at ${i}`;
@@ -481,7 +532,7 @@ export function checkTree(keys, vals, nodesBuf, rope, m) {
     if (++steps > 4 * n + 8) return 'walk does not end';
     if (k < -1) { const j = -(k + 2); if (j !== at) return `body ${j} visited where ${at} expected`; at++; k = rope[j]; continue; }
     const first = I[12 * k + 9], last = I[12 * k + 10];
-    if (last - first < 16) { if (first !== at) return `leaf starts at ${first} where ${at} expected`; at = last + 1; k = I[12 * k + 8]; }
+    if (last - first < leaf) { if (first !== at) return `leaf starts at ${first} where ${at} expected`; at = last + 1; k = I[12 * k + 8]; }
     else k = I[12 * k + 11];
   }
   if (at !== n) return `walk saw ${at} of ${n} bodies`;

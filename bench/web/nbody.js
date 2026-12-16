@@ -230,10 +230,11 @@ function check(x, m, o, order) {
     reduce: device.createComputePipeline({ layout: 'auto', compute: { module: device.createShaderModule({ code: WGSL_REDUCE }), entryPoint: 'reduce' } }),
     bh: device.createComputePipeline({ layout: 'auto', compute: { module: device.createShaderModule({ code: WGSL_BH }), entryPoint: 'bh' } }),
   };
-  const TP = makeTreePipelines(device, { subgroups: useSg });
+  const leafSize = Number(q.get('leaf') || 16); result.leaf = leafSize;   // ?leaf=1: no leaf buckets (round 10)
+  const TP = makeTreePipelines(device, { subgroups: useSg, leaf: leafSize });
   async function submitOne(passes, k = 1) {   // all dispatches in one compute pass (writes are visible between dispatches)
     const enc = device.createCommandEncoder(); const cp = enc.beginComputePass();
-    for (let r = 0; r < k; r++) for (const ps of passes) { cp.setPipeline(ps.p); cp.setBindGroup(0, ps.g); cp.dispatchWorkgroups(...ps.wg); }
+    for (let r = 0; r < k; r++) for (const ps of passes) { cp.setPipeline(ps.p); cp.setBindGroup(0, ps.g); (ps.ind ? cp.dispatchWorkgroupsIndirect(ps.ind, ps.off) : cp.dispatchWorkgroups(...ps.wg)); }
     cp.end(); device.queue.submit([enc.finish()]); await device.queue.onSubmittedWorkDone();
   }
   async function readBuf(buf, size) {
@@ -245,7 +246,7 @@ function check(x, m, o, order) {
   const bg = (p, bufs) => device.createBindGroup({ layout: p.getBindGroupLayout(0), entries: bufs.map((buffer, binding) => ({ binding, resource: { buffer } })) });
   async function submit(passes, k = 1) {   // passes: [{p, g, wg: [x, y]}...] run k times, each group of a pass one submission
     const enc = device.createCommandEncoder();
-    for (let r = 0; r < k; r++) for (const ps of passes) { const cp = enc.beginComputePass(); cp.setPipeline(ps.p); cp.setBindGroup(0, ps.g); cp.dispatchWorkgroups(...ps.wg); cp.end(); }
+    for (let r = 0; r < k; r++) for (const ps of passes) { const cp = enc.beginComputePass(); cp.setPipeline(ps.p); cp.setBindGroup(0, ps.g); (ps.ind ? cp.dispatchWorkgroupsIndirect(ps.ind, ps.off) : cp.dispatchWorkgroups(...ps.wg)); cp.end(); }
     device.queue.submit([enc.finish()]);
     await device.queue.onSubmittedWorkDone();
   }
@@ -301,6 +302,7 @@ function check(x, m, o, order) {
           if (withQuad) extra.quad_passes = Number(q.get('qpasses') || 64);
           if (withQuad && n > 1) {   // the root's flag and Q against a direct f64 sum over the bodies (relative coordinates, f32)
             extra.quad_root_done = new Uint32Array(await readBuf(T.readyA, 4))[0] === 1;
+            { const qa = new Uint32Array(await readBuf(T.qArgs, 12 * T.quadPassesMax + 8)); extra.quad_passes_used = qa[3 * T.quadPassesMax]; extra.tree_depth = qa[3 * T.quadPassesMax + 1]; }
             const gq = new Float32Array(await readBuf(T.quadB, 32));
             let M = 0, c = [0, 0, 0]; for (let i = 0; i < n; i++) { const w = Math.fround(m[i]); M += w; for (let a = 0; a < 3; a++) c[a] += w * Math.fround(rel[3 * i + a]); }
             c = c.map((v) => v / M); const cq = [0, 0, 0, 0, 0, 0];
@@ -309,7 +311,7 @@ function check(x, m, o, order) {
             const g6 = [gq[0], gq[1], gq[2], gq[3], gq[4], gq[5]], sc = Math.max(...cq.map(Math.abs));
             extra.root_quad_rel_err = Math.max(...g6.map((v, k) => Math.abs(v - cq[k]))) / sc;
           }
-          extra.check = checkTree(new Uint32Array(await readBuf(T.keysA, 4 * n)), new Uint32Array(await readBuf(T.valsA, 4 * n)), await readBuf(T.nodes2, 48 * Math.max(n - 1, 1)), new Int32Array(await readBuf(T.rope2, 4 * n)), m);
+          extra.check = checkTree(new Uint32Array(await readBuf(T.keysA, 4 * n)), new Uint32Array(await readBuf(T.valsA, 4 * n)), await readBuf(T.nodes2, 48 * Math.max(n - 1, 1)), new Int32Array(await readBuf(T.rope2, 4 * n)), m, TP.leaf);
         };
         await submitOne(all);
         order = new Uint32Array(await readBuf(T.valsA, 4 * n));
@@ -361,7 +363,7 @@ function check(x, m, o, order) {
         const tsv = [];
         for (let r = 0; r < 7; r++) {
           const enc = device.createCommandEncoder();
-          runPasses.forEach((ps, i) => { const cp = enc.beginComputePass({ timestampWrites: { querySet: qs, beginningOfPassWriteIndex: 2 * i, endOfPassWriteIndex: 2 * i + 1 } }); cp.setPipeline(ps.p); cp.setBindGroup(0, ps.g); cp.dispatchWorkgroups(...ps.wg); cp.end(); });
+          runPasses.forEach((ps, i) => { const cp = enc.beginComputePass({ timestampWrites: { querySet: qs, beginningOfPassWriteIndex: 2 * i, endOfPassWriteIndex: 2 * i + 1 } }); cp.setPipeline(ps.p); cp.setBindGroup(0, ps.g); (ps.ind ? cp.dispatchWorkgroupsIndirect(ps.ind, ps.off) : cp.dispatchWorkgroups(...ps.wg)); cp.end(); });
           enc.resolveQuerySet(qs, 0, 2 * runPasses.length, qb, 0); device.queue.submit([enc.finish()]);
           const t = new BigInt64Array(await readBuf(qb, 16 * runPasses.length)); let g = 0;
           for (let i = 0; i < runPasses.length; i++) g += Number(t[2 * i + 1] - t[2 * i]) / 1e6;
