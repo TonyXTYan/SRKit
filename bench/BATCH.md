@@ -495,15 +495,31 @@ Below about 10⁵ bodies the build is a flat 0.04–0.1 ms, set by the 30 or so 
     by index, which is correct but gives no spatial gain.
   - Timings start with the bodies already in GPU memory, `f32` and re-centred. On Apple's shared memory the upload is a
     copy, but 16 MB a frame at 10⁶.
-  - WebGPU is not ported yet. The scatter needs SIMD-group ballots, which WGSL has only through the `subgroups`
-    feature; without it a slower block-local ranking is needed (inferred).
+  - WebGPU: ported (`web/gputree.js`, methods `gbo` and `gbo0.7` on `web/nbody.html`), not yet timed. See below.
+
+### The WebGPU port (built and checked; timed runs pending)
+
+The same passes in WGSL, with two changes:
+- **Sums:** WGSL has no 64-bit integers, so the fixed-point sums are pairs of `u32` with a carry.
+- **Scatter:** SIMD-group ballots exist only behind the optional `subgroups` feature, so the stable scatter ranks the
+  keys of a 256-key block by eight one-bit splits in workgroup memory. That works in every WebGPU browser.
+
+It was checked in the Claude app's built-in Chromium 156, a background pane, so its times are not benchmarks. The
+structure checks passed at 10, 100, 10³, 10⁴, 10⁵ and 10⁶. The errors matched Metal's `gbo` to two or three figures,
+for example a median of 1.33 × 10⁻³ and a max over typical of 4.56 × 10⁻³ at 10⁴ (θ = 0.5). In that pane the build
+took 2.0 ms at 10⁶, against 311–435 ms for round 7's JS builder. The sort was 1.1 ms of it, because the one-bit-split
+scatter costs about 5× Metal's ballot scatter. A `subgroups` path for Chrome would be the next gain (inferred).
+Raw: `results/round8/web-check-builtin-browser.json`. The timed runs in Chrome and Safari, with the page visible,
+are still to do:
+
+    python3 -I web/server.py   # then http://localhost:8765/nbody.html?label=r8-chrome&methods=bh,gbo,bh0.7,gbo0.7
 
 ## Next
 
 - **The GPU N-body backend, after round 8.** Built so far: relative coordinates, the split direct sum for small N,
   and Barnes–Hut with the tree built on the GPU in Metal (0.9 ms at 10⁶). Still to do, in order:
-  - port the GPU tree build to WebGPU (the browsers still build it in JS: 311–435 ms at 10⁶), with a fallback for
-    browsers without WGSL subgroups;
+  - time the WebGPU tree build (ported, checked, 2 ms at 10⁶ in a background pane) in Chrome and Safari with the page
+    visible, and try a `subgroups` sort for Chrome;
   - quadrupole moments at each node, about 10× less error at the same θ (inferred);
   - softening, or the nearest neighbours' pull in `f64`, for close pairs (the 2.4 % case of round 7);
   - smaller or depth-dependent leaves for concentrated clusters (Plummer costs 3–5× a uniform cube).

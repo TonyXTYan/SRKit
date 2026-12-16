@@ -7,6 +7,9 @@
 // Timing as page.js: one pass submitted and awaited gives t1; under 30 ms, K passes in one submission give
 // (tK - t1) / (K - 1). A 0.2 s warm-up comes first. Before each size: /sysmon (stop if risky). Visibility changes are
 // logged; every row says whether the page was hidden while it ran. Results: POST /result?name=<label>.
+// Round 8 adds gbo and gbo0.7: the tree built on the GPU (gputree.js), walked as an octree; its build is timed the
+// same way (all its dispatches in one compute pass), stage by stage too, and checked for structure after a build.
+import { makeTreePipelines, makeTree, checkTree } from './gputree.js';
 const q = new URLSearchParams(location.search);
 const label = q.get('label') || 'browser';
 const methods = (q.get('methods') || 'tiled,split,bh').split(',');
@@ -212,6 +215,17 @@ function check(x, m, o, order) {
     reduce: device.createComputePipeline({ layout: 'auto', compute: { module: device.createShaderModule({ code: WGSL_REDUCE }), entryPoint: 'reduce' } }),
     bh: device.createComputePipeline({ layout: 'auto', compute: { module: device.createShaderModule({ code: WGSL_BH }), entryPoint: 'bh' } }),
   };
+  const TP = makeTreePipelines(device);
+  async function submitOne(passes, k = 1) {   // all dispatches in one compute pass (writes are visible between dispatches)
+    const enc = device.createCommandEncoder(); const cp = enc.beginComputePass();
+    for (let r = 0; r < k; r++) for (const ps of passes) { cp.setPipeline(ps.p); cp.setBindGroup(0, ps.g); cp.dispatchWorkgroups(...ps.wg); }
+    cp.end(); device.queue.submit([enc.finish()]); await device.queue.onSubmittedWorkDone();
+  }
+  async function readBuf(buf, size) {
+    const rb = device.createBuffer({ size, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+    const enc = device.createCommandEncoder(); enc.copyBufferToBuffer(buf, 0, rb, 0, size); device.queue.submit([enc.finish()]);
+    await rb.mapAsync(GPUMapMode.READ); const out = rb.getMappedRange().slice(0); rb.unmap(); rb.destroy(); return out;
+  }
   const uni = (words) => { const b = device.createBuffer({ size: 16, usage: S.UNIFORM | S.COPY_DST }); device.queue.writeBuffer(b, 0, words); return b; };
   const bg = (p, bufs) => device.createBindGroup({ layout: p.getBindGroupLayout(0), entries: bufs.map((buffer, binding) => ({ binding, resource: { buffer } })) });
   async function submit(passes, k = 1) {   // passes: [{p, g, wg: [x, y]}...] run k times, each group of a pass one submission
@@ -234,7 +248,8 @@ function check(x, m, o, order) {
   for (const method of methods) {
     let last = null;
     for (const n of sizes) {
-      const isBh = method.startsWith('bh');
+      const isGpuTree = method.startsWith('gbo');
+      const isBh = method.startsWith('bh') || isGpuTree;
       const work = (k) => (isBh ? k * Math.log2(Math.max(k, 2)) : k * k);
       if (method === 'split' && n > 300000) { result.rows.push({ method, n, skipped: 'above 3e5 the best split is one slice' }); break; }
       if (last && (last.s * work(n)) / work(last.n) > budget) { result.rows.push({ method, n, skipped: `estimated ${((last.s * work(n)) / work(last.n)).toFixed(1)} s > budget` }); log(`${method} ${n} skipped`); break; }
@@ -250,7 +265,22 @@ function check(x, m, o, order) {
       const readB = device.createBuffer({ size: 16 * n, usage: S.MAP_READ | S.COPY_DST });
       const pmData = new Float32Array(4 * n);
       let order = null, extra = {}, run, cleanup = [];
-      if (isBh) {
+      if (isGpuTree) {
+        const theta = method === 'gbo' ? 0.5 : Number(method.slice(3));
+        for (let i = 0; i < n; i++) pmData.set([rel[3 * i], rel[3 * i + 1], rel[3 * i + 2], m[i]], 4 * i);
+        device.queue.writeBuffer(inB, 0, pmData);
+        const T = makeTree(device, TP, n, inB, accB); cleanup.push(T);
+        const names = ['keys', 'sort', 'sums', 'nodes', 'relink'], all = names.flatMap((st) => T.stages[st]);
+        const tb = await timePass((k) => submitOne(all, k));
+        extra.theta = theta; extra.tree_build_ms_gpu = tb.s * 1e3; extra.build_K = tb.K; extra.dispatches = all.length; extra.build_stages_ms = {};
+        for (const st of names) extra.build_stages_ms[st] = (await timePass((k) => submitOne(T.stages[st], k))).s * 1e3;
+        await submitOne(all);
+        const vals = new Uint32Array(await readBuf(T.valsA, 4 * n));
+        extra.check = checkTree(new Uint32Array(await readBuf(T.keysA, 4 * n)), vals, await readBuf(T.nodes2, 48 * Math.max(n - 1, 1)), new Int32Array(await readBuf(T.rope2, 4 * n)), m);
+        order = vals;
+        const passes = T.walk(theta);
+        run = async (k) => { for (const ps of passes) await submit([ps], k); };
+      } else if (isBh) {
         const theta = method === 'bh' ? 0.5 : Number(method.slice(2));
         const t0 = now(); const tree = buildTree(rel, m); extra.tree_build_ms_js = (now() - t0) * 1e3; extra.nodes = tree.count; extra.theta = theta;
         order = tree.order;
@@ -286,7 +316,7 @@ function check(x, m, o, order) {
           run = async (k) => { for (const ps of passes) await submit([ps], k); };
         }
       }
-      device.queue.writeBuffer(inB, 0, pmData);
+      if (!isGpuTree) device.queue.writeBuffer(inB, 0, pmData);
       const tm = await timePass(run);
       const enc = device.createCommandEncoder(); enc.copyBufferToBuffer(accB, 0, readB, 0, 16 * n); device.queue.submit([enc.finish()]);
       await readB.mapAsync(GPUMapMode.READ); const o = new Float32Array(readB.getMappedRange().slice(0)); readB.unmap();
