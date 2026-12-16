@@ -12,7 +12,7 @@
 //! rayon pool of T threads whose start handler sets the QoS (ui = user-interactive, in = user-initiated,
 //! ut = utility, bg = background).
 //!
-//! Usage: srkit-cputree <methods> <sizes> <dist> <threads,...> <qos,...>
+//! Usage: [LEAF=16] srkit-cputree <methods> <sizes> <dist> <threads,...> <qos,...>
 //!   e.g. srkit-cputree bh0.7,bq0.8 10000,100000,1000000 cube 1,6,12,18 ui,ut
 //! Results: one JSON line per run on stdout and appended to $OUT/cpu.jsonl (default results/round10).
 
@@ -80,7 +80,20 @@ struct Node {
     count: u32, // > 0: a leaf of `count` bodies from `first`
 }
 
-const LEAF: usize = 16;
+/// Leaf size: a cell of at most this many bodies (or at the deepest level) is a leaf, summed body by body. Env LEAF,
+/// 1 to 255. The default stays 16, the size round 10 timed this program at; the GPU trees default to 4, a value not yet
+/// timed here (an octree leaf here holds <= LEAF bodies, the GPU's binary-tree leaf < LEAF, so the two differ by one).
+const DEFAULT_LEAF: usize = 16;
+fn leaf() -> usize {
+    static LEAF: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *LEAF.get_or_init(|| {
+        let s = std::env::var("LEAF").ok().filter(|v| !v.is_empty()).unwrap_or(DEFAULT_LEAF.to_string());
+        match s.parse::<usize>() {
+            Ok(v) if (1..=255).contains(&v) => v,
+            _ => panic!("LEAF must be an integer from 1 to 255, got {s}"),
+        }
+    })
+}
 const BITS: u32 = 21;
 
 fn spread(v: u64) -> u64 {
@@ -112,7 +125,7 @@ fn add_child(q: &mut [f64; 6], m: f64, d: [f64; 3], cq: &[f64; 6]) {
 /// its own start.
 fn build(s: &Sorted, a: usize, b: usize, level: u32, centre: [f64; 3], half: f64) -> Vec<Node> {
     let mut root = Node { centre, half, ..Default::default() };
-    if b - a <= LEAF || level == BITS {
+    if b - a <= leaf() || level == BITS {
         let (mut mt, mut c) = (0.0, [0.0; 3]);
         for i in a..b {
             mt += s.m[i];
@@ -366,7 +379,8 @@ fn main() {
                         .collect();
                     rel.sort_by(|a, b| a.partial_cmp(b).unwrap());
                     let line = format!(
-                        "{{\"method\": \"{method}\", \"n\": {n}, \"dist\": \"{dist}\", \"threads\": {t}, \"qos\": \"{qn}\", \"nodes\": {nnodes}, \"build_ms\": {:.3}, \"walk_ms\": {:.3}, \"rel_median\": {:.3e}, \"rel_max\": {:.3e}}}",
+                        "{{\"method\": \"{method}\", \"n\": {n}, \"dist\": \"{dist}\", \"threads\": {t}, \"qos\": \"{qn}\", \"leaf\": {}, \"nodes\": {nnodes}, \"build_ms\": {:.3}, \"walk_ms\": {:.3}, \"rel_median\": {:.3e}, \"rel_max\": {:.3e}}}",
+                        leaf(),
                         median(tb) * 1e3,
                         median(tw) * 1e3,
                         rel[rel.len() / 2],

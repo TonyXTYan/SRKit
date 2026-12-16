@@ -855,8 +855,19 @@ The leaf size is a setting (`LEAF=` in Metal, `?leaf=` in the pages). Metal, 10�
 
 At 10⁵–10⁶ the errors barely move with the leaf size, and the walk is 1.5–1.7× faster at leaf 1 than at 16. At small
 sizes, leaf 1 costs accuracy: in an earlier check at 1,000 bodies (`gbo0.7`, WebGPU), its median error was
-1.3 × 10⁻² against 5.9 × 10⁻³. Without buckets, small nearby cells are used whole. The recommendation, for Tony to
-settle, is leaf 4 as the default: within 9–16 % of leaf 1's speed, and a bucket of 4 kept exact.
+1.3 × 10⁻² against 5.9 × 10⁻³. Without buckets, small nearby cells are used whole. Recommended, and chosen by Tony
+on 16 Dec: leaf 4 as the default, within 9–16 % of leaf 1's speed, with a bucket of 4 kept exact.
+
+**Leaf size, one setting (after round 10).** Every GPU tree takes the leaf size from one place, default 4, any integer
+from 1 to 255, checked at start-up: `LEAF=` in Metal (`gpu/nbody_gpu.swift`, `defaultLeaf`), `?leaf=` in the pages
+(`web/gputree.js`, `DEFAULT_LEAF` and `leafFrom`). It is compiled into the kernels, so a new value costs one shader
+compile, not new buffers. The f64 CPU tree (`srkit-cputree`) reads `LEAF=` too but keeps 16, the size it was timed at.
+Its octree leaf holds ≤ `LEAF` bodies where the GPU's holds < `LEAF`, so the two differ by one. `tools/run_r9.sh` now
+pins leaf 16, round 9's setting then. Checks at 1,000 and 30,000 Plummer bodies passed at leaf 1, 4 (the default), 16
+and 255: tree structure, no capped walks, and the 50-step `fcheck` (median deviation 0.27 % at 1,000, 0.04 % at
+30,000). WebGPU in the built-in browser matched Metal at leaf 4 (median error 2.62 × 10⁻³ at 30,000 in both).
+Not timed: the laptop was in use. One untimed hint: the CPU tree at leaf 4 walked 30,000 Plummer bodies on 6 threads
+in 21 ms (`bh0.7`) and 16 ms (`bq0.8`) against 33 and 24 ms at leaf 16, at about the same error.
 
 In the browsers at 10⁶ (`gqo0.8`), leaf 1 against leaf 16: Chrome 4.2 against 7.1 ms, Plummer 7.9 against 11.5 ms;
 Safari 4.0 against 8.3 ms. Chrome's leaf-4 rows ran under "Heavy" thermal pressure (6.7 ms, cube).
@@ -907,12 +918,24 @@ Raw: `results/round10/` (`cpu.jsonl`, `metal-*/metal.jsonl`, `web-r10-*.json`, `
 
 - **The GPU N-body backend, after round 10.** Built: the tree on the GPU (0.9 ms Metal, 1.1 ms Chrome, 2.2 ms Safari at
   10⁶), quadrupoles with depth-bounded passes in WebGPU, a far-first walk with small leaves, softening, a step cap, and
-  a whole frame on the GPU (6.2 ms at 10⁶ in Metal, 7.4 ms in Chrome). Open, for Tony: the default leaf size (4
-  recommended), the softening length, and whether the CPU computes an exact f64 near field for the bodies near the
-  player. Still to do:
+  a whole frame on the GPU (6.2 ms at 10⁶ in Metal, 7.4 ms in Chrome). Leaf 4 is the default (Tony, 16 Dec). Open, for
+  Tony: the softening length, and whether the CPU computes an exact f64 near field for the bodies near the player.
+  Still to do:
   - a renderer frame loop with two or three frames in flight, and timestamps read late;
   - realistic initial conditions for the loops (a cold cube collapses, which is not the game's case);
-  - Metal `gbo`/`gbh` still test "small" first; only `gqo` and the WebGPU walks were changed.
+  - Metal `gbo`/`gbh` still test "small" first; only `gqo` and the WebGPU walks were changed;
+  - time the CPU tree at leaf 4 with the laptop idle (one untimed hint says 1.4–1.6× faster).
+- **Work outside the seat's light cone at low priority** (Tony's idea, 16 Dec; untested). An event the seat cannot
+  yet see has slack before its light arrives. If the event lies a gap σ = d − c Δt outside the seat's past light cone
+  (galactic frame), the seat sees it no sooner than σ/(2c) of galactic time, whatever the seat does: the gap closes at
+  most at 2c. In the seat's proper time it can come sooner, since a seat closing at rapidity η sees it after
+  σ e^(−η)/c at the earliest (exact head-on), so the bound needs the highest rapidity the seat can reach meanwhile.
+  Both bounds held in 50,000 random cases of inertial seats (`tools/cone_slack_check.py`); not an oracle row. That work could run in a lower QoS class and be promoted when its deadline nears. On this M5 Max it adds no
+  cores: there are no efficiency cores, background runs about 9× slower than the whole machine, and utility is
+  within 14 % of interactive. What it buys is that frame work keeps the Super cores and slack work fills idle time.
+  On chips with efficiency cores (iPhones, base M-series) it would add cores. To measure: frame times of an
+  interactive loop with and without a utility-class filler. The results must not depend on when the work finishes
+  (engine rule 5), so only scheduling changes, never the arithmetic.
 
   The `f64` CPU path stays the reference, and 1PN terms stay on the CPU in `f64`.
 - **The first-person renderer at many bodies**: per-body relativity is not its limit (10⁶ light-cone meetings take

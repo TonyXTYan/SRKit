@@ -2,7 +2,7 @@
 // Passes: bounds (workgroup min/max, then atomics) -> 30-bit Morton codes -> radix sort (4 passes of 8 bits: a
 // digit histogram per block of 256 keys, a prefix sum, a stable scatter) -> gather into Morton order and exact
 // fixed-point prefix sums of mass and mass x position -> Karras binary radix tree -> relink (links skip partial
-// octree cells, so the walk sees only full cells, leaves of <= 16 bodies and single bodies).
+// octree cells, so the walk sees only full cells, leaves of last - first < leaf (default 4) and single bodies).
 // Two changes from Metal: WGSL has no 64-bit integers, so the sums are u32 pairs with a carry; and SIMD-group ballots
 // are an optional feature (`subgroups`), so the scatter ranks keys within a workgroup by eight one-bit splits.
 
@@ -426,8 +426,18 @@ var<workgroup> base: array<u32, 256>;
   if (ok) { let dst = base[d] + sgc[sg * 256u + d] + rank; kout[dst] = key; vout[dst] = vin[k]; }
 }`;
 
+/// Leaf size: a node of last - first < leaf is summed body by body. 1 to 255; 4 by default (round 10's sweep: within
+/// 9-16 % of leaf 1 at 1e6 bodies, without leaf 1's loss of accuracy near 1000 bodies). It is compiled into the
+/// shaders, so a new value costs new pipelines (makeTreePipelines again), not new buffers.
+export const DEFAULT_LEAF = 4;
+export function leafFrom(v) {
+  const leaf = v === undefined || v === null || v === '' ? DEFAULT_LEAF : Number(v);
+  if (!Number.isInteger(leaf) || leaf < 1 || leaf > 255) throw new Error(`leaf must be an integer from 1 to 255, got ${v}`);
+  return leaf;
+}
+
 export function makeTreePipelines(device, opts = {}) {
-  const P = {}, leaf = String(opts.leaf || 16);   // a node of last - first < leaf is summed body by body
+  const P = {}, leaf = String(leafFrom(opts.leaf));
   P.leaf = Number(leaf);
   if (opts.subgroups) {
     const module = device.createShaderModule({ code: SCATTER_SG });
@@ -520,7 +530,7 @@ export function makeTree(device, P, n, inB, accB, opts = {}) {
 
 /// The structure check of gpu/nbody_gpu.swift on read-back arrays: keys sorted, order a permutation, a walk that opens
 /// every node visits every body once in order, root mass the total. Returns 'ok' or what failed.
-export function checkTree(keys, vals, nodesBuf, rope, m, leaf = 16) {
+export function checkTree(keys, vals, nodesBuf, rope, m, leaf = DEFAULT_LEAF) {
   const n = m.length, seen = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
     if (i > 0 && keys[i] < keys[i - 1]) return `keys not sorted at ${i}`;

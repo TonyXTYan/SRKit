@@ -3,7 +3,7 @@
 // start to the last pass's end), wall time around the submission. Every timed frame starts from the same state, reset
 // by GPU copies at the start of the same submission, before the first timestamp.
 // Address: frame.html?label=r9-frame-chrome&sizes=10000,100000,1000000&methods=fbo0.7,fqo0.8&qpasses=32&sg=1
-import { makeTreePipelines, makeTree } from './gputree.js';
+import { makeTreePipelines, makeTree, leafFrom } from './gputree.js';
 const q = new URLSearchParams(location.search);
 const label = q.get('label') || 'frame', sizes = (q.get('sizes') || '10000,100000,300000,1000000').split(',').map(Number);
 const methods = (q.get('methods') || 'fbo0.7,fqo0.8').split(','), qpasses = Number(q.get('qpasses') || 64);
@@ -47,7 +47,7 @@ function uniform(count, seed) {
   device.lost.then((info) => { result.device_lost = `${info.reason}: ${info.message}`; log(`DEVICE LOST ${result.device_lost}`); });
   device.addEventListener('uncapturederror', (e) => { (result.gpu_errors ||= []).push(String(e.error.message)); log(`GPU ERROR ${e.error.message}`); });
   log(`${navigator.userAgent}\ntimestamp-query ${ts}, subgroup sort ${useSg}, quadrupole passes ${qpasses}`);
-  const S = GPUBufferUsage, P = makeTreePipelines(device, { subgroups: useSg, leaf: Number(q.get('leaf') || 16) });
+  const S = GPUBufferUsage, P = makeTreePipelines(device, { subgroups: useSg, leaf: leafFrom(q.get('leaf')) });
   result.leaf = P.leaf;
   const kick = device.createComputePipeline({ layout: 'auto', compute: { module: device.createShaderModule({ code: KICK }), entryPoint: 'main' } });
   const qs = ts ? device.createQuerySet({ type: 'timestamp', count: 2 }) : null;

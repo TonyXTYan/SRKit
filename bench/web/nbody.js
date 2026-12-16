@@ -11,7 +11,7 @@
 // same way (all its dispatches in one compute pass), stage by stage too, and checked for structure after a build.
 // With timestamp-query (Chrome; ?ts=0 turns it off) each force pass also records gpu_ms_timestamp, GPU time without
 // main-thread waits.
-import { makeTreePipelines, makeTree, checkTree } from './gputree.js';
+import { makeTreePipelines, makeTree, checkTree, leafFrom } from './gputree.js';
 const q = new URLSearchParams(location.search);
 const label = q.get('label') || 'browser';
 const methods = (q.get('methods') || 'tiled,split,bh').split(',');
@@ -230,7 +230,7 @@ function check(x, m, o, order) {
     reduce: device.createComputePipeline({ layout: 'auto', compute: { module: device.createShaderModule({ code: WGSL_REDUCE }), entryPoint: 'reduce' } }),
     bh: device.createComputePipeline({ layout: 'auto', compute: { module: device.createShaderModule({ code: WGSL_BH }), entryPoint: 'bh' } }),
   };
-  const leafSize = Number(q.get('leaf') || 16); result.leaf = leafSize;   // ?leaf=1: no leaf buckets (round 10)
+  const leafSize = leafFrom(q.get('leaf')); result.leaf = leafSize;   // ?leaf=N, 1 to 255, default 4 (round 10)
   const TP = makeTreePipelines(device, { subgroups: useSg, leaf: leafSize });
   async function submitOne(passes, k = 1) {   // all dispatches in one compute pass (writes are visible between dispatches)
     const enc = device.createCommandEncoder(); const cp = enc.beginComputePass();

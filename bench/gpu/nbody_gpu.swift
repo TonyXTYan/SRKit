@@ -324,9 +324,9 @@ kernel void nodes_build(device const uint *code [[buffer(0)]], device const long
     nodes[i] = nd;
 }
 
-// gbo only: bypass the partial cells. A walk that meets a partial cell of more than 16 bodies always goes to its left
+// gbo only: bypass the partial cells. A walk that meets a partial cell of LEAF or more bodies always goes to its left
 // child, so every link (left child, rope, a body's rope) can point straight to the first node down that left spine
-// that is a full cell, a leaf of <= 16 bodies or a single body. Within one octree level the chain is at most two
+// that is a full cell, a leaf of fewer than LEAF bodies or a single body. Within one octree level the chain is at most two
 // nodes (longer only among bodies with equal codes). Racing threads read either the old or the new link; both lead
 // to the same end.
 inline int skipPartial(device const Node *nodes, int k) {   // at most 128 steps; stopping early only trims less
@@ -347,7 +347,7 @@ kernel void relink(device Node *nodes [[buffer(0)]], device int *rope [[buffer(1
     nodes[i].link.w = skipPartial(nodes, nodes[i].link.w);
 }
 
-// the walk over the binary tree: link = (rope, first body, last body, left child); a node of <= 16 bodies is a leaf
+// the walk over the binary tree: link = (rope, first body, last body, left child); a node of last - first < LEAF is a leaf (env LEAF, default 4)
 kernel void bh2(device const float4 *pm [[buffer(0)]], device float4 *acc [[buffer(1)]],
                 device const Node *nodes [[buffer(2)]], constant BhArgs &a [[buffer(3)]], device const int *rope [[buffer(4)]],
                 uint gid [[thread_position_in_grid]]) {
@@ -587,7 +587,7 @@ kernel void kick_drift(device float4 *pm [[buffer(0)]], device float4 *vel [[buf
 }
 
 // Packed 32-byte nodes (gpo, gpq): (com, mass) and (rope, left, first, w), where w holds the signed half side as an
-// f32 whose lowest 8 mantissa bits carry min(last - first, 255) (a leaf has last - first < 16). The box centre is
+// f32 whose lowest 8 mantissa bits carry min(last - first, 255) (a leaf has last - first < LEAF <= 255). The box centre is
 // dropped: the walk opens a cell when the body is within 2 half sides of its centre of mass, which contains the cell
 // (the centre of mass lies inside it), so it opens every cell the 48-byte walk opens and a few more near ones.
 struct PNode { float4 com_m; int4 link; };
@@ -804,8 +804,15 @@ func buildTree(_ x: [SIMD3<Double>], _ m: [Double], leaf: Int) -> (order: [Int],
 
 // ------------------------------------------------------------------------------------------------ set-up
 let dev = MTLCreateSystemDefaultDevice()!
-/// GPU tree leaf: a node of last - first < LEAF is summed body by body (env LEAF, default 16; round 10's sweep)
-let leafSize = Int(ProcessInfo.processInfo.environment["LEAF"] ?? "16") ?? 16
+/// GPU tree leaf: a node of last - first < LEAF is summed body by body. Env LEAF, 1 to 255, default 4 (round 10's
+/// sweep: within 9-16 % of leaf 1 at 1e6 bodies, without leaf 1's loss of accuracy near 1000 bodies). It is compiled
+/// into the kernels at start-up, so a new value costs one shader compile, not a rebuild of this program.
+let defaultLeaf = 4
+let leafSize: Int = {
+    let e = ProcessInfo.processInfo.environment["LEAF"] ?? "", s = e.isEmpty ? String(defaultLeaf) : e
+    guard let v = Int(s), (1...255).contains(v) else { fatalError("LEAF must be an integer from 1 to 255, got \(s)") }
+    return v
+}()
 let lib = try! dev.makeLibrary(source: "#define LEAF \(leafSize)\n" + source, options: nil)
 let queue = dev.makeCommandQueue()!
 /// The walk kernels' arguments (MSL BhArgs); eps2 = softening squared of body-body pairs, 0 unless set.

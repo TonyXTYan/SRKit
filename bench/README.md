@@ -25,7 +25,8 @@ The tree built on the GPU (round 8): `gbh` walks the binary radix tree as built,
 
     OUT=results/round8 gpu/nbody_gpu gbo,bh,gbo0.7,bh0.7 10,100,1000,10000,30000,100000,300000,1000000 30 cube
     tools/run_r9.sh   # round 9: the whole timed block (Metal, Chrome, Safari); run with the laptop idle, powermetrics optional
-    cargo run --release --bin srkit-cputree -- bh0.7,bq0.8 100000,1000000 cube 1,6,12,18 ui,ut,bg   # round 10: the f64 CPU tree over core types
+    cargo run --release --bin srkit-cputree -- bh0.7,bq0.8 100000,1000000 cube 1,6,12,18 ui,ut,bg   # round 10: the f64 CPU tree over core types (LEAF=, default 16)
+    LEAF=8 gpu/nbody_gpu gqo0.8 1000000 30 cube   # leaf size: LEAF= in Metal, &leaf= in the pages; 1 to 255, default 4
     tools/run_r10.sh   # round 10: the whole timed block
     python3 -I web/server.py      # then http://localhost:8765/nbody.html?label=chrome (keep the page visible)
 
