@@ -235,9 +235,13 @@ function check(x, m, o, order) {
     await device.queue.onSubmittedWorkDone();
   }
   async function timePass(run) {   // run(k) submits k passes and waits
-    const w0 = now(); while (now() - w0 < 0.2) await run(1);
+    // Warm up for at least 0.5 s and until three runs in a row agree to 10% (at most 3 s): after a CPU-side check
+    // the GPU clock can be low, and a 0.2 s warm-up let a 10 ms walk read as 34 ms in Chrome (round 8).
     const t = async (k) => { const s = now(); await run(k); return now() - s; };
-    const t1 = median([await t(1), await t(1), await t(1)]);
+    const w0 = now(), last3 = [];
+    for (;;) { last3.push(await t(1)); if (last3.length > 3) last3.shift(); const el = now() - w0;
+      if (el > 3 || (el > 0.5 && last3.length === 3 && Math.max(...last3) < 1.1 * Math.min(...last3))) break; }
+    const t1 = median([await t(1), await t(1), await t(1), await t(1), await t(1), await t(1), await t(1)]);
     if (t1 >= 0.03) return { s: t1, K: 1 };
     let K = 2;
     for (;;) { const s = await t(K); if (s > 0.03 || K >= 4096) break; K *= s < 0.003 ? 10 : 2; }
