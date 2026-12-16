@@ -1161,6 +1161,80 @@ run with user-initiated slack on every core; Moderate at times in the next run a
 - Not tried: Chrome or Safari (WebGPU) frames beside CPU work in the page's workers, the case the browser build will
   have; and frames with two or three in flight, which hide submission delays.
 
+## Round 15: CPU and GPU together on light arrivals, in the browser
+
+The engine's rule: an arrival is the first millisecond tick at which `c dt >= |dx|` holds on the integer grid,
+settled from a floating-point estimate (R71.3). A GPU in f32 cannot make that decision, but it can make the estimate.
+`web/arrive.html` (21:00–21:08, laptop idle, windows visible, thermal Nominal throughout) has three parts:
+- **Scene:** 10⁶ events within 100 light-years, about 400 arriving each frame.
+- **GPU pass:** estimates when every event's light reaches the seat and flags those due this frame (± a margin).
+- **CPU:** web workers settle the flagged events exactly with SRKit's `arrival_tick` (bench wrapper `src/arrive.rs`;
+  engine unchanged).
+
+The comparison is `cpu:K`, where K workers scan every event in f64 themselves. Each configuration runs 10 s. The
+display ran at 60 Hz (animation frames 16.7 ms apart), so the "late" counts against 8.3 ms in the raw files overstate
+it. Raw: `results/round15/`; tables: `python3 -I tools/summarise_r15.py`.
+
+**Exact and complete.** Each page compared what it delivered with the exact list of arrivals, frame by frame:
+
+| Events within | Seat | GPU estimate | Margin | Arrivals checked | Missed | Flagged per arrival |
+|---|---|---|---:|---:|---:|---:|
+| 100 ly | at rest (Chrome, Safari) | f32 | 1 frame | 12,109 each | 0 | 2.99 |
+| 100 ly | 0.9 c | f32 | 1 frame | 18,584 | 0 | 3.01 |
+| 10⁴ ly | at rest | f32 | 1 frame | 23,865 | 15,044 (63 %) | 3.01 |
+| 10⁴ ly | at rest | f32 | 8 frames | 23,865 | 551 (2.3 %) | 17.2 |
+| 10⁴ ly | at rest | rebased (f64 from the CPU) | 0.1 frame | 23,865 | 0 | 1.20 |
+
+f32 cannot hold an emission time near −10⁴ years to within a frame (1.4 × 10⁻⁴ yr), whatever the margin. "Rebased":
+the CPU computes every event's arrival time in f64 (26 ms for 10⁶ events on one thread). For a seat on a fixed course
+this is needed only after a course change, and it can be split across workers or spread over frames, nearest first.
+The GPU then compares small numbers each frame, and the filter is tighter too (1.2 flagged per arrival against 3).
+This is the clearest case of precision deciding the CPU–GPU split.
+
+**Frames.** Medians, ms. "Workers" is the slowest worker's time per frame:
+
+| Page | Configuration | Chrome frame / workers | Safari frame / workers |
+|---|---|---|---|
+| no N-body | GPU filter, 1 worker | 2.44 / 1.06 | 2.42 / 1.20 |
+| | GPU filter, 4 workers | 1.64 / 0.29 | 1.78 / 0.34 |
+| | CPU scan, 4 workers | 7.98 / 7.92 | 8.04 / 7.96 |
+| | CPU scan, 16 workers | 3.91 / 3.50 (p99 10.8) | 4.00 / 3.76 |
+| N-body 3 × 10⁵ on the GPU | GPU filter, 1–16 workers | 9.5–9.9 / 0.10–1.07 | 8.4–9.4 / 0.12–1.22 |
+| | CPU scan, 4–16 workers | 7.9–8.1 / 3.5–7.8 | 7.8–8.1 / 3.9–8.0 |
+| N-body 10⁶ on the GPU | GPU filter, 2–8 workers | 10.8–10.9 / 0.15–0.52 | 11.2–11.4 / 0.18–0.60 |
+| | CPU scan, 16 workers | 9.7 / 3.7 | 10.4 / 2.9 |
+
+- **The GPU filter saves the CPU about 30–50×.** A frame's 400 arrivals (1,200 flagged) settle exactly in about 1 ms
+  on one worker, under 1 µs a settle. Scanning without the filter costs 3.5–8 ms on every worker, 50–60 ms of core
+  time a frame on 16 workers. Without an N-body frame, the GPU-filtered frame takes 1.6–2.4 ms; the CPU scan takes
+  4–8 ms, with tails past 8.3 ms.
+- **With an N-body frame, the GPU sets the pace.** The frame waits about 8–10.5 ms for the GPU. Safari's timestamps
+  say the GPU works 6.3 ms of that at 3 × 10⁵ bodies and 9.1 ms at 10⁶, at the low clocks the governor picks for a
+  60 Hz display (round 10). The CPU scan then looks no slower, because it runs alongside the GPU, but it keeps 16
+  cores busy. Round 14 showed what that costs a GPU frame near its budget. Every frame fit 16.7 ms except one
+  (Chrome, 1 worker, 17.9 ms).
+- **Extra game logic** (2,000 rounds of mixing per arrival) added about 0.6 ms per worker.
+- **The controller stayed at 1 worker** when the GPU set the pace or one worker sufficed, and rose to 2–3 workers
+  with the logic load. That is the intended behaviour: more workers would not shorten the frame and would take power
+  from the GPU.
+
+**Caveats.**
+- **Chrome's GPU timestamps are invalid** (−0.07 ms). The end timestamp sits on a small pass with no data
+  dependencies, which Chrome lets run before the frame's real work. To fix: put it on a pass that depends on the
+  frame's last results. Safari's look right; wall times are valid in both.
+- **The Safari heavy page was hidden for a moment.** Three frames there, and one on the Safari no-N-body page, took
+  about 1 s.
+- **Safari reports 8 logical cores** (`hardwareConcurrency`), Chrome 18; both ran 16 workers.
+
+**What this means (inferred; this M5 Max as a reference).**
+- The split that fits the engine's rules: the GPU estimates everything, and the CPU decides the few exactly.
+- The CPU also owns precision: f64 rebasing after course changes, so the GPU's f32 stays small and its margin tight.
+- One or two workers are enough for hundreds of arrivals a frame. A controller should add workers only when decisions,
+  not the GPU, set the pace.
+- The decisions arrive one GPU round trip after the frame starts (1–1.2 ms readback without the N-body frame). Two or
+  three frames in flight would hide that, at a frame's latency: safe, because the CPU settles exactly whenever it runs.
+  Not tried yet.
+
 ## Next
 
 - **The GPU N-body backend, after round 10.** Built: the tree on the GPU (0.9 ms Metal, 1.1 ms Chrome, 2.2 ms Safari at
@@ -1187,20 +1261,9 @@ run with user-initiated slack on every core; Moderate at times in the next run a
   (`PM=`, a powermetrics log); `COOL=1` waits for Nominal before each case. Script: `tools/run_r12.sh`; tables:
   `tools/summarise_r12.py`. QoS is macOS-only: elsewhere the tool runs with no QoS (`"qos_supported": false`) until
   nice values or thread priorities are added.
-- **CPU and GPU together on light arrivals** (built for round 15, not yet timed): `web/arrive.html`. Each frame the
-  GPU estimates in f32 when every event's light reaches the seat and flags those due (± a margin). Web workers settle
-  the flagged events exactly with SRKit's `arrival_tick` (the integer check, R71.3; bench wrapper `src/arrive.rs`,
-  engine untouched), against workers scanning every event in f64 themselves. A controller picks the worker count.
-  Smoke tests (hidden pane, timings not valid):
-  - **Exactness:** 0 arrivals missed at 100 ly, at rest and at 0.9c (margin 1 frame, about 3 flagged per arrival).
-  - **Far events:** at 10⁴ ly the f32 estimate missed 5,300 of 8,020, because an emission time near −10⁴ yr cannot be
-    held to a frame in f32. "Rebased" estimates fix it: the CPU computes each arrival time in f64 (73 ms for 10⁶ on
-    one thread, needed only after the seat changes course) and the GPU compares small times. That gave 0 missed with
-    a margin of 0.1 frame and 1.2 flagged per arrival.
-  - **Chrome device loss:** a first submission carrying timestamp writes beside the N-body tree lost the device
-    ("Insufficient Memory"); a first frame without them avoids it. This is likely round 10's unexplained loss too.
-
-  Script `tools/run_r15.sh`; tables `tools/summarise_r15.py`.
+- **CPU and GPU together on light arrivals** (round 15): the GPU filter plus exact CPU settling is exact, and about
+  30–50× cheaper for the CPU than scanning. Far events need f64 rebasing on the CPU. Next: fix Chrome's GPU
+  timestamps, frames in flight, and a seat that changes course mid-run (rebasing spread over frames).
 - **The frame on the GPU, the CPU free for slack work** (round 14): with GPU headroom, user-initiated slack on the
   Performance cores takes 76 % of the CPU at 0.4 % frames late; near the GPU budget, CPU load takes the GPU's power.
   Next: the same in a browser (WebGPU frame, slack in web workers), and frames with two or three in flight.

@@ -1,0 +1,61 @@
+{
+ "label": "r15-chrome-far-rebased",
+ "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+ "events": 1000000,
+ "perframe": 400,
+ "radius": 10000,
+ "beta": 0,
+ "hz": 120,
+ "margin": 0.1,
+ "nbody": 0,
+ "seconds": 3,
+ "max_workers": 8,
+ "build": "plain",
+ "hardware_concurrency": 18,
+ "crossOriginIsolated": true,
+ "rows": [
+  {
+   "config": "gpu:4",
+   "mode": "gpu",
+   "workers": 4,
+   "work": 0,
+   "frames": 180,
+   "hidden": false,
+   "wall_ms_median": 1.5,
+   "wall_ms_p99": 2.919999998062849,
+   "wall_ms_max": 2.9349999986588955,
+   "late": 0,
+   "gpu_ms_median": 0,
+   "readback_ms_median": 1.2300000004470348,
+   "cpu_ms_median": 0.26999999955296516,
+   "cpu_ms_p99": 0.5850000008940697,
+   "worker_ms_median": 0.12000000104308128,
+   "flagged_mean": 481.15,
+   "inside_mean": 400.97222222222223,
+   "overflow_frames": 0,
+   "raf_gap_ms_median": 16.66500000283122
+  }
+ ],
+ "hidden": false,
+ "recompute_ms_one_thread": 25.820000000298023,
+ "est": "rebased",
+ "worker_setup_ms": [
+  27.800000000745058,
+  27.470000002533197,
+  34.63500000163913,
+  34.92999999970198,
+  35.40500000119209,
+  26.989999998360872,
+  29.66999999806285,
+  27.279999997466803
+ ],
+ "check": {
+  "frames": 60,
+  "arrivals": 23865,
+  "missed": 0,
+  "extra": 0,
+  "flagged": 28662,
+  "flagged_per_arrival": 1.2010056568196104
+ },
+ "finished": true
+}
