@@ -984,6 +984,65 @@ went from 0.7–1.1 to 6.2–7.6 jobs a second. The frame then slowed 2× in its
 Median error rose by 1–26 % (3.4 against 3.3 × 10⁻³ for `bq0.8` on the 3 × 10⁵ cube). On the CPU, leaf 4 helps only
 at 3 × 10⁵, and the longer build takes back part of that. The CPU tree keeps 16.
 
+## Round 12: pool sizes and priority pairs for a frame beside slack work
+
+The question: can a fixed split of the cores give slack work (work with time to spare, such as regions outside the
+seat's light cone) a large share without slowing the frame? Test: `srkit-cputree pools` (f64 CPU tree, quadrupoles,
+θ 0.8, leaf 4), 10 s a case after a 1 s warm-up. Thread counts are named by core type (`top` = the 6 Super cores
+here, `rest` = the 12 Performance cores, `half`, `all`). Thermal pressure stayed Nominal throughout (924 samples),
+laptop idle, mains power. Raw: `results/round12/` (`pools.jsonl`, `timeline.txt`, `powermetrics.csv`); full table:
+`python3 -I tools/summarise_r12.py`. "Slack share" is slack jobs a second over the same work alone at
+user-interactive priority on every core (8.7 jobs/s of 10⁶ bodies).
+
+**Each pool alone.** At user-initiated priority, slack work on every core gets 92–94 % of the machine; on the 12
+Performance cores, 71 % (at user-initiated or user-interactive). At utility, 14–16 %. Frame of 3 × 10⁴ bodies:
+5.25 ms on the 6 Super cores, 3.8 ms on all 18.
+
+**Frame of 3 × 10⁴ bodies at 120 Hz (8.3 ms), on the 6 Super cores at user-interactive, beside slack work:**
+
+| Slack work | Frame median / 99th pct / worst (ms) | Frames over budget | Slack share |
+|---|---|---:|---:|
+| none | 5.25 / 6.8 / 8.4 | 0.1 % | — |
+| background, 12 or 18 threads | 4.9–5.0 / 6.2–7.0 / 6.9–7.6 | 0 % | 11 % |
+| utility, 12 or 18 threads | 5.5–6.2 / 7.7–8.8 / 13–15 | 1 % | 14–16 % |
+| user-initiated, 6 threads | 7.0 / 11.4 / 15.7 | 6 % | 34–37 % |
+| user-initiated, 12 threads | 10.1 / 32 / 47 | 86 % | 57–60 % |
+| default or user-interactive, 12 threads | 9.3–10.6 / 28–39 / 45–85 | 77–84 % | 57–67 % |
+| user-initiated or higher, 18 threads | 21–26 / 84–103 / 117–147 | 96–100 % | 53–69 % |
+
+Other pairings: half and half (9 + 9, frame user-interactive, slack user-initiated) gave a 6.2 ms frame, 15 % of
+frames over budget and a 44–46 % slack share. The frame at user-initiated or default priority changed little
+against utility slack (5.0–6.7 ms).
+
+**Why a split does not protect the frame: the clocks.** With the frame alone, the Super cluster runs at
+3.7–4.1 GHz. With slack work busy on the other 12 cores at user-initiated priority, every core is busy. Within about
+10 s the chip lowers every cluster's clock: Super 3.4 → 2.3 GHz, Performance 4.1 → 3.2 GHz, at about 27 W, with
+thermal pressure still Nominal. The frame keeps its cores but runs at about 60 % of the clock, and its
+median doubles. Utility and background slack stays on one Performance cluster at 2.1–2.6 GHz, and the Super cluster
+stays at 3.4 GHz. No thread placement avoids this: whether the frame keeps its speed depends on how much else runs,
+not where.
+
+**Promotion halfway** (slack raised to user-interactive as its deadline nears): utility slack went from 11 to 41 %,
+background from 9 to 60 %. Over the run, 25–27 % of frames missed their budget, and the 99th percentile rose to
+31–34 ms.
+
+**A frame that needs more than the Super cores** (10⁵ bodies at 60 Hz, 16.7 ms): 18.5 ms on the Super cores alone,
+11.4 ms on all 18. Beside utility slack on 12 threads, the frame on all 18 kept a 10.8 ms median, but 40 % of frames
+went over budget (99th percentile 51 ms), for a 14–17 % share. Beside user-initiated slack, every pairing missed
+most frames.
+
+**What this means (inferred, for this M5 Max as a reference).**
+- There is a trade, not a free lunch. Each step from utility (≈ 15 % slack share, frame untouched) up to user-initiated
+  on 6 threads (≈ 35 %, 6 % of frames late) or 12 threads (≈ 60 %, most frames late) costs frame time, through the
+  clocks.
+- A light-cone scheduler can still work: far regions (much time to spare) at utility or background; an amount of
+  nearer work at user-initiated sized to the frame's headroom; promotion only when a deadline is close.
+- Untried: run slack work only in the frame's idle time (start it when the frame ends, stop it before the next),
+  and cap slack threads by measured frame headroom. Both act on how much runs, which this round shows is what
+  matters.
+- Other machines will differ (core types, clock policy, Windows and Linux have no QoS classes). The tools record the
+  machine and core types, so the same cases can be rerun there.
+
 ## Next
 
 - **The GPU N-body backend, after round 10.** Built: the tree on the GPU (0.9 ms Metal, 1.1 ms Chrome, 2.2 ms Safari at
@@ -1010,6 +1069,9 @@ at 3 × 10⁵, and the longer build takes back part of that. The CPU tree keeps 
   (`PM=`, a powermetrics log); `COOL=1` waits for Nominal before each case. Script: `tools/run_r12.sh`; tables:
   `tools/summarise_r12.py`. QoS is macOS-only: elsewhere the tool runs with no QoS (`"qos_supported": false`) until
   nice values or thread priorities are added.
+- **Slack work in the frame's idle time** (after round 12): start slack jobs when the frame ends, stop them before
+  the next, and size the slack pool to the frame's measured headroom. Round 12 shows the frame slows with how much
+  else runs (through the clocks), not with where it runs.
 - **Other devices.** The M5 Max figures are a reference. The tools are written to run elsewhere:
   - the CPU tree anywhere Rust runs;
   - the WebGPU pages in any WebGPU browser, including Chrome on Windows or Linux with an Nvidia GPU;

@@ -1,0 +1,10 @@
+Apple M5 Max: [("Super", 6), ("Performance", 12)]; QoS supported: true
+19:51:18 block start
+19:51:18 small A
+19:52:50 small B
+19:53:56 small C
+19:55:03 small D
+19:55:43 small E
+19:56:36 small F
+19:57:16 large
+19:59:01 block end
