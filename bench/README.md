@@ -6,6 +6,8 @@ Everything here is on this folder's own Cargo workspace, so the shipped crates a
     bash run_all.sh        # native and WebAssembly three times each, Python once; writes results/summary.md
 
 Batch work (many stars, vertices or bodies at once) and what was done to speed it up: [BATCH.md](BATCH.md).
+What the rounds taught, for users: [docs/performance.md](../docs/performance.md). Moving the SIMD and GPU paths into
+the crates, a proposal: [GPU-PLAN.md](GPU-PLAN.md).
 
 Scaling (round 6 of BATCH.md): every compute path from 10 to 10⁶ items, ramped, with a system check before each step.
 

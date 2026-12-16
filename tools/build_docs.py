@@ -72,7 +72,7 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     (out / "docs.css").write_text(CSS, encoding="utf-8")
     docs = ROOT / "docs"
-    pages = {"index.md": None, "conventions.md": None}
+    pages = {"index.md": None, "conventions.md": None, "performance.md": None}
     for name in pages:
         (out / name.replace(".md", ".html")).write_text(page((docs / name).read_text(encoding="utf-8"), 0), encoding="utf-8")
     (out / "examples").mkdir(exist_ok=True)

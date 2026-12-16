@@ -248,8 +248,10 @@ memory limit; time was the only limit.
 - **Frame-rate caps and visibility.** Safari caps `requestAnimationFrame` at 60 Hz on this display, and throttles a
   hidden page. The crowd test in `demo_SRKit_first_person` (`bench/CROWD-M5M-2026-12-16.md`, branch
   `claude/crowd-m5max-2026-12-16`) held 30,000 bodies at 120 fps in Chrome and 60 fps in Safari. It left 100,000 on
-  GPU time (Chrome: 11.8 ms a frame, the remap pass 3.1 → 8.8 ms) and on late frames (Safari). That is the renderer's
-  fill and blending, not the relativity: the same 10⁵ bodies' light-cone meetings take 0.003 ms here.
+  GPU time (Chrome: 11.8 ms a frame, the remap pass 3.1 → 8.8 ms) and on late frames (Safari). That is the renderer,
+  not the relativity: the same 10⁵ bodies' light-cone meetings take 0.003 ms here. *Corrected by round 16:* this
+  said "fill and blending". It is neither fill nor the number of points, but drawing the points inside the view's
+  own render pass; in their own pass, 10⁶ hold 120 fps in both browsers.
 
 ### CPU, WebAssembly and numpy
 
@@ -1284,6 +1286,38 @@ fit: 120 frames a second, decisions 7.2–7.5 ms after each frame starts, about 
 cost is one frame of latency on decisions, and that is safe: the decisions are exact whenever they run, and a
 display frame is far shorter than any light-travel time in the game.
 
+## Round 16: the crowd drawn in its own pass (first-person demo)
+
+Run on 16 Dec 2026 on the same M5 Max (macOS 27.2; Chrome 159 with ANGLE on Metal, Safari 27.2; display at up to
+120 Hz, where Safari now runs `requestAnimationFrame` at 120 Hz). It answers the question left by round 6: why the
+first-person demo's crowd test stopped at 10⁵ bodies. Every variant climbed 10, 100, …, 10⁶, each step settling
+1.5 s and measured 3 s, a step starting only if the one before held. Each figure is a single run. Full tables, system
+logs and the GPU trace are in `demo_SRKit_first_person` (branch `claude/crowd-sweep-m5max-2026-12-16`,
+`bench/CROWD-M5M-sweep-2026-12-16.md`).
+
+| Drawing, HDR on | Chrome (GPU timer) | Safari (frame time only) |
+|---|---|---|
+| Points in the view's remap pass | 3 × 10⁴ held; 10⁵ fails at 12.1 ms a frame | 10⁵ held; 3 × 10⁵ fails (p95 54 ms) |
+| Same, 2 px cap, no halo, or sorted | Fails at 10⁵ (11.6–13.1 ms) | Fails at 3 × 10⁵ |
+| Points in their own half-float target, 0.25–0.999 of the screen | **10⁶ at 120 fps**, 2.4–3.2 ms a frame; the crowd's pass 0.1–0.2 ms | **10⁶ at 120 fps** (p95 9–10 ms) |
+
+- **Not fill, not the solve, not the point count.** Capping points at 2 px barely helps. The same points in their own
+  pass cost 0.1–0.2 ms, at any target size up to 0.999 of the screen (measured).
+- **Sharing the pass is the cost.** With points in the view's pass, the frame grows faster than the count (HDR off,
+  Chrome: 4.4, 7.4 and 49.8 ms at 3 × 10⁴, 10⁵ and 3 × 10⁵) and roughly doubles with HDR's float target (12.1 against
+  7.4 ms at 10⁵). A Metal System Trace of Chrome's GPU process at 10⁵: 891 against 406 ms a second of fragment work,
+  and 1,457 against 18 render encoders with vertex work but no fragment work (measured).
+- **Why** (inferred, not proven): on Apple's tile-based GPU, thousands of small blended primitives in the same pass as
+  an expensive full-screen draw force hidden-surface-removal flushes or partial renders that store and reload the
+  target. Whether other GPUs behave the same is untested.
+- **Memory, CPU and heat** limited nothing: at least 70 GB free, thermal state nominal, GPU peak 16.7 W in the
+  failing Chrome steps; the own-pass runs held the GPU at 450–640 MHz and 1.3–3.1 W.
+- **Safari's timer** has 1 ms resolution, so its "125 fps" is 120 Hz rounded.
+- **Not covered:** the VR path (still drawn in the view's pass), native retina resolution (Chrome's buffer here was
+  1308 × 800), other devices, and Safari's single failure at 10⁵ with HDR off.
+
+The demo's default drawing is unchanged for now.
+
 ## Next
 
 **In CI since 16 Dec 2026** (on every push, standard runners, no GPU): the CPU fast paths against SRKit's `f64` paths
@@ -1343,9 +1377,10 @@ its structure is checked after every build. The Metal code and the later rounds'
   (engine rule 5), so only scheduling changes, never the arithmetic.
 
   The `f64` CPU path stays the reference, and 1PN terms stay on the CPU in `f64`.
-- **The first-person renderer at many bodies**: per-body relativity is not its limit (10⁶ light-cone meetings take
-  0.06 ms on the GPU). The thing to profile is the crowd test's remap pass, which grew from 3.1 to 8.8 ms between
-  3 × 10⁴ and 10⁵ points (a GPU frame capture of that step).
+- **The first-person renderer at many bodies** (answered by round 16): per-body relativity is not its limit (10⁶
+  light-cone meetings take 0.06 ms on the GPU), and neither is fill. Points drawn inside the view's own render pass
+  are; in their own pass, 10⁶ hold 120 fps in Chrome and Safari. Still open: the VR path (it still draws in the
+  view's pass), native retina resolution, other devices, and Safari failing at 10⁵ with HDR off (one run).
 - **Ship the `simd128` build**, and the explicit SIMD kernels (`src/simd.rs`) in SRKit's own N-body loop; both are
   bench-only for now. The engine's loop would then do ordered pairs in lanes, which changes the summation order, so
   bit-identity between native and wasm needs the same lane order on both (inferred; to check with `tools/bits.js`).
