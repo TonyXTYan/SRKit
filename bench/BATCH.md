@@ -1333,9 +1333,9 @@ tick or one tick after it. For each window it compares the list of (event, tick)
 - the `f64` CPU filter, then settling;
 - an `f32` emulation of the WGSL `ARRIVE` kernel (`web/arrive.js`), raw and rebased, then settling.
 
-All are the same bytes (measured). The same windows, written to `web/arrive-ci.json`, run through the real WGSL
-kernel on a software GPU in CI (`web/ci_gpu.mjs`, section 5); a JavaScript `Math.fround` emulation of the kernel
-also matched all 2,652 window-and-mode runs locally (3,226 arrivals due, none missed).
+All are the same bytes (measured). The same windows, written to `web/arrive-ci.json`, also run through the real
+WGSL kernel on a software GPU (Mesa's lavapipe, `web/ci_gpu.mjs` section 5, in CI): 2,652 window-and-mode runs,
+3,226 arrivals due, none missed, every list the same as the exact scan (measured).
 
 **Same bits on every machine.** The first CI run on an Arm runner (`aarch64`) made a slightly different test scene
 from `x86_64`: the scene generator (`src/arrive.rs`) used the platform's `sin`, `cos` and `cbrt`. It now uses `libm`,

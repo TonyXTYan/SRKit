@@ -47,7 +47,7 @@ if (process.argv[2] === 'page') {
   process.exit(0);
 }
 
-// ---- child: section 5's GPU work, in its own process, as the pages are (a device made in the parent aborted in CI) ----
+// ---- child: section 5's GPU work, in its own process, as the pages are ----
 if (process.argv[2] === 'arrive') {
   const fs = await import('node:fs');
   const src = fs.readFileSync(path.join(here, 'arrive.js'), 'utf8');
@@ -55,7 +55,9 @@ if (process.argv[2] === 'arrive') {
   const fx = JSON.parse(fs.readFileSync(path.join(here, 'arrive-ci.json'), 'utf8'));
   const { create, globals } = await import('webgpu');
   Object.assign(globalThis, globals);
-  const adapter = await create([]).requestAdapter();
+  const gpu = create([]);   // kept referenced: when the instance was collected mid-run, Dawn aborted (futex error)
+  globalThis.__gpu = gpu;
+  const adapter = await gpu.requestAdapter();
   const device = await adapter.requestDevice();
   const S = GPUBufferUsage;
   const pipe = device.createComputePipeline({ layout: 'auto', compute: { module: device.createShaderModule({ code: ARRIVE }), entryPoint: 'main' } });
