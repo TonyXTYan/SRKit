@@ -14,6 +14,7 @@ on:
       - 'tools/build_js.py'
       - 'tools/build_site.sh'
       - 'tools/sitemap.py'
+      - 'tools/previews_manifest.py'
       - 'tools/build_docs.py'
       - 'tools/pyi_to_md.py'
       - 'Cargo.lock'

@@ -37,4 +37,6 @@ for p in _site/docs/*.html _site/docs/examples/*.html; do check_links "$p" "$(di
 python3 -I tools/sitemap.py _site "${SITE_URL:-https://tonyxtyan.github.io/SRKit/}" \
   --exclude 'docs/rust/src/*' --exclude 'docs/rust/help.html' --exclude 'docs/rust/settings.html' \
   --exclude 'docs/rust/*/all.html' --lastmod "$(git log -1 --format=%cs 2>/dev/null || date -u +%F)"
+# previews.json: tells an index of the account's sites that this one is public and has no branch previews.
+python3 -I tools/previews_manifest.py _site --visibility public
 echo "site built in _site/"
