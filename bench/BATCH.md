@@ -1286,6 +1286,14 @@ display frame is far shorter than any light-travel time in the game.
 
 ## Next
 
+**In CI since 16 Dec 2026** (on every push, standard runners, no GPU): the CPU fast paths against SRKit's `f64` paths
+(`tests/accuracy.rs`), and the WebGPU kernels of rounds 5 to 10, the GPU tree build included, run unchanged on a
+software GPU at up to 10⁴ items and checked against `f64` (`web/ci_gpu.mjs`, 95 checks). The `f64` references are
+checked against SRKit's binding to 10⁻¹⁵. The software GPU reproduces the M5 Max's re-centring result (4.6 × 10⁻²
+raw against 10⁻⁴ at 1,000 radii). Since round 10 the GPU tree has its own leaves and walk, so it is held to its own
+error bounds (about twice what the software GPU gives) and to within 4× of the CPU octree's median, not to equality;
+its structure is checked after every build. The Metal code and the later rounds' pages (frame, arrive) are not in CI.
+
 - **The GPU N-body backend, after round 10.** Built: the tree on the GPU (0.9 ms Metal, 1.1 ms Chrome, 2.2 ms Safari at
   10⁶), quadrupoles with depth-bounded passes in WebGPU, a far-first walk with small leaves, softening, a step cap, and
   a whole frame on the GPU (6.2 ms at 10⁶ in Metal, 7.4 ms in Chrome). Leaf 4 is the default (Tony, 16 Dec). Open, for

@@ -7,3 +7,4 @@ _site/
 /bench/gpu/metal_bench
 /bench/tools/thermal
 /bench/gpu/nbody_gpu
+/bench/web/node_modules/
