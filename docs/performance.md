@@ -137,3 +137,17 @@ The SIMD kernels, the `simd128` build and every GPU kernel are prototypes in
 WebGPU kernels on a software GPU against SRKit's `f64` paths (95 checks); the Metal code is not in CI. How they could
 move into the library is a proposal in
 [`bench/GPU-PLAN.md`](https://github.com/TonyXTYan/SRKit/blob/main/bench/GPU-PLAN.md).
+
+## The exact clocks on the GPU and in SIMD lanes
+
+A prototype in [`bench/CLOCKS-GPU.md`](https://github.com/TonyXTYan/SRKit/blob/main/bench/CLOCKS-GPU.md) (round 17)
+computes the exact arrival decision itself, at 384 to 1,024 bits, in 32-bit limbs:
+
+- **On the GPU** (WGSL, which has no 64-bit integer) it gives SRKit's answer word for word on 74,139 test inputs
+  chosen to break limb arithmetic, and on the round-15 scene (measured, in CI, on a software GPU). Its speed on a real
+  GPU is not measured; of order 1 ns an event is *inferred*, against 27 ns for SRKit's check on one core, and it would
+  pay only for large scans whose results stay on the GPU.
+- **In CPU SIMD lanes** it is also exact, but about half as fast as SRKit's scalar check with AVX2 (measured): the
+  scalar check multiplies 64-bit words with a carry flag, which vector units lack. The scalar check stays.
+
+Either way the decision is the same integer fact, so no precision is lost; what it costs is the only question.

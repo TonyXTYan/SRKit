@@ -109,3 +109,13 @@ each body's sources over a threadgroup below about 10⁴ bodies (inferred to hel
 2. For explicit SIMD in the `f64` pair loop: accept results that differ in the last bits from today's scalar loop
    (same on every platform once lane order is fixed), or keep the scalar loop as the default and SIMD as an option?
 3. Should `packRelative` live in `srkit-core` (general) or in `srkit-gravity` (bodies only)?
+
+## Addendum, round 17: the exact decision itself on the GPU
+
+[`CLOCKS-GPU.md`](CLOCKS-GPU.md) ports the arrival decision (not the clocks' other operations) to WGSL in 32-bit limbs
+and to CPU SIMD lanes, and checks both bytewise against `causal::arrived_at` and `classify_at` (and the vectors against
+Python's unbounded integers). This does not change the plan above: in the crates the scalar CPU check stays the
+reference and the decision-maker. What it adds is an option, for a later step and only after a measurement on a real
+GPU: a frame's scan of many stored events could be decided exactly on the GPU, with the same answer bit for bit,
+leaving the CPU to settle the exact tick of the few that arrive (a moving receiver's position at each tick needs
+`f64`, which WGSL lacks). The SIMD lanes measured slower than the scalar check and are not proposed.

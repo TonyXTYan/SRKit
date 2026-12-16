@@ -70,6 +70,35 @@ jobs:
           CARGO_PROFILE_RELEASE_PANIC: unwind
         run: cargo test --release --locked --test accuracy
 
+  clocks:
+    name: Exact clocks in 32-bit limbs (GPU kernel and SIMD lanes against SRKit, bytewise)
+    runs-on: ubuntu-24.04
+    env:
+      # the bench profile's LTO and panic = abort are for timing; tests need neither (and one build serves all steps)
+      CARGO_PROFILE_RELEASE_LTO: 'false'
+      CARGO_PROFILE_RELEASE_PANIC: unwind
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the pinned toolchain
+        run: rustup show
+      - name: The limb port and the SIMD lanes match SRKit on every test vector (bench/tests/clocks.rs)
+        working-directory: bench
+        run: cargo test --release --locked --test clocks
+      - name: Write the test vectors; check SRKit's answers against Python's unbounded integers
+        run: |
+          (cd bench && cargo run --release --locked --bin srkit-clocks -- vectors "$RUNNER_TEMP/clocks.bin")
+          python3 -I bench/tools/clocks_oracle.py "$RUNNER_TEMP/clocks.bin"
+      - name: The WGSL kernel on a software GPU (Mesa's lavapipe) gives SRKit's codes, word for word
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq mesa-vulkan-drivers
+          cd bench/web && npm ci --no-audit --no-fund && node clocks_gpu.mjs "$RUNNER_TEMP/clocks.bin" --time 100000
+      - name: Time SRKit's scalar check, the limb port and the SIMD lanes on this runner
+        working-directory: bench
+        run: cargo run --release --locked --bin srkit-clocks -- time
+
   python:
     name: Python binding and the oracle
     runs-on: ubuntu-24.04
