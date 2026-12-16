@@ -495,7 +495,7 @@ Below about 10⁵ bodies the build is a flat 0.04–0.1 ms, set by the 30 or so 
     by index, which is correct but gives no spatial gain.
   - Timings start with the bodies already in GPU memory, `f32` and re-centred. On Apple's shared memory the upload is a
     copy, but 16 MB a frame at 10⁶.
-  - WebGPU: ported (`web/gputree.js`, methods `gbo` and `gbo0.7` on `web/nbody.html`): builds in 2.0–2.2 ms at 10⁶ in Chrome and Safari; Chrome's walk of it is slow above 10⁵. See below.
+  - WebGPU: ported (`web/gputree.js`, methods `gbo` and `gbo0.7` on `web/nbody.html`): builds in 2.0–2.2 ms at 10⁶ in Chrome and Safari; Chrome's walk of it matches Metal's ratio on a quiet machine. See below.
 
 ### The WebGPU port, timed in Chrome and Safari
 
@@ -554,27 +554,67 @@ browser the tree costs 2 ms a frame at 10⁶, against 130–200× that for the J
 What this shows:
 - **Up to 10⁵ the GPU-built tree is as good as the JS-built one in both browsers**, and the frame no longer pays the
   30 ms CPU build. At 10⁵, θ 0.7, build plus walk is about 1.1–1.4 ms in either browser.
-- **Above 10⁵, Chrome's `gbo` walk on the uniform cube is slow and unsteady.** At 10⁶ it took 32–57 ms (θ 0.5) and
-  16–36 ms (θ 0.7) over three runs, while the JS-built tree's walk varied by less than 7 %. The same shader runs
-  in 7.8 ms natively (as MSL) and in 13.4 ms in Safari. Plummer is not affected in the same way. The cause is not
-  found. Candidates: the binary-tree node order (Karras order, not depth-first like the JS tree) meeting a smaller
-  cache or Chrome's bounds-checked loads, or a timing artefact. Next: WebGPU timestamp queries, and laying the
-  nodes out depth-first after the relink.
+- **Above 10⁵, Chrome's `gbo` walk on the uniform cube was slow and unsteady in these runs.** At 10⁶ it took
+  32–57 ms (θ 0.5) and 16–36 ms (θ 0.7) over three runs, while the JS-built tree's walk varied by less than 7 %.
+  This was the machine's state, not the tree. See "Chrome's slow walk, traced" below: on a quiet machine the same
+  walk takes 8.7–11.3 ms (θ 0.7).
 - **A timing fix on the page.** The first Chrome run used a 0.2 s warm-up, and the same 10⁶ walk read 10.4 ms once
   and 33.6 ms the next time (`web-r8-chrome-repeat.json`). The page now warms up for at least 0.5 s, until three
   runs in a row agree to 10 % (at most 3 s), and takes the median of 7 single runs. The later runs (`-b`, `-c`,
-  Plummer, Safari) used it. The spread in `gbo` above 10⁵ survived the fix.
+  Plummer, Safari) used it.
 - **Safari.** It builds 10–25 % slower than Chrome. Its `gbo` walk follows `bh` within 10 % except at 10⁶ cube
   θ 0.7 (13.4 against 9.0 ms).
 
 Raw: `results/round8/web-r8-*.json` (`-large2` and `-repeat` are the diagnostic reruns).
 
+### Chrome's slow walk, traced
+
+The laptop crashed and rebooted after the runs above, for a reason unrelated to the benchmark. The trace was run
+afterwards with `web/walkdiag.html`. That page builds the tree once at 10⁶ and then walks it in turn on three versions
+of the same tree:
+- **A:** the GPU-written buffers, as `nbody.js` uses them.
+- **B:** the same bytes read back and uploaded from the CPU, as the JS-built tree's buffers are.
+- **C:** B with the nodes renumbered depth-first, the JS tree's order.
+
+Each sample is timed by the wall clock and by WebGPU timestamp queries. All three give identical forces.
+
+| Run (10⁶, θ 0.7, GPU ms per walk; median of 10–12) | A | B | C |
+|---|---:|---:|---:|
+| Quiet GPU, one submission | 8.9 | 9.0 | 8.8 |
+| Under load after the reboot (GPU 99 % busy before the run) | 15.7 | 15.8 | 15.7 |
+| Quiet, one submission per pass, each awaited (as `nbody.js`) | 12–13 (page hidden part of the time) | same | same |
+| Quiet, one submission per pass, after 4 s of building (as `nbody.js`) | 8.8 | 8.9 | 8.8 |
+
+Neither the buffers' origin nor the node order changes the walk's speed, steady or under load. `nbody.js` now also
+records the GPU timestamp time of each force pass (`gpu_ms_timestamp`; `?ts=0` turns the feature off). On the quiet
+machine it gave (ms, two runs each; with and without the timestamp feature):
+
+| Bodies | `gbo` θ 0.5 | `bh` θ 0.5 | `gbo` θ 0.7 | `bh` θ 0.7 |
+|---:|---:|---:|---:|---:|
+| 10⁵ | 1.89–1.94 | 1.94–1.96 | 0.81–0.83 | 0.78–0.79 |
+| 3 × 10⁵ | 7.15–7.35 | 7.09–7.27 | 3.00–3.07 | 2.91–2.97 |
+| 10⁶ | 20.9–26.3 | 18.5–19.2 | 8.7–11.3 | 7.35–7.55 |
+
+Wall clock and timestamps agree within 4 % in every row. At 10⁶ the GPU-built tree walks 10–55 % slower than the
+JS-built one, close to Metal's 24–36 % (the binary tree's partial cells). It is equal up to 3 × 10⁵.
+
+So the slow walks came from other GPU work on the machine:
+- before the crash, something held the GPU at 17–35 % busy with nothing of ours running;
+- after it, the GPU was 99 % busy. Spotlight was re-indexing, and Safari had restored two round 7 tabs; at 14:52 one
+  of them re-ran the 10⁶-body direct sum. `web-r8-chrome-quiet.json` and `-postboot.json` ran in that window, and
+  their `bh` rows slowed too (39 ms at 3 × 10⁵). Those tabs are now closed.
+
+Not explained: why that load slowed `gbo` more often than `bh` before the crash. The diagnostic under load slowed
+A, B and C alike (1.8×), and it does not include the JS-built tree. The Chrome Plummer and Safari tables above come
+from the same pre-crash session, so their `gbo` columns at 10⁶ may also read high. Raw: `results/round8/web-diag-*`
+and `web-r8-chrome-{ts,nots,quiet,postboot}.json`.
+
 ## Next
 
 - **The GPU N-body backend, after round 8.** Built so far: relative coordinates, the split direct sum for small N,
   and Barnes–Hut with the tree built on the GPU in Metal (0.9 ms at 10⁶). Still to do, in order:
-  - find why Chrome's walk of the GPU-built tree is slow and unsteady above 10⁵ (timestamp queries; depth-first node
-    order); the WebGPU build itself is 2.0–2.2 ms at 10⁶ in Chrome and Safari;
+  - the WebGPU build is 2.0–2.2 ms at 10⁶ in Chrome and Safari, and on a quiet machine Chrome's walk of it is
+    within 10–55 % of the JS-built tree's (traced in round 8); rerun Safari and the Plummer cases on a quiet machine;
   - try a `subgroups` sort for Chrome (the sort is 1.4–1.5 of those 2 ms);
   - quadrupole moments at each node, about 10× less error at the same θ (inferred);
   - softening, or the nearest neighbours' pull in `f64`, for close pairs (the 2.4 % case of round 7);

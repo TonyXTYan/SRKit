@@ -9,6 +9,8 @@
 // logged; every row says whether the page was hidden while it ran. Results: POST /result?name=<label>.
 // Round 8 adds gbo and gbo0.7: the tree built on the GPU (gputree.js), walked as an octree; its build is timed the
 // same way (all its dispatches in one compute pass), stage by stage too, and checked for structure after a build.
+// With timestamp-query (Chrome; ?ts=0 turns it off) each force pass also records gpu_ms_timestamp, GPU time without
+// main-thread waits.
 import { makeTreePipelines, makeTree, checkTree } from './gputree.js';
 const q = new URLSearchParams(location.search);
 const label = q.get('label') || 'browser';
@@ -204,7 +206,9 @@ function check(x, m, o, order) {
   log(`${navigator.userAgent}  crossOriginIsolated=${self.crossOriginIsolated}`);
   const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
   const L = adapter.limits;
-  const device = await adapter.requestDevice({ requiredLimits: { maxStorageBufferBindingSize: L.maxStorageBufferBindingSize, maxBufferSize: L.maxBufferSize } });
+  const hasTs = adapter.features.has('timestamp-query') && q.get('ts') !== '0';   // ?ts=0 leaves the feature off
+  const device = await adapter.requestDevice({ requiredFeatures: hasTs ? ['timestamp-query'] : [], requiredLimits: { maxStorageBufferBindingSize: L.maxStorageBufferBindingSize, maxBufferSize: L.maxBufferSize } });
+  result.timestamp_query = hasTs;
   device.lost.then((e) => log(`DEVICE LOST: ${e.message}`));
   result.adapter = { vendor: adapter.info?.vendor, architecture: adapter.info?.architecture, maxBufferSize: L.maxBufferSize };
   const S = GPUBufferUsage;
@@ -268,7 +272,7 @@ function check(x, m, o, order) {
       const accB = device.createBuffer({ size: 16 * n, usage: S.STORAGE | S.COPY_SRC });
       const readB = device.createBuffer({ size: 16 * n, usage: S.MAP_READ | S.COPY_DST });
       const pmData = new Float32Array(4 * n);
-      let order = null, extra = {}, run, cleanup = [];
+      let order = null, extra = {}, run, cleanup = [], runPasses = null;
       if (isGpuTree) {
         const theta = method === 'gbo' ? 0.5 : Number(method.slice(3));
         for (let i = 0; i < n; i++) pmData.set([rel[3 * i], rel[3 * i + 1], rel[3 * i + 2], m[i]], 4 * i);
@@ -282,7 +286,7 @@ function check(x, m, o, order) {
         const vals = new Uint32Array(await readBuf(T.valsA, 4 * n));
         extra.check = checkTree(new Uint32Array(await readBuf(T.keysA, 4 * n)), vals, await readBuf(T.nodes2, 48 * Math.max(n - 1, 1)), new Int32Array(await readBuf(T.rope2, 4 * n)), m);
         order = vals;
-        const passes = T.walk(theta);
+        const passes = T.walk(theta); runPasses = passes;
         run = async (k) => { for (const ps of passes) await submit([ps], k); };
       } else if (isBh) {
         const theta = method === 'bh' ? 0.5 : Number(method.slice(2));
@@ -296,6 +300,7 @@ function check(x, m, o, order) {
           new Uint32Array(w, 0, 2).set([n, first]); new Float32Array(w, 8, 1)[0] = theta * theta; device.queue.writeBuffer(ub, 0, w);
           passes.push({ p: P.bh, g: bg(P.bh, [inB, accB, nodeB, ub]), wg: [Math.ceil(Math.min(262144, n - first) / 128)] });
         }
+        runPasses = passes;
         run = async (k) => { for (const ps of passes) await submit([ps], k); };
       } else {
         for (let i = 0; i < n; i++) pmData.set([rel[3 * i], rel[3 * i + 1], rel[3 * i + 2], m[i]], 4 * i);
@@ -322,6 +327,22 @@ function check(x, m, o, order) {
       }
       if (!isGpuTree) device.queue.writeBuffer(inB, 0, pmData);
       const tm = await timePass(run);
+      if (hasTs && runPasses) {   // GPU time of one force pass from timestamp queries: all its passes in one submission,
+        // a begin/end pair each, summed; median of 7. Unlike gpu_ms it does not include waits on the main thread.
+        const qs = device.createQuerySet({ type: 'timestamp', count: 2 * runPasses.length });
+        const qb = device.createBuffer({ size: 16 * runPasses.length, usage: S.QUERY_RESOLVE | S.COPY_SRC });
+        const tsv = [];
+        for (let r = 0; r < 7; r++) {
+          const enc = device.createCommandEncoder();
+          runPasses.forEach((ps, i) => { const cp = enc.beginComputePass({ timestampWrites: { querySet: qs, beginningOfPassWriteIndex: 2 * i, endOfPassWriteIndex: 2 * i + 1 } }); cp.setPipeline(ps.p); cp.setBindGroup(0, ps.g); cp.dispatchWorkgroups(...ps.wg); cp.end(); });
+          enc.resolveQuerySet(qs, 0, 2 * runPasses.length, qb, 0); device.queue.submit([enc.finish()]);
+          const t = new BigInt64Array(await readBuf(qb, 16 * runPasses.length)); let g = 0;
+          for (let i = 0; i < runPasses.length; i++) g += Number(t[2 * i + 1] - t[2 * i]) / 1e6;
+          tsv.push(g);
+        }
+        extra.gpu_ms_timestamp = median(tsv); extra.gpu_ms_timestamp_range = [Math.min(...tsv), Math.max(...tsv)];
+        qs.destroy(); qb.destroy();
+      }
       const enc = device.createCommandEncoder(); enc.copyBufferToBuffer(accB, 0, readB, 0, 16 * n); device.queue.submit([enc.finish()]);
       await readB.mapAsync(GPUMapMode.READ); const o = new Float32Array(readB.getMappedRange().slice(0)); readB.unmap();
       const acc = check(rel, m, o, order);
