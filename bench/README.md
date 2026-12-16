@@ -29,7 +29,7 @@ The tree built on the GPU (round 8): `gbh` walks the binary radix tree as built,
     LEAF=8 gpu/nbody_gpu gqo0.8 1000000 30 cube   # leaf size: LEAF= in Metal, &leaf= in the pages; 1 to 255, default 4
     tools/run_r10.sh   # round 10: the whole timed block
     target/release/srkit-cputree mix 100000 1000000 18 none,ut18,bg18p 20 120   # round 11: a 120 Hz frame beside a background filler per QoS class
-    tools/run_r11.sh   # round 11: the whole timed block (CPU only)
+    tools/run_r11.sh; tools/run_r11b.sh   # round 11: the timed block and its follow-up (CPU only); python3 -I tools/summarise_r11.py
     python3 -I web/server.py      # then http://localhost:8765/nbody.html?label=chrome (keep the page visible)
 
 Python needs `gmpy2` and `mpmath` (`PYTHON=/path/to/python bash run_all.sh` to pick an interpreter that has them).

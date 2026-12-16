@@ -867,7 +867,8 @@ pins leaf 16, round 9's setting then. Checks at 1,000 and 30,000 Plummer bodies 
 and 255: tree structure, no capped walks, and the 50-step `fcheck` (median deviation 0.27 % at 1,000, 0.04 % at
 30,000). WebGPU in the built-in browser matched Metal at leaf 4 (median error 2.62 × 10⁻³ at 30,000 in both).
 Not timed: the laptop was in use. One untimed hint: the CPU tree at leaf 4 walked 30,000 Plummer bodies on 6 threads
-in 21 ms (`bh0.7`) and 16 ms (`bq0.8`) against 33 and 24 ms at leaf 16, at about the same error.
+in 21 ms (`bh0.7`) and 16 ms (`bq0.8`) against 33 and 24 ms at leaf 16, at about the same error. Round 11 timed it:
+leaf 4 helps the CPU tree only at 3 × 10⁵ bodies, so it keeps 16.
 
 In the browsers at 10⁶ (`gqo0.8`), leaf 1 against leaf 16: Chrome 4.2 against 7.1 ms, Plummer 7.9 against 11.5 ms;
 Safari 4.0 against 8.3 ms. Chrome's leaf-4 rows ran under "Heavy" thermal pressure (6.7 ms, cube).
@@ -914,6 +915,73 @@ Paced loops, 60 s, no reset, ε = 0.1, from a cold uniform cube:
 
 Raw: `results/round10/` (`cpu.jsonl`, `metal-*/metal.jsonl`, `web-r10-*.json`, `timeline.txt`, `powermetrics.csv`).
 
+## Round 11: background work beside a frame, and what macOS gives each priority class
+
+Tony's question (16 Dec): can work outside the seat's light cone run at a low priority, to get more out of the CPU
+while the frame keeps its speed? Test: `srkit-cputree mix` (f64 CPU tree, quadrupoles, θ 0.8, leaf 4). A frame (tree
+and walk) runs at user-interactive priority, paced at 120 Hz (8.3 ms) or back to back. Beside it, a filler does the
+same work on 10⁶ other bodies, over and over, in another priority class. Each case runs 20 s after a 1 s warm-up.
+Recorded per half: frame times, and filler jobs a second. Laptop idle, on mains power, High Power mode,
+powermetrics at 0.5 s. Thermal pressure was Nominal until 19:08, then Moderate, with Heavy at 19:15:19–19:15:51 and
+19:17:15–19:17:55, between and at the end of the last groups. The follow-up ran at Nominal. Raw: `results/round11/`
+(`mix.jsonl`, `cpu.jsonl`, `followup/`, `timeline.txt`, `powermetrics.csv`); tables: `tools/summarise_r11.py`.
+
+**Utility and background both end up on one cluster.** Sustained utility work gets about a second at near-full
+speed. Then macOS confines it to one Performance cluster (6 cores) at about 2.3–2.7 GHz, with the Super cores
+idle, as round 10 found for background work. Round 10's "utility within 14 % of interactive" measured runs that
+ended within that first second (nine 40 ms jobs). With 10⁶ bodies, the same program now takes 647 ms to walk at
+utility against 116 ms at interactive. The filler alone, as jobs per second:
+
+| Filler alone, 18 threads | 10⁶-body jobs/s | 3 × 10⁵-body jobs/s |
+|---|---:|---:|
+| user-interactive | 8.2–8.5 | 29–31 |
+| utility | 1.0–1.4 | 3.8–4.0 |
+| background | 0.6–1.2 | — |
+
+Calling the filler from a user-interactive thread (`FILLER_CALLER=ui`) did not lift it, so this is not a priority
+override. So on this M5 Max, low-priority work gets about an eighth of the machine, not the idle remainder.
+
+**A frame that fits its budget is left alone.** 3 × 10⁴ bodies on 6 threads at 120 Hz, 10 s, ms (median / 99th
+percentile / worst, frames over 8.3 ms):
+
+| Filler | Frame | Over budget | Filler jobs/s |
+|---|---|---:|---:|
+| none | 5.0–5.1 / 6.0–6.2 / 7.0–8.0 | 0 / 600 | — |
+| user-interactive, 18 threads | 22–23 / 64–75 / 71–85 | 344 / 416 | 8.5–8.8 |
+| utility, 18 threads | 5.3 / 7.2 / 15–17 | 4–5 / 600 a half | 1.0–1.2 |
+| background, 18 threads | 5.0 / 6.2–6.3 / 7.1–12 | 0–1 / 600 a half | 0.6–0.8 |
+
+An interactive filler makes the frame 4.5× slower and puts 83 % of frames over budget. A utility or background filler costs
+the frame a few percent and almost no misses.
+
+**A frame that wants every core gets a slower tail.** 10⁵ bodies on 18 threads at 120 Hz (Moderate thermal
+pressure): with no filler, the median is 10.0–10.7 ms and the 99th percentile 16–22 ms. A utility or background
+filler leaves the median at 10.5–12.4 ms (once 19.5) but raises the 99th percentile to 40–63 ms: the frame needs the cluster
+the filler holds. On 6 threads (10⁵ bodies, 18 ms a frame) the 99th percentile moved from 21–22 to 21–28 ms.
+
+**Promotion works, and costs the frame.** A filler raised to user-interactive halfway through (`ut18p`, `bg18p`)
+went from 0.7–1.1 to 6.2–7.6 jobs a second. The frame then slowed 2× in its median (19 → 38 ms on 6 threads,
+10 → 23 ms on 18), and its 99th percentile 4.3–4.5× on 6 threads, 1.7–2.1× on 18.
+
+**What this means for the game (inferred).**
+- Work outside the seat's light cone can run at utility or background priority without hurting the frame, if the
+  frame stays within the 6 Super cores.
+- It then runs on one Performance cluster at reduced clocks: 12–16 % of the machine, not the 12 idle cores. A
+  backlog must be sized to that, and promoted as its deadline (`σ/2c`, or `σ e^(−η)/c` in the seat's time) nears.
+- To use the 12 Performance cores fully, the slack work would need user-initiated or interactive priority. It would
+  then compete with the frame, which needs deliberate splitting: fixed thread counts per pool, not the scheduler.
+- On chips with efficiency cores, low-priority work would run there instead; not measured here.
+
+**The f64 CPU tree at leaf 4.** Leaf 4 against 16, 6 and 18 threads (leaf 4 ran first, so on a cooler chip):
+
+| | 3 × 10⁵ cube | 3 × 10⁵ Plummer | 10⁶ cube | 10⁶ Plummer |
+|---|---:|---:|---:|---:|
+| walk, leaf 16 ÷ leaf 4 | 1.16–1.46 | 1.13–1.43 | 0.95–1.14 | 0.94–1.10 |
+| build, leaf 4 ÷ leaf 16 | 1.6–2.3 | 1.5–2.0 | 1.5–2.0 | 1.8–2.1 |
+
+Median error rose by 1–26 % (3.4 against 3.3 × 10⁻³ for `bq0.8` on the 3 × 10⁵ cube). On the CPU, leaf 4 helps only
+at 3 × 10⁵, and the longer build takes back part of that. The CPU tree keeps 16.
+
 ## Next
 
 - **The GPU N-body backend, after round 10.** Built: the tree on the GPU (0.9 ms Metal, 1.1 ms Chrome, 2.2 ms Safari at
@@ -923,19 +991,18 @@ Raw: `results/round10/` (`cpu.jsonl`, `metal-*/metal.jsonl`, `web-r10-*.json`, `
   Still to do:
   - a renderer frame loop with two or three frames in flight, and timestamps read late;
   - realistic initial conditions for the loops (a cold cube collapses, which is not the game's case);
-  - Metal `gbo`/`gbh` still test "small" first; only `gqo` and the WebGPU walks were changed;
-  - time the CPU tree at leaf 4 with the laptop idle (one untimed hint says 1.4–1.6× faster).
-- **Work outside the seat's light cone at low priority** (Tony's idea, 16 Dec; untested). An event the seat cannot
-  yet see has slack before its light arrives. If the event lies a gap σ = d − c Δt outside the seat's past light cone
-  (galactic frame), the seat sees it no sooner than σ/(2c) of galactic time, whatever the seat does: the gap closes at
-  most at 2c. In the seat's proper time it can come sooner, since a seat closing at rapidity η sees it after
-  σ e^(−η)/c at the earliest (exact head-on), so the bound needs the highest rapidity the seat can reach meanwhile.
-  Both bounds held in 50,000 random cases of inertial seats (`tools/cone_slack_check.py`); not an oracle row. That work could run in a lower QoS class and be promoted when its deadline nears. On this M5 Max it adds no
-  cores: there are no efficiency cores, background runs about 9× slower than the whole machine, and utility is
-  within 14 % of interactive. What it buys is that frame work keeps the Super cores and slack work fills idle time.
-  On chips with efficiency cores (iPhones, base M-series) it would add cores. To measure: frame times of an
-  interactive loop with and without a utility-class filler. Built: `srkit-cputree mix` and `tools/run_r11.sh`, to be
-  timed in the next quiet block (round 11). The results must not depend on when the work finishes
+  - Metal `gbo`/`gbh` still test "small" first; only `gqo` and the WebGPU walks were changed.
+- **Work outside the seat's light cone at low priority** (Tony's idea, 16 Dec; measured in round 11). An event the
+  seat cannot yet see has slack before its light arrives. If it lies a gap σ = d − c Δt outside the seat's past light
+  cone (galactic frame), the seat sees it no sooner than σ/(2c) of galactic time, whatever the seat does: the gap
+  closes at most at 2c. In the seat's proper time it can come sooner: σ e^(−η)/c at the earliest for a seat closing
+  at rapidity η (exact head-on), so the bound needs the highest rapidity the seat can reach meanwhile. Both bounds
+  held in 50,000 random cases of inertial seats (`tools/cone_slack_check.py`); not an oracle row. Round 11: at
+  utility or background priority such work leaves a frame on the 6 Super cores almost untouched, but runs on one
+  Performance cluster at reduced clocks, 12–16 % of the machine. The results must not depend on when the work
+  finishes (engine rule 5). Open for Tony: whether the engine schedules work by light-cone deadline at all. If it
+  does, either accept the small low-priority share, or split the cores between fixed pools by hand. Untried: fixed
+  pools (6 frame + 12 slack at user-initiated priority). The results must not depend on when the work finishes
   (engine rule 5), so only scheduling changes, never the arithmetic.
 
   The `f64` CPU path stays the reference, and 1PN terms stay on the CPU in `f64`.

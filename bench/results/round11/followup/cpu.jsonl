@@ -1,0 +1,5 @@
+{"method": "bh0.7", "n": 300000, "dist": "cube", "threads": 18, "qos": "ui", "leaf": 16, "nodes": 40520, "build_ms": 2.558, "walk_ms": 31.317, "rel_median": 2.002e-3, "rel_max": 1.159e-2}
+{"method": "bh0.7", "n": 300000, "dist": "cube", "threads": 18, "qos": "ut", "leaf": 16, "nodes": 40520, "build_ms": 3.289, "walk_ms": 42.163, "rel_median": 2.002e-3, "rel_max": 1.159e-2}
+{"method": "bh0.7", "n": 300000, "dist": "cube", "threads": 18, "qos": "bg", "leaf": 16, "nodes": 40520, "build_ms": 10.598, "walk_ms": 385.412, "rel_median": 2.002e-3, "rel_max": 1.159e-2}
+{"method": "bh0.7", "n": 1000000, "dist": "cube", "threads": 18, "qos": "ui", "leaf": 4, "nodes": 679117, "build_ms": 18.075, "walk_ms": 116.392, "rel_median": 2.052e-3, "rel_max": 1.667e-2}
+{"method": "bh0.7", "n": 1000000, "dist": "cube", "threads": 18, "qos": "ut", "leaf": 4, "nodes": 679117, "build_ms": 23.988, "walk_ms": 647.273, "rel_median": 2.052e-3, "rel_max": 1.667e-2}

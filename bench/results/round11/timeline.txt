@@ -1,0 +1,15 @@
+19:03:54 block start
+19:04:20 cpu leaf 4 done
+19:04:47 cpu leaf 16 done
+19:05:18 filler alone
+19:06:58 frame fg6
+19:11:22 frame fg18
+19:15:46 frame b2b
+19:17:18 block end
+19:18:27 thermal Nominal before followup
+19:18:32 followup start
+19:18:37 followup r10 repeat done
+19:19:46 followup caller done
+19:21:41 followup end
+19:22:05 followup2 start
+19:22:40 followup2 end

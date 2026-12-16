@@ -349,8 +349,12 @@ fn mix(args: &[String]) {
             let jobs = [jobs[0].clone(), jobs[1].clone()];
             let (bx, bm) = (bx.clone(), bm.clone());
             let qc = qos_code(&bq);
+            // FILLER_CALLER: the QoS of the thread that hands the filler's jobs to its pool and waits on them (default:
+            // the filler's own class). A higher-QoS waiter may lift the pool's threads (a QoS override), as round 10's
+            // main thread may have done.
+            let caller = std::env::var("FILLER_CALLER").ok().filter(|v| !v.is_empty()).map(|v| qos_code(&v)).unwrap_or(qc);
             Some(std::thread::spawn(move || {
-                unsafe { pthread_set_qos_class_self_np(qc, 0) };
+                unsafe { pthread_set_qos_class_self_np(caller, 0) };
                 let pool = rayon::ThreadPoolBuilder::new()
                     .num_threads(bt)
                     .start_handler(move |_| unsafe {
@@ -469,7 +473,8 @@ fn mix(args: &[String]) {
         let j0 = jobs[0].load(Ordering::Relaxed) as f64;
         let j1 = jobs[1].load(Ordering::Relaxed) as f64;
         let line = format!(
-            "{{\"mode\": \"mix\", \"spec\": \"{spec}\", \"fg_n\": {fg_n}, \"fg_threads\": {fg_t}, \"hz\": {hz}, \"bg_n\": {bg_n}, \"dist\": \"{dist}\", \"leaf\": {}, \"seconds\": {seconds}, \"fg_first_half\": {}, \"fg_second_half\": {}, \"bg_jobs_per_s_first_half\": {:.3}, \"bg_jobs_per_s_second_half\": {:.3}}}",
+            "{{\"mode\": \"mix\", \"spec\": \"{spec}\", \"fg_n\": {fg_n}, \"fg_threads\": {fg_t}, \"hz\": {hz}, \"bg_n\": {bg_n}, \"dist\": \"{dist}\", \"filler_caller\": \"{}\", \"leaf\": {}, \"seconds\": {seconds}, \"fg_first_half\": {}, \"fg_second_half\": {}, \"bg_jobs_per_s_first_half\": {:.3}, \"bg_jobs_per_s_second_half\": {:.3}}}",
+            std::env::var("FILLER_CALLER").unwrap_or_default(),
             leaf(),
             stats(&mut f0),
             stats(&mut f1),
