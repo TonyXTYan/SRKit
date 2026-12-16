@@ -88,6 +88,17 @@ function uniform(count, seed) {
   const up = (data) => { const b = device.createBuffer({ size: data.byteLength, usage: S.STORAGE | S.COPY_DST }); device.queue.writeBuffer(b, 0, data); return b; };
   // B: the same tree uploaded from the CPU
   const pmsB = up(pmsCPU), nodesB = up(new Uint8Array(nodesCPU)), ropeB = up(ropeCPU);
+  if (q.get('corrupt') === '1') {   // test of the walk's step cap: every node's rope back to the root, so no walk ends
+    const bad = new Int32Array(nodesCPU.slice(0)); for (let k = 0; k < n - 1; k++) bad[12 * k + 8] = 0;
+    const W1 = makeWalk(pmsB, up(bad), ropeB), t0 = now();
+    const enc = device.createCommandEncoder();
+    for (const ps of W1) { const cp = enc.beginComputePass(); cp.setPipeline(ps.p); cp.setBindGroup(0, ps.g); cp.dispatchWorkgroups(...ps.wg); cp.end(); }
+    device.queue.submit([enc.finish()]); await device.queue.onSubmittedWorkDone();
+    const o = new Float32Array(await read(accB, 16 * n)); let c = 0; for (let k = 0; k < n; k++) if (o[4 * k + 3] !== 0) c++;
+    Object.assign(result, { corrupt_test: true, walk_capped: c, of: n, ms: now() - t0, finished: true });
+    log(`corrupted tree: ${c} of ${n} walks hit the cap; the pass ended after ${(now() - t0).toFixed(1)} ms`);
+    await fetch(`/result?name=${label}`, { method: 'POST', body: JSON.stringify(result) }); log('DONE'); return;
+  }
   // C: renumber nodes in depth-first order of the walk that always opens (link.w = open, link.x = skip)
   const nf = new Float32Array(nodesCPU), ni = new Int32Array(nodesCPU), nn = n - 1;
   const order = new Int32Array(nn).fill(-1), newId = new Int32Array(nn).fill(-1); let cnt = 0;
@@ -107,7 +118,8 @@ function uniform(count, seed) {
   const ropeC = ropeCPU.map(remap);
   result.reached_nodes = cnt;
   const nodesCB = up(new Uint8Array(nodesC)), ropeCB = up(ropeC);
-  const walkFor = (pmsBuf, nodesBuf, ropeBuf) => {
+  const walkFor = (pmsBuf, nodesBuf, ropeBuf) => makeWalk(pmsBuf, nodesBuf, ropeBuf);
+  function makeWalk(pmsBuf, nodesBuf, ropeBuf) {
     const passes = [];
     for (let first = 0; first < n; first += 262144) {
       const ub = device.createBuffer({ size: 16, usage: S.UNIFORM | S.COPY_DST }); const w = new ArrayBuffer(16);
@@ -115,7 +127,7 @@ function uniform(count, seed) {
       passes.push({ p: P.walk, g: device.createBindGroup({ layout: P.walk.getBindGroupLayout(0), entries: [pmsBuf, accB, nodesBuf, ub, ropeBuf].map((buffer, binding) => ({ binding, resource: { buffer } })) }), wg: [Math.ceil(Math.min(262144, n - first) / 128)] });
     }
     return passes;
-  };
+  }
   const W = { A: T.walk(theta), B: walkFor(pmsB, nodesB, ropeB), C: walkFor(pmsB, nodesCB, ropeCB) };
   const qs = ts ? device.createQuerySet({ type: 'timestamp', count: 64 }) : null;
   const qr = ts ? device.createBuffer({ size: 512, usage: S.QUERY_RESOLVE | S.COPY_SRC }) : null;

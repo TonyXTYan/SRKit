@@ -1,0 +1,17 @@
+{
+ "label": "diag-captest-chrome",
+ "n": 10000,
+ "theta": 0.7,
+ "sep": false,
+ "prebuild": 0,
+ "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+ "hidden": false,
+ "samples": {},
+ "gpu": {},
+ "timestamp_query": true,
+ "corrupt_test": true,
+ "walk_capped": 10000,
+ "of": 10000,
+ "ms": 27.805000000167638,
+ "finished": true
+}

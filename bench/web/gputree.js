@@ -209,9 +209,9 @@ struct Node { com_m: vec4f, box: vec4f, link: vec4i };
 @group(0) @binding(2) var<storage, read_write> nodes2: array<Node>;
 @group(0) @binding(3) var<storage, read_write> rope2: array<i32>;
 @group(0) @binding(4) var<uniform> u: U;
-fn skip(k0: i32) -> i32 {
+fn skip(k0: i32) -> i32 {   // at most 128 steps (deeper than any tree here); stopping early only trims less
   var k = k0;
-  loop {
+  for (var t = 0; t < 128; t++) {
     if (k < 0) { break; }
     let nd = nodes[k];
     if (nd.link.z - nd.link.y < 16 || nd.box.w >= 0.0) { break; }
@@ -238,8 +238,11 @@ struct Bh { n: u32, first: u32, theta2: f32, pad: u32 };
   let p = pm[i].xyz;
   var s = vec3f(0.0);
   var k = 0;
+  // Step cap as nbody.js's bh: a correct walk takes < 2n steps; past 4n + 8 it stops and acc.w = 1 flags it.
+  var steps = 0u; let cap = 4u * a.n + 8u; var capped = 0.0;
   loop {
     if (k == -1) { break; }
+    steps++; if (steps > cap) { capped = 1.0; break; }
     if (k < -1) {
       let j = -(k + 2);
       let q = pm[j]; let d = q.xyz - p; let r2 = dot(d, d); let inv = inverseSqrt(r2);
@@ -248,6 +251,7 @@ struct Bh { n: u32, first: u32, theta2: f32, pad: u32 };
     }
     let nd = nodes[k];
     if (nd.link.z - nd.link.y < 16) {
+      // at most 16 bodies by the test above, and WGSL keeps every read in bounds, so no clamp (one cost 25 % in Chrome)
       for (var b = nd.link.y; b <= nd.link.z; b++) {
         let q = pm[b]; let d = q.xyz - p; let r2 = dot(d, d); let inv = inverseSqrt(r2);
         s += d * select(0.0, q.w * inv * inv * inv, r2 > 0.0);
@@ -262,7 +266,7 @@ struct Bh { n: u32, first: u32, theta2: f32, pad: u32 };
       let inv = inverseSqrt(r2); s += d * (nd.com_m.w * inv * inv * inv); k = nd.link.x;
     } else { k = nd.link.w; }
   }
-  acc[i] = vec4f(s, 0.0); }`,
+  acc[i] = vec4f(s, capped); }`,
 };
 const scanSrc = (T, zero, add) => `${U}
 ${I64}

@@ -166,10 +166,17 @@ struct Bh { n: u32, first: u32, theta2: f32, pad: u32 };
   let p = pm[i].xyz;
   var s = vec3f(0.0);
   var k = 0;
+  // Step cap: a correct walk visits each node at most once (< 2n steps); a bad tree (a link that loops back) would
+  // otherwise spin the GPU until the browser kills the device. Past the cap the walk stops and acc.w = 1 flags it.
+  var steps = 0u; let cap = 4u * a.n + 8u; var capped = 0.0;
   loop {
     if (k < 0) { break; }
+    steps++; if (steps > cap) { capped = 1.0; break; }
     let nd = nodes[k];
     if (nd.link.y >= 0) {
+      // a leaf holds at most 16 bodies; more means a bad tree. One check a leaf: clamping the loop's bound instead
+      // cost 25 % in Chrome (round 8). WGSL keeps every array read in bounds.
+      if (nd.link.z > 16) { capped = 1.0; break; }
       for (var b = nd.link.y; b < nd.link.y + nd.link.z; b++) {
         let q = pm[b]; let d = q.xyz - p; let r2 = dot(d, d); let inv = inverseSqrt(r2);
         s += d * select(0.0, q.w * inv * inv * inv, r2 > 0.0);
@@ -184,7 +191,7 @@ struct Bh { n: u32, first: u32, theta2: f32, pad: u32 };
       let inv = inverseSqrt(r2); s += d * (nd.com_m.w * inv * inv * inv); k = nd.link.x;
     } else { k = k + 1; }
   }
-  acc[i] = vec4f(s, 0.0);
+  acc[i] = vec4f(s, capped);
 }`;
 
 // f64 reference on sampled bodies: relative max and median, and max over the typical (median) force
@@ -350,6 +357,7 @@ function check(x, m, o, order) {
       const enc = device.createCommandEncoder(); enc.copyBufferToBuffer(accB, 0, readB, 0, 16 * n); device.queue.submit([enc.finish()]);
       await readB.mapAsync(GPUMapMode.READ); const o = new Float32Array(readB.getMappedRange().slice(0)); readB.unmap();
       const acc = check(rel, m, o, order);
+      if (isBh) { let c = 0; for (let k = 0; k < n; k++) if (o[4 * k + 3] !== 0) c++; extra.walk_capped = c; }   // walks that hit the step cap
       if (afterWalk) await afterWalk();
       const after = await (await fetch('/sysmon')).json();
       const row = { method, n, dist, offset, gpu_ms: tm.s * 1e3, K: tm.K, ...extra, ...acc, hidden: hiddenAny || document.hidden, epoch_end: Date.now() / 1e3, system_before: sys, system_after: after };

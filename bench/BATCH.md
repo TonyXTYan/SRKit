@@ -642,12 +642,47 @@ yet the times a game would see. Next: hold one sweep at a fixed size for a minut
 GPU's power state each second (`powermetrics` needs an administrator password, so that run is the user's). Raw:
 `results/round8/web-diag-*`, `web-r8-chrome-{ts,nots,quiet,postboot}.json`, `web-r8q-*` and `web-r8w-*`.
 
+### A step cap on every tree walk
+
+Every tree walk follows links until an end marker, and before this change nothing bounded the number of steps. A bad
+tree, for example a link that points back up the tree, would have kept the GPU busy until the browser dropped the
+device or macOS reset the GPU. That is a risk a renderer cannot carry. Each walk (`bh` and `gbo` in WGSL; `bh` and
+`bh2` in MSL) now stops after 4n + 8 steps and sets `acc.w = 1`. A correct walk visits each node and body at most
+once, under 2n steps. The pages and `gpu/nbody_gpu` report the count of flagged walks as `walk_capped`. The relink's
+skip loop stops after 128 steps; stopping there only trims less, and the walk stays correct.
+
+Leaf loops:
+- **GPU-built tree:** its leaf test already limits a leaf to 16 bodies, and WGSL keeps every array read in bounds,
+  so its WGSL leaf loop needs nothing more.
+- **JS-built tree:** its WGSL walk flags a leaf of more than 16 bodies as bad.
+- **MSL:** it does not bounds-check, so both MSL walks clamp the leaf range to 0…n−1.
+
+A first WGSL version also clamped every leaf loop. That cost 25 % in Chrome on both trees, so it was taken out.
+
+Tests (`CORRUPT_TREE=1 gpu/nbody_gpu gbo0.7 …`; `walkdiag.html?corrupt=1`): every node's rope is pointed back at the
+root, so no walk can end. Results:
+- Metal: every walk was flagged (100 of 100 bodies, 1,000 of 1,000 and 10,000 of 10,000), and the pass ended (22 ms
+  at 10⁴).
+- Chrome: 10,000 of 10,000 walks flagged, and the pass ended in 24 ms.
+
+With correct trees, no walk was flagged and the errors did not change. Costs at 10⁶:
+
+| Walk | Before | With the cap |
+|---|---:|---:|
+| Metal `gbo` θ 0.7 | 7.84–7.9 ms | 8.00 ms |
+| Metal `bh` θ 0.7 | 5.8–5.88 ms | 5.93 ms |
+| Chrome `gbo` θ 0.7 | 9.0 ms | 9.3 ms |
+| Chrome `gbo` θ 0.5 | 22.5 ms | 22.2 ms |
+| Chrome `bh` (JS-built), at 10⁵ and 10⁶ | — | 3–8 % slower, from its leaf check |
+
+Raw: `results/round8/web-r8-chrome-cap*.json`, `web-diag-captest*-chrome.json`.
+
 ## Next
 
 - **The GPU N-body backend, after round 8.** Built so far: relative coordinates, the split direct sum for small N,
   and Barnes–Hut with the tree built on the GPU in Metal (0.9 ms at 10⁶). Still to do, in order:
   - the WebGPU build is 2.0–2.2 ms at 10⁶ in Chrome and Safari; the walk of it falls into an unexplained 2–3× slow
-    state in some runs, both browsers (round 8, "Quiet reruns"); find the cause, and give the walk a step cap;
+    state in some runs, both browsers (round 8, "Quiet reruns"); find the cause (the walks now have a step cap);
   - try a `subgroups` sort for Chrome (the sort is 1.4–1.5 of those 2 ms);
   - quadrupole moments at each node, about 10× less error at the same θ (inferred);
   - softening, or the nearest neighbours' pull in `f64`, for close pairs (the 2.4 % case of round 7);

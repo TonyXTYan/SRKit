@@ -100,10 +100,14 @@ kernel void bh(device const float4 *pm [[buffer(0)]], device float4 *acc [[buffe
     float3 p = pm[i].xyz;
     float3 s = float3(0.0f);
     int k = 0;
+    // Step cap: a correct walk visits each node at most once (< 2n steps); a bad tree would otherwise hang the GPU.
+    // Past 4n + 8 steps the walk stops and acc.w = 1 flags it.
+    uint steps = 0, cap = 4 * a.n + 8; float capped = 0.0f;
     while (k >= 0) {
+        if (++steps > cap) { capped = 1.0f; break; }
         Node nd = nodes[k];
         if (nd.link.y >= 0) {                       // leaf: every body in it
-            for (int b = nd.link.y; b < nd.link.y + nd.link.z; b++) {
+            for (int b = nd.link.y; b < min(nd.link.y + nd.link.z, int(a.n)); b++) {
                 float4 q = pm[b];
                 float3 d = q.xyz - p;
                 float r2 = dot(d, d);
@@ -126,7 +130,7 @@ kernel void bh(device const float4 *pm [[buffer(0)]], device float4 *acc [[buffe
             k = k + 1;                                  // open it: its first child follows it
         }
     }
-    acc[i] = float4(s, 0.0f);
+    acc[i] = float4(s, capped);
 }
 
 // ------------------------------------------------ round 8: the tree built on the GPU (a Karras binary radix tree)
@@ -320,8 +324,8 @@ kernel void nodes_build(device const uint *code [[buffer(0)]], device const long
 // that is a full cell, a leaf of <= 16 bodies or a single body. Within one octree level the chain is at most two
 // nodes (longer only among bodies with equal codes). Racing threads read either the old or the new link; both lead
 // to the same end.
-inline int skipPartial(device const Node *nodes, int k) {
-    while (k >= 0) {
+inline int skipPartial(device const Node *nodes, int k) {   // at most 128 steps; stopping early only trims less
+    for (int t = 0; t < 128 && k >= 0; t++) {
         Node nd = nodes[k];
         if (nd.link.z - nd.link.y < 16 || nd.box.w >= 0.0f) break;
         k = nd.link.w;
@@ -347,7 +351,9 @@ kernel void bh2(device const float4 *pm [[buffer(0)]], device float4 *acc [[buff
     float3 p = pm[i].xyz;
     float3 s = float3(0.0f);
     int k = 0;
+    uint steps = 0, cap = 4 * a.n + 8; float capped = 0.0f;   // step cap, as bh
     while (k != -1) {
+        if (++steps > cap) { capped = 1.0f; break; }
         if (k < -1) {                               // a single body
             int j = -(k + 2);
             float4 q = pm[j];
@@ -360,7 +366,7 @@ kernel void bh2(device const float4 *pm [[buffer(0)]], device float4 *acc [[buff
         }
         Node nd = nodes[k];
         if (nd.link.z - nd.link.y < 16) {           // leaf: every body in it
-            for (int b = nd.link.y; b <= nd.link.z; b++) {
+            for (int b = max(nd.link.y, 0); b <= min(nd.link.z, int(a.n) - 1); b++) {
                 float4 q = pm[b];
                 float3 d = q.xyz - p;
                 float r2 = dot(d, d);
@@ -385,7 +391,7 @@ kernel void bh2(device const float4 *pm [[buffer(0)]], device float4 *acc [[buff
             k = nd.link.w;
         }
     }
-    acc[i] = float4(s, 0.0f);
+    acc[i] = float4(s, capped);
 }
 """ + scanSource("uint", "u") + scanSource("long", "l")
 
@@ -707,6 +713,7 @@ func run(_ method: String, _ x: [SIMD3<Double>], _ m: [Double]) -> (Double, Stri
     var nn = UInt32(n)
     var extra = ""
     var order: [Int] = Array(0..<n)
+    let isTreeWalk = method.contains("bh") || method.hasPrefix("gbo")
     func reps(_ one: Double) -> Int { one > 0.3 ? 2 : (one > 0.03 ? 5 : 15) }
 
     var pass: () -> Double
@@ -810,6 +817,11 @@ func run(_ method: String, _ x: [SIMD3<Double>], _ m: [Double]) -> (Double, Stri
         order = (0..<n).map { Int(v[$0]) }
         struct BhArgs { var n: UInt32; var first: UInt32; var theta2: Float; var pad: UInt32 }
         extra = "\"theta\": \(theta), \"nodes\": \(n - 1), \"tree_build_ms_gpu\": \(fmt(tb * 1e3)), \"build_stages_ms\": {\(stageMs.joined(separator: ", "))}, \"check\": \"\(ok)\", "
+        if ProcessInfo.processInfo.environment["CORRUPT_TREE"] == "1" {   // test of the walk's step cap: every rope back
+            let nd = g.nodes.contents().bindMemory(to: Node.self, capacity: max(n - 1, 1))   // to the root, so no walk ends
+            for k in 0..<max(n - 1, 1) { nd[k].link.x = 0 }
+            extra += "\"corrupted_for_test\": true, "
+        }
         pass = {
             var total = 0.0, first = 0
             while first < n {
@@ -834,6 +846,7 @@ func run(_ method: String, _ x: [SIMD3<Double>], _ m: [Double]) -> (Double, Stri
     let o = outB.contents().bindMemory(to: SIMD4<Float>.self, capacity: n)
     var acc = [SIMD3<Float>](repeating: .zero, count: n)
     for k in 0..<n { acc[order[k]] = SIMD3<Float>(o[k].x, o[k].y, o[k].z) }
+    if isTreeWalk { extra += "\"walk_capped\": \((0..<n).filter { o[$0].w != 0 }.count), " }   // walks that hit the step cap
     return (t, extra, acc)
 }
 
