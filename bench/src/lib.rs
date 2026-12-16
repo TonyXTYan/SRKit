@@ -25,6 +25,7 @@ use srkit_core::{
 };
 use std::sync::OnceLock;
 
+pub mod arrive;
 pub mod batch;
 pub mod scale;
 pub mod simd;

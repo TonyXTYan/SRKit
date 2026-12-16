@@ -1187,6 +1187,20 @@ run with user-initiated slack on every core; Moderate at times in the next run a
   (`PM=`, a powermetrics log); `COOL=1` waits for Nominal before each case. Script: `tools/run_r12.sh`; tables:
   `tools/summarise_r12.py`. QoS is macOS-only: elsewhere the tool runs with no QoS (`"qos_supported": false`) until
   nice values or thread priorities are added.
+- **CPU and GPU together on light arrivals** (built for round 15, not yet timed): `web/arrive.html`. Each frame the
+  GPU estimates in f32 when every event's light reaches the seat and flags those due (± a margin). Web workers settle
+  the flagged events exactly with SRKit's `arrival_tick` (the integer check, R71.3; bench wrapper `src/arrive.rs`,
+  engine untouched), against workers scanning every event in f64 themselves. A controller picks the worker count.
+  Smoke tests (hidden pane, timings not valid):
+  - **Exactness:** 0 arrivals missed at 100 ly, at rest and at 0.9c (margin 1 frame, about 3 flagged per arrival).
+  - **Far events:** at 10⁴ ly the f32 estimate missed 5,300 of 8,020, because an emission time near −10⁴ yr cannot be
+    held to a frame in f32. "Rebased" estimates fix it: the CPU computes each arrival time in f64 (73 ms for 10⁶ on
+    one thread, needed only after the seat changes course) and the GPU compares small times. That gave 0 missed with
+    a margin of 0.1 frame and 1.2 flagged per arrival.
+  - **Chrome device loss:** a first submission carrying timestamp writes beside the N-body tree lost the device
+    ("Insufficient Memory"); a first frame without them avoids it. This is likely round 10's unexplained loss too.
+
+  Script `tools/run_r15.sh`; tables `tools/summarise_r15.py`.
 - **The frame on the GPU, the CPU free for slack work** (round 14): with GPU headroom, user-initiated slack on the
   Performance cores takes 76 % of the CPU at 0.4 % frames late; near the GPU budget, CPU load takes the GPU's power.
   Next: the same in a browser (WebGPU frame, slack in web workers), and frames with two or three in flight.

@@ -108,6 +108,7 @@ dependencies = [
  "rayon",
  "srkit-core",
  "srkit-gravity",
+ "srkit-log",
 ]
 
 [[package]]
@@ -123,5 +124,12 @@ name = "srkit-gravity"
 version = "0.3.0"
 dependencies = [
  "libm",
+ "srkit-core",
+]
+
+[[package]]
+name = "srkit-log"
+version = "0.3.0"
+dependencies = [
  "srkit-core",
 ]

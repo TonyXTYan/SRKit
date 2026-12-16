@@ -29,6 +29,7 @@ The tree built on the GPU (round 8): `gbh` walks the binary radix tree as built,
     LEAF=8 gpu/nbody_gpu gqo0.8 1000000 30 cube   # leaf size: LEAF= in Metal, &leaf= in the pages; 1 to 255, default 4
     tools/run_r10.sh   # round 10: the whole timed block
     target/release/srkit-cputree mix 100000 1000000 18 none,ut18,bg18p 20 120   # round 11: a 120 Hz frame beside a background filler per QoS class
+    PM=/path/to/powermetrics.txt tools/run_r15.sh; python3 -I tools/summarise_r15.py   # round 15: GPU estimates, exact CPU decisions, in Chrome and Safari
     PM=/path/to/powermetrics.txt tools/run_r14.sh; python3 -I tools/summarise_r14.py   # round 14: the GPU frame beside CPU slack work
     PM=/path/to/powermetrics.txt tools/run_r13.sh; python3 -I tools/summarise_r13.py   # round 13: slack work only in the frame's idle time
     PM=/path/to/powermetrics.txt tools/run_r12.sh; python3 -I tools/summarise_r12.py   # round 12: pool sizes x QoS pairs, any machine
