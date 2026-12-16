@@ -1,0 +1,7 @@
+path,ns_per_pair,bits,case
+# Newtonian accelerations in f64 for 4,000 bodies, one core, native, per unordered pair (median of nine batches).
+# Measured on the cloud machine that ran round 17: Intel Xeon @ 2.10 GHz (4 vCPU, SSE2 lanes), 16 Dec 2026.
+# Raw output: bench/results/round17/xeon-time_exact.txt (bench/examples/time_exact.rs). bits: bench/tests/bitwise.rs.
+"SRKit's own loop (scalar)",4.76,reference,nb/srkit
+"SIMD, bit-identical (default)",3.07,same bits,nb/exact64
+"SIMD, reordered (opt-in)",4.10,last bits differ,nb/simd64

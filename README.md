@@ -173,7 +173,10 @@ error is 0.2–0.3 % at 10⁶ (worst 1.3–1.7 %). The GPU-built tree has smalle
 match exactly: at 4,096 bodies its median error is 0.21–0.28 % against 0.12–0.13 %, and CI holds it within 4×. A GPU
 pass that flags newly visible events, settled exactly on the CPU, keeps 120 frames a second beside a 3 × 10⁵-body
 gravity step with every checked arrival on its exact tick. CI runs the WebGPU kernels on a software GPU (95 checks);
-the Metal code is not in CI. Every round, figure and caveat: [`bench/BATCH.md`](bench/BATCH.md).
+the Metal code is not in CI. In a renderer, many points are cheap only in their own render pass: drawn inside a
+full-screen pass they stopped a demo at 10⁵ bodies, and in their own pass 10⁶ held 120 frames a second in both
+browsers. What runs where, and why: [`docs/performance.md`](docs/performance.md); how the prototypes could move into
+the crates: [`bench/GPU-PLAN.md`](bench/GPU-PLAN.md). Every round, figure and caveat: [`bench/BATCH.md`](bench/BATCH.md).
 
 ## Determinism
 

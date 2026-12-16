@@ -1,0 +1,18 @@
+drawing,bodies,gpu_ms,kept_up
+# GPU time a frame (EXT_disjoint_timer_query) drawing n bodies as points in a first-person demo built on SRKit,
+# Chrome 159 (ANGLE on Metal) on an Apple M5 Max, macOS 27.2, display at 120 Hz, 16 Dec 2026, one run per step.
+# "view pass": the points drawn inside the render pass that also draws the view's full-screen image (as shipped);
+# "own pass": the points in their own half-float target at 0.999 of the screen, then added to the view.
+# kept_up: the step held 120 frames a second. The ladder stops at the first step that does not.
+"view pass, HDR on",10000,4.29,yes
+"view pass, HDR on",30000,4.42,yes
+"view pass, HDR on",100000,12.13,no
+"view pass, HDR off",10000,3.80,yes
+"view pass, HDR off",30000,4.37,yes
+"view pass, HDR off",100000,7.41,yes
+"view pass, HDR off",300000,49.79,no
+own pass,10000,2.42,yes
+own pass,30000,2.88,yes
+own pass,100000,2.92,yes
+own pass,300000,2.46,yes
+own pass,1000000,2.79,yes

@@ -9,6 +9,7 @@ by tools/build_site.sh.
 import html
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 
@@ -72,9 +73,12 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     (out / "docs.css").write_text(CSS, encoding="utf-8")
     docs = ROOT / "docs"
-    pages = {"index.md": None, "conventions.md": None}
+    pages = {"index.md": None, "conventions.md": None, "performance.md": None}
     for name in pages:
         (out / name.replace(".md", ".html")).write_text(page((docs / name).read_text(encoding="utf-8"), 0), encoding="utf-8")
+    # pictures the pages link to (the performance charts, from bench/tools/plot_performance.py)
+    if (docs / "img").is_dir():
+        shutil.copytree(docs / "img", out / "img", dirs_exist_ok=True)
     (out / "examples").mkdir(exist_ok=True)
     for f in sorted((docs / "examples").glob("*.md")):
         (out / "examples" / f"{f.stem}.html").write_text(page(f.read_text(encoding="utf-8"), 1), encoding="utf-8")

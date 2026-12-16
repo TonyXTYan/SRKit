@@ -103,6 +103,8 @@ dependencies = [
 name = "srkit-bench"
 version = "0.1.0"
 dependencies = [
+ "bnum",
+ "libm",
  "num-bigint",
  "num-traits",
  "rayon",
