@@ -71,7 +71,7 @@ fn machine() -> (String, Vec<(String, usize)>) {
     (name, out)
 }
 
-/// A thread count: a number, `all`, `top` (the fastest core type's count), `rest` (all but those), or a core type's
+/// A thread count: a number, `all`, `all-N` (all but N), `top` (the fastest core type's count), `rest` (all but those), `half`, or a core type's
 /// name from `machine()` (e.g. `Super`, `Performance`). Lets one script run on any machine.
 fn threads_of(tok: &str, levels: &[(String, usize)]) -> usize {
     let total: usize = levels.iter().map(|l| l.1).sum();
@@ -80,6 +80,7 @@ fn threads_of(tok: &str, levels: &[(String, usize)]) -> usize {
         "top" => levels[0].1,
         "rest" => (total - levels[0].1).max(1),
         "half" => (total / 2).max(1),
+        _ if tok.starts_with("all-") => total.saturating_sub(tok[4..].parse::<usize>().unwrap()).max(1),
         _ => tok.parse().unwrap_or_else(|_| levels.iter().find(|l| l.0.eq_ignore_ascii_case(tok)).unwrap_or_else(|| panic!("threads {tok}")).1),
     }
 }

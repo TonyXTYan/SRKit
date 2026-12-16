@@ -1136,6 +1136,11 @@ into it.
   (`PM=`, a powermetrics log); `COOL=1` waits for Nominal before each case. Script: `tools/run_r12.sh`; tables:
   `tools/summarise_r12.py`. QoS is macOS-only: elsewhere the tool runs with no QoS (`"qos_supported": false`) until
   nice values or thread priorities are added.
+- **The frame on the GPU, the CPU free for slack work** (built for round 14, not yet timed): `tools/run_r14.sh` runs
+  the Metal whole-frame loop (`flong`, 120 Hz, `LOOP_RESET=1`) beside `srkit-cputree gaps -/...` in another process.
+  It records GPU time and wall time per frame (commit to completion), and the slack share. A dry run at 3 × 10⁴
+  bodies: GPU time unchanged beside slack work on 17 cores, but wall time at the 99th percentile went from 2.2 to
+  9.8 ms. The thread that submits and waits is the likely weak point, not the GPU.
 - **Slack work in the frame's idle time** (after round 12; timed in round 13: a quarter of the machine at 0.3 % frames late): `srkit-cputree gaps`
   runs slack work in chunks of 256 bodies (about 0.3 ms on one core), free or only between frames. Each slack thread
   starts a chunk only if its own running estimate of a chunk's time ends `MARGIN_MS` (0.5) before the next frame.

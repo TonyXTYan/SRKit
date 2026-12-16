@@ -1192,23 +1192,47 @@ func run(_ method: String, _ x: [SIMD3<Double>], _ m: [Double]) -> (Double, Stri
         }
         if long, let secs = ProcessInfo.processInfo.environment["SECONDS_LOOP"].flatMap({ Double($0) }) {
             // a paced loop: one frame every 1/PACE s (default 120 Hz) for SECONDS_LOOP seconds, no reset, softening EPS;
-            // GPU time of each frame, summarised every 10 s (median, p95, the share over the 1/PACE budget)
+            // GPU time of each frame, summarised every 10 s (median, p95, the share over the 1/PACE budget).
+            // Round 14: also the wall time of each frame (commit to completion, what the player waits on), and a summary
+            // of the frames from MEASURE_FROM to MEASURE_TO s (default the whole run) for runs beside CPU work in
+            // another process. FRAME_QOS (ui, in, df, ut, bg) sets this thread's QoS class; LOOP_RESET=1 starts every
+            // frame from the same state (outside the timing), so the load stays the same; LABEL tags the line.
             let pace = Double(ProcessInfo.processInfo.environment["PACE"] ?? "120") ?? 120
+            let env = ProcessInfo.processInfo.environment
+            let mFrom = Double(env["MEASURE_FROM"] ?? "0") ?? 0, mTo = Double(env["MEASURE_TO"] ?? "1e9") ?? 1e9
+            let loopReset = env["LOOP_RESET"] == "1"
+            let qosNames: [String: qos_class_t] = ["ui": QOS_CLASS_USER_INTERACTIVE, "in": QOS_CLASS_USER_INITIATED, "df": QOS_CLASS_DEFAULT, "ut": QOS_CLASS_UTILITY, "bg": QOS_CLASS_BACKGROUND]
+            let frameQos = env["FRAME_QOS"] ?? ""
+            if let q = qosNames[frameQos] { pthread_set_qos_class_self_np(q, 0) }
             reset()
-            var wins: [String] = [], win: [Double] = [], w0 = now(), missed = 0
+            var wins: [String] = [], win: [Double] = [], winWall: [Double] = [], w0 = now(), missed = 0
+            var mGpu: [Double] = [], mWall: [Double] = [], mMissed = 0
             let t0 = now(); var next = t0
             while now() - t0 < secs {
-                win.append(frame())
+                if loopReset { reset() }
+                let f0 = now()
+                let gt = frame()
+                let wall = now() - f0
+                win.append(gt); winWall.append(wall)
+                let el = f0 - t0
+                let inWindow = el >= mFrom && el < mTo
+                if inWindow { mGpu.append(gt); mWall.append(wall) }
                 next += 1 / pace
                 let wait = next - now()
-                if wait > 0 { usleep(UInt32(wait * 1e6)) } else { missed += 1; next = now() }
+                if wait > 0 { usleep(UInt32(wait * 1e6)) } else { missed += 1; if inWindow { mMissed += 1 }; next = now() }
                 if now() - w0 >= 10 {
-                    let sorted = win.sorted()
-                    wins.append("{\"t\": \(fmt(w0 - t0, "%.0f")), \"frames\": \(win.count), \"gpu_ms_median\": \(fmt(median(win) * 1e3)), \"gpu_ms_p95\": \(fmt(sorted[Int(0.95 * Double(sorted.count - 1))] * 1e3)), \"over_budget\": \(fmt(Double(win.filter { $0 > 1 / pace }.count) / Double(win.count), "%.3f")), \"missed_ticks\": \(missed)}")
-                    win = []; w0 = now(); missed = 0
+                    let sorted = win.sorted(), sw = winWall.sorted()
+                    wins.append("{\"t\": \(fmt(w0 - t0, "%.0f")), \"frames\": \(win.count), \"gpu_ms_median\": \(fmt(median(win) * 1e3)), \"gpu_ms_p95\": \(fmt(sorted[Int(0.95 * Double(sorted.count - 1))] * 1e3)), \"wall_ms_median\": \(fmt(median(winWall) * 1e3)), \"wall_ms_p99\": \(fmt(sw[Int(0.99 * Double(sw.count - 1))] * 1e3)), \"over_budget\": \(fmt(Double(win.filter { $0 > 1 / pace }.count) / Double(win.count), "%.3f")), \"wall_over_budget\": \(fmt(Double(winWall.filter { $0 > 1 / pace }.count) / Double(winWall.count), "%.3f")), \"missed_ticks\": \(missed)}")
+                    win = []; winWall = []; w0 = now(); missed = 0
                 }
             }
-            extra = "\"eps\": \(softEps), \"pace_hz\": \(pace), \"seconds\": \(secs), \"dt\": \(dt), \"windows\": [\(wins.joined(separator: ", "))], "
+            var summary = "null"
+            if !mWall.isEmpty {
+                let sg = mGpu.sorted(), sw = mWall.sorted()
+                let q = { (v: [Double], f: Double) in v[Int(f * Double(v.count - 1))] * 1e3 }
+                summary = "{\"from_s\": \(mFrom), \"to_s\": \(min(mTo, secs)), \"frames\": \(sw.count), \"gpu_ms_median\": \(fmt(q(sg, 0.5))), \"gpu_ms_p99\": \(fmt(q(sg, 0.99))), \"wall_ms_median\": \(fmt(q(sw, 0.5))), \"wall_ms_p99\": \(fmt(q(sw, 0.99))), \"wall_ms_max\": \(fmt(sw.last! * 1e3)), \"wall_over_budget\": \(sw.filter { $0 > 1 / pace }.count), \"missed_ticks\": \(mMissed)}"
+            }
+            extra = "\"label\": \"\(env["LABEL"] ?? "")\", \"frame_qos\": \"\(frameQos)\", \"loop_reset\": \(loopReset), \"eps\": \(softEps), \"pace_hz\": \(pace), \"seconds\": \(secs), \"dt\": \(dt), \"measured\": \(summary), \"windows\": [\(wins.joined(separator: ", "))], "
         } else if long {
             // FRAMES frames (default 2000) with no reset, softening EPS: frame time and the root box every 10 % of the run
             let frames = Int(ProcessInfo.processInfo.environment["FRAMES"] ?? "2000") ?? 2000
