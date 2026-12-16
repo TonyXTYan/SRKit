@@ -1,0 +1,31 @@
+{
+ "target": "Chrome 159 on Tony's Mac (18 cores; WebGPU adapter apple / metal-3), page dev-gpu-bench-2026-12-16/gpubench/ of the first-person demo, 2026-12-16T00:07Z; first of two runs",
+ "wasm_ns_per_item": {
+  "aberrate/scalar": 271.606, "aberrate/prepared": 16.541, "aberrate/prepared_many": 22.675,
+  "seen/inertial_scalar": 242.676, "seen/inertial_prepared": 55.359, "seen/born_scalar": 415.039,
+  "nbody/newton_64": 5.928, "nbody/newton_512": 6.039, "nbody/1pn_16": 1356.25, "nbody/1pn_64": 5578.125,
+  "worldline/send_scalar": 389.648
+ },
+ "js_api_ns_per_item": { "optics.aberrate, one call each": 310.669, "optics.aberrateMany": 26.55, "body.seenBatch, inertial": 67.261 },
+ "webgpu_f32": {
+  "aberration_1M_directions": {
+   "reference_formula_vs_srkit_optics_aberrate": 2.19e-15,
+   "by_phi": {
+    "0.5": { "ns_per_direction": 0.0379, "angle_max_rad": 2.93e-7, "angle_rms_rad": 8.20e-8, "doppler_rel_max": 2.89e-7, "doppler_rel_rms": 6.23e-8 },
+    "3":   { "ns_per_direction": 0.0364, "angle_max_rad": 9.16e-7, "angle_rms_rad": 8.08e-8, "doppler_rel_max": 4.59e-7, "doppler_rel_rms": 7.98e-8 },
+    "10":  { "ns_per_direction": 0.0346, "angle_max_rad": 2.00e-7, "angle_rms_rad": 5.88e-8, "doppler_rel_max": 9.41e-6, "doppler_rel_rms": 1.07e-7 },
+    "40":  { "ns_per_direction": 0.0349, "angle_max_rad": 1.12e-7, "angle_rms_rad": 5.17e-8, "doppler_rel_max": 9.51e-6, "doppler_rel_rms": 9.39e-8 },
+    "80":  { "ns_per_direction": 0.0362, "angle_max_rad": 1.12e-7, "angle_rms_rad": 5.21e-8, "doppler_rel_max": 9.48e-6, "doppler_rel_rms": 9.44e-8 }
+   }
+  },
+  "newtonian_nbody_tiled": {
+   "1024":  { "ms_per_force_pass": 0.0223, "ns_per_pair": 0.0426, "ms_step_with_upload_and_readback": 0.6 },
+   "4096":  { "ms_per_force_pass": 0.0828, "ns_per_pair": 0.00987, "ms_step_with_upload_and_readback": 0.8 },
+   "16384": { "ms_per_force_pass": 0.678, "ns_per_pair": 0.00506, "ms_step_with_upload_and_readback": 1.5 },
+   "65536": { "ms_per_force_pass": 7.99, "ns_per_pair": 0.00372, "ms_step_with_upload_and_readback": 9.4 },
+   "js_f64_ns_per_pair_4096": 6.606,
+   "accuracy_4096_rel_force_error": { "cluster_at_origin": { "max": 3.86e-6, "rms": 1.15e-6 }, "cluster_1000_radii_out": { "max": 3.94e-3, "rms": 4.93e-4 } }
+  }
+ },
+ "second_run": "GPU numbers within 3%; wasm and JS within about 40% (the page's timer is coarse in a page that is not cross-origin isolated)"
+}

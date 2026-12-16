@@ -72,30 +72,58 @@ Agrees with `seen` to 1.2 ε once that `γ²` is allowed for, and lands on the l
 - **`Vec3::norm`** uses two `hypot`s (safe against overflow, slow). The prepared paths use `√(x² + y² + z²)` where the
   sizes are known to be safe and fall back to `norm` otherwise.
 
-## The GPU: planned, not measured
+## The GPU: measured once, in Chrome on an Apple GPU
 
-There is no GPU in the machine these numbers come from, so everything in this section is inferred.
+Round 5 ran a browser page (in the first-person demo repository, preview `dev-gpu-bench-2026-12-16`, `src/gpubench/`)
+in Chrome 159 on an 18-core Mac with an Apple GPU (WebGPU adapter "apple / metal-3"), twice; the GPU numbers agreed to
+3%. It runs the WebAssembly cases above, the JavaScript batch API, and two WebGPU kernels in `f32`, each checked
+against the same formula in `f64`. Raw: `results/batch/r5-mac-chrome.json`.
 
-- **Per pixel and per star, drawing only.** The demos already aberrate the sky per pixel in WebGL2 GLSL. Round 1's
-  form ports directly: `e^±φ` and the boost axis go in as uniforms, worked out in `f64` on the CPU, and the shader
-  needs no `exp`. In `f32` (ε = 6 × 10⁻⁸) directions come out to about 10⁻⁷ rad (0.02″) and `D` to about
-  `(1 + φ) × 10⁻⁷` relative, invisible on screen, up to `φ ≈ 88` where `e^φ` leaves `f32`.
-- **N-body in WebGPU compute.** WGSL has no `f64`. In `f32`, a position of 1 AU in metres is only good to 9 km, and
-  the 1PN correction (`v²/c²` of the Newtonian force, about 10⁻⁸ in the solar system) is smaller than `f32`'s rounding
-  of the Newtonian force it would be added to. So a GPU force pass must use coordinates relative to a nearby body and
-  either compute the 1PN correction separately (as `eih_corrections` now does) and add it in `f64` on the CPU, or work
-  in double-single (`f32` pairs, about 10–20× the cost of plain `f32`). Single-threaded wasm now does a Newtonian pair
-  in about 5 ns: 5 ms a step at 1,024 bodies and 80 ms at 4,096. A tiled all-pairs pass at 20 flops a pair on a
-  GPU giving a few hundred `f32` GFLOP/s would take well under a millisecond at 4,096, so the GPU pays off from a
-  thousand or so bodies, for drawing and previews.
-- **Determinism.** A GPU's sums are not in a fixed order and its compiler may fuse multiply–adds, so its results are not
-  the same bits from one device to the next. SRKit's promise that native and wasm agree to the bit would not extend
-  to it: a GPU path would be a separate, explicitly approximate one, with the `f64` CPU path the reference.
-- **Ray-tracing cores.** As far as I know, WebGPU exposes no ray queries, so they are out of reach from the browser.
-  Lensing in the demos is a closed-form deflection per pixel, which needs none.
+| | GPU, `f32` | WebAssembly, `f64`, same Mac | |
+|---|---:|---:|---|
+| aberration and Doppler, per direction (1M directions) | 0.036 ns | 23 ns | 630× |
+| Newtonian forces, 1,024 bodies, one force pass | 0.022 ms | 3.1 ms | 140× |
+| the same with upload and read-back | 0.6 ms | | 5× |
+| 4,096 bodies, one pass / with upload and read-back | 0.083 / 0.8 ms | 50 ms | 600× / 60× |
+| 65,536 bodies, one pass / with upload and read-back | 8.0 / 9.4 ms | 13 s (scaled) | |
+
+(The WebAssembly N-body figures are `nbody/newton_512`'s 6 ns per pair times the pairs; the 65,536 row is scaled,
+not run. GPU kernel times are the difference of a long and a short submission; upload and read-back are wall time.)
+
+**Precision, measured.** Aberration in `f32`, against `f64` from the same `f32` input directions: the seen direction
+is out by at most 9 × 10⁻⁷ rad (0.2″) and typically 6–8 × 10⁻⁸ rad (0.015″) at every `φ` from 0.5 to 80; the Doppler
+factor typically by 10⁻⁷ relative, and at most 9.5 × 10⁻⁶ for `φ ≥ 10`. That worst case does not grow with `φ`;
+inferred, not traced: it is near the forward direction, where `|n - f|` is small and the `f32` rounding of the boost
+axis `f` is a large part of it. Invisible on screen. The `f64` reference itself agrees with `optics.aberrate` to
+2.2 × 10⁻¹⁵. N-body forces for 4,096 bodies about the origin: 3.9 × 10⁻⁶ relative at worst, 1.2 × 10⁻⁶ typical. The same
+cluster 1,000 radii from the origin: 3.9 × 10⁻³ at worst, 4.9 × 10⁻⁴ typical. That is the coordinate problem in
+`f32`: positions lose three digits to the offset, so a GPU force pass needs coordinates relative to a nearby centre.
+
+What this settles and what it does not:
+
+- **Per pixel and per star, for drawing:** settled. Round 1's form in `f32` is accurate to a fraction of an arc
+  second and 630× faster than the prepared WebAssembly path. `e^±φ` and the axis go in as uniforms; it holds to
+  `φ = 80` (`e^φ` leaves `f32` at about 88).
+- **N-body on the GPU:** worth it from about 500 bodies even counting the read-back (break-even, inferred from the
+  0.6 ms fixed cost against 6 ns a pair), and by 600× in the force pass alone at 4,096. But only for drawing and
+  previews: in the solar system the 1PN correction (`v²/c²` ≈ 10⁻⁸ of the Newtonian force) is below `f32`'s
+  rounding of the force it would be added to, so it must stay separate (as `eih_corrections` now is) and be added
+  in `f64`, or the GPU pass must use double-single arithmetic (inferred 10–20× slower).
+- **Determinism:** unchanged. A GPU's sums are not in a fixed order and its compiler may fuse multiply–adds
+  (inferred, not tested across devices), so a GPU path is a separate, approximate one, with the `f64` CPU path the
+  reference that agrees to the bit across native and wasm.
+- **Ray-tracing cores:** as far as I know WebGPU exposes no ray queries, so they are still out of reach from the
+  browser. Lensing in the demos is a closed-form deflection per pixel, which needs none.
+- **The CPU side on this Mac:** WebAssembly in Chrome ran at about the same speed as Node on the 2.3 GHz Xeon
+  (`aberrate/prepared` 17 ns, `newton_512` 6 ns a pair). Not explained: the page's timer is coarse when the page is not
+  cross-origin isolated, and two runs differed by up to 40% on some cases. Native numbers on the Mac are still to do.
 
 ## Next
 
 - WebAssembly threads for the N-body pair loop (needs a cross-origin-isolated page; GitHub Pages cannot set those
   headers itself, so inferred to need a service worker).
-- A WebGPU drawing-only pass for the Newtonian forces in the demos, measured on a real device against the numbers above.
+- The demos' star field and ship drawing through the `f32` form of round 1 on the GPU (already GLSL per pixel; the
+  star catalogue could move to a compute pass).
+- A WebGPU Newtonian force pass in the demos for large swarms (debris, fleets), relative coordinates, `f64` 1PN
+  correction kept on the CPU.
+- Native timings on Apple silicon.
