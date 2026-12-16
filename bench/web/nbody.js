@@ -272,7 +272,7 @@ function check(x, m, o, order) {
       const accB = device.createBuffer({ size: 16 * n, usage: S.STORAGE | S.COPY_SRC });
       const readB = device.createBuffer({ size: 16 * n, usage: S.MAP_READ | S.COPY_DST });
       const pmData = new Float32Array(4 * n);
-      let order = null, extra = {}, run, cleanup = [], runPasses = null;
+      let order = null, extra = {}, run, cleanup = [], runPasses = null, afterWalk = null;
       if (isGpuTree) {
         const theta = method === 'gbo' ? 0.5 : Number(method.slice(3));
         for (let i = 0; i < n; i++) pmData.set([rel[3 * i], rel[3 * i + 1], rel[3 * i + 2], m[i]], 4 * i);
@@ -281,11 +281,15 @@ function check(x, m, o, order) {
         const names = ['keys', 'sort', 'sums', 'nodes', 'relink'], all = names.flatMap((st) => T.stages[st]);
         const tb = await timePass((k) => submitOne(all, k));
         extra.theta = theta; extra.tree_build_ms_gpu = tb.s * 1e3; extra.build_K = tb.K; extra.dispatches = all.length; extra.build_stages_ms = {};
-        for (const st of names) extra.build_stages_ms[st] = (await timePass((k) => submitOne(T.stages[st], k))).s * 1e3;
+        // The stage-by-stage timing and the structure check now run after the walk is timed (afterWalk below): with
+        // them first, the walk and the stages read 2-3x slow in some runs, in both browsers (round 8, cause open).
+        afterWalk = async () => {
+          for (const st of names) extra.build_stages_ms[st] = (await timePass((k) => submitOne(T.stages[st], k))).s * 1e3;
+          await submitOne(all);
+          extra.check = checkTree(new Uint32Array(await readBuf(T.keysA, 4 * n)), new Uint32Array(await readBuf(T.valsA, 4 * n)), await readBuf(T.nodes2, 48 * Math.max(n - 1, 1)), new Int32Array(await readBuf(T.rope2, 4 * n)), m);
+        };
         await submitOne(all);
-        const vals = new Uint32Array(await readBuf(T.valsA, 4 * n));
-        extra.check = checkTree(new Uint32Array(await readBuf(T.keysA, 4 * n)), vals, await readBuf(T.nodes2, 48 * Math.max(n - 1, 1)), new Int32Array(await readBuf(T.rope2, 4 * n)), m);
-        order = vals;
+        order = new Uint32Array(await readBuf(T.valsA, 4 * n));
         const passes = T.walk(theta); runPasses = passes;
         run = async (k) => { for (const ps of passes) await submit([ps], k); };
       } else if (isBh) {
@@ -346,6 +350,7 @@ function check(x, m, o, order) {
       const enc = device.createCommandEncoder(); enc.copyBufferToBuffer(accB, 0, readB, 0, 16 * n); device.queue.submit([enc.finish()]);
       await readB.mapAsync(GPUMapMode.READ); const o = new Float32Array(readB.getMappedRange().slice(0)); readB.unmap();
       const acc = check(rel, m, o, order);
+      if (afterWalk) await afterWalk();
       const after = await (await fetch('/sysmon')).json();
       const row = { method, n, dist, offset, gpu_ms: tm.s * 1e3, K: tm.K, ...extra, ...acc, hidden: hiddenAny || document.hidden, epoch_end: Date.now() / 1e3, system_before: sys, system_after: after };
       result.rows.push(row);

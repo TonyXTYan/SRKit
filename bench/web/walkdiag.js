@@ -45,15 +45,45 @@ function uniform(count, seed) {
   { const enc = device.createCommandEncoder(); const cp = enc.beginComputePass();
     for (const st of ['keys', 'sort', 'sums', 'nodes', 'relink']) for (const ps of T.stages[st]) { cp.setPipeline(ps.p); cp.setBindGroup(0, ps.g); cp.dispatchWorkgroups(...ps.wg); }
     cp.end(); device.queue.submit([enc.finish()]); await device.queue.onSubmittedWorkDone(); }
+  const rebuild = Number(q.get('rebuild') || 0);
+  const nodeBytes = 48 * Math.max(n - 1, 1);
   const read = async (buf, size) => {
     const rb = device.createBuffer({ size, usage: S.MAP_READ | S.COPY_DST });
     const enc = device.createCommandEncoder(); enc.copyBufferToBuffer(buf, 0, rb, 0, size); device.queue.submit([enc.finish()]);
     await rb.mapAsync(GPUMapMode.READ); const out = rb.getMappedRange().slice(0); rb.unmap(); rb.destroy(); return out;
   };
+  if (rebuild > 0) {   // build a fresh tree R times (as nbody.js: all, then stage by stage, then all), hash it, time its walk
+    const hash = (ab) => { const w = new Uint32Array(ab); let h = 2166136261 >>> 0; for (let i = 0; i < w.length; i++) h = Math.imul(h ^ w[i], 16777619) >>> 0; return h.toString(16); };
+    const qs1 = ts ? device.createQuerySet({ type: 'timestamp', count: 16 }) : null;
+    const qb1 = ts ? device.createBuffer({ size: 128, usage: S.QUERY_RESOLVE | S.COPY_SRC }) : null;
+    const runStages = async (TT, names, k) => { const enc = device.createCommandEncoder(); const cp = enc.beginComputePass();
+      for (let r = 0; r < k; r++) for (const st of names) for (const ps of TT.stages[st]) { cp.setPipeline(ps.p); cp.setBindGroup(0, ps.g); cp.dispatchWorkgroups(...ps.wg); }
+      cp.end(); device.queue.submit([enc.finish()]); await device.queue.onSubmittedWorkDone(); };
+    const names = ['keys', 'sort', 'sums', 'nodes', 'relink'];
+    result.rebuilds = [];
+    for (let r = 0; r < rebuild; r++) {
+      const TT = r === 0 ? T : makeTree(device, P, n, inB, accB);
+      if (q.get('stages') === '1') for (const st of names) await runStages(TT, [st], 8);
+      await runStages(TT, names, 1);
+      const nb = await read(TT.nodes2, nodeBytes), rp = await read(TT.rope2, 4 * n), nb1 = new Float32Array(nb);
+      let partial = 0; for (let k = 0; k < n - 1; k++) if (nb1[12 * k + 7] < 0) partial++;
+      const lowload = Number(q.get('lowload') || 0);   // seconds of tiny awaited submissions (as nbody.js's stage timing)
+      if (lowload > 0 && r % 2 === 1) { const w0 = now(); while (now() - w0 < 1000 * lowload) await runStages(TT, ['keys'], 1); }
+      const passes = TT.walk(theta), g = [];
+      for (let t = 0; t < 5; t++) { const enc = device.createCommandEncoder();
+        passes.forEach((ps, i) => { const cp = enc.beginComputePass(ts ? { timestampWrites: { querySet: qs1, beginningOfPassWriteIndex: 2 * i, endOfPassWriteIndex: 2 * i + 1 } } : undefined); cp.setPipeline(ps.p); cp.setBindGroup(0, ps.g); cp.dispatchWorkgroups(...ps.wg); cp.end(); });
+        if (ts) enc.resolveQuerySet(qs1, 0, 2 * passes.length, qb1, 0);
+        const t0 = now(); device.queue.submit([enc.finish()]); await device.queue.onSubmittedWorkDone(); const wall = now() - t0;
+        if (ts) { const tt = new BigInt64Array(await read(qb1, 16 * passes.length)); let s2 = 0; for (let i = 0; i < passes.length; i++) s2 += Number(tt[2 * i + 1] - tt[2 * i]) / 1e6; g.push(s2); } else g.push(wall); }
+      const row = { r, lowload: (Number(q.get('lowload') || 0) > 0 && r % 2 === 1), nodes_hash: hash(nb), rope_hash: hash(rp), partial, walk_ms: median(g), walk_range: [Math.min(...g), Math.max(...g)] };
+      result.rebuilds.push(row); log(JSON.stringify(row));
+      if (TT !== T) TT.destroy();
+    }
+    result.finished = true; await fetch(`/result?name=${label}`, { method: 'POST', body: JSON.stringify(result) }); log('DONE'); return;
+  }
   // pms (bodies in Morton order) is gather's pm[vals[k]]; makeTree does not export it, so B and C rebuild it here.
   const vals = new Uint32Array(await read(T.valsA, 4 * n));
   const pmsCPU = new Float32Array(4 * n); for (let k = 0; k < n; k++) pmsCPU.set(pm.subarray(4 * vals[k], 4 * vals[k] + 4), 4 * k);
-  const nodeBytes = 48 * Math.max(n - 1, 1);
   const nodesCPU = await read(T.nodes2, nodeBytes), ropeCPU = new Int32Array(await read(T.rope2, 4 * n));
   const up = (data) => { const b = device.createBuffer({ size: data.byteLength, usage: S.STORAGE | S.COPY_DST }); device.queue.writeBuffer(b, 0, data); return b; };
   // B: the same tree uploaded from the CPU

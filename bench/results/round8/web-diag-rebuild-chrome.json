@@ -1,0 +1,180 @@
+{
+ "label": "diag-rebuild-chrome",
+ "n": 1000000,
+ "theta": 0.7,
+ "sep": false,
+ "prebuild": 0,
+ "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+ "hidden": false,
+ "samples": {},
+ "gpu": {},
+ "timestamp_query": true,
+ "rebuilds": [
+  {
+   "r": 0,
+   "nodes_hash": "60e30669",
+   "rope_hash": "ccf93205",
+   "partial": 549916,
+   "walk_ms": 8.847359999999998,
+   "walk_range": [
+    8.650751999999999,
+    9.699328
+   ]
+  },
+  {
+   "r": 1,
+   "nodes_hash": "60e30669",
+   "rope_hash": "ccf93205",
+   "partial": 549916,
+   "walk_ms": 8.716287999999999,
+   "walk_range": [
+    8.650751999999999,
+    8.781823999999999
+   ]
+  },
+  {
+   "r": 2,
+   "nodes_hash": "60e30669",
+   "rope_hash": "ccf93205",
+   "partial": 549916,
+   "walk_ms": 8.716287999999999,
+   "walk_range": [
+    8.650751999999999,
+    9.109504
+   ]
+  },
+  {
+   "r": 3,
+   "nodes_hash": "60e30669",
+   "rope_hash": "ccf93205",
+   "partial": 549916,
+   "walk_ms": 8.716288,
+   "walk_range": [
+    8.650751999999999,
+    8.847359999999998
+   ]
+  },
+  {
+   "r": 4,
+   "nodes_hash": "60e30669",
+   "rope_hash": "ccf93205",
+   "partial": 549916,
+   "walk_ms": 8.716288,
+   "walk_range": [
+    8.650751999999999,
+    8.912896
+   ]
+  },
+  {
+   "r": 5,
+   "nodes_hash": "60e30669",
+   "rope_hash": "ccf93205",
+   "partial": 549916,
+   "walk_ms": 8.716288,
+   "walk_range": [
+    8.585215999999999,
+    8.781824
+   ]
+  },
+  {
+   "r": 6,
+   "nodes_hash": "60e30669",
+   "rope_hash": "ccf93205",
+   "partial": 549916,
+   "walk_ms": 8.781823999999999,
+   "walk_range": [
+    8.650751999999999,
+    8.84736
+   ]
+  },
+  {
+   "r": 7,
+   "nodes_hash": "60e30669",
+   "rope_hash": "ccf93205",
+   "partial": 549916,
+   "walk_ms": 8.781823999999999,
+   "walk_range": [
+    8.716287999999999,
+    8.781824
+   ]
+  },
+  {
+   "r": 8,
+   "nodes_hash": "60e30669",
+   "rope_hash": "ccf93205",
+   "partial": 549916,
+   "walk_ms": 8.716287999999999,
+   "walk_range": [
+    8.585215999999999,
+    8.781824
+   ]
+  },
+  {
+   "r": 9,
+   "nodes_hash": "60e30669",
+   "rope_hash": "ccf93205",
+   "partial": 549916,
+   "walk_ms": 8.716287999999999,
+   "walk_range": [
+    8.716287999999999,
+    8.716287999999999
+   ]
+  },
+  {
+   "r": 10,
+   "nodes_hash": "60e30669",
+   "rope_hash": "ccf93205",
+   "partial": 549916,
+   "walk_ms": 8.912896,
+   "walk_range": [
+    8.781824,
+    8.978432
+   ]
+  },
+  {
+   "r": 11,
+   "nodes_hash": "60e30669",
+   "rope_hash": "ccf93205",
+   "partial": 549916,
+   "walk_ms": 8.84736,
+   "walk_range": [
+    8.781823999999999,
+    9.17504
+   ]
+  },
+  {
+   "r": 12,
+   "nodes_hash": "60e30669",
+   "rope_hash": "ccf93205",
+   "partial": 549916,
+   "walk_ms": 8.847359999999998,
+   "walk_range": [
+    8.781824,
+    8.912896
+   ]
+  },
+  {
+   "r": 13,
+   "nodes_hash": "60e30669",
+   "rope_hash": "ccf93205",
+   "partial": 549916,
+   "walk_ms": 8.716287999999999,
+   "walk_range": [
+    8.650751999999999,
+    8.781824
+   ]
+  },
+  {
+   "r": 14,
+   "nodes_hash": "60e30669",
+   "rope_hash": "ccf93205",
+   "partial": 549916,
+   "walk_ms": 8.716287999999999,
+   "walk_range": [
+    8.650751999999999,
+    8.847359999999998
+   ]
+  }
+ ],
+ "finished": true
+}

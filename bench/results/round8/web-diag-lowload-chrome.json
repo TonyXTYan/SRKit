@@ -1,0 +1,135 @@
+{
+ "label": "diag-lowload-chrome",
+ "n": 1000000,
+ "theta": 0.7,
+ "sep": false,
+ "prebuild": 0,
+ "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+ "hidden": false,
+ "samples": {},
+ "gpu": {},
+ "timestamp_query": true,
+ "rebuilds": [
+  {
+   "r": 0,
+   "lowload": false,
+   "nodes_hash": "60e30669",
+   "rope_hash": "ccf93205",
+   "partial": 549916,
+   "walk_ms": 8.650751999999999,
+   "walk_range": [
+    8.51968,
+    13.303808
+   ]
+  },
+  {
+   "r": 1,
+   "lowload": true,
+   "nodes_hash": "60e30669",
+   "rope_hash": "ccf93205",
+   "partial": 549916,
+   "walk_ms": 8.650751999999999,
+   "walk_range": [
+    8.650751999999999,
+    8.716287999999999
+   ]
+  },
+  {
+   "r": 2,
+   "lowload": false,
+   "nodes_hash": "60e30669",
+   "rope_hash": "ccf93205",
+   "partial": 549916,
+   "walk_ms": 8.650751999999999,
+   "walk_range": [
+    8.585215999999999,
+    8.716287999999999
+   ]
+  },
+  {
+   "r": 3,
+   "lowload": true,
+   "nodes_hash": "60e30669",
+   "rope_hash": "ccf93205",
+   "partial": 549916,
+   "walk_ms": 8.650751999999999,
+   "walk_range": [
+    8.585215999999999,
+    8.716287999999999
+   ]
+  },
+  {
+   "r": 4,
+   "lowload": false,
+   "nodes_hash": "60e30669",
+   "rope_hash": "ccf93205",
+   "partial": 549916,
+   "walk_ms": 8.716287999999999,
+   "walk_range": [
+    8.51968,
+    8.781823999999999
+   ]
+  },
+  {
+   "r": 5,
+   "lowload": true,
+   "nodes_hash": "60e30669",
+   "rope_hash": "ccf93205",
+   "partial": 549916,
+   "walk_ms": 8.650751999999999,
+   "walk_range": [
+    8.650751999999999,
+    8.781824
+   ]
+  },
+  {
+   "r": 6,
+   "lowload": false,
+   "nodes_hash": "60e30669",
+   "rope_hash": "ccf93205",
+   "partial": 549916,
+   "walk_ms": 8.650751999999999,
+   "walk_range": [
+    8.585215999999999,
+    8.716288
+   ]
+  },
+  {
+   "r": 7,
+   "lowload": true,
+   "nodes_hash": "60e30669",
+   "rope_hash": "ccf93205",
+   "partial": 549916,
+   "walk_ms": 8.650751999999999,
+   "walk_range": [
+    8.585216,
+    8.650751999999999
+   ]
+  },
+  {
+   "r": 8,
+   "lowload": false,
+   "nodes_hash": "60e30669",
+   "rope_hash": "ccf93205",
+   "partial": 549916,
+   "walk_ms": 8.716288,
+   "walk_range": [
+    8.650751999999999,
+    8.847359999999998
+   ]
+  },
+  {
+   "r": 9,
+   "lowload": true,
+   "nodes_hash": "60e30669",
+   "rope_hash": "ccf93205",
+   "partial": 549916,
+   "walk_ms": 8.716288,
+   "walk_range": [
+    8.650751999999999,
+    8.781824
+   ]
+  }
+ ],
+ "finished": true
+}

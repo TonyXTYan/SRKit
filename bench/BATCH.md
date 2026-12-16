@@ -495,7 +495,7 @@ Below about 10⁵ bodies the build is a flat 0.04–0.1 ms, set by the 30 or so 
     by index, which is correct but gives no spatial gain.
   - Timings start with the bodies already in GPU memory, `f32` and re-centred. On Apple's shared memory the upload is a
     copy, but 16 MB a frame at 10⁶.
-  - WebGPU: ported (`web/gputree.js`, methods `gbo` and `gbo0.7` on `web/nbody.html`): builds in 2.0–2.2 ms at 10⁶ in Chrome and Safari; Chrome's walk of it matches Metal's ratio on a quiet machine. See below.
+  - WebGPU: ported (`web/gputree.js`, methods `gbo` and `gbo0.7` on `web/nbody.html`): builds in 2.0–2.2 ms at 10⁶ in Chrome and Safari; its walk sometimes runs 2–3× slow, cause open. See below.
 
 ### The WebGPU port, timed in Chrome and Safari
 
@@ -598,23 +598,56 @@ machine it gave (ms, two runs each; with and without the timestamp feature):
 Wall clock and timestamps agree within 4 % in every row. At 10⁶ the GPU-built tree walks 10–55 % slower than the
 JS-built one, close to Metal's 24–36 % (the binary tree's partial cells). It is equal up to 3 × 10⁵.
 
-So the slow walks came from other GPU work on the machine:
-- before the crash, something held the GPU at 17–35 % busy with nothing of ours running;
-- after it, the GPU was 99 % busy. Spotlight was re-indexing, and Safari had restored two round 7 tabs; at 14:52 one
-  of them re-ran the 10⁶-body direct sum. `web-r8-chrome-quiet.json` and `-postboot.json` ran in that window, and
-  their `bh` rows slowed too (39 ms at 3 × 10⁵). Those tabs are now closed.
+Outside GPU work does slow every walk (1.8× under load). Before the crash something held the GPU at 17–35 %. After
+it, Spotlight was re-indexing, and Safari had restored two round 7 tabs, one of which re-ran the 10⁶-body direct sum
+at 14:52 (those tabs are now closed). But outside work is not the whole story, as the quiet reruns showed.
 
-Not explained: why that load slowed `gbo` more often than `bh` before the crash. The diagnostic under load slowed
-A, B and C alike (1.8×), and it does not include the JS-built tree. The Chrome Plummer and Safari tables above come
-from the same pre-crash session, so their `gbo` columns at 10⁶ may also read high. Raw: `results/round8/web-diag-*`
-and `web-r8-chrome-{ts,nots,quiet,postboot}.json`.
+### Quiet reruns: an intermittent slow state, open
+
+Chrome Plummer and Safari were rerun at 15:05–15:36 with the GPU idle before each run (0 % in most rows), thermal
+state 0, on AC power in High Power mode. Some `gbo` rows were still 2–3× slow. Examples:
+- Chrome Plummer, second run, gbo θ 0.7 at 10⁶: 61.9 ms, against 21.0 ms in the first run;
+- Safari cube, gbo θ 0.5 at 3 × 10⁵: 32.5 ms, against 8.9 ms for `bh`.
+
+What is known about these slow rows:
+- **The GPU itself runs slower.** The timestamp time agrees with the wall clock in the slow rows, and the same row's
+  build stages are slow too: Chrome's sort at 10⁶ takes 1.7–4.1 ms instead of 1.13. Over all runs, slow walks
+  and slow stage times come together. The full build, timed first, is always normal (1.9–2.1 ms in Chrome).
+- **The tree is the same every time.** Fifteen rebuilds at 10⁶ gave the same hash of nodes and links, the same
+  549,916 partial cells and walks of 8.7–8.9 ms (`web-diag-rebuild-chrome.json`).
+- **Light GPU load does not trigger it.** Three seconds of tiny awaited submissions before the walk, as the
+  stage-by-stage timing does, left it at 8.65 ms (`web-diag-lowload-chrome.json`).
+- **It hits `gbo` rows far more often than `bh` rows,** in both browsers, and once a sweep goes slow it tends to stay
+  slow for its larger sizes. A `gbo` row spends seconds in GPU-bound timing loops. A `bh` row's walk follows a
+  300 ms CPU build. A power or clock policy reacting to sustained GPU load fits that, but is not shown.
+
+`nbody.js` now times the walk straight after the full build, and the stage timings and the structure check after
+it. With that order (`r8w-*`), both Chrome Plummer runs that completed were steady, and `gbo` walked within 3 % of
+`bh` (θ 0.5) and 6 % (θ 0.7) at 10⁶. Safari's cube still went slow at 3 × 10⁵ and above. One Chrome Plummer run
+(`r8w-chrome-plummer`) stalled after `gbo0.7` at 10⁴ and posted nothing more for 12 minutes. A dispatch that did not
+finish and a stuck page are not told apart. The walk has no step limit, so a step cap is worth adding before the
+renderer uses it.
+
+Steady figures at 10⁶ in the browser, slow-state rows left out (ms; all runs, before and after the crash):
+
+| Case | Chrome `gbo` / `bh` | Safari `gbo` / `bh` |
+|---|---:|---:|
+| Cube, θ 0.5 | 20.9–26.3 / 18.5–19.2 | 26.0 / 22.9–23.3 |
+| Cube, θ 0.7 | 8.7–11.3 / 7.35–7.55 | 13.4–16.7 / 9.0–9.2 |
+| Plummer, θ 0.5 | 65.7–71.3 / 66.5–68.6 | 92.7–94.2 / 83.2–86.4 |
+| Plummer, θ 0.7 | 20.5–21.0 / 18.7–19.3 | 24.4–24.8 / 23.1–23.9 |
+
+The lowest figure of each case is a lower bound for that browser. The slow state is not explained, so these are not
+yet the times a game would see. Next: hold one sweep at a fixed size for a minute and log the GPU timestamp and the
+GPU's power state each second (`powermetrics` needs an administrator password, so that run is the user's). Raw:
+`results/round8/web-diag-*`, `web-r8-chrome-{ts,nots,quiet,postboot}.json`, `web-r8q-*` and `web-r8w-*`.
 
 ## Next
 
 - **The GPU N-body backend, after round 8.** Built so far: relative coordinates, the split direct sum for small N,
   and Barnes–Hut with the tree built on the GPU in Metal (0.9 ms at 10⁶). Still to do, in order:
-  - the WebGPU build is 2.0–2.2 ms at 10⁶ in Chrome and Safari, and on a quiet machine Chrome's walk of it is
-    within 10–55 % of the JS-built tree's (traced in round 8); rerun Safari and the Plummer cases on a quiet machine;
+  - the WebGPU build is 2.0–2.2 ms at 10⁶ in Chrome and Safari; the walk of it falls into an unexplained 2–3× slow
+    state in some runs, both browsers (round 8, "Quiet reruns"); find the cause, and give the walk a step cap;
   - try a `subgroups` sort for Chrome (the sort is 1.4–1.5 of those 2 ms);
   - quadrupole moments at each node, about 10× less error at the same θ (inferred);
   - softening, or the nearest neighbours' pull in `f64`, for close pairs (the 2.4 % case of round 7);
