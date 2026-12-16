@@ -6,11 +6,20 @@ on are in [`BATCH.md`](BATCH.md) (rounds 1–16) and summarised for users in
 
 ## What has to stay true
 
+**Nothing here removes, replaces or bypasses SRKit's exact integer types.** The causal clocks (`causal::Clock384`
+to `Clock1024`, their `Timestamp` and `Duration`, the integer grid `GridVec`) and the exact arrival check
+(`srkit_log::exact::arrival_tick`, `causal::settle_arrival`) stay as they are, on the CPU, and stay the only things
+that decide "has this light arrived, and on which tick". No step below ports them to SIMD or the GPU, and no fast
+path becomes the default anywhere an exact type is used today. The SIMD and GPU paths only speed up the `f64`
+geometry that feeds them estimates, and the drawing.
+
+
 1. **The determinism contract holds for everything in the crates today.** The README promises the same bits on any
    IEEE 754 platform and in every browser: `libm` for transcendentals, no threads, no hash-map iteration, no fused
    multiply-add. A GPU does not give that promise (its `f32` division, square root and fused operations differ by
    vendor and driver), so **GPU results can never be part of the contract**. They are estimates for drawing and for
-   choosing what to check, nothing more.
+   choosing what to check, nothing more. "Outside the contract" means only that a GPU estimate may differ in its last
+   digits between two machines; the decision made from it on the CPU, in exact integers, does not.
 2. **Exact decisions stay on the CPU.** Whether light has arrived, and on which tick, is decided by
    `arrival_tick` in exact integers. A GPU pass may only propose candidates (round 15: the filter plus exact settling
    kept every checked arrival on its tick, and was 30–50× cheaper for the CPU than a scan).
@@ -55,6 +64,9 @@ To check before merging: `tools/bits.js` on both builds. Auto-vectorisation shou
 measured). Only the `f64` lane version can join the crates: `f32` forces would break the reference.
 
 The catch: lanes add the pair forces in a different order from the scalar loop, so results change in the last bits.
+This is about `f64` force sums only: floating-point addition is not associative, so a different order rounds
+differently, about one part in 10¹⁶ per sum. Integer arithmetic has no such effect (any order gives the same exact
+answer), and the exact clocks are not in this loop anyway.
 To keep native and wasm identical, both builds must use the same lane width and the same reduction order
 (inferred; to check with `tools/bits.js` on x86-64 and aarch64). The scalar loop stays as the reference in tests.
 Open question for Tony below.

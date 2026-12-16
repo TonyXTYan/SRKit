@@ -17,7 +17,8 @@ determinism promise (the same bits on every platform) covers its own Rust and We
 in `f32` and are not covered by it. So:
 
 - A GPU pass may **estimate** (which events could arrive this frame) and **draw** (where a star appears, how bright).
-- The CPU **decides** exactly, with `arrival_tick` and the clocks, only for what the GPU flagged.
+- The CPU **decides** exactly, with `arrival_tick` and the integer clocks (`Clock384` to `Clock1024`), only for
+  what the GPU flagged. The fast paths never replace the exact types; they only narrow down what to ask them.
 
 Measured (in Chrome and Safari): with 10⁶ events within 100 light-years and about 400 arriving each frame, the GPU
 flags about 3 candidates per arrival, and one web worker settles a frame's arrivals exactly in about 1 ms, under
