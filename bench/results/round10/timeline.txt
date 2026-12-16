@@ -1,0 +1,57 @@
+17:07:19 block start
+17:07:19 cpu t=1 qos=ui
+17:07:22 cpu t=1 qos=ut
+17:07:26 cpu t=1 qos=bg
+17:07:36 cpu t=2 qos=ui
+17:07:38 cpu t=2 qos=ut
+17:07:40 cpu t=2 qos=bg
+17:07:46 cpu t=4 qos=ui
+17:07:47 cpu t=4 qos=ut
+17:07:48 cpu t=4 qos=bg
+17:07:51 cpu t=6 qos=ui
+17:07:52 cpu t=6 qos=ut
+17:07:53 cpu t=6 qos=bg
+17:07:56 cpu t=8 qos=ui
+17:07:56 cpu t=8 qos=ut
+17:07:57 cpu t=8 qos=bg
+17:08:00 cpu t=12 qos=ui
+17:08:00 cpu t=12 qos=ut
+17:08:01 cpu t=12 qos=bg
+17:08:03 cpu t=18 qos=ui
+17:08:04 cpu t=18 qos=ut
+17:08:04 cpu t=18 qos=bg
+17:08:07 cpu 1e6
+17:08:18 cpu done
+17:09:13 metal leaf done
+17:09:33 metal frames done
+17:09:33 start metal loop 1e5
+17:10:34 end metal loop 1e5
+17:10:34 start metal loop 1e6
+17:11:35 end metal loop 1e6
+17:11:35 start r10-chrome-leaf1 Google Chrome
+17:12:29 end r10-chrome-leaf1
+17:12:29 start r10-chrome-plummer-leaf1 Google Chrome
+17:13:17 end r10-chrome-plummer-leaf1
+17:13:17 start r10-chrome-leaf4 Google Chrome
+17:14:10 end r10-chrome-leaf4
+17:14:10 start r10-chrome-plummer-leaf4 Google Chrome
+17:14:58 end r10-chrome-plummer-leaf4
+17:14:58 start r10-chrome-leaf16 Google Chrome
+17:15:47 end r10-chrome-leaf16
+17:15:47 start r10-chrome-plummer-leaf16 Google Chrome
+17:16:40 end r10-chrome-plummer-leaf16
+17:16:40 start r10-chrome-frame Google Chrome
+17:16:48 end r10-chrome-frame
+17:16:48 start r10-chrome-loop Google Chrome
+17:18:51 end r10-chrome-loop
+17:18:51 start r10-safari-leaf1 Safari
+17:19:40 end r10-safari-leaf1
+17:19:40 start r10-safari-leaf4 Safari
+17:20:33 end r10-safari-leaf4
+17:20:33 start r10-safari-leaf16 Safari
+17:21:21 end r10-safari-leaf16
+17:21:21 start r10-safari-frame Safari
+17:21:29 end r10-safari-frame
+17:21:29 start r10-safari-loop Safari
+17:23:32 end r10-safari-loop
+17:23:32 block end

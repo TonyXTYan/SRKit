@@ -790,15 +790,129 @@ wider opening test. The walk is not limited by memory traffic on this chip. Not 
 
 Raw: `results/round9/` (`metal-*/metal.jsonl`, `web-r9-*.json`, `timeline.txt`, `powermetrics-gpu.csv`).
 
+## Round 10: the CPU's core types, a faster walk, softening and frame loops
+
+Timed in one quiet block (17:07–17:24, `tools/run_r10.sh`), with `powermetrics` sampling the CPU clusters, the GPU and
+thermal pressure every 0.5 s (`results/round10/powermetrics.csv`). Thermal pressure was "Nominal" until 17:13, then
+reached "Heavy" twice: 17:13–17:15 (Chrome's leaf-4 runs) and 17:21–17:22 (Safari's leaf-16 run, its frame run and
+the start of its loop). It was back to "Nominal" by 17:25. Rows in those windows may be throttled, and the
+comparisons below rest on the rows outside them.
+
+### The CPU: an f64 tree over every core, and the core types
+
+`srkit-cputree` (`src/bin/cputree.rs`) is the CPU's own Barnes–Hut in f64:
+- **Build:** 63-bit Morton keys, a parallel sort, then an octree built top-down with large subtrees in parallel.
+  Each node keeps mass, centre of mass and quadrupole.
+- **Walk:** per body, over a rayon pool.
+- **QoS:** each pool's threads set a QoS class.
+
+The M5 Max has 6 Super cores and 12 Performance cores (two clusters of 6), and no efficiency cores. At the same θ
+its errors match the GPU tree's (θ 0.5: median 8.9 × 10⁻⁴).
+
+3 × 10⁵ bodies, cube, θ 0.7, walk ms (build 2.4–10 ms):
+
+| Threads | User-interactive | Utility | Background |
+|---:|---:|---:|---:|
+| 1 | 381 | 383 | 1,114 |
+| 2 | 193 | 194 | 575 |
+| 4 | 99 | 104 | 368 |
+| 6 | 72 | 73 | 291 |
+| 8 | 58 | 60 | 295 |
+| 12 | 43 | 45 | 290 |
+| 18 | 33 | 37 | 311 |
+
+- **Threads 1–6** scale 5.3×: they take the Super cores. `powermetrics` shows a lone interactive or utility thread
+  on a Super core at about 4.5 GHz.
+- **Each thread from 7 to 18** adds about 0.6–0.7 of a Super core: the Performance cores. All 18 give 11.7× one
+  thread.
+- **Utility QoS** is within 0–14 % of interactive; it does not move work off the fast cores here.
+- **Background QoS** runs about 3× slower per thread and stops near 4 threads' worth. `powermetrics` shows it mostly on
+  one Performance cluster at about 2.7 GHz, so it is no use for frame work. Per-core attribution beyond this is noisy
+  in short steps.
+- **10⁶ bodies, 18 threads:** build 10–11 ms, walk 106 ms (θ 0.7) or 81 ms (quadrupoles, θ 0.8), 13–17× the GPU's walk.
+  Plummer: 251 ms (`bq0.8`).
+- **Split work:** the near field alone (`bn`, the leaf sums, in f64) takes 63 ms at 10⁶ on 18 threads, and 5.2 ms
+  at 10⁵. The GPU's far field alone (`gfq0.8`) takes 3.6 ms at 10⁶. So exact f64 near-field forces fit a 120 Hz
+  frame for about 10⁵ bodies, such as those near the player, while the GPU does the far field for all. This is a
+  design option for Tony, not built.
+
+### A faster GPU walk: "far enough" before "small", and smaller leaves
+
+The walk tested "is this a node of under 16 bodies?" before "is it far enough to use whole?", so every small node
+was summed body by body, however far it was. The walks of `gqo` in Metal and of `gbo`/`gqo` in WebGPU now test "far
+enough" first. A small node that is not far enough is summed body by body, and a partial cell is never used whole.
+The leaf size is a setting (`LEAF=` in Metal, `?leaf=` in the pages). Metal, 10⁶ bodies, quadrupoles, walk ms
+(median / max error); thermal "Nominal":
+
+| Leaf | Cube θ 0.8 | Cube θ 0.6 | Plummer θ 0.8 | Plummer θ 0.6 |
+|---:|---:|---:|---:|---:|
+| 16, small first (round 9) | 6.72 | 13.8 | 14.8 | 32.3 |
+| 16 | 6.71 (3.0e-3 / 2.0e-2) | 14.0 | 11.0 (1.9e-3 / 1.3e-2) | 26.7 |
+| 8 | 5.55 | 11.5 | 9.04 | 21.2 |
+| 4 | 4.70 (3.1e-3 / 1.7e-2) | 9.63 | 8.35 (1.9e-3 / 1.3e-2) | 19.3 |
+| 2 | 4.48 | 9.18 | 8.04 | 18.8 |
+| 1 | 4.07 (3.1e-3 / 1.8e-2) | 8.29 (6.2e-4 / 8.2e-3) | 7.53 (1.9e-3 / 1.3e-2) | 17.7 (5.5e-4 / 6.9e-3) |
+
+At 10⁵–10⁶ the errors barely move with the leaf size, and the walk is 1.5–1.7× faster at leaf 1 than at 16. At small
+sizes, leaf 1 costs accuracy: in an earlier check at 1,000 bodies (`gbo0.7`, WebGPU), its median error was
+1.3 × 10⁻² against 5.9 × 10⁻³. Without buckets, small nearby cells are used whole. The recommendation, for Tony to
+settle, is leaf 4 as the default: within 9–16 % of leaf 1's speed, and a bucket of 4 kept exact.
+
+In the browsers at 10⁶ (`gqo0.8`), leaf 1 against leaf 16: Chrome 4.2 against 7.1 ms, Plummer 7.9 against 11.5 ms;
+Safari 4.0 against 8.3 ms. Chrome's leaf-4 rows ran under "Heavy" thermal pressure (6.7 ms, cube).
+
+Whole frames (Metal, leaf 4, `fqo0.8`): 0.26 / 0.59 / 1.74 / 6.24 ms at 10⁴ / 10⁵ / 3 × 10⁵ / 10⁶ on the cube (round 9:
+8.2 ms at 10⁶), and 9.8 ms at 10⁶ on Plummer (round 9: 16.3). In Chrome a frame took 7.4 ms at 10⁶; in Safari 12.2 ms.
+So a 10⁶-body frame now fits 120 Hz in Metal and Chrome on the uniform cube, and 60 Hz everywhere for Plummer.
+
+### Quadrupole passes in WebGPU from the tree's depth
+
+A `parents` pass records each node's parent. A `depth` pass climbs from every body to the root and keeps the
+deepest climb. `qargs` then writes the indirect arguments of the 64 level passes, zero workgroups past depth + 2.
+Nothing is read back. The trees measured 21 and 25 levels deep (cube, 10⁵ and 10⁶) and 34 and 36 (Plummer), so 24–38
+passes ran. Every root was finished and matched the f64 sum. A first bound from the nodes' prefix lengths was too
+loose: one pair of equal Morton codes pushed it to 64.
+
+### Softening, and long runs
+
+Body-body pairs now take Plummer softening, ε, in every tree walk: `EPS=` in Metal, and the walk's pad slot in
+WebGPU. Over 2,000 frames from rest at 10⁵ bodies (Metal, `flong`):
+- **Without softening:** by frame 200 a close pair had flung a body out. The root box grew from 92 to 62,510 units
+  and frames slowed from 0.8 to 28–35 ms.
+- **With ε = 0.1 or 0.3:** the cube collapsed and bounced and the box stayed under 140. Frames grew from 0.8 to 1.7 ms
+  as the system concentrated.
+
+### Frame loops: the governor and a collapsing system
+
+Paced loops, 60 s, no reset, ε = 0.1, from a cold uniform cube:
+- **Metal at 120 Hz, 10⁵ bodies:** the GPU sat at its lowest clock, 338 MHz, for most of the minute (peak 1,620
+  MHz), busy 42–94 %. Each frame took 2.9–5.9 ms of GPU time against 0.6 ms back to back, and every frame met the
+  8.3 ms budget. The governor turns headroom into a lower clock, so a paced loop's GPU time measures the clock it
+  chose, not the work. The back-to-back time is the cost.
+- **Metal at 120 Hz, 10⁶ bodies:** the first 10 s averaged 6.6 ms a frame (99.9 % in budget), with the GPU fully busy
+  at 1,573 MHz, then 1,320–1,460 MHz. After that the system's own collapse, getting denser every second, pushed frames
+  to 9.5, 13, 18 and 25 ms. A game's universe would not start as a cold cube, but dense regions will cost the same way.
+- **Chrome, `requestAnimationFrame` at 120 Hz:** 40–90 frames a second, because each frame waits for its own
+  timestamp read-back before the next starts. A renderer would keep two or three frames in flight and read
+  timestamps late. GPU time 4.0–6.0 ms at 10⁵ (low clock) and 7.7–8.1 ms at 10⁶ in the first 20 s.
+- **Safari ticks at 60 Hz** and held 60 frames a second at 10⁵ throughout, and at 10⁶ for the first 20 s (10.5 ms).
+- **A Chrome failure with a workaround:** a separate submission that copied the starting state and cleared the
+  velocities, just before the loop, lost the device with "Insufficient Memory"
+  (`kIOGPUCommandBufferCallbackErrorOutOfMemory`) on the first frame. The same copy and clear inside a frame's own
+  submission work. The cause is not found.
+
+Raw: `results/round10/` (`cpu.jsonl`, `metal-*/metal.jsonl`, `web-r10-*.json`, `timeline.txt`, `powermetrics.csv`).
+
 ## Next
 
-- **The GPU N-body backend, after round 9.** Built: relative coordinates, the split direct sum for small N, the tree
-  built on the GPU (0.9 ms Metal, 1.1 ms Chrome, 2.2 ms Safari at 10⁶), quadrupoles, a step cap on every walk, and a
-  whole frame on the GPU (8.2 ms at 10⁶ in Metal). Still to do, in order:
-  - a frame loop over minutes in the renderer, to see what the GPU's clock management leaves at 120 Hz;
-  - softening, or the nearest neighbours' pull in `f64`, for close pairs (they ruin the tree within hundreds of steps);
-  - in WebGPU, the quadrupole pass count from the tree's depth (the nodes kernel can bound it) instead of a fixed 64;
-  - smaller or depth-dependent leaves for concentrated clusters (Plummer still costs 2–3× a uniform cube).
+- **The GPU N-body backend, after round 10.** Built: the tree on the GPU (0.9 ms Metal, 1.1 ms Chrome, 2.2 ms Safari at
+  10⁶), quadrupoles with depth-bounded passes in WebGPU, a far-first walk with small leaves, softening, a step cap, and
+  a whole frame on the GPU (6.2 ms at 10⁶ in Metal, 7.4 ms in Chrome). Open, for Tony: the default leaf size (4
+  recommended), the softening length, and whether the CPU computes an exact f64 near field for the bodies near the
+  player. Still to do:
+  - a renderer frame loop with two or three frames in flight, and timestamps read late;
+  - realistic initial conditions for the loops (a cold cube collapses, which is not the game's case);
+  - Metal `gbo`/`gbh` still test "small" first; only `gqo` and the WebGPU walks were changed.
 
   The `f64` CPU path stays the reference, and 1PN terms stay on the CPU in `f64`.
 - **The first-person renderer at many bodies**: per-body relativity is not its limit (10⁶ light-cone meetings take

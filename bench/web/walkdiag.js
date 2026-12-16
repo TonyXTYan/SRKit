@@ -43,7 +43,7 @@ function uniform(count, seed) {
   const accB = device.createBuffer({ size: 16 * n, usage: S.STORAGE | S.COPY_SRC });
   const P = makeTreePipelines(device), T = makeTree(device, P, n, inB, accB);
   { const enc = device.createCommandEncoder(); const cp = enc.beginComputePass();
-    for (const st of ['keys', 'sort', 'sums', 'nodes', 'relink']) for (const ps of T.stages[st]) { cp.setPipeline(ps.p); cp.setBindGroup(0, ps.g); cp.dispatchWorkgroups(...ps.wg); }
+    for (const st of ['keys', 'sort', 'sums', 'nodes', 'relink']) for (const ps of T.stages[st]) { cp.setPipeline(ps.p); cp.setBindGroup(0, ps.g); (ps.ind ? cp.dispatchWorkgroupsIndirect(ps.ind, ps.off) : cp.dispatchWorkgroups(...ps.wg)); }
     cp.end(); device.queue.submit([enc.finish()]); await device.queue.onSubmittedWorkDone(); }
   const rebuild = Number(q.get('rebuild') || 0);
   const nodeBytes = 48 * Math.max(n - 1, 1);
@@ -57,7 +57,7 @@ function uniform(count, seed) {
     const qs1 = ts ? device.createQuerySet({ type: 'timestamp', count: 16 }) : null;
     const qb1 = ts ? device.createBuffer({ size: 128, usage: S.QUERY_RESOLVE | S.COPY_SRC }) : null;
     const runStages = async (TT, names, k) => { const enc = device.createCommandEncoder(); const cp = enc.beginComputePass();
-      for (let r = 0; r < k; r++) for (const st of names) for (const ps of TT.stages[st]) { cp.setPipeline(ps.p); cp.setBindGroup(0, ps.g); cp.dispatchWorkgroups(...ps.wg); }
+      for (let r = 0; r < k; r++) for (const st of names) for (const ps of TT.stages[st]) { cp.setPipeline(ps.p); cp.setBindGroup(0, ps.g); (ps.ind ? cp.dispatchWorkgroupsIndirect(ps.ind, ps.off) : cp.dispatchWorkgroups(...ps.wg)); }
       cp.end(); device.queue.submit([enc.finish()]); await device.queue.onSubmittedWorkDone(); };
     const names = ['keys', 'sort', 'sums', 'nodes', 'relink'];
     result.rebuilds = [];
@@ -71,7 +71,7 @@ function uniform(count, seed) {
       if (lowload > 0 && r % 2 === 1) { const w0 = now(); while (now() - w0 < 1000 * lowload) await runStages(TT, ['keys'], 1); }
       const passes = TT.walk(theta), g = [];
       for (let t = 0; t < 5; t++) { const enc = device.createCommandEncoder();
-        passes.forEach((ps, i) => { const cp = enc.beginComputePass(ts ? { timestampWrites: { querySet: qs1, beginningOfPassWriteIndex: 2 * i, endOfPassWriteIndex: 2 * i + 1 } } : undefined); cp.setPipeline(ps.p); cp.setBindGroup(0, ps.g); cp.dispatchWorkgroups(...ps.wg); cp.end(); });
+        passes.forEach((ps, i) => { const cp = enc.beginComputePass(ts ? { timestampWrites: { querySet: qs1, beginningOfPassWriteIndex: 2 * i, endOfPassWriteIndex: 2 * i + 1 } } : undefined); cp.setPipeline(ps.p); cp.setBindGroup(0, ps.g); (ps.ind ? cp.dispatchWorkgroupsIndirect(ps.ind, ps.off) : cp.dispatchWorkgroups(...ps.wg)); cp.end(); });
         if (ts) enc.resolveQuerySet(qs1, 0, 2 * passes.length, qb1, 0);
         const t0 = now(); device.queue.submit([enc.finish()]); await device.queue.onSubmittedWorkDone(); const wall = now() - t0;
         if (ts) { const tt = new BigInt64Array(await read(qb1, 16 * passes.length)); let s2 = 0; for (let i = 0; i < passes.length; i++) s2 += Number(tt[2 * i + 1] - tt[2 * i]) / 1e6; g.push(s2); } else g.push(wall); }
@@ -92,7 +92,7 @@ function uniform(count, seed) {
     const bad = new Int32Array(nodesCPU.slice(0)); for (let k = 0; k < n - 1; k++) bad[12 * k + 8] = 0;
     const W1 = makeWalk(pmsB, up(bad), ropeB), t0 = now();
     const enc = device.createCommandEncoder();
-    for (const ps of W1) { const cp = enc.beginComputePass(); cp.setPipeline(ps.p); cp.setBindGroup(0, ps.g); cp.dispatchWorkgroups(...ps.wg); cp.end(); }
+    for (const ps of W1) { const cp = enc.beginComputePass(); cp.setPipeline(ps.p); cp.setBindGroup(0, ps.g); (ps.ind ? cp.dispatchWorkgroupsIndirect(ps.ind, ps.off) : cp.dispatchWorkgroups(...ps.wg)); cp.end(); }
     device.queue.submit([enc.finish()]); await device.queue.onSubmittedWorkDone();
     const o = new Float32Array(await read(accB, 16 * n)); let c = 0; for (let k = 0; k < n; k++) if (o[4 * k + 3] !== 0) c++;
     Object.assign(result, { corrupt_test: true, walk_capped: c, of: n, ms: now() - t0, finished: true });
@@ -138,7 +138,7 @@ function uniform(count, seed) {
       for (const ps of W[v]) {
         const enc = device.createCommandEncoder();
         const cp = enc.beginComputePass(withTs ? { timestampWrites: { querySet: qs, beginningOfPassWriteIndex: 0, endOfPassWriteIndex: 1 } } : undefined);
-        cp.setPipeline(ps.p); cp.setBindGroup(0, ps.g); cp.dispatchWorkgroups(...ps.wg); cp.end();
+        cp.setPipeline(ps.p); cp.setBindGroup(0, ps.g); (ps.ind ? cp.dispatchWorkgroupsIndirect(ps.ind, ps.off) : cp.dispatchWorkgroups(...ps.wg)); cp.end();
         if (withTs) enc.resolveQuerySet(qs, 0, 2, qr, 0);
         const t0 = now(); device.queue.submit([enc.finish()]); await device.queue.onSubmittedWorkDone(); wall += now() - t0;
         if (withTs) { const t = new BigInt64Array(await read(qr, 16)); gpu += Number(t[1] - t[0]) / 1e6; }
@@ -147,7 +147,7 @@ function uniform(count, seed) {
     }
     const passes = W[v], enc = device.createCommandEncoder();
     passes.forEach((ps, i) => { const cp = enc.beginComputePass(withTs ? { timestampWrites: { querySet: qs, beginningOfPassWriteIndex: 2 * i, endOfPassWriteIndex: 2 * i + 1 } } : undefined);
-      cp.setPipeline(ps.p); cp.setBindGroup(0, ps.g); cp.dispatchWorkgroups(...ps.wg); cp.end(); });
+      cp.setPipeline(ps.p); cp.setBindGroup(0, ps.g); (ps.ind ? cp.dispatchWorkgroupsIndirect(ps.ind, ps.off) : cp.dispatchWorkgroups(...ps.wg)); cp.end(); });
     if (withTs) enc.resolveQuerySet(qs, 0, 2 * passes.length, qr, 0);
     const t0 = now(); device.queue.submit([enc.finish()]); await device.queue.onSubmittedWorkDone(); const wall = now() - t0;
     let gpu = null;
@@ -162,7 +162,7 @@ function uniform(count, seed) {
   if (prebuild > 0) {   // as nbody.js times the build stage by stage before the walk
     const all = ['keys', 'sort', 'sums', 'nodes', 'relink'].flatMap((st) => T.stages[st]); const w0 = now();
     while (now() - w0 < 1000 * prebuild) { const enc = device.createCommandEncoder(); const cp = enc.beginComputePass();
-      for (let r = 0; r < 4; r++) for (const ps of all) { cp.setPipeline(ps.p); cp.setBindGroup(0, ps.g); cp.dispatchWorkgroups(...ps.wg); }
+      for (let r = 0; r < 4; r++) for (const ps of all) { cp.setPipeline(ps.p); cp.setBindGroup(0, ps.g); (ps.ind ? cp.dispatchWorkgroupsIndirect(ps.ind, ps.off) : cp.dispatchWorkgroups(...ps.wg)); }
       cp.end(); device.queue.submit([enc.finish()]); await device.queue.onSubmittedWorkDone(); }
     log(`ran the build for ${prebuild} s`);
   }

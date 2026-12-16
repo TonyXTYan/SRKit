@@ -1,0 +1,69 @@
+{
+ "label": "r10-safari-frame",
+ "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+ "rows": [
+  {
+   "method": "fqo0.8",
+   "n": 10000,
+   "theta": 0.8,
+   "quad": true,
+   "frame_wall_ms": 0.8199999999999363,
+   "frame_gpu_ms": 0.494875,
+   "frame_gpu_range": [
+    0.493917,
+    0.498459
+   ],
+   "walk_capped": 0,
+   "hidden": false
+  },
+  {
+   "method": "fqo0.8",
+   "n": 100000,
+   "theta": 0.8,
+   "quad": true,
+   "frame_wall_ms": 1.4400000000000546,
+   "frame_gpu_ms": 1.06325,
+   "frame_gpu_range": [
+    0.494667,
+    1.11475
+   ],
+   "walk_capped": 0,
+   "hidden": false
+  },
+  {
+   "method": "fqo0.8",
+   "n": 300000,
+   "theta": 0.8,
+   "quad": true,
+   "frame_wall_ms": 3.880000000000109,
+   "frame_gpu_ms": 3.455834,
+   "frame_gpu_range": [
+    1.138084,
+    3.52525
+   ],
+   "walk_capped": 0,
+   "hidden": false
+  },
+  {
+   "method": "fqo0.8",
+   "n": 1000000,
+   "theta": 0.8,
+   "quad": true,
+   "frame_wall_ms": 12.680000000000291,
+   "frame_gpu_ms": 12.167334,
+   "frame_gpu_range": [
+    3.472208,
+    12.508458
+   ],
+   "walk_capped": 0,
+   "hidden": false
+  }
+ ],
+ "hidden": false,
+ "timestamp_query": true,
+ "subgroup_sort": false,
+ "qpasses": 64,
+ "leaf": 4,
+ "warmup_frames": 92,
+ "finished": true
+}

@@ -1,0 +1,130 @@
+{
+ "label": "r10-safari-loop",
+ "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+ "rows": [
+  {
+   "method": "fqo0.8",
+   "n": 100000,
+   "theta": 0.8,
+   "quad": true,
+   "eps": 0.1,
+   "loop_s": 60,
+   "hidden": false,
+   "windows": [
+    {
+     "t0": 1797402089.964,
+     "frames": 600,
+     "skipped": 0,
+     "gpu_ms_median": 4.913583,
+     "gpu_ms_p95": 5.162917,
+     "raf_gap_ms_median": 16.659999999999854
+    },
+    {
+     "t0": 1797402099.97,
+     "frames": 601,
+     "skipped": 0,
+     "gpu_ms_median": 5.18925,
+     "gpu_ms_p95": 5.457167,
+     "raf_gap_ms_median": 16.659999999999854
+    },
+    {
+     "t0": 1797402109.983,
+     "frames": 600,
+     "skipped": 0,
+     "gpu_ms_median": 6.113417,
+     "gpu_ms_p95": 6.807875,
+     "raf_gap_ms_median": 16.659999999999854
+    },
+    {
+     "t0": 1797402119.983,
+     "frames": 600,
+     "skipped": 0,
+     "gpu_ms_median": 5.717334,
+     "gpu_ms_p95": 6.992042,
+     "raf_gap_ms_median": 16.660000000003492
+    },
+    {
+     "t0": 1797402129.983,
+     "frames": 601,
+     "skipped": 0,
+     "gpu_ms_median": 4.36,
+     "gpu_ms_p95": 7.288875,
+     "raf_gap_ms_median": 16.660000000003492
+    },
+    {
+     "t0": 1797402139.999,
+     "frames": 599,
+     "skipped": 0,
+     "gpu_ms_median": 4.953792,
+     "gpu_ms_p95": 7.516,
+     "raf_gap_ms_median": 16.660000000003492
+    }
+   ]
+  },
+  {
+   "method": "fqo0.8",
+   "n": 1000000,
+   "theta": 0.8,
+   "quad": true,
+   "eps": 0.1,
+   "loop_s": 60,
+   "hidden": false,
+   "windows": [
+    {
+     "t0": 1797402150.421,
+     "frames": 600,
+     "skipped": 1,
+     "gpu_ms_median": 10.532042,
+     "gpu_ms_p95": 11.187625,
+     "raf_gap_ms_median": 16.660000000003492
+    },
+    {
+     "t0": 1797402160.429,
+     "frames": 600,
+     "skipped": 0,
+     "gpu_ms_median": 10.494917,
+     "gpu_ms_p95": 11.451708,
+     "raf_gap_ms_median": 16.660000000003492
+    },
+    {
+     "t0": 1797402170.429,
+     "frames": 578,
+     "skipped": 22,
+     "gpu_ms_median": 13.431292,
+     "gpu_ms_p95": 14.659458,
+     "raf_gap_ms_median": 16.660000000003492
+    },
+    {
+     "t0": 1797402180.43,
+     "frames": 532,
+     "skipped": 68,
+     "gpu_ms_median": 14.167666,
+     "gpu_ms_p95": 14.801833,
+     "raf_gap_ms_median": 16.660000000003492
+    },
+    {
+     "t0": 1797402190.43,
+     "frames": 346,
+     "skipped": 255,
+     "gpu_ms_median": 15.300542,
+     "gpu_ms_p95": 16.057291,
+     "raf_gap_ms_median": 16.679999999993015
+    },
+    {
+     "t0": 1797402200.446,
+     "frames": 313,
+     "skipped": 286,
+     "gpu_ms_median": 16.562416,
+     "gpu_ms_p95": 23.707375,
+     "raf_gap_ms_median": 16.660000000003492
+    }
+   ]
+  }
+ ],
+ "hidden": false,
+ "timestamp_query": true,
+ "subgroup_sort": false,
+ "qpasses": 64,
+ "leaf": 4,
+ "finished": true
+}
