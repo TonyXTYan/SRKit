@@ -1043,6 +1043,73 @@ most frames.
 - Other machines will differ (core types, clock policy, Windows and Linux have no QoS classes). The tools record the
   machine and core types, so the same cases can be rerun there.
 
+## Round 13: slack work only in the frame's idle time
+
+Round 12 showed that the frame slows with how much else runs, through the clocks. Round 13 lets slack work run only
+between frames. `srkit-cputree gaps`: the slack work is the walk of a fixed 10⁶-body tree, in chunks of 256 bodies
+(about 0.3 ms on one core). In `gap` cases a slack thread starts a chunk only if its own running estimate of a chunk's
+time ends 0.5 ms before the next frame. The frame is round 12's. 10 s a case, laptop idle, mains power, thermal
+pressure Nominal throughout (710 samples). Raw: `results/round13/` (`gaps.jsonl`, `timeline.txt`,
+`powermetrics.csv`); full table: `python3 -I tools/summarise_r13.py`. Slack share is against the slack work alone,
+free, at user-interactive priority on every core (the first such run, 20:09).
+
+**Frame of 3 × 10⁴ bodies at 120 Hz (8.3 ms) on all 18 cores, user-interactive.** Alone: 3.80 ms median, 0.25 % late.
+
+| Slack work, 18 threads | Frame median / 99th pct / worst (ms) | Late | Slack share |
+|---|---|---:|---:|
+| user-interactive, free | 23.1 / 115 / 143 | 83 % | 85–86 % |
+| user-interactive, idle time only | 4.9 / 12.4 / 21.2 | 1.1 % | 24–25 % |
+| user-initiated, idle time only | 4.85 / 6.5 / 14.8 | 0.3 % | 25–26 % |
+| utility, idle time only | 4.0 / 5.3 / 13.9 | 0.25 % | 4–7 % |
+| background, idle time only | 3.8 / 5.8 / 16.4 | 0.7 % | 1–3 % |
+
+At user-initiated priority, gated slack work gets a quarter of the machine, with 0.3 % of frames late. Among round
+12's free-running splits, the closest options were utility slack (14–16 %, about 1 % late) or 6 user-initiated
+threads (35 %, 6 % late, a 7.0 ms frame). Gating is the better trade of the three. At utility or background
+priority, gating leaves almost nothing (1–7 %), since macOS confines those classes to one cluster as well.
+No chunk was mid-run when a frame started (0–0.02 on average).
+
+**The frame still slows by a quarter** (3.8 → 4.85 ms). With idle-time slack work, the Super cluster holds
+3.4–3.5 GHz and the Performance clusters 4.1–4.2 GHz (about 42 W). With the frame alone they reach 4.3 GHz;
+with free-running slack work they fall to 3.0 GHz and lower. 3.45 ÷ 4.26 ≈ 0.81 matches the frame's 1.28× for the
+most part. The rest may be the slack tree (about 10⁶ nodes) evicting the frame's data from the caches; not
+separated.
+
+**Other settings** (single runs, later in the block):
+
+| Case | Frame median | Late | Slack share |
+|---|---:|---:|---:|
+| frame on the 6 Super cores, user-initiated slack on the 12 others, free | 7.8 ms | 44 % | 66–68 % |
+| the same, idle time only | 6.1 ms | 0.2 % | 10–11 % |
+| frame on all 18, user-initiated idle-time slack on 9 | 4.9 ms | 1.1 % | 14 % |
+| frame on all 18, user-initiated idle-time slack on 6 | 4.1 ms | 0.4 % | 12–16 % |
+| margin 0 ms (18 slack threads) | 5.5 ms | 1.4 % | 13–23 % |
+| margin 2 ms | 5.2 ms | 1.0 % | 2–6 % |
+| chunks of 64 bodies | 5.6 ms | 1.3 % | 12–17 % |
+| chunks of 1,024 bodies | 5.3 ms | 0.4 % | 7–9 % |
+
+A frame on all cores finishes sooner and leaves larger gaps than one on the Super cores. These runs also drifted:
+the slack-alone reference measured 77–81 % at the end of the block against 100 % at its start. So the margin and
+chunk rows show direction only, against the earlier 0.5 ms and 256-body base. A wide margin wastes the gap. Small
+chunks cost overhead, and large ones fit the gap badly.
+
+**Frame of 10⁵ bodies at 60 Hz (16.7 ms):** alone, 10.5 ms and 3.5 % late. Gated slack work got 4–12 %, and the
+frame slowed to 11.3–14.9 ms with 2.5–19 % late (user-initiated: 13.3 ms, 7 % late, 6–12 %). Free slack work made
+every frame late. With little headroom, gating gives little: the frame leaves about 6 ms, and the lower clocks eat
+into it.
+
+**What this means (inferred; this M5 Max as a reference).**
+- For a frame with headroom, idle-time slack work at user-initiated priority is the best trade measured: about a
+  quarter of the machine, with the frame a quarter slower and nearly never late. The share grows with the frame's
+  headroom, so a light frame leaves the most for slack work.
+- A scheduler for regions outside the light cone would combine:
+  - deadline-ordered chunks of about 0.3 ms;
+  - a per-thread time estimate, checked against the next frame's start, not a gate closed from the frame thread
+    (its sleep overran, round 13's first version);
+  - utility or background priority only for work that can wait a long time.
+- Not tried: running the slack work's tree on a smaller working set (cache effects), and the frame on the GPU with the
+  CPU free for slack work, which is the likely shape of the game's frame.
+
 ## Next
 
 - **The GPU N-body backend, after round 10.** Built: the tree on the GPU (0.9 ms Metal, 1.1 ms Chrome, 2.2 ms Safari at
@@ -1069,7 +1136,7 @@ most frames.
   (`PM=`, a powermetrics log); `COOL=1` waits for Nominal before each case. Script: `tools/run_r12.sh`; tables:
   `tools/summarise_r12.py`. QoS is macOS-only: elsewhere the tool runs with no QoS (`"qos_supported": false`) until
   nice values or thread priorities are added.
-- **Slack work in the frame's idle time** (after round 12; built for round 13, not yet timed): `srkit-cputree gaps`
+- **Slack work in the frame's idle time** (after round 12; timed in round 13: a quarter of the machine at 0.3 % frames late): `srkit-cputree gaps`
   runs slack work in chunks of 256 bodies (about 0.3 ms on one core), free or only between frames. Each slack thread
   starts a chunk only if its own running estimate of a chunk's time ends `MARGIN_MS` (0.5) before the next frame.
   A first version closed a shared gate from the frame thread after a sleep. That sleep overran, so 12–16 of 18 slack
