@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 264" width="760" height="264" role="img" aria-labelledby="t d">
+<title id="t">Newtonian forces in f64, one core, 4,000 bodies</title><desc id="d">Horizontal bars of nanoseconds per pair for SRKit's scalar loop, the bit-identical SIMD kernel and the reordered SIMD kernel.</desc>
+<style>text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}.t{font-size:16px;font-weight:600}.st{font-size:12.5px}.ax{font-size:12px}.lab{font-size:12.5px;font-weight:600}.src{font-size:11px}.val{font-size:12px}.grid,.axis{stroke-width:1}.budget{stroke-width:1.5;stroke-dasharray:5 4}text{fill:#191919}.st,.ax,.src{fill:#5c5c5c}.grid{stroke:#e3e3e3}.axis{stroke:#9a9a9a}.budget{stroke:#5c5c5c}.f0{fill:#257de0}.l0{stroke:#257de0}.f1{fill:#f47230}.l1{stroke:#f47230}.f2{fill:#00b894}.l2{stroke:#00b894}@media (prefers-color-scheme: dark){text{fill:#efefef}.st,.ax,.src{fill:#a8a8a8}.grid{stroke:#383838}.axis{stroke:#6b6b6b}.budget{stroke:#a8a8a8}.f0{fill:#338ced}.l0{stroke:#338ced}.f1{fill:#e76624}.l1{stroke:#e76624}.f2{fill:#00a888}.l2{stroke:#00a888}}</style>
+<text class="t" x="16" y="26">Newtonian forces in f64, one core, 4,000 bodies</text>
+<text class="st" x="16" y="46">Measured. Nanoseconds per pair. Intel Xeon 2.1 GHz (cloud), SSE2, native. 16 Dec 2026 (round 17).</text>
+<text class="val" x="240" y="105.0" text-anchor="end">SRKit's own loop (scalar)</text>
+<path d="M250,88 h386.0 a4,4 0 0 1 4,4 v18 a4,4 0 0 1 -4,4 h-386.0 z" class="f0"/>
+<text class="val" x="646.0" y="105.0">4.76 ns · reference</text>
+<text class="val" x="240" y="145.0" text-anchor="end">SIMD, bit-identical (default)</text>
+<path d="M250,128 h247.5 a4,4 0 0 1 4,4 v18 a4,4 0 0 1 -4,4 h-247.5 z" class="f0"/>
+<text class="val" x="507.5" y="145.0">3.07 ns · same bits</text>
+<text class="val" x="240" y="185.0" text-anchor="end">SIMD, reordered (opt-in)</text>
+<path d="M250,168 h331.9 a4,4 0 0 1 4,4 v18 a4,4 0 0 1 -4,4 h-331.9 z" class="f0"/>
+<text class="val" x="591.9" y="185.0">4.1 ns · last bits differ</text>
+<line class="axis" x1="250" x2="250" y1="84" y2="198"/>
+<text class="src" x="16" y="250">Source: bench/results/charts/simd-exact-xeon.csv (bench/examples/time_exact.rs; bits: bench/tests/bitwise.rs)</text>
+</svg>

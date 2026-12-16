@@ -1318,6 +1318,65 @@ logs and the GPU trace are in `demo_SRKit_first_person` (branch `claude/crowd-sw
 
 The demo's default drawing is unchanged for now.
 
+## Round 17: no precision lost on the fast paths
+
+Run on 16 Dec 2026 in a cloud container (Intel Xeon at 2.1 GHz, SSE2, one core; Linux). The question: if SIMD and the
+GPU are to carry real work, do they give exactly the answers the scalar path gives? Two kinds of answer are checked.
+
+**Decisions** (which events arrive in a frame, in which order, on which exact millisecond tick) must be the same bytes
+on every path. The fast paths only pick candidates; the exact integer clock (`srkit_log::exact::arrival_tick`) settles
+each one. `tests/arrival_bytes.rs` builds three scenes (600, 600 and 400 events; at rest, 0.6 c and 0.3 c; 50 and
+2,000 ly; 120 and 60 Hz) and 1,326 windows, including 240 (80 a scene) that start or end exactly on an event's
+tick or one tick after it. For each window it compares the list of (event, tick) pairs from:
+
+- every event settled exactly;
+- the `f64` CPU filter, then settling;
+- an `f32` emulation of the WGSL `ARRIVE` kernel (`web/arrive.js`), raw and rebased, then settling.
+
+All are the same bytes (measured). The same windows, written to `web/arrive-ci.json`, run through the real WGSL
+kernel on a software GPU in CI (`web/ci_gpu.mjs`, section 5); a JavaScript `Math.fround` emulation of the kernel
+also matched all 2,652 window-and-mode runs locally (3,226 arrivals due, none missed).
+
+**Margins.** The GPU filter must never miss, so its window is widened by the worst `f32` error. WGSL allows 2.5 ulps
+for `/` and `sqrt` and lets the compiler fuse; 16 ulps a result is assumed. The margin is
+`max(1, ceil(2 × worst error / frame))` frames:
+
+| Scene | Raw `f32` events | Rebased arrival times |
+|---|---|---|
+| 50 ly, at rest, 120 Hz | 4 frames | 1 frame |
+| 50 ly, 0.6 c, 120 Hz | 4 frames | 1 frame |
+| 2,000 ly, 0.3 c, 60 Hz | 69 frames | 1 frame |
+
+With no margin the filter missed 127 arrivals in the 2,000 ly scene (`the_margin_is_needed`), so the margin is
+needed, and raw `f32` events far from the origin are not usable: rebase them first.
+
+**Geometry** (the `f64` N-body sum) should be bit-identical too. The earlier SIMD kernel (`simd64`) sums ordered pairs
+in lanes, a different order from SRKit's loop: within 1.5 × 10⁻¹⁵ of |a|, but 668 of 768 components differ in the last
+bits (measured). `src/simd.rs` now has `newton_pairs_exact64`, which keeps SRKit's order exactly: the same unordered
+pairs i < j, two pairs (i, j) and (i, j + 1) per lane; lane results are added to body i one at a time, in order; body
+j's update is a vector load, subtract and store, which is per lane and so exact; nothing is fused; the tail is scalar.
+`tests/bitwise.rs` checks it against `srkit_gravity::nbody::newtonian` bit for bit: 448 cases (n from 0 to 513, four
+pairs of G and softening, five spreads, mass decades, two seeds) and awkward layouts (lattice, ring, line, coincident
+bodies). Summing the two lanes together first instead makes both tests fail by 1 ulp, so the test can tell.
+
+It is also the fastest (`examples/time_exact.rs`, median of 9; `results/round17/xeon-time_exact.txt`):
+
+| ns a pair, Xeon SSE2, one core | n = 100 | n = 1,000 | n = 4,000 |
+|---|---|---|---|
+| SRKit's loop (`nb/srkit`) | 4.81 | 4.51 | 4.76 |
+| Bit-identical SIMD (`nb/exact64`) | 3.15 | 2.98 | 3.07 |
+| Reordered SIMD (`nb/simd64`) | 4.28 | 4.21 | 4.10 |
+| Ordered pairs, scalar (`nb/soa64`) | 7.77 | 8.00 | 8.47 |
+
+So on this machine bit-identity costs nothing: 1.55× SRKit's loop at n = 4,000 and 1.34× the reordered kernel, since
+unordered pairs do half the work (measured). Lanes are two wide in `f64` on SSE2, NEON and `simd128`. NEON is checked
+for bit-identity in CI on an Arm runner but not timed; `simd128` compiles but is neither run nor timed (both
+inferred to behave the same, since each lane is plain IEEE arithmetic).
+
+**Charts.** `tools/plot_performance.py` draws the measured figures (aberration, the gravity frame, the crowd, this
+round) as SVG into `docs/img/perf/`, from `results/scale/summary.md` and `results/charts/*.csv`. Each chart names its
+machine, browser, date and source.
+
 ## Next
 
 **In CI since 16 Dec 2026** (on every push, standard runners, no GPU): the CPU fast paths against SRKit's `f64` paths
@@ -1381,9 +1440,9 @@ its structure is checked after every build. The Metal code and the later rounds'
   light-cone meetings take 0.06 ms on the GPU), and neither is fill. Points drawn inside the view's own render pass
   are; in their own pass, 10⁶ hold 120 fps in Chrome and Safari. Still open: the VR path (it still draws in the
   view's pass), native retina resolution, other devices, and Safari failing at 10⁵ with HDR off (one run).
-- **Ship the `simd128` build**, and the explicit SIMD kernels (`src/simd.rs`) in SRKit's own N-body loop; both are
-  bench-only for now. The engine's loop would then do ordered pairs in lanes, which changes the summation order, so
-  bit-identity between native and wasm needs the same lane order on both (inferred; to check with `tools/bits.js`).
+- **Ship the `simd128` build**, and the bit-identical SIMD kernel (`newton_pairs_exact64`, round 17) as SRKit's own
+  N-body loop; both are bench-only for now. Because it adds lanes in scalar order, native and wasm stay bit-identical
+  with no extra rule. Time it on NEON and in browsers first.
 - **Threads**: WebAssembly threads for the pair loop need a cross-origin-isolated page. GitHub Pages cannot set those
   headers itself, so this is inferred to need a service worker. Natively, 18 threads gave 10–14× over one core.
 - **Keep GPU outputs on the GPU.** Browser read-back costs 0.4 ms plus 5 to 10 ns an item. For aberration and

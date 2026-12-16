@@ -6,6 +6,26 @@ on are in [`BATCH.md`](BATCH.md) (rounds 1–16) and summarised for users in
 
 ## What has to stay true
 
+**The precision contract (Tony, 16 Dec 2026: "if we are actually going to deploy this on GPU and SIMD ... we don't
+lose any precision. Perhaps the benchmark should also check that they produce byte identical results").** Round 17
+(`BATCH.md`) built and checked it:
+
+- **Decisions are the same bytes on every path.** Which events arrive in a window, in which order, and on which exact
+  millisecond tick, is the same whether every event is settled exactly, the `f64` CPU filter picks the candidates, or
+  the GPU's `f32` filter does. Checked to the byte over 1,326 windows in three scenes (rest, 0.6 c and 0.3 c; 50 and
+  2,000 ly), including windows whose ends sit exactly on an event's tick: `bench/tests/arrival_bytes.rs` (CI, native)
+  and `bench/web/ci_gpu.mjs` (CI, the real WGSL on a software GPU).
+- **The GPU filter never misses.** Its margin must cover the worst `f32` error. With 16 `f32` ulps assumed (WGSL
+  allows 2.5 for `/` and `sqrt`, and fusing), that is 1 frame for rebased arrival times, 4 frames at 50 ly and 69 at
+  2,000 ly for raw `f32` events: so rebase (section 4 below). With no margin the filter missed 127 arrivals in the
+  2,000 ly scene's windows: the margin is what makes it safe.
+- **SIMD in `f64` is bit-identical by default.** `simd::newton_pairs_exact64` gives every bit of SRKit's
+  `nbody::accelerations` (Newtonian), and was faster, not slower, than SRKit's own loop: 3.07 against 4.76 ns a pair
+  at 4,000 bodies (1.55×, measured on a 2.1 GHz Xeon, SSE2, one core). The bits are checked in CI on `x86_64` (SSE2)
+  and `aarch64` (NEON). NEON and `simd128` speeds are not measured yet.
+- **The reordered SIMD loop is opt-in and named so.** `newton_simd64` differs from SRKit in the last bits (668 of
+  768 components at 256 bodies, worst 1.5 × 10⁻¹⁵ of |a|, measured) and is never a default.
+
 **Nothing here removes, replaces or bypasses SRKit's exact integer types.** The causal clocks (`causal::Clock384`
 to `Clock1024`, their `Timestamp` and `Duration`, the integer grid `GridVec`) and the exact arrival check
 (`srkit_log::exact::arrival_tick`, `causal::settle_arrival`) stay as they are, on the CPU, and stay the only things
@@ -61,15 +81,16 @@ To check before merging: `tools/bits.js` on both builds. Auto-vectorisation shou
 ### 3. Explicit SIMD in the N-body pair loop
 
 `bench/src/simd.rs` runs at 3.4–3.6× the current `f64` loop in `f32` lanes and 1.4–1.6× in `f64` lanes (one core,
-measured). Only the `f64` lane version can join the crates: `f32` forces would break the reference.
+measured, M5 Max). Only `f64` lanes can join the crates: `f32` forces would break the reference.
 
-The catch: lanes add the pair forces in a different order from the scalar loop, so results change in the last bits.
-This is about `f64` force sums only: floating-point addition is not associative, so a different order rounds
-differently, about one part in 10¹⁶ per sum. Integer arithmetic has no such effect (any order gives the same exact
-answer), and the exact clocks are not in this loop anyway.
-To keep native and wasm identical, both builds must use the same lane width and the same reduction order
-(inferred; to check with `tools/bits.js` on x86-64 and aarch64). The scalar loop stays as the reference in tests.
-Open question for Tony below.
+Settled by round 17: the `f64` version that joins the crates is the **bit-identical** one,
+`newton_pairs_exact64`. Its two lanes are two different pairs `(i, j)` and `(i, j+1)`, never two terms of one body's
+sum, so every body's sum is added in SRKit's order; `√` and `/` are correctly rounded in every SIMD set, and nothing
+is fused. It needs no change to the determinism contract. The reordered loop (`newton_simd64`, lanes summing
+different terms of one body, fused on `aarch64`) stays in `bench/` as an opt-in, named non-bitwise, if at all.
+Floating-point addition is not associative, which is why the reordered loop differs; integer arithmetic has no such
+effect, and the exact clocks are not in this loop anyway. Still to do: time it on NEON and in `simd128`, and check
+native against wasm with `tools/bits.js` once it is in a crate.
 
 ### 4. The WebGPU kernels as a JavaScript module
 
@@ -106,6 +127,9 @@ each body's sources over a threadgroup below about 10⁴ bodies (inferred to hel
 ## Open questions for Tony
 
 1. Is a GPU module outside the determinism contract acceptable inside SRKit, or should it be a separate package?
-2. For explicit SIMD in the `f64` pair loop: accept results that differ in the last bits from today's scalar loop
-   (same on every platform once lane order is fixed), or keep the scalar loop as the default and SIMD as an option?
+   (Partly settled by Tony's request of 16 Dec: GPU kernels may only estimate and draw; every decision taken from
+   them is exact and byte-identical to the CPU's, and CI checks it. Where the module lives is still open.)
+2. ~~For explicit SIMD in the `f64` pair loop: accept results that differ in the last bits, or keep the scalar loop as
+   the default?~~ Settled by Tony's request of 16 Dec ("we don't lose any precision"): the default is bit-identical
+   to the scalar loop, and round 17 showed it costs nothing (it is faster). Any reordered mode is opt-in.
 3. Should `packRelative` live in `srkit-core` (general) or in `srkit-gravity` (bodies only)?

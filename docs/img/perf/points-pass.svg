@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" width="760" height="420" role="img" aria-labelledby="t d">
+<title id="t">Drawing n points: in the view's render pass, or their own</title><desc id="d">Log-log line chart of GPU milliseconds a frame against the number of points, for points drawn in their own pass and in the view's pass with and without HDR.</desc>
+<style>text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}.t{font-size:16px;font-weight:600}.st{font-size:12.5px}.ax{font-size:12px}.lab{font-size:12.5px;font-weight:600}.src{font-size:11px}.val{font-size:12px}.grid,.axis{stroke-width:1}.budget{stroke-width:1.5;stroke-dasharray:5 4}text{fill:#191919}.st,.ax,.src{fill:#5c5c5c}.grid{stroke:#e3e3e3}.axis{stroke:#9a9a9a}.budget{stroke:#5c5c5c}.f0{fill:#257de0}.l0{stroke:#257de0}.f1{fill:#f47230}.l1{stroke:#f47230}.f2{fill:#00b894}.l2{stroke:#00b894}@media (prefers-color-scheme: dark){text{fill:#efefef}.st,.ax,.src{fill:#a8a8a8}.grid{stroke:#383838}.axis{stroke:#6b6b6b}.budget{stroke:#a8a8a8}.f0{fill:#338ced}.l0{stroke:#338ced}.f1{fill:#e76624}.l1{stroke:#e76624}.f2{fill:#00a888}.l2{stroke:#00a888}}</style>
+<text class="t" x="16" y="26">Drawing n points: in the view's render pass, or their own</text>
+<text class="st" x="16" y="46">Measured. Chrome 159 on an Apple M5 Max, macOS 27.2. 16 Dec 2026. Ringed: missed 120 fps.</text>
+<line class="grid" x1="78" x2="550" y1="328.0" y2="328.0"/>
+<text class="ax" x="70" y="332.0" text-anchor="end">1 ms</text>
+<line class="grid" x1="78" x2="550" y1="205.0" y2="205.0"/>
+<text class="ax" x="70" y="209.0" text-anchor="end">10 ms</text>
+<line class="grid" x1="78" x2="550" y1="82.0" y2="82.0"/>
+<text class="ax" x="70" y="86.0" text-anchor="end">100 ms</text>
+<text class="ax" x="78.0" y="346" text-anchor="middle">10⁴</text>
+<text class="ax" x="314.0" y="346" text-anchor="middle">10⁵</text>
+<text class="ax" x="550.0" y="346" text-anchor="middle">10⁶</text>
+<line class="axis" x1="78" x2="550" y1="328" y2="328"/>
+<text class="ax" x="314" y="366" text-anchor="middle">points drawn</text>
+<text class="ax" x="16" y="74">GPU time a frame</text>
+<line class="budget" x1="78" x2="550" y1="214.8" y2="214.8"/>
+<text class="ax" x="84" y="229.8">120 Hz frame, 8.3 ms</text>
+<path d="M78.0,280.8 L190.6,271.5 L314.0,270.8 L426.6,279.9 L550.0,273.2" fill="none" class="l0" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="78.0" cy="280.8" r="4" class="f0"/>
+<circle cx="190.6" cy="271.5" r="4" class="f0"/>
+<circle cx="314.0" cy="270.8" r="4" class="f0"/>
+<circle cx="426.6" cy="279.9" r="4" class="f0"/>
+<circle cx="550.0" cy="273.2" r="4" class="f0"/>
+<path d="M78.0,256.7 L190.6,249.2 L314.0,221.0 L426.6,119.3" fill="none" class="l2" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="78.0" cy="256.7" r="4" class="f2"/>
+<circle cx="190.6" cy="249.2" r="4" class="f2"/>
+<circle cx="314.0" cy="221.0" r="4" class="f2"/>
+<circle cx="426.6" cy="119.3" r="4" class="f2"/>
+<path d="M78.0,250.2 L190.6,248.6 L314.0,194.7" fill="none" class="l1" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="78.0" cy="250.2" r="4" class="f1"/>
+<circle cx="190.6" cy="248.6" r="4" class="f1"/>
+<circle cx="314.0" cy="194.7" r="4" class="f1"/>
+<circle cx="426.6" cy="119.3" r="8" fill="none" class="l2" stroke-width="2"/>
+<circle cx="314.0" cy="194.7" r="8" fill="none" class="l1" stroke-width="2"/>
+<rect x="556" y="110.3" width="10" height="10" rx="2" class="f2"/>
+<text class="lab" x="570" y="119.3">Same pass, HDR off</text>
+<rect x="556" y="185.7" width="10" height="10" rx="2" class="f1"/>
+<text class="lab" x="570" y="194.7">Same pass, HDR on</text>
+<rect x="556" y="264.2" width="10" height="10" rx="2" class="f0"/>
+<text class="lab" x="570" y="273.2">Own pass</text>
+<text class="src" x="16" y="406">Source: bench/results/charts/crowd-chrome.csv (a first-person demo built on SRKit; one run per step)</text>
+</svg>
