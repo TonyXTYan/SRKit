@@ -1337,6 +1337,10 @@ All are the same bytes (measured). The same windows, written to `web/arrive-ci.j
 kernel on a software GPU in CI (`web/ci_gpu.mjs`, section 5); a JavaScript `Math.fround` emulation of the kernel
 also matched all 2,652 window-and-mode runs locally (3,226 arrivals due, none missed).
 
+**Same bits on every machine.** The first CI run on an Arm runner (`aarch64`) made a slightly different test scene
+from `x86_64`: the scene generator (`src/arrive.rs`) used the platform's `sin`, `cos` and `cbrt`. It now uses `libm`,
+as SRKit does, and the fixture is the same on both (measured in CI). The decisions themselves had agreed on Arm too.
+
 **Margins.** The GPU filter must never miss, so its window is widened by the worst `f32` error. WGSL allows 2.5 ulps
 for `/` and `sqrt` and lets the compiler fuse; 16 ulps a result is assumed. The margin is
 `max(1, ceil(2 × worst error / frame))` frames:

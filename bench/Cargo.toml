@@ -24,6 +24,8 @@ path = "src/bin/batch.rs"
 srkit-core = { path = "../crates/srkit-core", features = ["std"] }
 srkit-gravity = { path = "../crates/srkit-gravity" }
 srkit-log = { path = "../crates/srkit-log" }
+# the scenes use the same pure-Rust maths as SRKit, so they are the same bits on every machine
+libm = "=0.2.15"
 num-bigint = { version = "=0.4.6", default-features = false }
 num-traits = { version = "=0.2.19", default-features = false }
 

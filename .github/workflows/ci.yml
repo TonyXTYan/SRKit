@@ -74,7 +74,7 @@ jobs:
         env:
           CARGO_PROFILE_RELEASE_LTO: 'false'
           CARGO_PROFILE_RELEASE_PANIC: unwind
-        run: cargo test --release --locked --test accuracy --test bitwise --test arrival_bytes -- --nocapture
+        run: cargo test --release --locked --no-fail-fast --test accuracy --test bitwise --test arrival_bytes -- --nocapture
 
   python:
     name: Python binding and the oracle
