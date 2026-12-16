@@ -16,6 +16,12 @@ Scaling (round 6 of BATCH.md): every compute path from 10 to 10⁶ items, ramped
     python3 -I web/server.py      # then open http://localhost:8765/?label=chrome (keep the page visible)
     python numpy_bench.py; python3 -I summarise_scale.py > results/scale/summary.md
 
+The GPU N-body prototype (round 7): tiled and split direct sums and Barnes–Hut, in Metal and WebGPU.
+
+    swiftc -O -o gpu/nbody_gpu gpu/nbody_gpu.swift -framework Metal
+    gpu/nbody_gpu tiled,split,bh,bh0.7 10,100,1000,10000,100000,1000000 30 cube      # or plummer; a 5th argument: offset in radii
+    python3 -I web/server.py      # then http://localhost:8765/nbody.html?label=chrome (keep the page visible)
+
 Python needs `gmpy2` and `mpmath` (`PYTHON=/path/to/python bash run_all.sh` to pick an interpreter that has them).
 
 ## What is timed

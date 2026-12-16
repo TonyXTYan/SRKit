@@ -1,0 +1,58 @@
+{
+ "label": "r7-safari-tiled1e6",
+ "dist": "cube",
+ "offset": 0,
+ "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+ "rows": [
+  {
+   "method": "tiled",
+   "n": 1000000,
+   "dist": "cube",
+   "offset": 0,
+   "gpu_ms": 5328.4,
+   "K": 1,
+   "rel_max": 0.0005409855666268463,
+   "rel_median": 1.1844846609896382e-05,
+   "err_over_typical_max": 0.024254463929464974,
+   "sampled": 301,
+   "hidden": false,
+   "epoch_end": 1797386366.416,
+   "system_before": {
+    "time": "12:59:03",
+    "mem_total_gb": 137.4,
+    "mem_available_gb": 61.6,
+    "mem_pressure": 1,
+    "swap_used": "0.00M",
+    "cpu_pct": 649,
+    "gpu_util_pct": 14,
+    "gpu_mem_gb": 1.45,
+    "thermal": 1,
+    "risky": false
+   },
+   "system_after": {
+    "time": "12:59:26",
+    "mem_total_gb": 137.4,
+    "mem_available_gb": 59.8,
+    "mem_pressure": 1,
+    "swap_used": "0.00M",
+    "cpu_pct": 535,
+    "gpu_util_pct": 100,
+    "gpu_mem_gb": 2.01,
+    "thermal": 1,
+    "risky": false
+   }
+  }
+ ],
+ "visibility": [
+  {
+   "epoch": 1797386342.688,
+   "state": "visible"
+  }
+ ],
+ "adapter": {
+  "vendor": "apple",
+  "architecture": "apple",
+  "maxBufferSize": 2147483644
+ },
+ "finished": true
+}

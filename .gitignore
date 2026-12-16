@@ -6,3 +6,4 @@ _site/
 /bench/target-simd/
 /bench/gpu/metal_bench
 /bench/tools/thermal
+/bench/gpu/nbody_gpu

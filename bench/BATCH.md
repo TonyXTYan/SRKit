@@ -272,14 +272,139 @@ memory limit; time was the only limit.
   (browsers). A worldline sighting takes 164 ns native and 175–185 ns in the browsers, 14–15× faster than the naive
   solver.
 
+## Round 7: a GPU Newtonian force pass, prototyped
+
+The three limits round 6 found, each fixed in a prototype and measured on the same M5 Max, in Metal (native) and
+WebGPU (Chrome 159, Safari 27.2). All kernels are `f32` and are checked against the direct sum in `f64` on the CPU,
+over up to 2,000 sampled bodies (300 at 10⁶ in the browsers). Code: `gpu/nbody_gpu.swift` (Metal) and
+`web/nbody.html` + `web/nbody.js` (WebGPU, the same kernels in WGSL). Raw results: `results/round7/` (Metal, with the
+system state before and after every step) and `results/round7/web-r7-*.json` (browsers, with the page's visibility
+log). Each size was ramped from 10 with the system check of round 6 before it. Nothing came close to a limit: about
+60 GB stayed available throughout, there was no swap, and the thermal state reached "fair" at most.
+
+Two fixes to round 6's method came first. **The GPU is now warmed for 0.2 s before timing.** Round 6 timed short
+passes at idle clocks: its tiled kernel took 0.25 ms at 1,000 bodies, and 0.052 ms warm. **Errors are now also given
+against the typical force**: |Δa| over the median |a| of the sampled bodies. The relative error |Δa| / |a| is large
+for bodies whose net force nearly cancels, such as those near the middle of a uniform cluster, and says little about
+how far a body's path would go wrong.
+
+### 1. Relative coordinates (all methods)
+
+Positions are converted to `f32` relative to the cluster's centre of mass, worked out in `f64`. The 1PN terms stay
+on the CPU in `f64`.
+
+| cluster 1,000 radii from the origin | relative error, max / median | max error over typical force |
+|---|---:|---:|
+| 4,096 bodies, raw coordinates | 8.2 × 10⁻³ / 5.3 × 10⁻⁵ | 4.6 × 10⁻² |
+| 4,096 bodies, re-centred | 9.0 × 10⁻⁶ / 8.1 × 10⁻⁷ | 9.5 × 10⁻⁵ |
+| 10⁵ bodies, raw coordinates | 4.5 × 10⁻² / 7.9 × 10⁻⁵ | **0.62** |
+| 10⁵ bodies, re-centred | 5.5 × 10⁻⁵ / 3.8 × 10⁻⁶ | 7.5 × 10⁻⁴ |
+
+Without re-centring, the worst body at 10⁵ is off by 62 % of a typical force. With it, the result is as good as a
+cluster at the origin.
+
+### 2. Filling the GPU at small N: the split kernel
+
+The tiled kernel runs one thread a target, so 1,000 bodies make 4 threadgroups for a 40-core GPU. The split kernel
+runs a 2D grid of targets × S slices of the sources. Each slice writes a partial sum, and a second pass adds the
+slices in a fixed order, so the result does not depend on scheduling. S is swept (1, 2, 4, ...) and the fastest is
+kept.
+
+| bodies | tiled: Metal / Chrome / Safari (ms) | split: Metal / Chrome / Safari (ms) | best S (Metal) | gain, Metal |
+|---:|---:|---:|---:|---:|
+| 1,000 | 0.052 / 0.059 / 0.089 | **0.011** / 0.014 / 0.020 | 8 | 4.9× |
+| 3,000 | 0.154 / 0.171 / 0.256 | **0.029** / 0.069 / 0.049 | 16 | 5.4× |
+| 10,000 | 0.571 / 0.662 / 0.893 | **0.222** / 0.721 / 0.768 | 32 | 2.6× |
+| 30,000 | 2.92 / 4.16 / 4.54 | **2.14** / 7.64 / 6.65 | 16 | 1.4× |
+| 100,000 | 25.7 / 38.0 / 40.1 | 24.7 / 71 / 69 | 32 | 1.0× |
+
+The tiled direct sum at 10⁶ took 3.0 s in Metal, 6.2 s in Chrome and 5.3 s in Safari (Safari's
+first try at that step was hidden for 3 s and was rerun visible).
+
+In Metal the split kernel wins up to about 3 × 10⁴ bodies, and a direct sum then fits a 120 Hz frame (8.3 ms) up to
+about 3–5 × 10⁴. In the browsers it wins by 3–4× at 1,000 to 3,000 bodies. From 10⁴ up, its browser timings moved
+between the slice sweep and the final measurement (at 10⁴ in Chrome, 0.47 ms at S = 2 in the sweep and 0.72 ms
+after), so above 3,000 the browser figures say "no reliable gain", not "slower". Its errors are those of the tiled
+kernel.
+
+### 3. Barnes–Hut: an octree on the CPU, walked on the GPU
+
+- **The tree** is built on the CPU: Morton codes (21 bits an axis in Swift, 16 in JS), a sort, then an octree with
+  leaves of at most 16 bodies and a monopole (mass and centre of mass, in `f64`, then `f32`) at every node.
+- **The walk** runs on the GPU, one thread a body, in Morton order, without a stack. Each node stores the index of
+  the node after its subtree, so "open" is the next node and "accept" jumps.
+- **The acceptance rule:** a node counts as one mass when its side l < θ d and the body is outside its box, with d
+  the distance to its centre of mass.
+
+The JS tree builder was checked separately: every body sits in exactly one leaf, the walk ends, and a CPU walk of it
+matches the direct sum to the same error as the Swift tree.
+
+**Uniform cube**, GPU time a pass in ms (Metal / Chrome / Safari) and CPU tree build:
+
+| bodies | θ = 0.5 | θ = 0.7 | tree build: Swift / JS (ms) | direct sum, Metal (ms) |
+|---:|---:|---:|---:|---:|
+| 10⁴ | 0.50 / 0.61 / 0.84 | 0.22 / 0.27 / 0.36 | 0.9 / 3–4 | 0.57 |
+| 10⁵ | 1.57 / 2.03 / 2.46 | 0.62 / 0.88 / 1.01 | 12.5 / 31–38 | 25.7 |
+| 3 × 10⁵ | 6.0 / 7.9 / 9.2 | 2.35 / 3.71 / 3.91 | 34 / 85–92 | 225 |
+| **10⁶** | **15.0** / 24.7 / 25.4 | **5.8** / 9.0 / 10.0 | 154 / 311–435 | 3,041 |
+
+**Plummer sphere** (centrally concentrated, like a star cluster), Metal only:
+
+| bodies | θ = 0.5 | θ = 0.7 | tree build (ms) |
+|---:|---:|---:|---:|
+| 10⁵ | 6.9 | 2.6 | 11 |
+| 3 × 10⁵ | 22.9 | 7.1 | 33 |
+| 10⁶ | 70 | 17.7 | 139 |
+
+**Accuracy** (Metal and both browsers agree to two figures):
+
+| θ | relative error, median | max error over typical force |
+|---:|---:|---:|
+| 0.5 | 5 × 10⁻⁴ to 1.3 × 10⁻³ | 1.3 × 10⁻³ to 5.9 × 10⁻³ |
+| 0.7 | 1.7 × 10⁻³ to 4 × 10⁻³ | 5 × 10⁻³ to 3 × 10⁻² |
+| direct sum, `f32` | 10⁻⁷ to 10⁻⁵ | 10⁻⁶ to 10⁻³ |
+
+These are usual figures for a monopole-only tree. A quadrupole term at every node would cut them by roughly 10× at
+the same θ (inferred, not built).
+
+### What this gives the renderer
+
+- **A million bodies fit a 120 Hz frame on the GPU**: Barnes–Hut at θ = 0.7 walks 10⁶ bodies of a uniform cluster in
+  5.8 ms in Metal and 9–10 ms in the browsers. At θ = 0.5 it fits 60 Hz (15 ms in Metal, 25 ms in the browsers).
+- **Concentrated clusters cost 3–5× more** (Plummer, 10⁶: 18 ms at θ = 0.7), because the dense core puts many bodies
+  in few leaves. Smaller leaves there, or a leaf size that depends on depth, are untried.
+- **The tree build is now the wall.** It takes 140–155 ms on one CPU core in Swift and 310–435 ms in JS for 10⁶
+  bodies. It has to move to the GPU (a Morton sort and a radix-tree build, Karras 2012). Failing that, it can be
+  rebuilt every k frames on a worker while the node masses and centres are refitted each frame, which a body's
+  closed-form worldline makes cheap (inferred).
+- **Below about 3 × 10⁴ bodies, use the split direct sum.** It is exact to `f32`, deterministic in its summation
+  order, and 0.01–2 ms. Barnes–Hut only pays from about 10⁴ bodies (cube: 0.50 against 0.22 ms at 10⁴ for split
+  against θ = 0.5; 1.6 against 25 ms at 10⁵).
+
+### The one large error at 10⁶, traced
+
+At 10⁶ the browsers' tiled pass had one sampled body of 300 off by 2.4 % of a typical force. That is 2.4 × 10⁻²,
+against 3 × 10⁻⁴ for the worst of Metal's 2,000 samples, which are a different set of bodies. Chrome and Safari agree
+on it exactly, and `tools/f32_outlier.py` reproduces it: the same bodies in numpy, the GPU's `f32` arithmetic summed
+in the same order, give 2.426 × 10⁻² against the browsers' 2.425 × 10⁻².
+
+The body (index 96,657) has a neighbour 0.021 away, whose pull alone is about 47× a typical force. Rounding the
+positions to `f32` (about 6 × 10⁻⁶ at a size of 100) moves that separation, and `f32` rounding of its 1/r³ adds to
+it, which sets the whole sum 2.4 % of a typical force off. Rounding the separations alone gives 4.9 × 10⁻³. The four
+next-worst sampled bodies have no neighbour closer than 0.14 and are within 2 × 10⁻⁵.
+
+So this is `f32` at a close pair, not a bug. Softening, or adding the few nearest neighbours' pull in `f64`, would
+remove it. Any `f32` force pass has it, the tree walk included, since its leaves are direct sums.
+
 ## Next
 
-- **A GPU backend for N-body**, in this order:
-  - relative coordinates: round 6 measured 1.7 × 10⁻² error without them and 10⁻⁵ with them;
-  - a decomposition that fills the GPU at small N: split each body's sources over a threadgroup, since 1,000 bodies
-    make only 4 threadgroups on a 40-core GPU;
-  - then an O(N log N) method (Barnes–Hut or particle–mesh), or forces updated less often than frames, because a
-    direct sum fits a 120 Hz frame only up to about 2–3 × 10⁴ bodies.
+- **The GPU N-body backend, after round 7.** Built so far: relative coordinates, the split direct sum for small N,
+  and Barnes–Hut with the tree on the CPU. Still to do, in order:
+  - the tree build on the GPU (Morton sort, then a Karras radix tree), or a rebuild every k frames on a worker with
+    the node masses refitted each frame: at 10⁶ the CPU build (140–435 ms) is now the wall, not the walk (6–25 ms);
+  - quadrupole moments at each node, about 10× less error at the same θ (inferred);
+  - softening, or the nearest neighbours' pull in `f64`, for close pairs (the 2.4 % case of round 7);
+  - smaller or depth-dependent leaves for concentrated clusters (Plummer costs 3–5× a uniform cube).
 
   The `f64` CPU path stays the reference, and 1PN terms stay on the CPU in `f64`.
 - **The first-person renderer at many bodies**: per-body relativity is not its limit (10⁶ light-cone meetings take
