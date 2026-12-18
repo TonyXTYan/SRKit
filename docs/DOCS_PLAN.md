@@ -1,8 +1,10 @@
 # Plan: an SRKit documentation section
 
-Status: plan only (15 Dec 2026). Nothing here is built or published yet. The site at
-tonyxtyan.github.io/SRKit/ is built from `site/` by `tools/build_site.sh`; this plan adds `/SRKit/docs/` to
-the same build.
+Status (18 Dec 2026): delivered except one item. `/SRKit/docs/` is built by `tools/build_site.sh` and published
+from `main`: the conventions page, a performance page, seven worked examples checked against the oracle in CI, and
+the Rust, JavaScript and Python references. Still open: the missing Rust docs in `srkit-core`, `srkit-log` and
+`srkit-wasm` (section 6, item 5). Sections 1 to 5 are the plan as written on 15 Dec; section 6 has the status of
+each step.
 
 ## 1. What exists today (surveyed on main e5b54d5)
 
@@ -87,7 +89,7 @@ run in a Node script in CI (`tools/check_examples.js`) that reads the stated val
 copying them, so a changed oracle row fails the example, not just the crate test. Example 4's SR-95 and
 example 2's SR-76/77 are not covered by any crate test today; the example would be their first test in CI.
 
-## 6. Order of work, and where it stands (15 Dec 2026)
+## 6. Order of work, and where it stands (updated 18 Dec 2026)
 
 1. Done: the rustdoc warning (`plan::line` link) and the stale Timestamp text are fixed; `cargo doc -D warnings`
    is in CI. The `missing_docs` lint is not added yet: CI runs clippy with `-D warnings`, so even `warn` would fail
@@ -99,7 +101,12 @@ example 2's SR-76/77 are not covered by any crate test today; the example would 
    rustdoc, TypeDoc from `js/srkit.d.ts`, and a Python reference from the stubs (`tools/pyi_to_md.py`, stdlib
    `ast` only, in place of pdoc, which would need the compiled module). Every relative link on the landing page
    and the docs pages is checked to exist.
-5. Next: fill the 170 missing Rust docs, then deny the lint.
-6. Done on the gravity branch (lands with `srkit-gravity`): `SRKit.gravity` in `js/srkit.d.ts`, example 07
+5. Open: fill the missing Rust docs, then deny the lint. `srkit-flrw`, `srkit-gr` and `srkit-gravity` deny
+   `missing_docs` and `srkit-edu` warns on it; `srkit-core`, `srkit-log` and `srkit-wasm` do not set it. Counted
+   with `RUSTFLAGS="-W missing_docs" cargo check` on main 880158e: 183 items in `srkit-core` (151 on 15 Dec; the new
+   modules added more), and a few more in `srkit-log` and `srkit-wasm`.
+6. Done, on `main` since `srkit-gravity` merged (c1339d1): `SRKit.gravity` in `js/srkit.d.ts`, example 07
    (Mercury's perihelion, SR-166, and the retarded pull, SR-167), a conventions section saying that gravity is a
    weak-field patch in flat spacetime, not general relativity, and a row in the landing page's crate table.
+7. Done (16 Dec, not in the original plan): `docs/performance.md`, what runs where and why, from the benchmarks in
+   `bench/`, with charts in `docs/img/perf/`.

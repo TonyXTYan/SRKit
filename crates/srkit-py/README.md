@@ -215,7 +215,8 @@ flat lists of floats otherwise (`at_many` then gives three floats per time).
 `python -m pytest -q` runs:
 
 - the physics oracle: the 47 rows of `oracle/oracle.csv` that are special relativity, optics or
-  exact timekeeping (the same rows as the Rust core's oracle test), recomputed through the Python API at each
+  exact timekeeping (the same rows as the Rust core's `tests/oracle.rs`; the core's other oracle rows, for the
+  modules below that are not bound, are not), recomputed through the Python API at each
   row's tolerance;
 - identities through the bindings: proper time inverts coordinate time, light-cone roots lie on the cone,
   worldline queries agree with segment queries, vectorised methods equal the scalar ones bit for bit, with and
@@ -236,7 +237,10 @@ Rust checks, from this directory: `cargo clippy --all-targets -- -D warnings` an
 ## Not here yet
 
 - Astropy `Quantity` adapters (named in the package plan as optional).
-- `srkit-flrw` and `srkit-gr` (cosmology and closed-form gravity) are separate crates and are not bound.
+- `srkit-flrw`, `srkit-gr`, `srkit-gravity` and `srkit-log` (cosmology, closed-form GR scalars, the N-body gravity
+  patch on special relativity, and the event log) are separate crates and are not bound.
 - From the core: `frames.RestFrame` and four-vector arithmetic (use `kinematics.boost` and
-  `kinematics.boost_rapidity`), and the root finders in `roots`.
+  `kinematics.boost_rapidity`), the root finders in `roots`, Lorentz transformations and `Attitude` (`lorentz`),
+  rigid bodies (`body`), collisions (`collide`), shots (`shoot`), and the batch calls (`optics::Aberration`,
+  `body::InertialView`). The JavaScript binding has these.
 - Wheels for other platforms: only a local Linux build has been made and tested.

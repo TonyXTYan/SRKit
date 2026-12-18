@@ -8,8 +8,8 @@ not been tested.
 
 - **GPU: yes, bit for bit.** A WGSL kernel (`web/clocks_gpu.mjs`) computes SRKit's exact arrival decision, and the
   causal order with it, for 384-, 512-, 768- and 1,024-bit clocks, in 32-bit limbs. On every test vector (74,139
-  items in 94 sets, below) its output is SRKit's word for word (measured, in CI, on a software GPU). Its speed on a
-  real GPU has not been measured.
+  items in 94 sets, below) its output is SRKit's word for word (measured, in CI, on a software GPU, and by hand on an
+  Apple M5 Max; see the end). Its speed on a real GPU has not been measured.
 - **CPU SIMD: correct, but slower than SRKit's own check.** The same arithmetic in 8 lanes is bytewise equal to SRKit
   and runs at about half the speed of SRKit's scalar `arrived_at` with AVX2, a third without it (measured, table
   below). Keep the scalar path.
@@ -172,6 +172,6 @@ with the commands above. Correctness only: the machine was in use, so no timing 
 - **Metal.** Not written: CI has no Apple GPU to test it on, and the WGSL already runs on Apple GPUs through WebGPU
   (Safari, Chrome, Dawn). A Metal port would be mechanical, since the kernel uses only 32-bit words (*inferred*).
 - **Settling on the GPU**, `light_ticks_at` and `first_arrival` (above).
-- **A compacted output** and a measurement on a real GPU (above).
+- **A compacted output** and a timing on a real GPU (above; the M5 Max run checked correctness only).
 - **Nothing moves into the crates.** If it ever does, the scalar CPU check stays the reference and these vectors
   become the test.

@@ -1,3 +1,5 @@
+> DEPRECATED 2026-12-18: superseded by oracle/README.md — branch notes from 7 Dec; `claude/a5-ws-oracle` is merged into main, its rules (CITED, `published-*`) are in the README, and the counts below are from a 228-row table (274 rows now).
+
 # Oracle, alpha 5 side lane (WS): notes
 
 Branch `claude/a5-ws-oracle`, started from `gemini/oracle-4-1-c` (2edc8bc). That branch is one commit on top of `main` (85b3caf) and is the only one with rows SR-111 to SR-122 and DT-39 to DT-106, so this branch fast-forwards from it and merges into `main` cleanly. The fix is commit 431de89; this note is the commit after it.

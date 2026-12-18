@@ -21,7 +21,7 @@ The bindings pick **years and light-years**. Then:
 1 g in these units is g·(1 yr)/c = 9.80665 × 31,557,600 / 299,792,458 = **1.0323**. So a ship at 1 g gains one
 unit of rapidity in a little under a year.
 
-The Rust core takes any time unit through `units::Scale` (`SECONDS`, `YEARS`, `METRES`). The exact clocks in
+The Rust core takes any time unit through `units::Units` (`SECONDS`, `YEARS`, `METRES`, or `Units::new`). The exact clocks in
 `causal` and `time` count whole ticks (a millisecond by default) and grid steps instead of floating-point years;
 the [landing page](../index.html#exact-time) gives their reach and what the tests show, and
 [example 6](examples/06-exact-clocks.html) walks through one.
@@ -125,6 +125,6 @@ the Rust names as follows.
 ## The oracle
 
 `oracle/oracle.csv` holds one row per checked result, each a stated value with a unit and a relative tolerance (1% for most).
-CI checks the rows against SRKit in Rust (`crates/srkit-core/tests/oracle.rs`), recomputes every row
+CI checks the rows against SRKit in Rust (each crate's `tests/oracle.rs`), recomputes every row
 independently in Python with NumPy, SciPy and mpmath (`oracle/oracle_check.py`), and runs the worked examples
 against their rows in JavaScript (`tools/check_examples.js`).

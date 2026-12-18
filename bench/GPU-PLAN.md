@@ -1,6 +1,7 @@
 # Moving the SIMD and GPU paths into the library: a proposal
 
-Status: proposal, 16 Dec 2026. Nothing here is built yet; nothing here changes the crates. The measurements it rests
+Status: proposal, 16 Dec 2026; still open on 18 Dec 2026 (none of the steps below is in the crates). Nothing here
+changes the crates. The measurements it rests
 on are in [`BATCH.md`](BATCH.md) (rounds 1–16) and summarised for users in
 [`docs/performance.md`](../docs/performance.md). Claims marked *inferred* have not been tested.
 
@@ -31,8 +32,11 @@ to `Clock1024`, their `Timestamp` and `Duration`, the integer grid `GridVec`) an
 (`srkit_log::exact::arrival_tick`, `causal::settle_arrival`) stay as they are, on the CPU, and stay the only things
 that decide "has this light arrived, and on which tick". No step below ports them to SIMD or the GPU, and no fast
 path becomes the default anywhere an exact type is used today. The SIMD and GPU paths only speed up the `f64`
-geometry that feeds them estimates, and the drawing.
+geometry that feeds them estimates, and the drawing. (Round 17's bench-only port of the arrival check to the GPU, in
+the addendum, does not change this: it gives the same bytes and is not proposed for the crates before a real-GPU
+measurement.)
 
+The rules the steps below keep:
 
 1. **The determinism contract holds for everything in the crates today.** The README promises the same bits on any
    IEEE 754 platform and in every browser: `libm` for transcendentals, no threads, no hash-map iteration, no fused

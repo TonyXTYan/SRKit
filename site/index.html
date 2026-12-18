@@ -212,7 +212,7 @@
   the three-body sums were rewritten from O(N<sup>3</sup>) to O(N<sup>2</sup>). These calls are in the crates and
   agree with the one-at-a-time path to a few ulps.</p>
   <p>The rest is prototyped in <code>bench/</code> and not yet in the crates: explicit SIMD, and GPU kernels in Metal
-  and WebGPU, all in <code>f32</code>. On a MacBook Pro with an Apple M5 Max (18 CPU cores, 40-core GPU), in Chrome 159
+  and WebGPU in <code>f32</code>. On a MacBook Pro with an Apple M5 Max (18 CPU cores, 40-core GPU), in Chrome 159
   and Safari 27.2, per pass at a million items:</p>
   <table>
     <tr><th>Work, 10<sup>6</sup> items</th><th>Fastest CPU path</th><th>GPU</th></tr>
@@ -222,8 +222,9 @@
     <tr><td>A whole gravity step: tree, forces, move</td><td></td><td>6.2 ms Metal; 7.4 ms Chrome; 12.2 ms Safari</td></tr>
   </table>
   <p>So a million gravitating bodies fit a 120 Hz frame in Metal and Chrome when spread evenly, and a 60 Hz frame when
-  clustered (9.8 ms in Metal). The explicit SIMD pair loop alone is 2.1–2.4 times faster in <code>f64</code> and 4.8 in
-  <code>f32</code> on one core, and 3.5–3.9 in <code>f32</code> WebAssembly.</p>
+  clustered (9.8 ms in Metal). On one core, explicit SIMD runs the gravity pair loop 3.4–3.6 times faster than
+  SRKit's own <code>f64</code> loop in <code>f32</code> lanes, and about 1.5 times faster in <code>f64</code> lanes with
+  every bit of SRKit's answer.</p>
   <p>What <code>f32</code> costs, measured against <code>f64</code>. Aberrated directions are out by at most
   9 &times; 10<sup>&minus;7</sup> rad (0.2&Prime;). Gravity in raw coordinates went badly wrong far from the origin: for
   10<sup>5</sup> bodies 1,000 radii out, the worst body was off by 62% of a typical force. Working relative to the
@@ -231,14 +232,17 @@
   has a median force error of 0.2–0.3% and a worst of 1.3–1.7%. The GPU-built tree uses smaller leaves than the CPU's,
   so the two no longer agree exactly; in CI, at 4,096 bodies (θ 0.5), its median error is 0.28% (uniform) and 0.21%
   (clustered) against the CPU tree's 0.12% and 0.13%.</p>
-  <p>Exact decisions stay on the CPU. A GPU pass estimates which of 10<sup>6</sup> events have just become visible,
+  <p>No precision is lost on the way to a decision. The exact integer clocks decide; a fast path may only propose
+  candidates, and CI checks that the arrivals, their order and their ticks are the same bytes whether the candidates
+  come from the exact scan, an <code>f64</code> filter or the GPU's <code>f32</code> filter. A GPU pass estimates which of 10<sup>6</sup> events have just become visible,
   and workers settle the flagged ones with the exact clock: 30 to 50 times less CPU than scanning everything, 120
   frames a second with two frames in flight beside a 300,000-body gravity step, and every one of 4,049 checked
   arrivals delivered on its exact tick.</p>
-  <p class="muted small">All measured, medians of repeated runs. The GPU figures are GPU time from timestamps, without
+  <p class="muted small">All measured, medians of repeated runs, on one machine: indicative only, the ratios firmer
+  than the milliseconds. The GPU figures are GPU time from timestamps, without
   upload and read-back. Browser runs were kept visible, since a partly hidden Safari run was 2–2.6 times slower. Every push runs
-  the WebGPU kernels and the tree build in CI on a software GPU (Mesa lavapipe), 95 checks against <code>f64</code>;
-  the Metal code is not in CI. Every round, raw file and caveat:
+  the WebGPU kernels and the tree build in CI on a software GPU (Mesa lavapipe), checked against <code>f64</code>, and
+  the arrival decisions byte for byte; the Metal code is not in CI. Every round, raw file and caveat:
   <a href="https://github.com/TonyXTYan/SRKit/blob/main/bench/BATCH.md">bench/BATCH.md</a>.</p>
 </section>
 
@@ -282,7 +286,7 @@
       <p>Fly a ship with six degrees of freedom where light is slow: the view folds forward, shifts colour and
       brightens ahead. Planes, space, a real sky, clocks, collisions, shooting at light speed. Runs in the browser and in VR.</p>
       <p class="go"><a href="https://tonyxtyan.github.io/demo_SRKit_first_person/">Open it</a></p>
-      <p class="muted small">Uses an SRKit branch with modules not yet in main (Lorentz frames, bodies, collisions, shots).</p>
+      <p class="muted small">Its Lorentz frames, bodies, collisions and shots are in <code>srkit-core</code>.</p>
     </div>
     <div class="card">
       <h3>Relativistic Navigator <span class="tag live">live</span></h3>

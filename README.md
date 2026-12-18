@@ -12,7 +12,7 @@ Comments and READMEs cite the game's design record in places: question IDs such 
 
 | Project | What it is | Where |
 |---|---|---|
-| Slow-light first person | Fly a ship with six degrees of freedom where light is slow: aberration, Doppler colour, clocks, collisions, shots at light speed; browser and VR. It uses an SRKit branch with modules not yet in `main` (Lorentz frames, bodies, collisions, shots) | [Live](https://tonyxtyan.github.io/demo_SRKit_first_person/) |
+| Slow-light first person | Fly a ship with six degrees of freedom where light is slow: aberration, Doppler colour, clocks, collisions, shots at light speed; browser and VR. The modules it relies on (Lorentz frames, bodies, collisions, shots) are in `srkit-core` on `main` | [Live](https://tonyxtyan.github.io/demo_SRKit_first_person/) |
 | Relativistic Navigator | Plan a ride at constant acceleration to a real star, the Galactic centre or Andromeda, and see the clocks, sky, maps and spacetime charts as the traveller would | [Live](https://tonyxtyan.github.io/demo_SRKit_Navigator/) · [Code](https://github.com/TonyXTYan/demo_SRKit_Navigator) |
 | A first course in special relativity | Lessons and a talk written in LaTeX with [TeXCast](https://github.com/TonyXTYan/TeXCast); `srkit-edu` draws the spacetime diagrams and SRKit the live scenes | [Live](https://tonyxtyan.github.io/demo_TeXCast_SRKit/) |
 | *The Special Relativity Game* | An idle game from a space start-up in the 2000s to the heat death of the universe; SRKit is its engine | Not public yet |
@@ -126,7 +126,7 @@ clock.firstArrival(10n ** 150n, [299792458000n, 0n, 0n]) - 10n ** 150n;         
 
 ## How it is checked
 
-209 Rust tests (core 53, cosmology 41, gravity 50, event log 8, diagrams 54, binding 3), 1,089 checks of the JavaScript binding and 258 of the Python binding. What they are:
+290 Rust tests, doctests included (core 103, cosmology 42, closed-form GR scalars 50, N-body gravity 30, event log 8, diagrams 54, binding 3), 1,179 checks of the JavaScript binding and 258 of the Python binding (counts at 18 December 2026; the Python count was last taken earlier). What they are:
 
 - **Golden vectors.** `tools/golden_core.py` computes 610 cases from their textbook formulas (or a quadrature, or a root found by mpmath) at 60 significant digits, sharing no code with the crate. `tests/golden.rs` holds each family to a stated relative tolerance. Measured worst errors: 1e-15 to 5e-15 for segments, rides, optics, boosts, burns and Kepler's equation; 1e-11 where the input is a velocity near c; 6e-12 for reach (its iteration stops at 1e-12 by design).
 - **Third parties.** The cosmology is cross-checked against astropy and the Kerr orbits against KerrGeoPy (agreement to 1e-9; `crates/srkit-gr/README.md`).
@@ -136,6 +136,12 @@ clock.firstArrival(10n ** 150n, [299792458000n, 0n, 0n]) - 10n ** 150n;         
 - **The applications.** The Navigator ([`TonyXTYan/demo_SRKit_Navigator`](https://github.com/TonyXTYan/demo_SRKit_Navigator)) and the game's alpha 3.3e3 prototype run on it, and each has a parity test against the JavaScript physics it replaced. The Navigator's, in its own repository: 7,145 and 926 assertions against the original equations, and 61 browser checks.
 
 ## Speed
+
+Every timing in this section is indicative only: one machine on one day, with the speed drifting between runs, so
+trust the ratios more than the digits. The benchmark programme is closed (December 2026); [`bench/`](bench/README.md)
+keeps the code, the method and the raw files. Speed never changes an answer: the exact integer clocks (384 to 1,024
+bits) are the only thing that decides causality, and any fast path that feeds a decision must give the same bytes as
+the exact path, which CI checks.
 
 Exactness has a price, measured in [`bench/`](bench/README.md) (one core of a cloud Intel Xeon at 2.3 GHz; medians of
 three runs, the machine's speed drifting by up to two times between runs). The exact light-arrival check at an epoch
@@ -157,7 +163,8 @@ ship with its aberration and Doppler shift takes 300 ns natively; the demos do t
 Many items at once, measured on the same core: the batch calls (`Aberration::apply_many`, `InertialView::seen_many`,
 `aberrateMany` in JavaScript) cost 16 ns a star and 30 ns a vertex, 12 and 6 times less than one call each (13 and
 4–6 in WebAssembly), and 1PN forces for 64 bodies are 32 times cheaper (97 in WebAssembly) since the three-body sums
-became O(N²). Explicit SIMD and GPU kernels in `f32` are prototyped in `bench/`, not in the crates. On an Apple M5 Max
+became O(N²). Explicit SIMD (in `f32`, and in `f64` bit-identical to the crates' loop) and GPU kernels in `f32` are
+prototyped in `bench/`, not in the crates. On an Apple M5 Max
 (18 CPU cores, 40-core GPU; Chrome 159, Safari 27.2), per pass at 10⁶ items, all measured:
 
 | Work, 10⁶ items | Fastest CPU path | GPU |
@@ -172,8 +179,12 @@ took the worst body of 10⁵ placed 1,000 radii out from 62 % of a typical force
 error is 0.2–0.3 % at 10⁶ (worst 1.3–1.7 %). The GPU-built tree has smaller leaves than the CPU's, so they no longer
 match exactly: at 4,096 bodies its median error is 0.21–0.28 % against 0.12–0.13 %, and CI holds it within 4×. A GPU
 pass that flags newly visible events, settled exactly on the CPU, keeps 120 frames a second beside a 3 × 10⁵-body
-gravity step with every checked arrival on its exact tick. CI runs the WebGPU kernels on a software GPU (95 checks);
-the Metal code is not in CI. In a renderer, many points are cheap only in their own render pass: drawn inside a
+gravity step with every checked arrival on its exact tick. The `f32` figures above are for drawing and for choosing
+what to check; they never decide. What does decide is held to the exact path byte for byte in CI: which events
+arrive and on which tick, whether the candidates come from the exact scan, an `f64` filter or the GPU's `f32` filter;
+the bit-identical `f64` SIMD pair loop against `srkit-gravity`'s own; and a prototype of the exact arrival check itself
+in 32-bit limbs on the GPU (also run bytewise equal on an Apple M5 Max) against `srkit_core::causal`. CI runs the
+WebGPU kernels on a software GPU; the Metal code is not in CI. In a renderer, many points are cheap only in their own render pass: drawn inside a
 full-screen pass they stopped a demo at 10⁵ bodies, and in their own pass 10⁶ held 120 frames a second in both
 browsers. What runs where, and why: [`docs/performance.md`](docs/performance.md); how the prototypes could move into
 the crates: [`bench/GPU-PLAN.md`](bench/GPU-PLAN.md). Every round, figure and caveat: [`bench/BATCH.md`](bench/BATCH.md).
@@ -195,7 +206,7 @@ Not yet done from the plan's contract (§3): the same comparison on aarch64, a p
 - `srkit-flrw` is matter and Λ only. Radiation is out of scope for the closed forms.
 - Kerr orbits off the equator, geodesics and imaging are out of scope for `srkit-gr` by design.
 - `srkit-gravity` is a gravity patch on special relativity, not general relativity: flat spacetime, no horizons or curved light paths (those are `srkit-gr`'s closed forms). By default its field acts instantaneously in one frame; the light-speed field and the boosted placement fix the two worst consequences, but the forces stay Newtonian (plus 1PN if asked), and with a small c bodies can still be flung past light. The crate docs say where that matters.
-- The Python binding covers the core. `srkit-flrw`, `srkit-gr`, `srkit-gravity` and `srkit-log` are not bound in Python yet; the JavaScript binding has the core, cosmology, the GR scalars and N-body gravity (with the light-speed field and the boost), and not the log or the diagrams.
+- The Python binding covers most of the core: not yet the Lorentz transformations and `Attitude`, rigid bodies, collisions, shots or the batch calls. `srkit-flrw`, `srkit-gr`, `srkit-gravity` and `srkit-log` are not bound in Python yet; the JavaScript binding has the core, cosmology, the GR scalars and N-body gravity (with the light-speed field and the boost), and not the log or the diagrams.
 
 ## Rough edges in the API
 
@@ -211,11 +222,12 @@ Found by writing three bindings against the core, and not yet smoothed:
 
 ```
 Cargo.toml, Cargo.lock, rust-toolchain.toml
-crates/            the seven crates
+crates/            the eight crates (seven in the workspace, srkit-py in its own)
 js/                srkit.src.js (the loader) and srkit.d.ts
-bench/             benchmarks: exact clocks and the drawing path, against f64 and big-integer libraries
-tools/             build_js.py, build_site.sh, test_js.js, bits.js, bench_clocks.js, golden_core.py, check_all.sh
+bench/             benchmarks and prototypes (own workspace): exact clocks, batch, SIMD and GPU paths; BATCH.md, CLOCKS-GPU.md, GPU-PLAN.md
+tools/             build_js.py, build_site.sh, build_docs.py, test_js.js, bits.js, check_examples.js, bench_clocks.js, golden_core.py, check_all.sh
 site/              the project site's landing page (built into _site/, not tracked)
+docs/              the documentation pages (conventions, performance, worked examples), built into _site/docs/
 oracle/            the physics oracle: oracle.csv, oracle_check.py and the reference scripts the tests cite
 dist/              built output (not tracked)
 ```

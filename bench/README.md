@@ -3,11 +3,17 @@
 How fast SRKit's exact clocks and its drawing path are, against the obvious alternatives, measured on one machine.
 Everything here is on this folder's own Cargo workspace, so the shipped crates and their lockfile are untouched.
 
+Status (18 Dec 2026): the benchmark rounds are closed. Every timing in this folder is indicative only (one machine,
+one day, drifting speeds); the ratios are firmer than the digits, and no figure here is maintained. What stays checked
+on every push is correctness: the exact integer clocks (384 to 1,024 bits) are the only decision-maker, and every fast
+path that feeds a decision gives the same bytes as the exact path (below, and round 17 of [BATCH.md](BATCH.md)).
+
     bash run_all.sh        # native and WebAssembly three times each, Python once; writes results/summary.md
 
 Batch work (many stars, vertices or bodies at once) and what was done to speed it up: [BATCH.md](BATCH.md).
 What the rounds taught, for users: [docs/performance.md](../docs/performance.md). Moving the SIMD and GPU paths into
-the crates, a proposal: [GPU-PLAN.md](GPU-PLAN.md).
+the crates, a proposal: [GPU-PLAN.md](GPU-PLAN.md). The exact arrival decision in 32-bit limbs on the GPU and in SIMD
+lanes (round 17): [CLOCKS-GPU.md](CLOCKS-GPU.md).
 
 Scaling (round 6 of BATCH.md): every compute path from 10 to 10⁶ items, ramped, with a system check before each step.
 
@@ -39,15 +45,22 @@ The tree built on the GPU (round 8): `gbh` walks the binary radix tree as built,
     tools/run_r11.sh; tools/run_r11b.sh   # round 11: the timed block and its follow-up (CPU only); python3 -I tools/summarise_r11.py
     python3 -I web/server.py      # then http://localhost:8765/nbody.html?label=chrome (keep the page visible)
 
-Checked in CI on every push (no GPU needed, no timings checked):
+Checked in CI on every push (no GPU needed, no timings checked; `.github/workflows/ci.yml`, jobs `javascript`,
+`bench` and `clocks`):
 
-    CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_PANIC=unwind cargo test --release --test accuracy
+    CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_PANIC=unwind cargo test --release --test accuracy --test bitwise --test arrival_bytes
     python3 -I ../tools/build_js.py && (cd web && npm ci && node ci_gpu.mjs)    # Linux: apt install mesa-vulkan-drivers
+    cargo test --release --test clocks; cargo run --release --bin srkit-clocks -- vectors /tmp/clocks.bin
+    python3 -I tools/clocks_oracle.py /tmp/clocks.bin; (cd web && node clocks_gpu.mjs /tmp/clocks.bin --time 100000)
 
-The first bounds the CPU fast paths against SRKit's own `f64` paths. The second runs `web/page.js` and `web/nbody.js`
-unchanged in Node on a software GPU (Dawn on Mesa's lavapipe), at small sizes, and checks every row: the same WGSL
-and the same GPU tree build the benchmarks time, against `f64` references that it in turn checks against
-`dist/srkit.js`. The kernels and references the pages share are in `web/kernels.js`.
+`accuracy` bounds the CPU fast paths against SRKit's own `f64` paths; `bitwise` holds the `f64` SIMD pair loop to
+SRKit's bit for bit (on `x86_64` and `aarch64`); `arrival_bytes` holds the light-arrival decisions to the exact scan
+byte for byte. `ci_gpu.mjs` runs `web/page.js`, `web/nbody.js` and `web/arrive.js` unchanged in Node on a software GPU
+(Dawn on Mesa's lavapipe), at small sizes, and checks every row: the same WGSL and the same GPU tree build the
+benchmarks time, against `f64` references that it in turn checks against `dist/srkit.js`, and the GPU arrival filter's
+decisions byte for byte. The `clocks` lines check the exact arrival decision in 32-bit limbs (CPU port, SIMD lanes and
+WGSL) against SRKit and against Python's integers ([CLOCKS-GPU.md](CLOCKS-GPU.md)). The kernels and references the
+pages share are in `web/kernels.js`.
 
 Python needs `gmpy2` and `mpmath` (`PYTHON=/path/to/python bash run_all.sh` to pick an interpreter that has them).
 

@@ -7,7 +7,9 @@ and the caveats, round by round.
 
 **Reference machine.** Unless a line says otherwise: a MacBook Pro with an Apple M5 Max (18 CPU cores: 6 Super and
 12 Performance; 40-core GPU; 128 GB), macOS 27.2, Chrome 159 and Safari 27.2, the display at up to 120 Hz. One
-machine on one day: other hardware will differ, and the ratios travel better than the milliseconds. Each claim is
+machine on one day: other hardware will differ, and the ratios travel better than the milliseconds. Treat every
+timing here as indicative only; the benchmark rounds are closed (December 2026) and the figures are not maintained.
+What is maintained is correctness: every rule below keeps the exact integer clocks as the decision-maker. Each claim is
 marked **measured** or **inferred** (argued from measurements, not timed itself).
 
 ## 1. Exact decisions stay on the CPU; the GPU estimates and draws
@@ -179,8 +181,8 @@ A prototype in [`bench/CLOCKS-GPU.md`](https://github.com/TonyXTYan/SRKit/blob/m
 computes the exact arrival decision itself, at 384 to 1,024 bits, in 32-bit limbs:
 
 - **On the GPU** (WGSL, which has no 64-bit integer) it gives SRKit's answer word for word on 74,139 test inputs
-  chosen to break limb arithmetic, and on the round-15 scene (measured, in CI, on a software GPU). Its speed on a real
-  GPU is not measured; of order 1 ns an event is *inferred*, against 27 ns for SRKit's check on one core, and it would
+  chosen to break limb arithmetic, and on the round-15 scene (measured, in CI, on a software GPU, and once by hand on
+  an Apple M5 Max through Dawn on Metal). Its speed on a real GPU is not measured; of order 1 ns an event is *inferred*, against 27 ns for SRKit's check on one core, and it would
   pay only for large scans whose results stay on the GPU.
 - **In CPU SIMD lanes** it is also exact, but about half as fast as SRKit's scalar check with AVX2 (measured): the
   scalar check multiplies 64-bit words with a carry flag, which vector units lack. The scalar check stays.

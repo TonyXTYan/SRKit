@@ -1,5 +1,11 @@
 # Batch speed-ups: benchmark, plan, build, repeat
 
+> Status (18 Dec 2026): closed. This is the round-by-round log of 1 to 17, kept as it was measured; a later round
+> corrects an earlier one where it says so. Every timing is indicative only (one machine, one day), and none is
+> maintained. The rules it led to are in [`docs/performance.md`](../docs/performance.md); in all of them the exact
+> integer clocks stay the only decision-maker, and the fast paths that feed decisions are byte-identical to the exact
+> path (round 17).
+
 Work done on many items at once (stars, vertices, bodies): where the time goes, what was changed, and what it gained.
 Every change is checked against the one-at-a-time path and the oracle, and the native and WebAssembly builds still
 agree to the bit (`tools/bits.js`). Numbers are nanoseconds per item on one shared 4-core Xeon at 2.3 GHz, the
@@ -1391,14 +1397,19 @@ software GPU at up to 10⁴ items and checked against `f64` (`web/ci_gpu.mjs`, 9
 checked against SRKit's binding to 10⁻¹⁵. The software GPU reproduces the M5 Max's re-centring result (4.6 × 10⁻²
 raw against 10⁻⁴ at 1,000 radii). Since round 10 the GPU tree has its own leaves and walk, so it is held to its own
 error bounds (about twice what the software GPU gives) and to within 4× of the CPU octree's median, not to equality;
-its structure is checked after every build. The Metal code and the later rounds' pages (frame, arrive) are not in CI.
+its structure is checked after every build. Round 17 added, also in CI: the `f64` SIMD pair loop against SRKit bit for
+bit on `x86_64` and `aarch64` (`tests/bitwise.rs`), the light-arrival decisions byte for byte natively
+(`tests/arrival_bytes.rs`) and through `web/arrive.js`'s WGSL on the software GPU (`web/ci_gpu.mjs` section 5), and the
+exact arrival check in 32-bit limbs (job `clocks`, [`CLOCKS-GPU.md`](CLOCKS-GPU.md)). The Metal code and the frame page
+are not in CI.
 
 - **The GPU N-body backend, after round 10.** Built: the tree on the GPU (0.9 ms Metal, 1.1 ms Chrome, 2.2 ms Safari at
   10⁶), quadrupoles with depth-bounded passes in WebGPU, a far-first walk with small leaves, softening, a step cap, and
   a whole frame on the GPU (6.2 ms at 10⁶ in Metal, 7.4 ms in Chrome). Leaf 4 is the default (Tony, 16 Dec). Open, for
   Tony: the softening length, and whether the CPU computes an exact f64 near field for the bodies near the player.
   Still to do:
-  - a renderer frame loop with two or three frames in flight, and timestamps read late;
+  - a renderer frame loop with two or three frames in flight, and timestamps read late (done in the benchmark pages by
+    round 15b; not in a renderer);
   - realistic initial conditions for the loops (a cold cube collapses, which is not the game's case);
   - Metal `gbo`/`gbh` still test "small" first; only `gqo` and the WebGPU walks were changed.
 - **Work outside the seat's light cone at low priority** (Tony's idea, 16 Dec; measured in round 11). An event the
