@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the SRKit site (GitHub Pages) into _site/: the hand-written landing page in site/, the JavaScript build
+# Builds the SRKit site (GitHub Pages) into _site/: the hand-written landing page in site/ with its clips, the JavaScript build
 # for its live calculator, the two srkit-edu diagrams in light and dark, and the documentation in _site/docs/
 # (the Markdown pages in docs/, rustdoc, TypeDoc from js/srkit.d.ts, and a Python reference from the type stubs),
 # and a sitemap.xml of the public pages.
@@ -12,6 +12,7 @@ rm -rf _site
 mkdir -p _site/figures
 cp site/index.html _site/
 cp LICENSE _site/
+cp -R site/clips _site/
 python3 -I tools/build_js.py --copy-to _site/srkit.js
 cargo run -q --locked -p srkit-edu --example twin_paradox                   > _site/figures/twins-light.svg
 cargo run -q --locked -p srkit-edu --example twin_paradox -- 4.2465 1.0323 dark > _site/figures/twins-dark.svg
@@ -25,7 +26,7 @@ npx -y -p typescript@5.7.3 -p typedoc@0.27.9 typedoc --logLevel Warn --entryPoin
   --out _site/docs/js --name "SRKit for JavaScript" --readme none --skipErrorChecking
 # a page's own links to files of the site must exist
 check_links() { # page, the directory its relative links start from
-  for f in $(grep -o '\(src\|srcset\|href\)="[^":#]*"' "$1" | sed 's/.*="\(.*\)"/\1/' | sort -u); do
+  for f in $(grep -o '\(src\|srcset\|href\|poster\)="[^":#]*"' "$1" | sed 's/.*="\(.*\)"/\1/' | sort -u); do
     case "$f" in */) f="${f}index.html" ;; esac
     [ -e "$2/$f" ] || { echo "$1: missing $2/$f" >&2; exit 1; }
   done

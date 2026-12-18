@@ -56,6 +56,8 @@
   .out span { font-size: 0.85rem; color: var(--muted); }
   figure { margin: 0; }
   figure img { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); }
+  figure video { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); background: #0d0f14; }
+  .clips { display: grid; gap: 26px; }
   figcaption { font-size: 0.88rem; color: var(--muted); margin-top: 6px; }
   footer { margin-top: 48px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 0.88rem; color: var(--muted); }
 </style>
@@ -74,6 +76,7 @@
     <a href="https://github.com/TonyXTYan/SRKit">Code on GitHub</a>
     <a href="https://github.com/TonyXTYan/SRKit#readme">README</a>
     <a href="docs/index.html">Documentation</a>
+    <a href="#clips">Clips</a>
     <a href="#built-with">Demos built with it</a>
     <a href="#try">Try it in this page</a>
   </div>
@@ -244,6 +247,46 @@
   the WebGPU kernels and the tree build in CI on a software GPU (Mesa lavapipe), checked against <code>f64</code>, and
   the arrival decisions byte for byte; the Metal code is not in CI. Every round, raw file and caveat:
   <a href="https://github.com/TonyXTYan/SRKit/blob/main/bench/BATCH.md">bench/BATCH.md</a>.</p>
+</section>
+
+<section id="clips">
+  <h2>Seen in motion</h2>
+  <p>Three short clips. SRKit computes every number on screen and every position drawn; a small script only
+  draws them. The source is in <a href="https://github.com/TonyXTYan/SRKit/tree/main/tools/clips"><code>tools/clips</code></a>.</p>
+  <div class="clips">
+    <figure>
+      <video src="clips/sr-sky-one-gravity.mp4" poster="clips/sr-sky-one-gravity.webp" width="960" height="540"
+             controls muted loop playsinline preload="none"></video>
+      <figcaption><b>The sky at one gravity.</b> A ship leaves the Sun's rest frame at one gravity towards the
+      Galactic centre and holds it for three years aboard (β 0.9959, γ 11.1). Aberration crowds the sky ahead:
+      stars that sat 90° off the bow are seen at cos θ′ = β, 5.2° by the end. Each star is drawn as a black body at
+      the Doppler-shifted temperature D·T, in visible light, with its solid angle smaller by D² (its total flux
+      grows as D²). Stars ahead turn blue and brighten while their peak crosses the visible, then fade once it
+      moves into the ultraviolet; stars behind redden and go out. <code>optics::Aberration</code>,
+      <code>Segment::at_tau</code>. The 9,715 stars are the Relativistic Navigator's table. Contains information
+      from the SIMBAD database, operated at CDS, Strasbourg, France, which is made available under the
+      <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>.</figcaption>
+    </figure>
+    <figure>
+      <video src="clips/sr-twins-simultaneity.mp4" poster="clips/sr-twins-simultaneity.webp" width="960" height="540"
+             controls muted loop playsinline preload="none"></video>
+      <figcaption><b>The twin paradox, at one gravity.</b> To Proxima Centauri and back, speeding up and slowing
+      down at one gravity all the way: 7.08 years aboard, 11.75 on Earth. The green line is the ship's "now"; it
+      tilts with the ship's velocity, so while the ship turns round far from home the Earth clock it calls "now"
+      races years ahead. The gold line is the light from Earth that reaches the ship: what the ship actually sees
+      runs forward steadily. <code>plan::line</code>, <code>Worldline::at_tau</code>,
+      <code>Worldline::send</code>.</figcaption>
+    </figure>
+    <figure>
+      <video src="clips/sr-cube-terrell.mp4" poster="clips/sr-cube-terrell.webp" width="960" height="540"
+             controls muted loop playsinline preload="none"></video>
+      <figcaption><b>A cube flying past at 0.9 c.</b> Each point of each edge is drawn where its light left it, found
+      by a past light-cone query from the camera. The cube is seen turned (the Terrell–Penrose effect) and
+      stretched while it comes, not squashed; the grey outline is where it is at the same instant in the camera's
+      frame, contracted to 0.44 of its length, which no camera sees. <code>Worldline::seen_from</code>,
+      <code>kinematics::doppler_factor</code>.</figcaption>
+    </figure>
+  </div>
 </section>
 
 <section id="diagrams">

@@ -1,0 +1,17 @@
+[package]
+name = "srkit-clips"
+description = "Renders the data behind the special-relativity clips on the SRKit landing page"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+# Kept out of the SRKit workspace: CI does not build it, and it needs no other crate.
+[workspace]
+
+[dependencies]
+srkit-core = { path = "../../crates/srkit-core" }
+libm = "=0.2.15"
+
+[profile.release]
+opt-level = 3
