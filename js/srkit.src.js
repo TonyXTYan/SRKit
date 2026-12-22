@@ -48,7 +48,8 @@
     let I, O, TX, calls = 0;
     function views() { const b = mem.buffer; I = new Float64Array(b, x.srkit_in(), 64); O = new Float64Array(b, x.srkit_out(), 192); TX = [0, 1, 2, 3].map(s => new Uint8Array(b, x.srkit_text(s), 320)); }
     views();
-    // when the module's memory grows, typed arrays over the old buffer are detached (their length reads 0)
+    // Memory growth detaches all three views (length 0). Check before writing input and before reading
+    // output on calls without buffered input. A push, history update or another handle can grow memory.
     const live = () => { if (I.length === 0) views(); };
     const status = (code, what) => { if (code === 2) throw new RangeError('SRKit: invalid input to ' + what); if (code === 3) throw new RangeError('SRKit: the result of ' + what + ' does not fit a double'); return code === 0; };
     const nn = (v) => v !== v ? null : v;   // NaN means "no answer"
@@ -134,17 +135,17 @@
       push(g) { live(); put(g, 0); calls++; const n = x.wl_append(this.h); if (!n) throw new RangeError('SRKit: Worldline.push refused a segment (' + g.kind + ')'); this.length = n; return this; }
       /* prune(t): drop the segments that end before t, keeping at least one; returns how many went */
       prune(t) { calls++; const k = x.wl_prune(this.h, t); this.length -= k; return k; }
-      at(t) { calls++; x.wl_at(this.h, t); return { X: [O[0], O[1], O[2]], V: [O[3], O[4], O[5]], tau: O[6] }; }
+      at(t) { calls++; x.wl_at(this.h, t); live(); return { X: [O[0], O[1], O[2]], V: [O[3], O[4], O[5]], tau: O[6] }; }
       tau(t) { calls++; return x.wl_tau(this.h, t); }
       tOfTau(s) { calls++; return x.wl_t_of_tau(this.h, s); }
-      atTau(s) { calls++; x.wl_at_tau(this.h, s); return tauState(); }
+      atTau(s) { calls++; x.wl_at_tau(this.h, s); live(); return tauState(); }
       find(t) { calls++; return x.wl_find(this.h, t); }
       recv(tE, XE) { calls++; return x.wl_recv(this.h, tE, XE[0], XE[1], XE[2]); }
       send(tE, XE) { calls++; return x.wl_send(this.h, tE, XE[0], XE[1], XE[2]); }
       vmax() { calls++; return x.wl_vmax(this.h); }
       continuous(positionTol = 1e-9, velocityTol = 1e-9) { calls++; return x.wl_check(this.h, positionTol, velocityTol) === 0; }
-      radar(tE, XE) { calls++; x.wl_radar(this.h, tE, XE[0], XE[1], XE[2]); return { tauSend: O[0], tauRecv: O[1] }; }
-      segment(i) { calls++; if (x.wl_segment(this.h, i)) return null; const g = take(0); g.tau0 = O[20]; return g; }
+      radar(tE, XE) { calls++; x.wl_radar(this.h, tE, XE[0], XE[1], XE[2]); live(); return { tauSend: O[0], tauRecv: O[1] }; }
+      segment(i) { calls++; if (x.wl_segment(this.h, i)) return null; live(); const g = take(0); g.tau0 = O[20]; return g; }
       /* atBatch(ts): one call for many times. Returns a Float64Array of 7 numbers per time: x, y, z, vx, vy, vz, tau. */
       atBatch(ts) {
         const n = ts.length, p = x.srkit_batch(7 * n); live();
@@ -188,12 +189,12 @@
     function wlAt(W, t) {
       const S = W.segs; if (S.length === 1 && S[0].kind === 'rest') return { X: S[0].P, V: ZERO };
       const h = handleOf(W); if (!h) return segAt(S[wlFind(W, t)], t);
-      calls++; x.wl_at(h, t); return { X: [O[0], O[1], O[2]], V: [O[3], O[4], O[5]] };
+      calls++; x.wl_at(h, t); live(); return { X: [O[0], O[1], O[2]], V: [O[3], O[4], O[5]] };
     }
     function wlTau(W, t) { const h = handleOf(W); if (h) { calls++; return x.wl_tau(h, t); } const g = W.segs[wlFind(W, t)]; return g.tau0 + segDTau(g, t); }
     function wlAtTau(W, s) {
       const h = handleOf(W); if (!h) { const g = W.segs[wlFindTau(W, s)]; return segAtTau(g, s - g.tau0); }
-      calls++; x.wl_at_tau(h, s); const r = tauState(); if (r.jump) r.V = ZERO; return r;
+      calls++; x.wl_at_tau(h, s); live(); const r = tauState(); if (r.jump) r.V = ZERO; return r;
     }
     const hasNullSeg = (W) => W.hasNull !== undefined ? W.hasNull : W.segs.some(g => g.kind === 'null');
     function wlRecv(W, tE, XE) {
@@ -257,34 +258,34 @@
       /* plan(d, a, cap = Infinity, stops = 0, rt = false): a ride of rest-to-rest legs at proper acceleration a */
       plan(d, a, cap = Infinity, stops = 0, rt = false) {
         const k = [d, a, cap, stops, rt ? 1 : 0]; calls++;
-        status(x.trip_plan(k[0], k[1], k[2], k[3], k[4]), 'trip.plan');
+        status(x.trip_plan(k[0], k[1], k[2], k[3], k[4]), 'trip.plan'); live();
         const p = { d: O[0], a: O[1], n: O[2], nOut: O[3], rt: !!O[4], legTau: O[5], tau: O[6], du: O[7], dv: O[8], uEnd: O[9], vEnd: O[10], tEnd: O[11], tOut: O[12], xEnd: O[13],
           lag: O[14], gPeak: O[15], phc: O[16], leg: { a: O[17], phc: O[18], ta: O[19], tc: O[20] } };
         tripKeys.set(p, k); return p;
       },
-      at(p, tau) { const k = keyOf(p); calls++; x.trip_state(k[0], k[1], k[2], k[3], k[4], tau, 0); return tripState(); },
-      atClamped(p, tau) { const k = keyOf(p); calls++; x.trip_state(k[0], k[1], k[2], k[3], k[4], tau, 1); return tripState(); },
+      at(p, tau) { const k = keyOf(p); calls++; x.trip_state(k[0], k[1], k[2], k[3], k[4], tau, 0); live(); return tripState(); },
+      atClamped(p, tau) { const k = keyOf(p); calls++; x.trip_state(k[0], k[1], k[2], k[3], k[4], tau, 1); live(); return tripState(); },
       tauU(p, u) { const k = keyOf(p); calls++; return x.trip_tau_of(k[0], k[1], k[2], k[3], k[4], u, 0); },
       tauV(p, v) { const k = keyOf(p); calls++; return x.trip_tau_of(k[0], k[1], k[2], k[3], k[4], v, 1); },
       /* cone(p, t, along, across, send): the ship's proper time when it meets a light cone of the event */
       cone(p, t, along, across, send = false) { const k = keyOf(p); calls++; return x.trip_light_cone(k[0], k[1], k[2], k[3], k[4], t, along, across, send ? 1 : 0); },
-      flipBurn(d, a) { calls++; status(x.flip_burn(d, a), 'trip.flipBurn'); return { d, a, t: O[0], tau: O[1], phiPeak: O[2], gammaPeak: O[3], lag: O[4] }; },
+      flipBurn(d, a) { calls++; status(x.flip_burn(d, a), 'trip.flipBurn'); live(); return { d, a, t: O[0], tau: O[1], phiPeak: O[2], gammaPeak: O[3], lag: O[4] }; },
       /* reach(phi, a, budget, heading) -> [along, across] | null */
-      reach(phi, a, budget, heading) { calls++; return status(x.reach_point(phi, a, budget, heading), 'trip.reach') ? [O[0], O[1]] : null; },
+      reach(phi, a, budget, heading) { calls++; if (!status(x.reach_point(phi, a, budget, heading), 'trip.reach')) return null; live(); return [O[0], O[1]]; },
     };
 
     // ---- orbits, optics, rockets ----
     const takeOrbit = () => ({ r: O[0], beta: O[1], gamma: O[2], phi: O[3], omega: O[4], period: O[5], lapTau: O[6], acc: O[7], sagnac: O[8], thomas: O[9] });
     const orbit = {
-      ofSpeed(r, beta) { calls++; x.orbit_from_speed(r, beta); return takeOrbit(); },
-      ofAcceleration(r, acc) { calls++; status(x.orbit_from_acceleration(r, acc), 'orbit.ofAcceleration'); return takeOrbit(); },
+      ofSpeed(r, beta) { calls++; x.orbit_from_speed(r, beta); live(); return takeOrbit(); },
+      ofAcceleration(r, acc) { calls++; status(x.orbit_from_acceleration(r, acc), 'orbit.ofAcceleration'); live(); return takeOrbit(); },
       /* at(r, acc, a0, tau): on a circle about the origin in the xy plane */
-      at(r, acc, a0, tau) { calls++; x.orbit_state(r, acc, a0, tau); return { t: O[0], X: [O[1], O[2], O[3]], V: [O[4], O[5], O[6]], heading: [O[7], O[8], O[9]], al: O[10] }; },
+      at(r, acc, a0, tau) { calls++; x.orbit_state(r, acc, a0, tau); live(); return { t: O[0], X: [O[1], O[2], O[3]], V: [O[4], O[5], O[6]], heading: [O[7], O[8], O[9]], al: O[10] }; },
       cone(r, acc, a0, t, X, send = false) { calls++; return x.orbit_light_cone(r, acc, a0, t, X[0], X[1], X[2], send ? 1 : 0); },
     };
     const optics = {
       /* observe(phi, a, br, bu, aberration): direction towards the source in the observer's forward, right, up axes */
-      observe(phi, a, br, bu, aberration = true) { calls++; status(x.observe(phi, a, br, bu, aberration ? 1 : 0), 'optics.observe'); return { D: O[0], th: O[1], thp: O[2], f: O[3], r: O[4], u: O[5] }; },
+      observe(phi, a, br, bu, aberration = true) { calls++; status(x.observe(phi, a, br, bu, aberration ? 1 : 0), 'optics.observe'); live(); return { D: O[0], th: O[1], thp: O[2], f: O[3], r: O[4], u: O[5] }; },
       /* aberrate(w, n): an observer of rapidity vector w sees a source in rest-frame direction n along the returned n, Doppler factor D */
       aberrate(w, n) { live(); put3(0, w); put3(3, n); calls++; status(x.aberrate(0), 'optics.aberrate'); return { n: [O[0], O[1], O[2]], D: O[3] }; },
       /* deaberrate(w, seen): the rest-frame direction of the ray seen along `seen`, and the Doppler factor it arrives with */
@@ -295,8 +296,8 @@
       emissionDistance: (lightAge, D) => lightAge * D,
       playback(V, n, VB) { live(); put3(0, V); put3(3, n); put3(6, VB); calls++; return x.playback(); },
       basis(V) { live(); put3(0, V); calls++; x.basis(); return { f: [O[0], O[1], O[2]], u: [O[3], O[4], O[5]], r: [O[6], O[7], O[8]] }; },
-      boost(w, dt, dX) { calls++; x.boost(w[0], w[1], w[2] || 0, dt, dX[0], dX[1], dX[2] || 0); return { t: O[3], X: [O[0], O[1], O[2]] }; },
-      compose(v, u) { calls++; status(x.compose_velocities(v[0], v[1], v[2], u[0], u[1], u[2]), 'optics.compose'); return [O[0], O[1], O[2]]; },
+      boost(w, dt, dX) { calls++; x.boost(w[0], w[1], w[2] || 0, dt, dX[0], dX[1], dX[2] || 0); live(); return { t: O[3], X: [O[0], O[1], O[2]] }; },
+      compose(v, u) { calls++; status(x.compose_velocities(v[0], v[1], v[2], u[0], u[1], u[2]), 'optics.compose'); live(); return [O[0], O[1], O[2]]; },
       resolution: (aperture, wavelength, distance) => { calls++; return x.rayleigh_resolution(aperture, wavelength, distance); },
       friis: (power, dT, dR, wavelength, distance) => { calls++; return x.friis_received_power(power, dT, dR, wavelength, distance); },
       bitRate: (powerW, wavelengthM, bitsPerPhoton = 1) => { calls++; return x.photon_bit_rate(powerW, wavelengthM, bitsPerPhoton); },
@@ -537,11 +538,11 @@
         status(x.grav_state(this.h), 'gravity.state'); return new Float64Array(mem.buffer, p, 7 * n).slice();
       }
       /* invariants(): energy (1PN energy if the 1PN terms are on), momentum P, angular momentum L, centre of mass Xc and its velocity Vc */
-      invariants() { calls++; status(x.grav_invariants(this.h), 'gravity.invariants'); return { energy: O[0], P: [O[1], O[2], O[3]], L: [O[4], O[5], O[6]], Xc: [O[7], O[8], O[9]], Vc: [O[10], O[11], O[12]] }; }
+      invariants() { calls++; status(x.grav_invariants(this.h), 'gravity.invariants'); live(); return { energy: O[0], P: [O[1], O[2], O[3]], L: [O[4], O[5], O[6]], Xc: [O[7], O[8], O[9]], Vc: [O[10], O[11], O[12]] }; }
       /* seen(i, t, X, V): body i as seen at event (t, X) by an observer moving at V. null if its light left outside the recorded span.
          dirGlobal has no aberration; dir is in the observer's frame; doppler is received over emitted frequency (NaN at or past c). */
       seen(i, t, X, V = ZERO) {
-        calls++; if (!status(x.grav_seen(this.h, i, t, X[0], X[1], X[2], V[0], V[1], V[2]), 'gravity.seen')) return null;
+        calls++; if (!status(x.grav_seen(this.h, i, t, X[0], X[1], X[2], V[0], V[1], V[2]), 'gravity.seen')) return null; live();
         return { tEmit: O[0], X: [O[1], O[2], O[3]], V: [O[4], O[5], O[6]], dirGlobal: [O[7], O[8], O[9]], dir: [O[10], O[11], O[12]], distance: O[13], doppler: O[14] };
       }
     }
