@@ -310,6 +310,16 @@ function finish() {
     ok(SRKit.shoot.sphereEntry(0, [10, 1.5, 0], [-1, 0, 0], 0, [0, 0, 0], [2 * b, 0, 0], 1) === null, 'shoot.sphereEntry: a miss is null');
   }
 
+  // ---- shots: aimed from the image, which the past light cone gives (oracle SR-169, SR-170) ----
+  {
+    const w = SRKit.Worldline.from([mk.lin(-1000, 1000, [-599.4, 1, 0], [0.6, 0, 0])]), te = w.send(0, [0, 0, 0]);
+    const hit = SRKit.shoot.lightIntercept(0, [0, 0, 0], te, w.at(te).X, [0.6, 0, 0]);
+    near(te, -1, 'the image left 1 s ago', 1e-12);
+    near(Math.atan2(hit.X[0], hit.X[1]) * 180 / Math.PI, 61.92751306414704, 'oracle SR-169: lead from the image, 2 atan 0.6', 1e-12);
+    near(hit.t, 2.125, 'oracle SR-170: flight time of that shot', 1e-12);
+    w.free();
+  }
+
   // ---- dynamics (srkit-gravity): a binary star seen from a receding observer, with slow light (c = 20) ----
   {
     const D = SRKit.gravity, live0 = D.live();

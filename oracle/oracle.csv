@@ -273,3 +273,5 @@ SR-165,ring,"same ring: Thomas precession of a gyroscope carried once round on t
 SR-166,gravity,"Mercury: relativistic perihelion advance (1PN two-body, a = 0.387098 au, e = 0.205630)",42.98,arcsec/century,0.01
 SR-167,gravity,"Laplace's bound: energy gained in one orbit, as a fraction of the binding energy, by an equal-mass circular binary pulled toward retarded positions, v/c = 5e-4 (4 pi v/c)",6.28e-3,,0.02
 SR-168,gravity,"Binary integrated in its rest frame and boosted to 0.6c: global time per orbit over the rest period",1.25,,0.01
+SR-169,shots,"observer at rest fires light at a target seen 1 light-second away (its light age; not where it is now), seen at right angles to its motion at 0.6 c: lead, the angle from the image to the aim in the observer's frame",61.93,deg,0.001
+SR-170,shots,"same shot: time from firing until it hits, observer's frame",2.125,s,0.001
