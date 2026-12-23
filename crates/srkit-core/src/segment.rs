@@ -253,37 +253,52 @@ impl Hyperbolic {
         let m = dx.norm_squared() - dt * dt;
         let p = 2.0 / (a * a) + 2.0 * (x * ch0 - dt * sh0) / a;
         let q = 2.0 * (x * sh0 - dt * ch0) / a;
-        let (qa, qb, qc) = (p + q, -2.0 * (m + p), p - q);
-        let disc = qb * qb - 4.0 * qa * qc;
-        if !(disc >= 0.0) {
-            return None;
-        }
-        // the root of larger magnitude by the usual formula, the other from the product of the roots
-        let big = -0.5 * (qb + libm::copysign(crate::math::sqrt(disc), qb));
-        let roots = [
-            if qa != 0.0 { big / qa } else { f64::NAN },
-            if big != 0.0 { qc / big } else { f64::NAN },
-        ];
-        let mut best: Option<(f64, f64)> = None;
-        for y in roots {
-            if !(y > 0.0 && y.is_finite()) {
-                continue;
-            }
-            let w = libm::log(y);
+        cone_crossing(p, q, m, event.t, past, |w| {
             let h = libm::sinh(0.5 * w);
             let s = sh0 * 2.0 * h * h + ch0 * libm::sinh(w);
-            let t = self.t0 + s / a;
-            if !t.is_finite() || (past && t > event.t) || (!past && t < event.t) {
-                continue;
-            }
-            // of two candidates on the same side (rounding near a tangency), keep the nearer to the event
-            let gap = (t - event.t).abs();
-            if best.is_none_or(|(_, g)| gap < g) {
-                best = Some((t, gap));
-            }
-        }
-        best.map(|(t, _)| t)
+            self.t0 + s / a
+        })
     }
+}
+
+/// The root of `P (cosh w - 1) + Q sinh w = M`, a quadratic in `e^w`, on the wanted side of the event's time `te`:
+/// where a hyperbola crosses the event's past (`past = true`) or future light cone. `t_of` gives the coordinate
+/// time after a rapidity change `w`.
+fn cone_crossing(
+    p: f64,
+    q: f64,
+    m: f64,
+    te: f64,
+    past: bool,
+    t_of: impl Fn(f64) -> f64,
+) -> Option<f64> {
+    let (qa, qb, qc) = (p + q, -2.0 * (m + p), p - q);
+    let disc = qb * qb - 4.0 * qa * qc;
+    if !(disc >= 0.0) {
+        return None;
+    }
+    // the root of larger magnitude by the usual formula, the other from the product of the roots
+    let big = -0.5 * (qb + libm::copysign(crate::math::sqrt(disc), qb));
+    let roots = [
+        if qa != 0.0 { big / qa } else { f64::NAN },
+        if big != 0.0 { qc / big } else { f64::NAN },
+    ];
+    let mut best: Option<(f64, f64)> = None;
+    for y in roots {
+        if !(y > 0.0 && y.is_finite()) {
+            continue;
+        }
+        let t = t_of(libm::log(y));
+        if !t.is_finite() || (past && t > te) || (!past && t < te) {
+            continue;
+        }
+        // of two candidates on the same side (rounding near a tangency), keep the nearer to the event
+        let gap = (t - te).abs();
+        if best.is_none_or(|(_, g)| gap < g) {
+            best = Some((t, gap));
+        }
+    }
+    best.map(|(t, _)| t)
 }
 
 impl Steered {
@@ -359,6 +374,26 @@ impl Steered {
         } else {
             libm::log(r_plus_tb / self.plus)
         }
+    }
+    /// The light-cone root in closed form, as [`Hyperbolic::cone_closed_form`], for thrust at any angle.
+    ///
+    /// The path is `X0 + (U0 sinh q + N (cosh q - 1)) / α` with `U0·U0 = -1`, `N·N = 1` and `U0·N = 0`. With `D` the
+    /// event's separation from the start `X0`, the condition that `D` minus the path is null is the same equation,
+    /// with four-vector products in place of the ones along a line:
+    ///
+    /// ```text
+    /// P (cosh q - 1) + Q sinh q = M,   P = 2/α² + 2 D·N/α,   Q = 2 D·U0/α,   M = D·D   (signature - + + +).
+    /// ```
+    pub fn cone_closed_form(&self, event: Event, past: bool) -> Option<f64> {
+        let a = self.alpha;
+        let dt = event.t - self.t0;
+        let dx = event.x - self.p0;
+        let m = dx.norm_squared() - dt * dt;
+        let p = 2.0 / (a * a) + 2.0 * (dx.dot(self.ns) - dt * self.nt) / a;
+        let q = 2.0 * (dx.dot(self.u0) - dt * self.gamma0) / a;
+        cone_crossing(p, q, m, event.t, past, |w| {
+            self.t0 + 0.5 * (self.plus * libm::expm1(w) - self.minus * libm::expm1(-w)) / a
+        })
     }
     fn at_q(&self, q: f64) -> (f64, Vec3, Vec3) {
         let (ep, em) = (libm::expm1(q), libm::expm1(-q));
@@ -915,9 +950,9 @@ impl Segment {
     /// When light from `event` reaches this segment, searching `t` in `[lo, hi]`.
     ///
     /// `f(t) = t - event.t - |x(t) - event.x|` increases along any worldline slower than light, so the root is
-    /// unique: closed form for [`Rest`], [`Inertial`] and [`Null`], a bracketed Newton iteration otherwise.
-    /// `None` if the light does not arrive within the range. If the event's light has already passed at `lo`,
-    /// the answer is `lo`.
+    /// unique: closed form for every kind but [`Burn`] and [`Circular`], which take a bracketed Newton iteration
+    /// (as [`Hyperbolic`] and [`Steered`] do where rounding spoils the closed form). `None` if the light does not
+    /// arrive within the range. If the event's light has already passed at `lo`, the answer is `lo`.
     pub fn recv(&self, event: Event, lo: f64, hi: f64) -> Option<f64> {
         let lo = lo.max(event.t);
         // `!(hi >= lo)` also rejects a NaN bound.
@@ -939,10 +974,13 @@ impl Segment {
         if hi.is_finite() && f(hi).0 < 0.0 {
             return None;
         }
-        if let Self::Hyperbolic(g) = self {
-            if let Some(t) = polish(f, g.cone_closed_form(event, false), lo, hi, event.t) {
-                return Some(t);
-            }
+        let exact = match self {
+            Self::Hyperbolic(g) => g.cone_closed_form(event, false),
+            Self::Steered(g) => g.cone_closed_form(event, false),
+            _ => None,
+        };
+        if let Some(t) = polish(f, exact, lo, hi, event.t) {
+            return Some(t);
         }
         match self {
             Self::Rest(g) => Some(event.t + g.p.dist(event.x)),
@@ -1002,10 +1040,13 @@ impl Segment {
         if lo.is_finite() && f(lo).0 > 0.0 {
             return None;
         }
-        if let Self::Hyperbolic(g) = self {
-            if let Some(t) = polish(f, g.cone_closed_form(event, true), lo, hi, event.t) {
-                return Some(t);
-            }
+        let exact = match self {
+            Self::Hyperbolic(g) => g.cone_closed_form(event, true),
+            Self::Steered(g) => g.cone_closed_form(event, true),
+            _ => None,
+        };
+        if let Some(t) = polish(f, exact, lo, hi, event.t) {
+            return Some(t);
         }
         match self {
             Self::Rest(g) => Some(event.t - event.x.dist(g.p)),

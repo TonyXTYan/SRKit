@@ -7,7 +7,10 @@
 //!
 //! Natural units: `c = 1`; `a` is the proper acceleration as a rate of change of rapidity.
 
-use crate::{roots::newton, Error};
+use crate::{
+    roots::{newton, NEWTON_STEP_TOLERANCE},
+    Error,
+};
 
 /// One leg: boost for proper time `ta` to rapidity `phc`, coast for `tc`, brake for `ta`.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -333,7 +336,9 @@ impl Trip {
     /// `along` is the event's coordinate on the line of flight and `across >= 0` its distance from that line.
     /// With `send = false` it is when the ship receives the event's light; with `send = true`, when the ship
     /// must emit for its light to reach the event. On the line of flight this is the closed-form null
-    /// inverse; off it, a bracketed Newton iteration between the on-axis answers.
+    /// inverse. Off it, the on-axis answers bracket the root, the signs at the joins between them say which burn or
+    /// coast holds it, and there the light cone is a quadratic (`cone_on_piece`), finished by one Newton step.
+    /// A bracketed Newton iteration stands behind it for the rare input whose quadratic is spoilt by rounding.
     pub fn light_cone_tau(
         &self,
         t: f64,
@@ -365,16 +370,23 @@ impl Trip {
         if !lo.is_finite() || !hi.is_finite() || lo > hi {
             return Err(Error::Overflow);
         }
+        let sign = if send { 1.0 } else { -1.0 };
+        let cone = |tau: f64| {
+            // no arrival snap inside a root query
+            let s = self.state_impl(tau, false);
+            let r = crate::math::hypot(along - s.x, across);
+            let rapidity = s.dir * s.phi;
+            let value = s.t + sign * r - t;
+            let slope = libm::cosh(rapidity) + sign * (s.x - along) * libm::sinh(rapidity) / r;
+            (value, slope)
+        };
+        if let Some(tau) = self.cone_exact(&cone, (t, along, across), send, lo, hi) {
+            return Ok(tau);
+        }
         let mut failed = false;
         let root = newton(
             |tau| {
-                // no arrival snap inside a root query
-                let s = self.state_impl(tau, false);
-                let r = crate::math::hypot(along - s.x, across);
-                let rapidity = s.dir * s.phi;
-                let sign = if send { 1.0 } else { -1.0 };
-                let value = s.t + sign * r - t;
-                let slope = libm::cosh(rapidity) + sign * (s.x - along) * libm::sinh(rapidity) / r;
+                let (value, slope) = cone(tau);
                 if !value.is_finite() || !slope.is_finite() {
                     failed = true;
                 }
@@ -391,11 +403,119 @@ impl Trip {
         }
     }
 
+    /// The light-cone root in `[lo, hi]` from the closed form of the piece that holds it, or `None` if rounding
+    /// leaves it off the cone. `cone` is the residual and its slope, increasing in proper time.
+    fn cone_exact(
+        &self,
+        cone: &impl Fn(f64) -> (f64, f64),
+        (t, along, across): (f64, f64, f64),
+        send: bool,
+        lo: f64,
+        hi: f64,
+    ) -> Option<f64> {
+        let sign = if send { 1.0 } else { -1.0 };
+        let below = |tau: f64| cone(tau).0 <= 0.0;
+        // at rest before launch and after arrival, where proper time is the port's own clock
+        if lo < 0.0 && (hi <= 0.0 || !below(0.0)) {
+            return Some(t - sign * crate::math::hypot(along, across));
+        }
+        if hi > self.tau && (lo >= self.tau || below(self.tau)) {
+            let r = crate::math::hypot(along - self.x_end, across);
+            return Some(self.tau + (t - sign * r - self.t_end));
+        }
+        // the leg: the last one in reach whose start the light cone has passed
+        let leg_of = |tau: f64| (libm::floor(tau / self.leg_tau).max(0.0) as u32).min(self.n - 1);
+        let (mut i, mut last) = (leg_of(lo), leg_of(hi));
+        while i < last {
+            let mid = i + (last - i).div_ceil(2);
+            if below(f64::from(mid) * self.leg_tau) {
+                i = mid;
+            } else {
+                last = mid - 1;
+            }
+        }
+        // the piece: boost, coast or brake, by its start (proper time into the leg, rapidity, acceleration)
+        let Leg { a, phc, ta, tc } = self.leg;
+        let start = f64::from(i) * self.leg_tau;
+        let passed = |s: f64| start + s <= lo || (start + s < hi && below(start + s));
+        let (s0, phi0, alpha) = if !passed(ta) {
+            (0.0, 0.0, a)
+        } else if tc > 0.0 && !passed(ta + tc) {
+            (ta, phc, 0.0)
+        } else {
+            (ta + tc, phc, -a)
+        };
+        // the event from the start of the piece, in null coordinates along the leg's direction of travel
+        let at = self.state_impl(start + s0, false);
+        let back = self.round_trip && i >= self.n_out;
+        let (du, dv) = ((t - along) - at.u, (t + along) - at.v);
+        let (du, dv) = if back { (dv, du) } else { (du, dv) };
+        let exact = start + s0 + cone_on_piece(du, dv, across, phi0, alpha, send);
+        if exact.is_nan() {
+            return None;
+        }
+        // the bracket's ends carry their own rounding, and near the line of flight it is no wider than that
+        let mut tau = exact.max(lo).min(hi);
+        let size = t.abs().max(along.abs()).max(across);
+        for _ in 0..3 {
+            let (value, slope) = cone(tau);
+            let step = value / slope;
+            if !(step.is_finite() && slope.is_finite()) {
+                return None;
+            }
+            let next = (tau - step).max(lo).min(hi);
+            // Settled when the step is below the resolution of the answer (Newton's own rule), or the residual below
+            // that of the times and distances it is the difference of.
+            if (next - tau).abs() <= NEWTON_STEP_TOLERANCE * tau.abs().max(hi.abs().min(1.0))
+                || value.abs() <= 2.0 * f64::EPSILON * size
+            {
+                return Some(next);
+            }
+            tau = next;
+        }
+        None
+    }
+
     /// Mass ratio of the whole ride for a rocket of exhaust speed `w`: every leg boosts and brakes through
     /// `phc`, so the rapidity budget is `2 n phc`.
     pub fn mass_ratio(&self, w: f64) -> f64 {
         crate::rocket::mass_ratio(2.0 * f64::from(self.n) * self.leg.phc, w)
     }
+}
+
+/// Proper time from the start of a burn (`alpha != 0`, negative to brake) or a coast (`alpha = 0`) until it meets the
+/// light cone of an event. The piece starts at rapidity `phi`; `(du, dv)` is the event from there in null
+/// coordinates along the direction of travel and `y` its distance from the line. NaN if there is no such meeting.
+///
+/// After proper time `s` the ship has gained `u = e^(-phi) (1 - e^(-w))/α` and `v = e^phi (e^w - 1)/α`, `w = α s`, and
+/// the separation is null when `(du - u)(dv - v) = y²`. With `z = e^w - 1`, `A = α du e^phi`, `B = α dv e^(-phi)` and
+/// `C = (α y)²` that is
+///
+/// ```text
+/// (A - 1) z² + (A + C - (A - 1) B) z + (C - A B) = 0,
+/// ```
+///
+/// and the ship sends (`u < du`, `v < dv`) at one root and receives (both past the event's) at the other. On a coast
+/// it is `s² - (du e^phi + dv e^(-phi)) s + du dv - y² = 0`.
+fn cone_on_piece(du: f64, dv: f64, y: f64, phi: f64, alpha: f64, send: bool) -> f64 {
+    let (p, q) = (du * libm::exp(phi), dv * libm::exp(-phi));
+    if alpha == 0.0 {
+        let half = 0.5 * (p + q);
+        let root = crate::math::hypot(0.5 * (p - q), y);
+        return if send { half - root } else { half + root };
+    }
+    let (a, b, c) = (alpha * p, alpha * q, alpha * y * (alpha * y));
+    let (qa, qb, qc) = (a - 1.0, a + c - (a - 1.0) * b, c - a * b);
+    let disc = (qb * qb - 4.0 * qa * qc).max(0.0);
+    let big = -0.5 * (qb + libm::copysign(crate::math::sqrt(disc), qb));
+    for z in [qc / big, big / qa] {
+        // the sign of dv - v: ahead of the ship for a signal it sends, behind it for one it receives
+        let ahead = (b - z) / alpha;
+        if z > -1.0 && z.is_finite() && (if send { ahead >= 0.0 } else { ahead <= 0.0 }) {
+            return libm::log1p(z) / alpha;
+        }
+    }
+    f64::NAN
 }
 
 /// The symmetric rest-to-rest flip-and-burn over distance `d` at proper acceleration `a`, in the forms that stay

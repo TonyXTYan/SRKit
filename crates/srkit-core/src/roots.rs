@@ -51,11 +51,17 @@ where
             return t;
         }
         let mut next = t - value / slope;
+        let scale = t.abs().max(floor);
+        // Has it converged? This comes before the bracket test, because at the root rounding puts the step on `t`
+        // itself, which is one end of the bracket: tested second, a finished search looks like an escape and starts
+        // again from the midpoint. An infinite slope also gives a zero step, and says nothing about the root.
+        if slope.is_finite() && (next - t).abs() <= NEWTON_STEP_TOLERANCE * scale {
+            return next.max(a).min(b);
+        }
         // NaN compares false, so a non-finite step also falls back to the midpoint.
         if !(next > a && next < b) {
             next = 0.5 * (a + b);
         }
-        let scale = t.abs().max(floor);
         if (next - t).abs() <= NEWTON_STEP_TOLERANCE * scale
             || b - a <= 2.0 * NEWTON_STEP_TOLERANCE * scale
         {
