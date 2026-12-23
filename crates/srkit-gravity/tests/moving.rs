@@ -193,3 +193,31 @@ fn boost_works_with_the_light_speed_field() {
     println!("extrapolated pair at 0.8 c: after γP off by {dx:.1e}");
     assert!(dx < 1e-3, "{dx}");
 }
+
+/// A body circling at 0.881 c in a frame that moves at 0.9999 c: the global time of its worldline runs at a rate
+/// between 1 - 0.881 and 1 + 0.881 (times γ), and Newton steps from the solver's start bounce between two points
+/// for all their 100 steps. The crossing was off by 44 (global time, over an orbit's 504) before; its event must
+/// lie at the global time asked for.
+#[test]
+fn a_fast_circling_body_is_found_when_newton_bounces() {
+    let (w, phase) = (0.8813286985054375, 6.09915939451457);
+    let at = |t: f64| {
+        let (s, c) = (w * t + phase).sin_cos();
+        Body::new(1.0, Vec3::new(c, s, 0.0), Vec3::new(-s * w, c * w, 0.0))
+    };
+    let mut sys = System::new(Params::newtonian(1.0, 1.0), vec![at(0.0)]);
+    let v = Vec3::new(0.9999, 0.0, 0.0);
+    let mut place = Placement::new(&sys, v, 0.0, Vec3::ZERO, 0.1, Scheme::Yoshida4).unwrap();
+    let samples = 142;
+    for k in 1..=samples {
+        sys.t = 2.0 * PI / w * k as f64 / 64.0;
+        sys.bodies[0] = at(sys.t);
+        assert!(place.record(&sys));
+    }
+    let first = place.to_global(0.0, at(0.0).x).0;
+    let last = place.to_global(sys.t, sys.bodies[0].x).0;
+    let t = first + (last - first) * 0.576168673020744;
+    let (s, x, _) = place.rest_state(0, t).unwrap();
+    let miss = place.to_global(s, x).0 - t;
+    assert!(miss.abs() < 1e-12 * last, "off by {miss:e} at {t}");
+}
