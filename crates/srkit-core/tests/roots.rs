@@ -3,7 +3,12 @@
 //! Each case once used up the solver's 100 steps and came back off the light cone by the amount noted. The check
 //! needs no reference value: light from (or to) the event must take exactly the distance between the two.
 
-use srkit_core::{roots::newton, segment::Segment, trip::Trip, Event, Vec3};
+use srkit_core::{
+    roots::newton,
+    segment::{Segment, Steered},
+    trip::Trip,
+    Event, Vec3,
+};
 
 /// Kepler's equation `E - e sin E = M`, whose slope lies in `[1 - e, 1 + e]`. From these starts Newton's steps
 /// close on a pair of points either side of the root, too slowly for 100 of them to finish: `f` was left at -1.49,
@@ -105,4 +110,131 @@ fn a_circling_clock_meets_the_light_cone_when_newton_bounces() {
         let miss = at + sign * seg.at(at).x.dist(event.x) - t;
         assert!(miss.abs() < 1e-12, "beta {beta}: off by {miss:e}");
     }
+}
+
+/// Rounding at the root puts Newton's step on the end of the bracket. Read as an escape, that sent a finished search
+/// back to the middle of the bracket: up to 53 evaluations for these roots, where 12 are enough.
+#[test]
+fn newton_stops_once_it_has_converged() {
+    let mut worst = 0;
+    for k in 1..=200 {
+        let m = 0.0157 * f64::from(k);
+        let mut calls = 0;
+        let x = newton(
+            |x: f64| {
+                calls += 1;
+                (x - 0.5 * x.sin() - m, 1.0 - 0.5 * x.cos())
+            },
+            m - 0.5,
+            m + 0.5,
+            m,
+        );
+        assert!((x - 0.5 * x.sin() - m).abs() < 1e-15);
+        worst = worst.max(calls);
+    }
+    assert!(worst <= 15, "{worst} evaluations");
+    // an infinite slope gives a zero step, which says nothing about the root
+    let x = newton(
+        |x: f64| (x - 1.0, if x > 3.0 { f64::INFINITY } else { 1.0 }),
+        0.0,
+        10.0,
+        8.0,
+    );
+    assert_eq!(x, 1.0);
+}
+
+/// Every piece of a ride: before launch, boost, coast, brake, stopovers, the way home and after arrival, for light
+/// received and sent, near the line of flight and far from it.
+#[test]
+fn trips_meet_the_light_cone_on_every_piece() {
+    let mut pieces = [0u32; 5];
+    for (d, a, cap, stops, back) in [
+        (10.0, 1.03, f64::INFINITY, 0, false),
+        (10.0, 1.03, 1.5, 0, true),
+        (25000.0, 1.03, f64::INFINITY, 0, true),
+        (25000.0, 1.03, 40.0, 3, true),
+        (1e-3, 0.2, 1.0 + 1e-7, 2, false),
+    ] {
+        let trip = Trip::new(d, a, cap, stops, back).unwrap();
+        for i in 0..=40 {
+            for j in 0..=6 {
+                for across in [1e-6, 0.03, 0.4, 1.3] {
+                    for send in [false, true] {
+                        let t = trip.t_end * (f64::from(i) * 0.05 - 0.5);
+                        let (x, y) = (d * (f64::from(j) * 0.3 - 0.4), d * across);
+                        let tau = trip.light_cone_tau(t, x, y, send).unwrap();
+                        let ship = trip.state(tau);
+                        let r = (x - ship.x).hypot(y);
+                        let sign = if send { 1.0 } else { -1.0 };
+                        let miss = ship.t + sign * r - t;
+                        // the residual's own rounding, and that of tau times the rate at which t passes
+                        let scale = t.abs() + x.abs() + y + ship.t.abs() + ship.gamma * tau.abs();
+                        assert!(
+                            miss.abs() < 1e-15 * scale,
+                            "d {d} cap {cap} t {t} x {x} y {y} send {send}: {miss:e}"
+                        );
+                        let s = tau.rem_euclid(trip.leg_tau);
+                        let piece = if tau < 0.0 {
+                            0
+                        } else if tau > trip.tau {
+                            4
+                        } else if s <= trip.leg.ta {
+                            1
+                        } else if s <= trip.leg.ta + trip.leg.tc {
+                            2
+                        } else {
+                            3
+                        };
+                        pieces[piece] += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(pieces.iter().all(|&n| n > 200), "{pieces:?}");
+}
+
+/// Thrust at an angle to the motion: the closed form is on the light cone, on the side asked for.
+#[test]
+fn steered_thrust_meets_the_light_cone_in_closed_form() {
+    let mut n = 0;
+    for beta in [0.0, 0.6, 0.999] {
+        for angle in [0.0, 0.7, 1.6, 2.9] {
+            let g = Steered::new(
+                1.0,
+                f64::INFINITY,
+                Vec3::new(0.3, -0.2, 0.1),
+                Vec3::new(beta, 0.0, 0.0),
+                Vec3::new(f64::cos(angle), f64::sin(angle), 0.0),
+                0.8,
+            )
+            .unwrap();
+            let seg = Segment::Steered(g);
+            for k in 0..60 {
+                let s = f64::from(k);
+                let event = Event::new(
+                    1.0 + 3.0 * (s * 0.7).sin(),
+                    Vec3::new(4.0 * (s * 1.3).cos(), 3.0 * (s * 2.1).sin(), 0.05 * s),
+                );
+                for past in [false, true] {
+                    let inside = seg.horizon_margin(event, past).unwrap();
+                    if inside.abs() < 1e-6 {
+                        continue;
+                    }
+                    let t = g.cone_closed_form(event, past);
+                    assert_eq!(t.is_some(), inside > 0.0, "beta {beta} angle {angle} k {k}");
+                    let Some(t) = t else { continue };
+                    let r = seg.at(t).x.dist(event.x);
+                    let sign = if past { 1.0 } else { -1.0 };
+                    let miss = t + sign * r - event.t;
+                    assert!(
+                        miss.abs() < 1e-9 * (1.0 + t.abs() + r),
+                        "beta {beta} angle {angle} k {k}: {miss:e}"
+                    );
+                    n += 1;
+                }
+            }
+        }
+    }
+    assert!(n > 700, "{n}");
 }
