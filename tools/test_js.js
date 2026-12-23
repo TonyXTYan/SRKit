@@ -163,6 +163,7 @@ function finish() {
   near(SRKit.rocket.massRatio(2), Math.exp(2), 'photon rocket'); near(SRKit.rocket.phiOf(SRKit.rocket.massRatio(1.3, 0.1), 0.1), 1.3, 'the rocket equation inverts');
   near(SRKit.rocket.energy(1, 1, 0.5), 2 * Math.expm1(1), 'propellant energy'); near(SRKit.rocket.sailPhi(0.5), Math.log(2), 'sail');
   near(SRKit.kepler(1, 0), 1, 'Kepler on a circle'); near(SRKit.kepler(1, 0.5) - 0.5 * Math.sin(SRKit.kepler(1, 0.5)), 1, 'Kepler solves E - e sin E = M', 1e-14);
+  near(SRKit.kepler(0.0067668, 0.999), 0.3386267173575794, 'Kepler near e = 1', 1e-13);
   near(SRKit.optics.resolution(1, 1e-6, 1e6), 1.22, 'Rayleigh'); near(SRKit.optics.luminosity(SRKit.units.R_SUN, 5772), SRKit.units.L_SUN, 'the Sun at 5,772 K', 2e-3);
   ok(SRKit.optics.bitRate(1e-9, 1e-6) > 5e9 && SRKit.optics.friis(1, 1, 1, 1, 1) > 0.6, 'link budget');
 
