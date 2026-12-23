@@ -2,8 +2,11 @@
 //! `tools/golden_core.py`, independently of this crate. The tolerances below are the crate's accuracy promise for
 //! each family, in relative terms; a looser tolerance carries its reason.
 use srkit_core::{
-    kepler, kinematics, optics, reach,
+    kepler,
+    kinematics::{self, Event},
+    optics, reach,
     segment::{Burn, Segment, Steered},
+    shoot,
     trip::{FlipBurn, Trip},
     Vec3,
 };
@@ -132,6 +135,23 @@ fn golden_vectors() {
                 let size = want[0].abs().max(want[1].abs());
                 (r.to_vec(), vec![size, size], 1e-10)
             }
+            "seen_shot" => {
+                let image = Vec3::new(i[1], i[2], 0.0);
+                let d = image.norm();
+                let hit = shoot::light_intercept(
+                    Event::new(0.0, Vec3::ZERO),
+                    Event::new(-d, image),
+                    Vec3::X * i[0],
+                )
+                .unwrap();
+                let lead = image.cross(hit.x).norm().atan2(image.dot(hit.x));
+                (
+                    vec![hit.t, hit.x.x, hit.x.y, lead],
+                    vec![0.0, want[0], want[0], 1.0],
+                    // the input is a velocity: 1 - beta^2 is known to eps * gamma^2
+                    4e-15 / (1.0 - i[0] * i[0]),
+                )
+            }
             other => panic!("unknown golden case {other}"),
         };
         assert_eq!(got.len(), want.len(), "{case}");
@@ -149,7 +169,7 @@ fn golden_vectors() {
         }
         count += 1;
     }
-    assert_eq!(count, 610);
+    assert_eq!(count, 680);
     assert!(
         failures.is_empty(),
         "{} golden failures:\n{}",
