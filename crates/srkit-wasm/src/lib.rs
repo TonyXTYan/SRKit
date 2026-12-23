@@ -1735,6 +1735,36 @@ pub extern "C" fn grav_step(handle: u32, dt: f64, steps: u32, scheme: u32, recor
         OK
     })
 }
+/// Advance by exactly `dt` (either sign) in steps chosen to hold the error of each below `tol`, relative
+/// (`srkit_gravity::System::advance`): for close passes, very eccentric orbits and precise 1PN runs. Gives up after
+/// `max_evals` force evaluations. With `record != 0` the starting state (if the history is empty) and the final one are
+/// appended to the history. Out: evaluations, steps (both 0 if it stopped early), the time reached.
+///
+/// Returns `OK`, `NONE` if it stopped early (out of evaluations, or no step is small enough) with the system at the time
+/// reached, `INVALID` for bad input or a delayed field.
+#[no_mangle]
+pub extern "C" fn grav_advance(handle: u32, dt: f64, tol: f64, max_evals: f64, record: u32) -> u32 {
+    use srkit_gravity::Unfinished;
+    if !(tol > 0.0 && max_evals > 0.0) {
+        return INVALID;
+    }
+    with_sim(handle, INVALID, |s| {
+        if record != 0 && s.history.is_empty() {
+            s.history.record(&s.system);
+        }
+        // the cast saturates, so infinity is no limit
+        let (code, work) = match s.system.advance(dt, tol, max_evals as u64) {
+            Ok(work) => (OK, work),
+            Err(Unfinished::BadInput | Unfinished::Delayed) => return INVALID,
+            Err(Unfinished::Budget | Unfinished::Stuck) => (NONE, srkit_gravity::Work::default()),
+        };
+        if record != 0 {
+            s.history.record(&s.system);
+        }
+        out(&[work.evals as f64, work.steps as f64, s.system.t]);
+        code
+    })
+}
 /// How the Newtonian field travels: 0 instantaneously (the default), 1 toward the retarded position (unstable,
 /// for showing why), 2 toward the position extrapolated from the retarded state (light-speed gravity with
 /// stable orbits). Takes effect from the next step.

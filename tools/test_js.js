@@ -327,6 +327,17 @@ function finish() {
     const k = D.kepler(1, [1, 0, 0], [0, 1, 0], 7 * T);
     near(st[1] - st[8], k.X[0], 'Kepler step and N-body agree after seven orbits', 1e-8);
     const el = D.elements(1, [1, 0, 0], [0, 1.2, 0]); near(el.a, 1 / (2 - 1.44), 'elements: a from the energy', 1e-14); near(el.e, 0.44, 'elements: e', 1e-14); ok(D.elements(1, [1, 0, 0], [0, 2, 0]).period === Infinity, 'unbound: period Infinity');
+    // steps chosen by tolerance: an orbit of e = 0.99 against the exact step, and stopping early
+    {
+      const s = new D.Nbody({ g: 1, c: 1000 }), v = Math.sqrt(1.99 / 0.01);
+      s.add(0.5, [0.005, 0, 0], [0, v / 2, 0]); s.add(0.5, [-0.005, 0, 0], [0, -v / 2, 0]);
+      const r = s.advance(40, { tol: 1e-12, record: true }), w = s.state(), e = D.kepler(1, [0.01, 0, 0], [0, v, 0], 40);
+      ok(r.done && r.t === 40 && s.t === 40 && r.steps > 0 && s.historyLength === 2 && r.evals < 4000, 'advance: lands on the time asked for');
+      near(w[1] - w[8], e.X[0], 'advance: e = 0.99, x', 1e-8); near(w[2] - w[9], e.X[1], 'advance: e = 0.99, y', 1e-8);
+      const cut = s.advance(1000, { tol: 1e-12, maxEvals: 500 }); ok(!cut.done && cut.t > 40 && cut.t < 1040 && s.t === cut.t, 'advance: stops when out of evaluations, at the time it says');
+      assert.throws(() => s.advance(NaN), RangeError); assert.throws(() => s.advance(1, { tol: 0 }), RangeError); checks += 2;
+      s.free();
+    }
     // the observer starts 50 away on the axis and recedes at 0.6 c: the image should turn once per T sqrt((1 + b)/(1 - b)) = 2 T of proper time
     const b = 0.6, gam = 1.25, V = [0, 0, b * 20];
     ok(sim.seen(0, 0, [0, 0, 50], V) === null, 'light from before the recorded span: null');

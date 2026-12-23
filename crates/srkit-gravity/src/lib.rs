@@ -14,6 +14,8 @@
 //! * [`nbody`]: point masses under Newtonian gravity, stepped by a symplectic integrator (leapfrog, or
 //!   Yoshida's fourth-order composition of it), with optional first post-Newtonian terms (the
 //!   Einstein-Infeld-Hoffmann equations) for perihelion advance and the other `v²/c²` effects.
+//! * [`adaptive`]: the same dynamics stepped to a tolerance ([`System::advance`]), for close passes, very eccentric
+//!   orbits and precise 1PN runs: a clock that slows near a pass, and extrapolation.
 //! * [`causal`]: gravity that travels at `c`. A change in one body's motion reaches another only after the
 //!   light time between them; smooth orbits stay bound (the field points at the source's position extrapolated
 //!   from its retarded state, the rule general relativity gives, rather than at its retarded position, which
@@ -83,12 +85,14 @@
 
 extern crate alloc;
 
+pub mod adaptive;
 pub mod causal;
 pub mod kepler;
 pub mod moving;
 pub mod nbody;
 pub mod view;
 
+pub use adaptive::{Unfinished, Work};
 pub use causal::Propagation;
 pub use moving::Placement;
 pub use nbody::{Body, Order, Params, Scheme, System};

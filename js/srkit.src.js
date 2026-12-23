@@ -534,6 +534,13 @@
         if (!(scheme in SCHEME)) throw new RangeError('SRKit: gravity.step scheme is leapfrog or yoshida4');
         calls++; status(x.grav_step(this.h, dt, steps, SCHEME[scheme], record ? 1 : 0), 'gravity.step'); return this;
       }
+      /* advance(dt, { tol: 1e-10, maxEvals: 1e6, record: false }): by exactly dt, in steps of its own choosing, each good to tol
+         relative to the distance between neighbours: for close passes, very eccentric orbits and precise 1PN runs. Not for a delayed
+         field. Returns { done, evals, steps, t }; done is false if it stopped early (maxEvals, or a collision of points), at time t. */
+      advance(dt, { tol = 1e-10, maxEvals = 1e6, record = false } = {}) {
+        calls++; const done = status(x.grav_advance(this.h, dt, tol, maxEvals, record ? 1 : 0), 'gravity.advance');
+        return { done, evals: O[0], steps: O[1], t: O[2] };
+      }
       /* record(): keep the current state for seen(); false if its time is not after the last one kept */
       record() { calls++; return x.grav_record(this.h) === 0; }
       forgetBefore(t) { calls++; x.grav_forget_before(this.h, t); }
