@@ -8,3 +8,6 @@ _site/
 /bench/tools/thermal
 /bench/gpu/nbody_gpu
 /bench/web/node_modules/
+/lean/.lake/
+/lean/bridge/probe/target/
+__pycache__/

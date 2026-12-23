@@ -29,6 +29,12 @@ jobs:
         run: cargo doc --workspace --no-deps --locked --exclude srkit-py
         env:
           RUSTDOCFLAGS: -D warnings
+      - name: The code computes the formulas proved in lean/, and their coverage map is up to date
+        run: |
+          python3 -m venv "$RUNNER_TEMP/lean" && . "$RUNNER_TEMP/lean/bin/activate"
+          pip install mpmath
+          python lean/bridge/compare.py
+          python lean/scripts/coverage.py
 
   javascript:
     name: JavaScript binding

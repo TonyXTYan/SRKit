@@ -3,7 +3,7 @@
 
     python3 oracle/cas/run.py                    build the probe, run every check
     python3 oracle/cas/run.py GRA KIN-3          only checks whose ID starts so
-    python3 oracle/cas/run.py --count [MAP]      the count; MAP is the Lean proofs' coverage.tsv, to set beside it
+    python3 oracle/cas/run.py --count [MAP]      the count; MAP is lean/coverage.tsv, the Lean proofs', to set beside it
 
 Needs sympy, mpmath and cargo. No Wolfram licence is used here, ever.
 """
@@ -56,7 +56,7 @@ def count(path):
         c = line.rstrip("\n").split("\t")
         if c[0] == name:
             for f in c[2].split():
-                f, _, n = f.partition("*")
+                f, _, n = f.strip("()").partition("*")          # brackets mark a private function
                 lean.setdefault(f"{c[1]}:{f}", []).append((c[3], int(n or 1)))
     table = collections.defaultdict(collections.Counter)
     for f, rows in lean.items():
