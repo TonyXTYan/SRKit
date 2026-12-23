@@ -1,7 +1,9 @@
 //! Bracketed root finding for monotone functions.
 //!
-//! Light-cone intersections with a timelike worldline are roots of a strictly increasing function, so a bracket
-//! plus a safeguarded Newton step always converges, in a bounded number of evaluations and without a time step.
+//! Light-cone intersections with a timelike worldline are roots of a strictly increasing function, so the bracket
+//! always holds the root. Newton steps inside it are fast but can fall into a slow bounce from one side of the
+//! root to the other; bisection takes over when that happens, so the answer comes in a bounded number of
+//! evaluations and without a time step.
 
 /// Relative width at which [`newton`] stops: a few units in the last place of the root.
 pub const NEWTON_STEP_TOLERANCE: f64 = 4e-16;
@@ -25,8 +27,12 @@ fn scale_floor(lo: f64, hi: f64) -> f64 {
 /// `f` returns the value and the slope. Each step is Newton's where it stays inside the bracket and a bisection
 /// otherwise, so the bracket always shrinks. Stops when a step moves the root by less than
 /// [`NEWTON_STEP_TOLERANCE`] of its size (or of the bracket's size, up to 1, if that is larger), when the bracket
-/// is twice that, or after 100 evaluations. The same accuracy holds whether times are thousands of years or
-/// millionths of one.
+/// is twice that. The same accuracy holds whether times are thousands of years or millionths of one.
+///
+/// A step inside the bracket need not shrink it by much. Where the slope swings by a large factor (near `c`, by up
+/// to `(1 + beta) / (1 - beta)`), Newton can bounce between two points on either side of the root while the bracket
+/// closes on those two points and not on the root. So after 100 evaluations the bracket that is left is bisected
+/// to the same width.
 pub fn newton<F>(mut f: F, lo: f64, hi: f64, guess: f64) -> f64
 where
     F: FnMut(f64) -> (f64, f64),
@@ -57,7 +63,20 @@ where
         }
         t = next;
     }
-    t
+    // Still bouncing: f(a) <= 0 <= f(b) holds at every step, so halving what is left closes on the root.
+    loop {
+        let mid = 0.5 * (a + b);
+        let scale = mid.abs().max(floor);
+        // The first two only when a and b are neighbouring floats (or not finite), which has no midpoint.
+        if !(mid > a && mid < b) || b - a <= 2.0 * NEWTON_STEP_TOLERANCE * scale {
+            return mid;
+        }
+        if f(mid).0 > 0.0 {
+            b = mid;
+        } else {
+            a = mid;
+        }
+    }
 }
 
 /// Bisection for an increasing function with `f(lo) < 0 <= f(hi)`, returning the smallest representable `t` it
