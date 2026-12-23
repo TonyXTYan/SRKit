@@ -6,7 +6,7 @@
 //! own motion) aberrated. This module gives the retarded event of any point in closed form, for two motions:
 //!
 //! - [`Motion::Inertial`]: the whole body at one velocity. Each point moves on a straight line; the light-cone
-//!   meeting is a quadratic ([`crate::roots::light_meets_line`]).
+//!   meeting is a quadratic ([`crate::roots::light_meets_line_at`]).
 //! - [`Motion::Born`]: a Born-rigid acceleration along a line, between two inertial coasts. Every point keeps
 //!   its distance in the body's own frame, so points nearer the shared horizon accelerate harder
 //!   (`1/ρ` for a point a distance `ρ` from it). Each point is a hyperbola about one shared pivot event, and
@@ -16,7 +16,7 @@
 //! A body point is named by its offset `ξ` in the body's own axes; [`RigidBody::rotation`] turns body axes into
 //! the axes of the body's rest frame (aligned with the world's but for the boost). Natural units, `c = 1`.
 
-use crate::{kinematics::Event, lorentz::Quat, roots::light_meets_line, vec3::Vec3, Error};
+use crate::{kinematics::Event, lorentz::Quat, roots::light_meets_line_at, vec3::Vec3, Error};
 
 /// How the whole body moves.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -79,6 +79,12 @@ pub fn doppler_denominator(w: Vec3, k: Vec3) -> f64 {
     libm::exp(-phi) * c2 + libm::exp(phi) * s2
 }
 
+/// `1 - tanh²φ`, taken as `1/cosh²φ`: subtracting from 1 loses a relative `ε cosh²φ`, and everything past `φ ≈ 19`.
+fn one_minus_vv(phi: f64) -> f64 {
+    let g = libm::cosh(phi);
+    1.0 / (g * g)
+}
+
 impl RigidBody {
     pub fn inertial(t0: f64, x0: Vec3, w: Vec3, rotation: Quat) -> Self {
         Self {
@@ -137,7 +143,10 @@ impl RigidBody {
                 let v = n * (gb / g);
                 // on the world's slice through t0 the rest-frame offset is contracted along n
                 let x = x0 + r - n * (r.dot(n) * (1.0 - 1.0 / g)) + v * (t - t0);
-                let tau = g * ((t - t0) - v.dot(x - x0));
+                // The point's clock is γ((t - t0) - v·(x - x0)), and x - x0 = r⊥ + r∥/γ + v (t - t0), so it is
+                // γ(1 - v²)(t - t0) - v·r = (t - t0)/γ - v·r. The first form subtracts two numbers of size
+                // γ (t - t0) that agree to 1/γ²; this one has nothing to cancel.
+                let tau = (t - t0) / g - v.dot(r);
                 Some(PointEvent { t, x, w, tau })
             }
             Motion::Born {
@@ -198,7 +207,7 @@ impl RigidBody {
                     Vec3::ZERO
                 };
                 let w0 = e.x - p.x;
-                let u = light_meets_line(w0.norm_squared(), w0.dot(v), v.norm_squared());
+                let u = light_meets_line_at(w0.norm_squared(), w0.dot(v), one_minus_vv(phi));
                 self.point_at(xi, e.t - u)?
             }
             Motion::Born {
@@ -218,7 +227,7 @@ impl RigidBody {
                     let (j, _) = self.junction(pivot, n, rho, perp, q);
                     let v = n * libm::tanh(q);
                     let w0 = e.x - (j.x + v * (e.t - j.t));
-                    let u = light_meets_line(w0.norm_squared(), w0.dot(v), v.norm_squared());
+                    let u = light_meets_line_at(w0.norm_squared(), w0.dot(v), one_minus_vv(q));
                     e.t - u
                 };
                 let t = if qa.is_finite() && g(self.junction(pivot, n, rho, perp, qa).0) < 0.0 {
@@ -250,8 +259,7 @@ impl RigidBody {
 /// and one for the direction `k`, with no `exp`, `cosh`, `sinh` or `tanh`. A point's offset at the body's
 /// reference time is `p₀ = x0 + r - n (r·n)(1 - 1/γ)` (contracted along `n`); it moves as `p₀ + v (t - t0)`.
 ///
-/// `1 - v²` is taken as `1/γ²` rather than computed from `v`, so it stays exact where `v` rounds to 1; past
-/// `φ ≈ 19` the unprepared path divides by a rounded-away `1 - v²` and this one does not.
+/// `1 - v²` is taken as `1/γ²` rather than computed from `v`, so it stays good to rounding where `v` rounds to 1.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct InertialView {
     body: RigidBody,
@@ -276,7 +284,7 @@ impl InertialView {
         };
         let phi = w.norm();
         let (g, gb) = (libm::cosh(phi), libm::sinh(phi));
-        let one_minus_vv = 1.0 / (g * g);
+        let one_minus_vv = one_minus_vv(phi);
         if !(one_minus_vv >= f64::MIN_POSITIVE) {
             return None;
         }
@@ -320,7 +328,8 @@ impl InertialView {
         };
         let t = e.t - u;
         let x = p0 + self.v * (t - self.t0);
-        let tau = self.g * ((t - self.t0) - self.v.dot(x - self.x0));
+        // (t - t0)/γ - v·r, as `RigidBody::point_at`
+        let tau = (t - self.t0) / self.g - self.v.dot(r);
         let d = e.x - x;
         let r2 = d.norm_squared();
         let dist = if r2 > f64::MIN_POSITIVE && r2 < f64::INFINITY {
