@@ -1,16 +1,22 @@
-//! Kepler's equation up to `e = 1 - 2^-53`, where Newton's method without a bracket runs away.
+//! Kepler's equation up to `e = 1 - 2^-53`, where a search runs away and a careless residual loses the digits.
 use srkit_core::kepler::eccentric_anomaly;
 
 const GOLDEN: &str = include_str!("golden/kepler.txt");
 
 #[test]
 fn golden_kepler() {
-    let mut worst = 0.0_f64;
+    let (mut worst, mut worst_rel) = (0.0_f64, 0.0_f64);
     let mut rows = 0;
     for line in GOLDEN.lines() {
         let v: Vec<f64> = line.split(';').map(|x| x.parse().unwrap()).collect();
         let (m, e, want) = (v[0], v[1], v[2]);
         let got = eccentric_anomaly(m, e);
+        // within half a turn every digit is there, however long the ellipse
+        if m.abs() <= std::f64::consts::PI && m != 0.0 {
+            let rel = ((got - want) / want).abs();
+            assert!(rel < 1e-15, "M {m}, e {e}: {got} for {want}, {rel:e}");
+            worst_rel = worst_rel.max(rel);
+        }
         // what one rounding of M + E moves the root by
         let slip = f64::EPSILON * (m.abs() + want.abs()) / (1.0 - e * want.cos());
         let off = (got - want).abs() / slip;
@@ -18,7 +24,7 @@ fn golden_kepler() {
         worst = worst.max(off);
         rows += 1;
     }
-    println!("worst {worst:.2} roundings");
+    println!("worst {worst:.2} roundings, {worst_rel:.1e} relative within half a turn");
     assert_eq!(rows, 286);
 }
 
@@ -46,4 +52,27 @@ fn the_root_is_found_everywhere() {
     assert!(eccentric_anomaly(f64::NAN, 0.5).is_nan());
     assert!(eccentric_anomaly(1.0, f64::NAN).is_nan());
     assert!(eccentric_anomaly(f64::INFINITY, 0.5).is_nan());
+    assert!(eccentric_anomaly(1.0, 1.1).is_nan());
+    assert!(eccentric_anomaly(1.0, -0.1).is_nan());
+}
+
+/// Whole turns of `M` are whole turns of `E`, and at a half or whole turn `E = M`.
+#[test]
+fn turns_carry_over() {
+    use std::f64::consts::{PI, TAU};
+    for e in [0.0, 0.3, 0.9, 0.9999] {
+        assert_eq!(eccentric_anomaly(0.0, e), 0.0);
+        assert!((eccentric_anomaly(PI, e) - PI).abs() < 1e-15);
+        for k in [-40.0, -1.0, 1.0, 7.0, 1000.0] {
+            for m in [-2.0, -0.4, 0.3, 1.0, 3.0] {
+                let one = eccentric_anomaly(m, e);
+                let many = eccentric_anomaly(m + k * TAU, e);
+                let slip = 4.0 * f64::EPSILON * (k * TAU).abs() / (1.0 - e * one.cos());
+                assert!(
+                    (many - k * TAU - one).abs() < slip,
+                    "M {m} + {k} turns, e {e}"
+                );
+            }
+        }
+    }
 }
