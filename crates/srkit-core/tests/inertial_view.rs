@@ -46,22 +46,21 @@ fn events() -> Vec<Event> {
 
 /// Largest misfit between two sights, each part relative to the size of what it is made from.
 ///
-/// `RigidBody::seen` works `1 - v²` out from `v`, which carries a relative error of about `γ² ε`, and the
-/// light-cone meeting of a body coming at the observer is `∝ 1/(1 - v²)`: its own error grows as `γ²`. (At
-/// `φ = 5`, `γ² = 5.5e3`: checked against 50-digit mpmath, `seen` is 4000 ulps out and `InertialView` 0.5.)
-/// So the allowance is `γ²` wide here, and `on_the_light_cone` checks `InertialView` on its own, tightly.
+/// Both take `1 - v²` as `1/γ²`, so they agree to rounding at any rapidity. (`tests/fast_body.rs` checks each
+/// against 80-digit values.)
 fn misfit(a: &Sight, b: &Sight, e: Event) -> f64 {
     let lag = (e.t - a.at.t).abs() + e.t.abs();
-    let g = a.at.w.norm().cosh();
-    let size = (lag + e.x.norm() + a.at.x.norm()) * g * g;
+    let size = lag + e.x.norm() + a.at.x.norm();
     let mut m: f64 = 0.0;
     m = m.max((a.at.t - b.at.t).abs() / size);
     m = m.max((a.at.x - b.at.x).norm() / size);
-    m = m.max((a.at.tau - b.at.tau).abs() / (size * (1.0 + a.at.w.norm().cosh())));
+    m = m.max((a.at.tau - b.at.tau).abs() / size);
     // k comes from a difference of positions: its error is the position error over the distance
     let dist = (e.x - a.at.x).norm();
     m = m.max((a.k - b.k).norm() * dist / size);
-    m = m.max((a.doppler - b.doppler).abs() / a.doppler * dist / size / (1.0 + a.at.w.norm()));
+    // seen from an angle α near dead ahead the Doppler factor goes as 1/(e^-φ + e^φ α²/4), so near α = e^-φ a
+    // rounding of k is felt γ times over
+    m = m.max((a.doppler - b.doppler).abs() / a.doppler * dist / size / a.at.w.norm().cosh());
     m / EPS
 }
 
@@ -69,7 +68,7 @@ fn misfit(a: &Sight, b: &Sight, e: Event) -> f64 {
 fn agrees_with_seen() {
     let xs = offsets();
     let mut worst: f64 = 0.0;
-    for phi in [0.0, 1e-9, 1e-3, 0.1, 0.9, 2.0, 5.0, 9.0] {
+    for phi in [0.0, 1e-9, 1e-3, 0.1, 0.9, 2.0, 5.0, 9.0, 15.0, 20.0, 30.0] {
         for body in bodies(phi) {
             let view = InertialView::new(&body).unwrap();
             for e in events() {
@@ -78,7 +77,7 @@ fn agrees_with_seen() {
                     let b = view.seen(xi, e);
                     let m = misfit(&a, &b, e);
                     assert!(
-                        m < 64.0,
+                        m < 4.0,
                         "phi {phi} xi {xi:?} e {e:?}: {m} eps\n{a:?}\n{b:?}"
                     );
                     worst = worst.max(m);
@@ -91,7 +90,7 @@ fn agrees_with_seen() {
 
 #[test]
 fn on_the_light_cone() {
-    // at every rapidity, including past phi ~ 19 where the unprepared path rounds 1 - v² to 0
+    // at every rapidity, including past phi ~ 19 where v rounds to 1
     let xs = offsets();
     for phi in [0.0, 1e-9, 0.1, 2.0, 5.0, 9.0, 12.0, 19.0, 25.0, 300.0] {
         for body in bodies(phi) {

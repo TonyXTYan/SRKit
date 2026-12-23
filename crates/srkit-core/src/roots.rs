@@ -96,13 +96,21 @@ where
 /// constant velocity `v` (`|v| < 1`), where `w0` is the body's position relative to the point at the moment of
 /// emission. Written to avoid cancellation on both branches. Arguments are the dot products `w0·w0`, `w0·v` and
 /// `v·v`.
+///
+/// `1 - v·v` is worked out here, so for a fast body it has lost a relative `γ² ε`; where the rapidity is known,
+/// [`light_meets_line_at`] takes it as `1/γ²`.
 pub fn light_meets_line(ww: f64, wv: f64, vv: f64) -> f64 {
+    light_meets_line_at(ww, wv, 1.0 - vv)
+}
+
+/// [`light_meets_line`] given `1 - v·v` itself, good to rounding at any speed when that is.
+pub fn light_meets_line_at(ww: f64, wv: f64, one_minus_vv: f64) -> f64 {
     if ww == 0.0 {
         return 0.0;
     }
-    let s = crate::math::sqrt(wv * wv + (1.0 - vv) * ww);
+    let s = crate::math::sqrt(wv * wv + one_minus_vv * ww);
     if wv >= 0.0 {
-        (wv + s) / (1.0 - vv)
+        (wv + s) / one_minus_vv
     } else {
         ww / (s - wv)
     }

@@ -72,6 +72,7 @@ of a body coming at the observer is `∝ 1/(1 - v²)`, so `seen`'s rounding of `
 Agrees with `seen` to 1.2 ε once that `γ²` is allowed for, and lands on the light cone to 64 ε at every rapidity up to
 `φ = 300`, where `seen` divides by a rounded-away `1 - v²` past `φ ≈ 19`. `body_seen_batch` (JavaScript
 `body.seenBatch`) now uses it for inertial bodies, so the first-person demos get it without a change of API.
+(Since then `seen` takes `1/γ²` too, so the two agree to 1.4 ε at every rapidity with nothing to allow for.)
 
 ## What did not change, and why
 
