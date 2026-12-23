@@ -271,6 +271,105 @@ fn exact_arrival_is_never_a_tick_early() {
     );
 }
 
+/// The first tick after an event that need not be on one, from integers alone: with the event `k / 2^30` seconds
+/// after the epoch and light `d` metres to go, the smallest `n` with `c (n 2^30 - 1000 k) >= 1000 d 2^30`.
+fn first_tick(k: i128, d: i128) -> i128 {
+    let c = 299_792_458_i128;
+    let need = 1000 * ((d << 30) + c * k);
+    let per_tick = c << 30;
+    need.div_euclid(per_tick) + i128::from(need.rem_euclid(per_tick) != 0)
+}
+
+#[test]
+fn an_event_between_ticks_arrives_on_the_right_tick() {
+    let frame = exact::Frame::<6> {
+        epoch: Time384::from_decimal(&format!("1{}", "0".repeat(60))).unwrap(),
+        t_epoch: 0.0,
+        units: Units::SECONDS,
+    };
+    let settle = |t: f64, x: f64| -> i128 {
+        let rx = WorldlineBuf::new(
+            [Segment::rest(-1e6, f64::INFINITY, Vec3::new(x, 0.0, 0.0))],
+            0.0,
+            0.0,
+        )
+        .unwrap();
+        let tick = exact::arrival_tick(&frame, Event::new(t, Vec3::ZERO), &rx.view(), 8).unwrap();
+        let since = tick.signed_duration_since(frame.epoch);
+        since.to_string().parse().unwrap()
+    };
+    // sent at 0.9 ms with 0.5 ms to go, it is there at 1.4 ms: tick 2, not 1
+    assert_eq!(settle(0.0009, 0.0005), 2);
+    // sent at 0.4 ms with 1.7 ms to go, 2.1 ms: tick 3, not 2
+    assert_eq!(settle(0.0004, 0.0017), 3);
+    // sent at 0.2 ms with 0.5 ms to go, 0.7 ms: tick 1, not the 2 that rounding the emission up would give
+    assert_eq!(settle(0.0002, 0.0005), 1);
+    // before the epoch, and at no distance at all
+    assert_eq!(settle(-0.0013, 0.0005), 0);
+    assert_eq!(settle(0.0013, 0.0), 2);
+
+    let mut state = 0x9e37_79b9_7f4a_7c15_u64;
+    let mut random = |below: u64| {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        state % below
+    };
+    let c = 299_792_458.0;
+    for _ in 0..20_000 {
+        // up to 1,000 s either side of the epoch, and light up to 100 s to go
+        let k = random(2000 << 30) as i128 - (1000 << 30);
+        let far = random(2) == 0;
+        let d = i128::from(random(if far { 29_979_245_800 } else { 1_000_000 }));
+        let t = k as f64 / f64::from(1 << 30);
+        assert_eq!(settle(t, d as f64 / c), first_tick(k, d), "k {k}, d {d}");
+    }
+}
+
+#[test]
+fn a_moving_receiver_gets_an_event_between_ticks_on_the_right_tick() {
+    let frame = exact::Frame::<6> {
+        epoch: Time384::from_decimal("1000000000000").unwrap(),
+        t_epoch: 0.0,
+        units: Units::SECONDS,
+    };
+    let one = Duration384::from_unsigned_millis(1);
+    for k in 0..2_000 {
+        let beta = -0.95 + 1.9 * ((k % 401) as f64 / 400.0);
+        let x0 = 0.01 + (k % 17) as f64 * 0.137;
+        let t = (k as f64 * 0.618_033_988_75) % 1.0;
+        let rx = WorldlineBuf::new(
+            [Segment::inertial(
+                0.0,
+                f64::INFINITY,
+                Vec3::new(x0 - beta * t, 0.0, 0.0),
+                Vec3::new(beta, 0.0, 0.0),
+            )],
+            0.0,
+            0.0,
+        )
+        .unwrap();
+        let tick = exact::arrival_tick(&frame, Event::new(t, Vec3::ZERO), &rx.view(), 8).unwrap();
+        // c (n - t) - 1000 d, in units of 2^-60 metre-milliseconds: exact, as every number here is a multiple
+        let spare = |tick| {
+            let n: i128 = Time384::signed_duration_since(tick, frame.epoch)
+                .to_string()
+                .parse()
+                .unwrap();
+            let d = frame.grid(rx.view().at(frame.time_at(tick).unwrap()).x);
+            let sent = (t * 1e3 * f64::powi(2.0, 60)) as i128;
+            299_792_458 * ((n << 60) - sent) - ((1000 * d.unwrap().x.abs()) << 60)
+        };
+        assert!(spare(tick) >= 0, "beta {beta}, t {t}: early");
+        let before = tick.checked_sub(one).unwrap();
+        // the tick before has not arrived, but for the 2^-29 of a tick the emission may be rounded by
+        assert!(
+            spare(before) < 299_792_458 << 31,
+            "beta {beta}, t {t}: late"
+        );
+    }
+}
+
 proptest! {
     /// However the same events are appended and however the reads are split, a receiver is given the same history.
     #[test]
