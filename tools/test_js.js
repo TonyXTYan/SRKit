@@ -94,6 +94,40 @@ ok(cone.length === 300 && cone[17] === owned.send(events[68], [0, 0, 0]), 'coneB
 owned.free(); ok(Number.isNaN(owned.tau(2100)), 'a freed worldline answers NaN');
 
 // ---- memory: growth detaches typed arrays over the old buffer, and collected worldlines are released ----
+{
+  // Stop on the allocating push itself. The next push would refresh the input and mask stale output.
+  const K = SRKit.create(wasm), mem = K.raw.memory, X = [3, 4, 0], V = [0, 0, 0];
+  const line = i => mk.lin(i, i + 1, X, V), w = K.Worldline.from([line(0)]);
+  const bytes = mem.buffer.byteLength;
+  while (mem.buffer.byteLength === bytes && w.length < 4096) w.push(line(w.length));
+  ok(mem.buffer.byteLength > bytes, 'Worldline.push grew memory');
+  const t = w.length - 1;
+  assert.deepEqual(w.at(t), { X, V, tau: t }, 'at() reads the appended segment immediately after growth'); checks++;
+
+  // A different allocator can detach the same views. Read the recorded light cone before any input call.
+  const sim = new K.gravity.Nbody({ g: 0, c: 20 }), prior = mem.buffer.byteLength;
+  sim.add(1, X, V);
+  sim.step(1, 4096, { scheme: 'leapfrog', record: true });
+  ok(mem.buffer.byteLength > prior, 'recording the gravity history grew memory');
+  near(sim.seen(0, 1, V).tEmit, 0.75, 'five units away at c = 20');
+
+  // Each output-only query must work as the first read after a resize, including on another handle.
+  const copy = K.wl.make([line(0)]), ride = K.trip.plan(1, 1);
+  for (const read of [
+    () => w.segment(t), () => w.at(t), () => w.atTau(t), () => w.radar(t, V),
+    () => K.wl.at(copy, 0), () => K.wl.atTau(copy, 0),
+    () => K.trip.plan(1, 1), () => K.trip.at(ride, 1), () => K.trip.atClamped(ride, 1),
+    () => K.trip.flipBurn(1, 1), () => K.trip.reach(0, 1, 1, 0),
+    () => K.orbit.ofSpeed(1, 0.6), () => K.orbit.ofAcceleration(1, 1), () => K.orbit.at(1, 1, 0, 1),
+    () => K.optics.observe(1, 1, 0, 0), () => K.optics.boost(V, 1, X), () => K.optics.compose(V, V),
+    () => sim.invariants(), () => sim.seen(0, 1, V),
+  ]) {
+    const expected = read();
+    mem.grow(1);
+    assert.deepEqual(read(), expected, String(read) + ' after memory growth'); checks++;
+  }
+  w.free(); sim.free();
+}
 const before = SRKit.wl.live(), pages = SRKit.raw.memory.buffer.byteLength;
 let keep = [];
 for (let i = 0; i < 3000; i++) { const s = []; for (let j = 0; j < 12; j++) s.push(mk.lin(j, j + 1, [i, j, 0], [0.1, 0, 0])); keep.push(SRKit.wl.make(s, 0, 0)); }
