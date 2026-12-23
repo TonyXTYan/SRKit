@@ -1,4 +1,6 @@
 """Rotations left by boosts, light meeting worldlines, orbits and their entries, Kepler's equation."""
+from math import pi as math_pi
+
 import mpmath as mp
 import sympy as sp
 
@@ -412,25 +414,90 @@ def entry(t):
     t.true("most entries can be flown", done > len(rows) // 2)
 
 
-@check("KIN-7", "Kepler's equation", sympy=f"{KE}eccentric_anomaly", code=f"{KE}eccentric_anomaly")
+@check("KIN-7", "Kepler's equation in one shot: the cubic, its root and the last correction", sympy=f"{KE}eccentric_anomaly", code=f"{KE}eccentric_anomaly")
 def kepler(t):
-    E, e = sp.symbols("E e", positive=True)
+    E, e, M, al, x = sp.symbols("E e M alpha x", positive=True)
     f = E - e * sp.sin(E)
-    t.zero("the slope", sp.diff(f, E) - (1 - e * sp.cos(E)))            # > 0 for e < 1, so the root is unique
+    t.zero("the slope", sp.diff(f, E) - (1 - e * sp.cos(E)))            # > 0 for 0 < E < 2π at every e ≤ 1, so the root is unique
+    # sin E as a Padé form, right to third order at 0 whatever α is, and 0 at π for the α the code uses at M = π
+    pade = E * (6 * al - (al - 3) * E**2) / (6 * al + 3 * E**2)
+    t.zero("Padé at 0", sp.series(pade - sp.sin(E), E, 0, 5).removeO())
+    t.zero("Padé at π", pade.subs(E, sp.pi).subs(al, 3 * sp.pi**2 / (sp.pi**2 - 6)))
+    # with it, E − e sin E = M is a cubic; E = (x + M)/d takes out its square term
+    g = 1 - e
+    d = 3 * g + al * e
+    q, r = 2 * al * d * g - M**2, (3 * al * d * (d - g) + M**2) * M
+    cubic = (E - M) * (6 * al + 3 * E**2) - e * E * (6 * al - (al - 3) * E**2)
+    t.zero("the cubic", cubic.subs(E, (x + M) / d) * d**2 - (x**3 + 3 * q * x - 2 * r))
+    # Cardano: x = s − q/s with s³ = r + √(q³ + r²), written without the difference
+    s, Q = sp.symbols("s Q", positive=True)
+    R_ = (s**6 - Q**3) / (2 * s**3)                                      # r in terms of s and q
+    t.zero("s solves", (s**3 - R_)**2 - Q**3 - R_**2)
+    root = 2 * R_ * s**2 / (s**4 + s**2 * Q + Q**2)
+    t.zero("the root", root - (s - Q / s))
+    t.zero("of the cubic", root**3 + 3 * Q * root - 2 * R_)
+    # q³ + r² > 0, so there is one real root and the square root is real: with A = 2αdg ≥ 0 and 𝐵 = 3αd(d − g) ≥ 3A,
+    A, Y = 2 * al * d * g, 3 * al * d * (d - g)
+    t.zero("Y − 3A = 3α²de ≥ 0", Y - 3 * A - 3 * al**2 * d * e)
+    t.zero("q³ + r² as a sum", q**3 + r**2 - ((Y**2 - 3 * A**2) * M**2 + (2 * Y + 3 * A) * M**4 + A**3))
+    # the correction: with y the error of the start, f(x) and its derivatives at x; what is left is of order y⁵
+    y, s1, c1 = sp.symbols("y s1 c1")                                    # s1, c1: e sin x, e cos x
+    f1, f2, f3 = 1 - c1, s1, c1
+    left = -(f1 * y + f2 * y**2 / 2 + f3 * y**3 / 6 - f2 * y**4 / 24)    # f(x), since f(x + y) = 0 and f⁗ = −f″
+    def over(den):
+        """−f(x)/den as a series in y."""
+        den, out = sp.Poly(sp.expand(den), y), []
+        num = sp.Poly(-left, y)
+        for k in range(6):
+            out.append(sp.cancel((num.coeff_monomial(y**k) - sum(out[i] * den.coeff_monomial(y**(k - i)) for i in range(k))) / den.coeff_monomial(1)))
+        return sum(q * y**k for k, q in enumerate(out))
+    d3 = over(f1 - left * f2 / f1 / 2)
+    d4 = over(f1 + d3 * f2 / 2 + d3**2 * f3 / 6)
+    d5 = over(f1 + d4 * f2 / 2 + d4**2 * f3 / 6 - d4**3 * f2 / 24)
+    for n, v in ((3, d3), (4, d4), (5, d5)):
+        for k in range(n):
+            t.zero(f"correction {n}, y^{k}", v.coeff(y, k) - (k == 1))
+    t.zero("f′ without cancellation", sp.simplify(1 - e * sp.cos(x) - (g + 2 * e * sp.sin(x / 2)**2)))
+    z, tail = E**2, sp.Integer(1)
+    for k in (210, 156, 110, 72, 42, 20):
+        tail = 1 - z / k * tail
+    t.zero("x − sin x", sp.series(E - sp.sin(E), E, 0, 16).removeO() - sp.expand(E**3 / 6 * tail))
+
     Rg = t.rng
-    rows = [[Rg.uniform(-7, 7), Rg.uniform(0, 0.99)] for _ in range(300)] + [[logu(Rg, -8, 0), 1 - logu(Rg, -2.2, 0)] for _ in range(300)]
-    rows = [r for r in rows if r[1] <= 0.99]
-    def off(r, got):
-        M, k = map(mp.mpf, r)
-        res = got - k * mp.sin(got) - M
-        return abs(res) / (1 - k * mp.cos(got))
-    for r, g in zip(rows, kitf("kepler", rows)):
-        s = 1 - r[1] * mp.cos(mp.mpf(g[0]))
-        t.near(f"E{r}", off(r, mp.mpf(g[0])), mp.mpf(0), 5e-15 / float(s), 1)
-    rows = [[logu(Rg, -5, 0), 1 - logu(Rg, -9, -2.2)] for _ in range(4000)] + [[0.0067668, 0.999]]
-    bad = [(r, g[0]) for r, g in zip(rows, kitf("kepler", rows)) if off(r, mp.mpf(g[0])) > 1e-6]
-    if bad:
-        low = min(r[1] for r, _ in bad)
-        r, g = rows[-1], kitf("kepler", rows[-1:])[0][0]
-        t.note(f"KNOWN FAULT (on the list, fixed on its own branch): Newton's loop runs away for some e ≥ {low:.4f}: {len(bad)} of {len(rows)} "
-               f"tried past 0.9937 are wrong, for instance M = {r[0]}, e = {r[1]} gives {g:.4f}")
+    def start(m, k):
+        a_ = (3 * mp.pi**2 + mp.mpf("1.6") * mp.pi * (mp.pi - m) / (1 + k)) / (mp.pi**2 - 6)
+        d_ = 3 * (1 - k) + a_ * k
+        q_, r_ = 2 * a_ * d_ * (1 - k) - m * m, (3 * a_ * d_ * (d_ - 1 + k) + m * m) * m
+        w = mp.cbrt(r_ + mp.sqrt(q_**3 + r_**2))**2
+        return (2 * r_ * w / (w * w + w * q_ + q_ * q_) + m) / d_
+    def exact(m, k):
+        """E for 0 < m ≤ π: Newton from above the root, where the function is convex, never crosses it."""
+        lo, hi = mp.mpf(m), mp.pi
+        E_ = min(hi, start(m, k) * (1 + mp.mpf("1e-2")))
+        for _ in range(60):
+            step = (E_ - k * mp.sin(E_) - m) / (1 - k * mp.cos(E_))
+            E_ -= step
+            if abs(step) < E_ * mp.mpf(10)**-(mp.mp.dps // 2 + 5):
+                return E_
+        raise RuntimeError("no root")
+    mp.mp.dps = 60
+    rows = [[Rg.uniform(-3.14159, 3.14159), Rg.uniform(0, 1)] for _ in range(1500)]
+    rows += [[Rg.choice([-1, 1]) * logu(Rg, -8, 0.497), 1 - logu(Rg, -15.9, 0)] for _ in range(3000)]
+    rows += [[logu(Rg, -300, -8), 1 - logu(Rg, -15.9, 0)] for _ in range(300)] + [[logu(Rg, -150, 0.497), 1.0] for _ in range(300)]
+    rows += [[0.0067668, 0.999], [math_pi, 0.5], [math_pi, 1.0], [1e-3, 0.0]]
+    off = 0.0
+    for (m, k), g_ in zip(rows, kitf("kepler", rows)):
+        if m < 0:
+            t.true("odd in M", kitf("kepler", [[-m, k]])[0][0] == -g_[0]) if Rg.random() < 0.01 else None
+        mp.mp.dps = 60 + max(0, int(-2 * mp.log10(abs(m))))              # E − sin E cancels in the reference
+        want = exact(abs(mp.mpf(m)), mp.mpf(k))
+        t.near(f"E{[m, k]}", abs(g_[0]), want, 1e-15)
+        off = max(off, float(abs(start(abs(mp.mpf(m)), mp.mpf(k)) - want)))
+    mp.mp.dps = 60
+    t.true(f"the cubic's root is within 5e-4 of E ({off:.1e} at worst)", off < 5e-4)
+    rows = [[Rg.uniform(-60, 60), Rg.uniform(0, 1)] for _ in range(300)]
+    for (m, k), g_ in zip(rows, kitf("kepler", rows)):
+        G_ = mp.mpf(g_[0])
+        s_ = 1 - k * mp.cos(G_)
+        t.near(f"over turns{[m, k]}", (G_ - k * mp.sin(G_) - m) / s_, mp.mpf(0), 2.3e-16 * (1 + 1 / float(s_)), abs(m) + 1)
+    t.true("refuses e < 0 and e > 1", all(mp.isnan(g_[0]) for g_ in kitf("kepler", [[1.0, -0.1], [1.0, 1.1]])))

@@ -148,6 +148,20 @@ fn call(name: &str, a: &[f64]) -> Out {
                 }
             }
         }
+        "advance" => {
+            // params, dt, tolerance, bodies -> t, bodies, force evaluations, steps
+            let (p, dt, tol) = (a.params(), a.n(), a.n());
+            let mut sys = System::new(p, a.bodies());
+            let Ok(w) = sys.advance(dt, tol, 50_000_000) else {
+                return vec!["err".into()];
+            };
+            o.push(sys.t);
+            for b in &sys.bodies {
+                push(&mut o, b.x);
+                push(&mut o, b.v);
+            }
+            o.extend([w.evals as f64, w.steps as f64]);
+        }
         "placed" => {
             // params, V, t0, x0, dt, t, bodies in the rest frame -> per body: rest time, global x, global v
             let (p, v, t0, x0, dt, t) = (a.params(), a.v(), a.n(), a.v(), a.n(), a.n());
@@ -235,6 +249,21 @@ fn call(name: &str, a: &[f64]) -> Out {
             o.push(known.len() as f64);
             if let Some(k) = known.last() {
                 o.extend([k.id.0 as f64, k.light_age(), k.tau_arrival]);
+            }
+        }
+        "cone" => {
+            // segment, event -> when it receives, when it sends (coordinate time; NaN if never on it),
+            // then the closed form alone, received and sent
+            let (g, e) = (a.segment(), a.e());
+            let (t0, t1) = (g.t0(), g.t1());
+            let none = |x: Option<f64>| x.unwrap_or(f64::NAN);
+            o.extend([none(g.recv(e, t0, t1)), none(g.send(e, t0, t1))]);
+            for past in [false, true] {
+                o.push(none(match g {
+                    Segment::Hyperbolic(g) => g.cone_closed_form(e, past),
+                    Segment::Steered(g) => g.cone_closed_form(e, past),
+                    _ => None,
+                }));
             }
         }
         "reach" => match reach::reach(a.n(), a.n(), a.n(), a.n()) {
