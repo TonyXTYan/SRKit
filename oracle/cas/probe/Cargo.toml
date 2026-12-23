@@ -1,0 +1,16 @@
+[package]
+name = "srkit-probe"
+description = "Calls the kit's own functions from the command line, one per input line, so the checks beside it can compare them"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+# Its own workspace, so the kit's build, tests and lockfile never see it.
+[workspace]
+
+[dependencies]
+srkit-core = { path = "../../../crates/srkit-core" }
+srkit-flrw = { path = "../../../crates/srkit-flrw" }
+srkit-gr = { path = "../../../crates/srkit-gr" }
+srkit-gravity = { path = "../../../crates/srkit-gravity" }
+srkit-log = { path = "../../../crates/srkit-log" }

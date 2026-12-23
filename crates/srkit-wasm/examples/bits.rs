@@ -175,6 +175,14 @@ fn main() {
     for i in 0..15 {
         out.push(srkit_get(i));
     }
+    out.push(f64::from(grav_advance(h, 7.5, 1e-11, f64::INFINITY, 0)));
+    for i in 0..3 {
+        out.push(srkit_get(i));
+    }
+    grav_invariants(h);
+    for i in 0..13 {
+        out.push(srkit_get(i));
+    }
     grav_free(h);
     // light-speed gravity and a boosted pair: the extrapolated field, then the global frame at 0.7c
     let h = grav_new(1.0, 5.0, 0.0, 0);
@@ -192,6 +200,21 @@ fn main() {
     }
     grav_place(h, 0.0, 3.5, 0.0, 1.0, 2.0, 0.0, 0.0, 0.005, 1);
     grav_global(h, 14.0);
+    for i in 0..21 {
+        out.push(srkit_batch_get(i));
+    }
+    grav_free(h);
+    // three bodies let go from a 3-4-5 triangle, through their close passes
+    let h = grav_new(1.0, 1000.0, 0.0, 0);
+    grav_add(h, 3.0, 1.0, 3.0, 0.0, 0.0, 0.0, 0.0);
+    grav_add(h, 4.0, -2.0, -1.0, 0.0, 0.0, 0.0, 0.0);
+    grav_add(h, 5.0, 1.0, -1.0, 0.0, 0.0, 0.0, 0.0);
+    out.push(f64::from(grav_advance(h, 60.0, 1e-12, f64::INFINITY, 0)));
+    for i in 0..3 {
+        out.push(srkit_get(i));
+    }
+    srkit_batch(21);
+    grav_state(h);
     for i in 0..21 {
         out.push(srkit_batch_get(i));
     }

@@ -358,6 +358,8 @@ export declare class Nbody {
   readonly length: number;
   readonly t: number;
   step(dt: number, steps?: number, options?: { scheme?: 'leapfrog' | 'yoshida4'; record?: boolean }): this;
+  /** By exactly dt, in steps chosen to hold each one's error below tol (1e-10), relative: for close passes, very eccentric orbits and precise 1PN runs. Not for a delayed field. done is false if it stopped early, at time t: out of maxEvals (1e6), or two points collided. */
+  advance(dt: number, options?: { tol?: number; maxEvals?: number; record?: boolean }): { done: boolean; evals: number; steps: number; t: number };
   record(): boolean;
   forgetBefore(t: number): void;
   readonly historyLength: number;

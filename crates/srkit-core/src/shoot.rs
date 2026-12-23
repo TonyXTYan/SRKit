@@ -10,6 +10,13 @@
 //! - Light from event `e` meets a body moving uniformly at velocity `v` at the earliest `t >= e.t` with
 //!   `|x_b(t) - e.x| = t - e.t`: a quadratic, `s^2 (1 - v^2) - 2 s (d.v) - d^2 = 0` with `s = t - e.t` and `d`
 //!   the body's place at `e.t` relative to `e.x`. For `|v| < 1` it has exactly one root `s >= 0`.
+//!   To aim from what is *seen*, pass the image with the time its light left, `at.t = from.t - |image|`; giving the
+//!   image's place the time `from.t` answers a different question. For an observer at rest who sees a target moving at
+//!   `beta` in a direction `theta` from its motion, the lead from the image is
+//!   `2 atan(beta sin theta / (1 + beta cos theta))` at any distance `d`, and the flight takes
+//!   `d (1 + 2 beta cos theta + beta^2) / (1 - beta^2)`. The present position is halfway in angle: the target
+//!   covers `beta` times the light's path both from image to present and from present to hit, so by the sine rule the
+//!   two halves of the lead have the same sine, and both are acute.
 //! - Scattering. A pulse leaving `e` along unit `n` reaches the point `s` along its path at `e.t + s`. If the
 //!   medium (at rest in the world) scatters a little of it in every direction, the observer at `(T, X)` sees the
 //!   point `s` lit when `e.t + s + |X - e.x - n s| = T`. With `L = T - e.t` and `D = X - e.x` this gives
@@ -201,6 +208,34 @@ mod tests {
             assert!(close((e.x - from.x).norm(), e.t - from.t, 1e-12));
             let body = at.x + v * (e.t - at.t);
             assert!((body - e.x).norm() < 1e-12);
+        }
+    }
+
+    #[test]
+    fn a_shot_aimed_from_the_image_leads_by_twice_the_angle_to_the_present_position() {
+        let here = Event::new(0.0, Vec3::ZERO);
+        for b in [0.0, 1e-9, 1e-3, 0.3, 0.6, 0.9, 0.99, 0.999999] {
+            for k in 0..=36 {
+                // theta: 0 is seen going straight away, pi coming straight in
+                let (s, c) = (k as f64 * core::f64::consts::PI / 36.0).sin_cos();
+                for d in [1e-6, 1.0, 1e6] {
+                    let (image, v) = (Vec3::new(c, s, 0.0) * d, Vec3::X * b);
+                    let hit = light_intercept(here, Event::new(-d, image), v).unwrap();
+                    let now = image + v * d;
+                    let angle = |p: Vec3, q: Vec3| p.cross(q).norm().atan2(p.dot(q));
+                    // 1 - b^2 is known to eps / (1 - b^2)
+                    let tol = 1e-14 / (1.0 - b * b);
+                    let half = (b * s).atan2(1.0 + b * c);
+                    assert!(close(angle(image, hit.x), 2.0 * half, tol), "b {b} k {k}");
+                    // 1 + 2 b c + b^2, in the form that does not cancel for a target coming straight in near c
+                    let flight = ((1.0 - b).powi(2) + 2.0 * b * (1.0 + c)) / (1.0 - b * b);
+                    assert!((hit.t / d - flight).abs() <= tol * flight, "b {b} k {k}");
+                    // coming straight in near c, the present position is too close to have a direction
+                    if now.norm() > 1e-3 * d {
+                        assert!(close(angle(image, now), half, 1e-12), "b {b} k {k}");
+                    }
+                }
+            }
         }
     }
 

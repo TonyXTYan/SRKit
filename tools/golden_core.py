@@ -205,4 +205,26 @@ for _ in range(40):
     across = (ch - 1) / A * sn + (us * db / um if um else 0)
     emit('reach', [phi, a, budget, heading], [along, across])
 
+# --- a light-speed shot at a target aimed from its image. The observer is at rest at the origin and fires at t = 0; the
+# target moves along +x at beta and is seen at (x, y), so its light left at t = -d, d = |(x, y)|. The hit is the root of
+# |target(t)| = t, and the lead is the angle from the image to it. 40 random cases, then the limits: slow and near c,
+# seen going straight away (0), across, and coming straight in (pi) ---
+def seen_shot(beta, x, y):
+    b, X, Y = mp.mpf(beta), mp.mpf(x), mp.mpf(y)
+    d = mp.hypot(X, Y)
+    gap = lambda t: t - mp.hypot(X + b * (t + d), Y)
+    hi = d
+    while gap(hi) < 0:
+        hi *= 2
+    t = mp.findroot(gap, (mp.mpf(0), hi), solver='anderson', tol=1e-90, maxsteps=1000)
+    hx = X + b * (t + d)
+    return [t, hx, Y, mp.atan2(hx * Y - Y * X, hx * X + Y * Y)]
+
+
+shots = [(rng.uniform(0, 0.999), rng.uniform(0, 3.14159), logu(-6, 6)) for _ in range(40)]
+shots += [(b, th, 1.0) for b in (0.0, 1e-9, 1e-3, 0.6, 0.999, 1 - 1e-6) for th in (0.0, 1e-6, 1.5707963267948966, 3.0, 3.141592)]
+for b, th, d in shots:
+    x, y = f64(d * mp.cos(th)), f64(d * mp.sin(th))
+    emit('seen_shot', [b, x, y], seen_shot(b, x, y))
+
 sys.stdout.write('\n'.join(out) + '\n')

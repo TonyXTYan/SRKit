@@ -418,7 +418,7 @@ fn shot_rows() {
     use srkit_core::shoot::{
         front_speed, light_direction, light_intercept, projectile, scatter_front, sphere_entry,
     };
-    use srkit_core::Event;
+    use srkit_core::worldline::WorldlineBuf;
     let mut rows: Vec<(&str, f64)> = Vec::new();
     let u6 = Vec3::X * (0.6 / 0.8);
     rows.push((
@@ -435,6 +435,16 @@ fn shot_rows() {
     )
     .unwrap();
     rows.push(("SR-147", hit.t));
+    // SR-169/170: the same speed, but the target is *seen* 1 light-second away at right angles to its motion. The image
+    // is read off the target's worldline by the past light cone, then handed to the intercept with its own time.
+    let target = Segment::inertial(-1e3, 1e3, Vec3::new(-599.4, 1.0, 0.0), Vec3::X * 0.6);
+    let track = WorldlineBuf::new(vec![target], 0.0, 0.0).unwrap();
+    let here = Event::new(0.0, Vec3::ZERO);
+    let (t_image, image) = track.view().seen_from(here).unwrap();
+    assert!((t_image + 1.0).abs() < 1e-12 && (image.x - Vec3::Y).norm() < 1e-12);
+    let hit = light_intercept(here, Event::new(t_image, image.x), Vec3::X * 0.6).unwrap();
+    rows.push(("SR-169", hit.x.x.atan2(hit.x.y).to_degrees()));
+    rows.push(("SR-170", hit.t));
     let from = Event::new(0.0, Vec3::new(-1.0, 1.0, 0.0));
     let s = scatter_front(from, Vec3::X, Event::new(3.0, Vec3::ZERO))
         .unwrap()
@@ -455,7 +465,7 @@ fn shot_rows() {
     let naive_t = (10.0 - 1.0) / (1.0 + b);
     rows.push(("SR-151", inv.t - naive_t));
     common::check(&rows);
-    assert_eq!(rows.len(), 7);
+    assert_eq!(rows.len(), 9);
 }
 
 /// The Track setting's textbook rows (SR-152..158), c = 1 in metres: events boosted with `boost_rapidity`, the twin

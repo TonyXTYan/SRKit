@@ -94,6 +94,44 @@ ok(cone.length === 300 && cone[17] === owned.send(events[68], [0, 0, 0]), 'coneB
 owned.free(); ok(Number.isNaN(owned.tau(2100)), 'a freed worldline answers NaN');
 
 // ---- memory: growth detaches typed arrays over the old buffer, and collected worldlines are released ----
+{
+  // Stop on the allocating push itself. The next push would refresh the input and mask stale output.
+  const K = SRKit.create(wasm), mem = K.raw.memory, X = [3, 4, 0], V = [0, 0, 0];
+  const line = i => mk.lin(i, i + 1, X, V), w = K.Worldline.from([line(0)]);
+  const bytes = mem.buffer.byteLength;
+  while (mem.buffer.byteLength === bytes && w.length < 4096) w.push(line(w.length));
+  ok(mem.buffer.byteLength > bytes, 'Worldline.push grew memory');
+  const t = w.length - 1;
+  assert.deepEqual(w.at(t), { X, V, tau: t }, 'at() reads the appended segment immediately after growth'); checks++;
+
+  // A different allocator can detach the same views. Read the recorded light cone before any input call.
+  const sim = new K.gravity.Nbody({ g: 0, c: 20 }), prior = mem.buffer.byteLength;
+  sim.add(1, X, V);
+  sim.step(1, 4096, { scheme: 'leapfrog', record: true });
+  ok(mem.buffer.byteLength > prior, 'recording the gravity history grew memory');
+  near(sim.seen(0, 1, V).tEmit, 0.75, 'five units away at c = 20');
+
+  // Each output-only query must work as the first read after a resize, including on another handle.
+  const copy = K.wl.make([line(0)]), ride = K.trip.plan(1, 1);
+  for (const read of [
+    () => w.segment(t), () => w.at(t), () => w.atTau(t), () => w.radar(t, V),
+    () => K.wl.at(copy, 0), () => K.wl.atTau(copy, 0),
+    () => K.trip.plan(1, 1), () => K.trip.at(ride, 1), () => K.trip.atClamped(ride, 1),
+    () => K.trip.flipBurn(1, 1), () => K.trip.reach(0, 1, 1, 0),
+    () => K.orbit.ofSpeed(1, 0.6), () => K.orbit.ofAcceleration(1, 1), () => K.orbit.at(1, 1, 0, 1),
+    () => K.optics.observe(1, 1, 0, 0), () => K.optics.boost(V, 1, X), () => K.optics.compose(V, V),
+    () => sim.invariants(), () => sim.seen(0, 1, V),
+  ]) {
+    const expected = read();
+    mem.grow(1);
+    assert.deepEqual(read(), expected, String(read) + ' after memory growth'); checks++;
+  }
+  // advance() moves the bodies, so its answer is checked by value: it lands on the time asked for.
+  const pair = new K.gravity.Nbody({ g: 1, c: 20 }); pair.add(1, X, V); pair.add(1, [4, 4, 0], [0, 1, 0]); mem.grow(1);
+  const jump = pair.advance(2); pair.free();
+  ok(jump.done && jump.t === 2 && jump.steps > 0 && jump.evals > 0, 'advance() after memory growth');
+  w.free(); sim.free();
+}
 const before = SRKit.wl.live(), pages = SRKit.raw.memory.buffer.byteLength;
 let keep = [];
 for (let i = 0; i < 3000; i++) { const s = []; for (let j = 0; j < 12; j++) s.push(mk.lin(j, j + 1, [i, j, 0], [0.1, 0, 0])); keep.push(SRKit.wl.make(s, 0, 0)); }
@@ -163,6 +201,7 @@ function finish() {
   near(SRKit.rocket.massRatio(2), Math.exp(2), 'photon rocket'); near(SRKit.rocket.phiOf(SRKit.rocket.massRatio(1.3, 0.1), 0.1), 1.3, 'the rocket equation inverts');
   near(SRKit.rocket.energy(1, 1, 0.5), 2 * Math.expm1(1), 'propellant energy'); near(SRKit.rocket.sailPhi(0.5), Math.log(2), 'sail');
   near(SRKit.kepler(1, 0), 1, 'Kepler on a circle'); near(SRKit.kepler(1, 0.5) - 0.5 * Math.sin(SRKit.kepler(1, 0.5)), 1, 'Kepler solves E - e sin E = M', 1e-14);
+  near(SRKit.kepler(0.0067668, 0.999), 0.3386267173575794, 'Kepler near e = 1', 1e-13);
   near(SRKit.optics.resolution(1, 1e-6, 1e6), 1.22, 'Rayleigh'); near(SRKit.optics.luminosity(SRKit.units.R_SUN, 5772), SRKit.units.L_SUN, 'the Sun at 5,772 K', 2e-3);
   ok(SRKit.optics.bitRate(1e-9, 1e-6) > 5e9 && SRKit.optics.friis(1, 1, 1, 1, 1) > 0.6, 'link budget');
 
@@ -310,6 +349,16 @@ function finish() {
     ok(SRKit.shoot.sphereEntry(0, [10, 1.5, 0], [-1, 0, 0], 0, [0, 0, 0], [2 * b, 0, 0], 1) === null, 'shoot.sphereEntry: a miss is null');
   }
 
+  // ---- shots: aimed from the image, which the past light cone gives (oracle SR-169, SR-170) ----
+  {
+    const w = SRKit.Worldline.from([mk.lin(-1000, 1000, [-599.4, 1, 0], [0.6, 0, 0])]), te = w.send(0, [0, 0, 0]);
+    const hit = SRKit.shoot.lightIntercept(0, [0, 0, 0], te, w.at(te).X, [0.6, 0, 0]);
+    near(te, -1, 'the image left 1 s ago', 1e-12);
+    near(Math.atan2(hit.X[0], hit.X[1]) * 180 / Math.PI, 61.92751306414704, 'oracle SR-169: lead from the image, 2 atan 0.6', 1e-12);
+    near(hit.t, 2.125, 'oracle SR-170: flight time of that shot', 1e-12);
+    w.free();
+  }
+
   // ---- dynamics (srkit-gravity): a binary star seen from a receding observer, with slow light (c = 20) ----
   {
     const D = SRKit.gravity, live0 = D.live();
@@ -326,6 +375,17 @@ function finish() {
     const k = D.kepler(1, [1, 0, 0], [0, 1, 0], 7 * T);
     near(st[1] - st[8], k.X[0], 'Kepler step and N-body agree after seven orbits', 1e-8);
     const el = D.elements(1, [1, 0, 0], [0, 1.2, 0]); near(el.a, 1 / (2 - 1.44), 'elements: a from the energy', 1e-14); near(el.e, 0.44, 'elements: e', 1e-14); ok(D.elements(1, [1, 0, 0], [0, 2, 0]).period === Infinity, 'unbound: period Infinity');
+    // steps chosen by tolerance: an orbit of e = 0.99 against the exact step, and stopping early
+    {
+      const s = new D.Nbody({ g: 1, c: 1000 }), v = Math.sqrt(1.99 / 0.01);
+      s.add(0.5, [0.005, 0, 0], [0, v / 2, 0]); s.add(0.5, [-0.005, 0, 0], [0, -v / 2, 0]);
+      const r = s.advance(40, { tol: 1e-12, record: true }), w = s.state(), e = D.kepler(1, [0.01, 0, 0], [0, v, 0], 40);
+      ok(r.done && r.t === 40 && s.t === 40 && r.steps > 0 && s.historyLength === 2 && r.evals < 4000, 'advance: lands on the time asked for');
+      near(w[1] - w[8], e.X[0], 'advance: e = 0.99, x', 1e-8); near(w[2] - w[9], e.X[1], 'advance: e = 0.99, y', 1e-8);
+      const cut = s.advance(1000, { tol: 1e-12, maxEvals: 500 }); ok(!cut.done && cut.t > 40 && cut.t < 1040 && s.t === cut.t, 'advance: stops when out of evaluations, at the time it says');
+      assert.throws(() => s.advance(NaN), RangeError); assert.throws(() => s.advance(1, { tol: 0 }), RangeError); checks += 2;
+      s.free();
+    }
     // the observer starts 50 away on the axis and recedes at 0.6 c: the image should turn once per T sqrt((1 + b)/(1 - b)) = 2 T of proper time
     const b = 0.6, gam = 1.25, V = [0, 0, b * 20];
     ok(sim.seen(0, 0, [0, 0, 50], V) === null, 'light from before the recorded span: null');

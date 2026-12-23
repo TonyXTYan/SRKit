@@ -778,6 +778,19 @@ row('SR-167', 4 * math.pi * 5e-4,
     "Laplace: the pull tilts forward by v/c, work 2 F v^2/c on the pair over a period pi r/v, against |E| = F r/2")
 row('SR-168', 1 / math.sqrt(1 - 0.6 ** 2), 'time dilation of the whole orbit: gamma at 0.6c')
 
+# ---- A shot aimed from the image (SR-169, SR-170) ----
+# Observer at rest at O, firing at t = 0; the target moves along +x at 0.6. It is seen at (0, 1), so that light left it at
+# t = -1 and it is at (0.6 (t + 1), 1). Both light cones are solved numerically: the past one gives the image back, the
+# future one the hit. SR-147 is the other question, a target 1 light-second away at the moment of firing.
+def _tgt(t):
+    return mp.mpf('0.6') * (t + 1), mp.mpf(1)
+_te = mp.findroot(lambda t: -t - mp.hypot(*_tgt(t)), (-3, 0), solver='anderson')
+_th = mp.findroot(lambda t: t - mp.hypot(*_tgt(t)), (0, 9), solver='anderson')
+(_ix, _iy), (_hx, _hy) = _tgt(_te), _tgt(_th)
+row('SR-169', float(mp.degrees(mp.atan2(_hx * _iy - _hy * _ix, _hx * _ix + _hy * _iy))),
+    'angle between the roots of |x(t)| = -t and |x(t)| = t; closed form 2 atan(beta)')
+row('SR-170', float(_th), 'root of |x(t)| = t; closed form (1 + beta^2)/(1 - beta^2)')
+
 # ---- print ----
 w = max(len(r[2]) for r in rows)
 for st, key, name, stated, comp, rel, note in rows:

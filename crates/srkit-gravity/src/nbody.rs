@@ -341,7 +341,7 @@ impl System {
     }
 
     /// One Störmer-Verlet step (positions and velocities only; the caller advances `t`).
-    fn verlet(&mut self, t0: f64, h: f64) {
+    pub(crate) fn verlet(&mut self, t0: f64, h: f64) {
         let half = 0.5 * h;
         match self.params.order {
             Order::Newtonian => {

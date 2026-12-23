@@ -72,8 +72,9 @@ Measured per item, one core of a 2.3 GHz Xeon (native / WebAssembly):
 
 ![Time per pass against the number of stars, log-log: one call each grows from about 1 µs at 10 stars to 129 ms at a million; the batched f32 SIMD path in WebAssembly stays about 100 times below it, at 1.1 ms for a million; the GPU kernel stays near 1.5 µs up to 10⁵ stars and takes 35 µs for a million](img/perf/aberration-scaling.svg)
 
-`InertialView` is also more accurate near light speed: it takes `1 − v²` as `1/γ²` rather than from `v`, which at
-rapidity 5 is 0.5 ulp against `seen`'s 4,000 (measured against 50-digit arithmetic).
+Both take `1 − v²` as `1/γ²` rather than from `v`, and both read the point's clock as `(t − t₀)/γ − v·ξ`, so they hold
+to rounding at any speed (`tests/fast_body.rs` in `srkit-core`: 400 cases against 80-digit arithmetic, up to rapidity
+30 for an inertial body).
 
 ## 4. Budgets for a 120 Hz frame (8.3 ms)
 
