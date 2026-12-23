@@ -1,0 +1,35 @@
+# Checks the proofs in lean/ when they change. That the code computes what they prove is part of ci.yml.
+name: Proofs
+
+on:
+  push:
+    paths: [lean/**, '!lean/**.md', '!lean/bridge/**', .github/workflows/lean.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lean-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lean:
+    name: lean
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Installs the Lean that lean-toolchain names, fetches Mathlib ready built, and builds.
+      - uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
+        with:
+          lake-package-directory: lean
+          build: true
+          test: false
+          lint: false
+          use-github-cache: false # Mathlib's own cache is as quick, and would fill most of what GitHub keeps for a repository
+      - name: No sorry, and no axioms beyond Lean's three
+        working-directory: lean
+        run: lake env lean scripts/CheckAxioms.lean

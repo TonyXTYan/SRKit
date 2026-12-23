@@ -133,6 +133,7 @@ clock.firstArrival(10n ** 150n, [299792458000n, 0n, 0n]) - 10n ** 150n;         
 - **The physics oracle.** [`oracle/oracle.csv`](oracle/README.md) is the table of reference numbers, shared with the game and kept here. `srkit-core` recomputes 92 of its rows through the public API, `srkit-flrw`, `srkit-gr` and `srkit-gravity` the rows that are theirs. Rows that are game design are left to `oracle/oracle_check.py`, which reproduces every row with mpmath.
 - **Properties** (proptest): proper time inverts; nothing outruns light; velocity is the derivative of position; light-cone roots lie on the cone; the interval is invariant under boosts; steered thrust holds its proper acceleration and agrees with the straight form when aligned; burns obey the rocket equation; itineraries join in position and velocity and end on their target; the event log gives one history however it is read.
 - **Exact causality.** The decision takes a 128-bit path when the distance allows and the 512-bit path otherwise; `causal::narrow_tests` checks that they agree on 20,000 random cases, exact null cases and the edges of the 128-bit range. On the oracle's adversarial test (arrivals a hair after a tick, DT-14), `ceil()` of the floating-point answer is a tick early 2,678 times in 100,000; the settled tick is never early and never late.
+- **Proofs.** [`lean/`](lean/README.md) proves in Lean 4 that the exact clock's integer test is the light cone, that the closed forms for light delay, boosts, orbits and Kepler's equation are right and unique, and that the bracketed searches end. The proofs are about formulas copied from the code; `lean/bridge/compare.py` holds the compiled code against the same formulas on random inputs, in CI.
 - **The applications.** The Navigator ([`TonyXTYan/demo_SRKit_Navigator`](https://github.com/TonyXTYan/demo_SRKit_Navigator)) and the game's alpha 3.3e3 prototype run on it, and each has a parity test against the JavaScript physics it replaced. The Navigator's, in its own repository: 7,145 and 926 assertions against the original equations, and 61 browser checks.
 
 ## Speed
@@ -229,6 +230,7 @@ tools/             build_js.py, build_site.sh, build_docs.py, test_js.js, bits.j
 site/              the project site's landing page (built into _site/, not tracked)
 docs/              the documentation pages (conventions, performance, worked examples), built into _site/docs/
 oracle/            the physics oracle: oracle.csv, oracle_check.py and the reference scripts the tests cite
+lean/              Lean 4 proofs of what the algorithms claim, and a script that holds the code against them
 dist/              built output (not tracked)
 ```
 
