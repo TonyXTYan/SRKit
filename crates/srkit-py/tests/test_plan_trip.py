@@ -414,6 +414,8 @@ def test_kepler():
             radius = 1.0 - e * math.cos(big_e)
             assert math.hypot(x, y) == pytest.approx(radius)
             assert (x, y) == pytest.approx((radius * math.cos(nu), radius * math.sin(nu)), abs=1e-12)
+    # near e = 1 an unguarded Newton step runs away; 50-digit root from tools/golden_kepler.py
+    assert kepler.eccentric_anomaly(0.0067668, 0.999) == pytest.approx(0.3386267173575794, abs=1e-13)
     with pytest.raises(ValueError):
         kepler.eccentric_anomaly(1.0, 1.0)
     with pytest.raises(ValueError):
