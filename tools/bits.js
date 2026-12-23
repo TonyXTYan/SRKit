@@ -36,6 +36,7 @@ out.push(x.gr(9, 1.98841e30, 1.496e11, 2.279e11, 6.957e8));
   x.grav_step(h, 0.01, 300, 1, 1); x.grav_step(h, 0.02, 100, 0, 1);
   x.grav_invariants(h); out.push(...get(0, 13));
   x.grav_seen(h, 2, 4.5, 20, -3, 2, -9, 4, 1); out.push(...get(0, 15));
+  out.push(x.grav_advance(h, 7.5, 1e-11, Infinity, 0), ...get(0, 3)); x.grav_invariants(h); out.push(...get(0, 13));
   x.grav_free(h);
   // light-speed gravity and a boosted pair: the extrapolated field, then the global frame at 0.7c
   const g = x.grav_new(1, 5, 0, 0);
@@ -45,6 +46,12 @@ out.push(x.gr(9, 1.98841e30, 1.496e11, 2.279e11, 6.957e8));
   x.srkit_batch(21); x.grav_state(g); for (let i = 0; i < 21; i++) out.push(x.srkit_batch_get(i));
   x.grav_place(g, 0, 3.5, 0, 1, 2, 0, 0, 0.005, 1); x.grav_global(g, 14); for (let i = 0; i < 21; i++) out.push(x.srkit_batch_get(i));
   x.grav_free(g);
+  // three bodies let go from a 3-4-5 triangle, through their close passes
+  const p = x.grav_new(1, 1000, 0, 0);
+  x.grav_add(p, 3, 1, 3, 0, 0, 0, 0); x.grav_add(p, 4, -2, -1, 0, 0, 0, 0); x.grav_add(p, 5, 1, -1, 0, 0, 0, 0);
+  out.push(x.grav_advance(p, 60, 1e-12, Infinity, 0), ...get(0, 3));
+  x.srkit_batch(21); x.grav_state(p); for (let i = 0; i < 21; i++) out.push(x.srkit_batch_get(i));
+  x.grav_free(p);
   [1, 0, 0.2, 0.1, 1.3, -0.2].forEach((v, i) => x.srkit_set(i, v));
   x.grav_kepler(1, 37.5); out.push(...get(0, 6));
 }
