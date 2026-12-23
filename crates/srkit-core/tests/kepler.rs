@@ -76,3 +76,22 @@ fn turns_carry_over() {
         }
     }
 }
+
+/// However many turns `M` holds, `E` is finite, within `e` of it, and at the right phase; on a circle `E = M`.
+#[test]
+fn any_number_of_turns() {
+    for m in [9e8, 1.1e9, 1e12, 1e15, 1e17, 1e18, 1e22, 1e300, f64::MAX] {
+        for m in [m, -m] {
+            assert_eq!(eccentric_anomaly(m, 0.0), m);
+            for e in [0.3, 0.9, 0.9999, 1.0] {
+                let big_e = eccentric_anomaly(m, e);
+                let ulp = f64::EPSILON * m.abs();
+                assert!((big_e - m).abs() <= e + ulp, "M {m}, e {e}: {big_e}");
+                if ulp < 1e-3 {
+                    let left = (big_e - m) - e * big_e.sin();
+                    assert!(left.abs() <= 2.0 * ulp, "M {m}, e {e}: leaves {left}");
+                }
+            }
+        }
+    }
+}

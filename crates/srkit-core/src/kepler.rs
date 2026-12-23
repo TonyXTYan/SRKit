@@ -3,6 +3,9 @@
 /// 2π as the nearest binary64 and the rest of it, so that whole turns come off `M` without spoiling what is left.
 const TURN: f64 = core::f64::consts::TAU;
 const TURN_REST: f64 = 2.449_293_598_294_706_4e-16;
+/// Beyond this many radians the turns are taken off by `sin` and `cos`, which reduce any argument exactly: with
+/// `turns * TURN` the rounding of the product would grow past a turn.
+const FAR: f64 = 1e9;
 
 /// `x - sin x` for `x >= 0`, without the cancellation of a small `x`.
 fn x_minus_sin(x: f64) -> f64 {
@@ -36,6 +39,10 @@ pub fn eccentric_anomaly(mean_anomaly: f64, e: f64) -> f64 {
     use core::f64::consts::PI;
     if !(0.0..=1.0).contains(&e) || !mean_anomaly.is_finite() {
         return f64::NAN;
+    }
+    if mean_anomaly.abs() > FAR {
+        let m = libm::atan2(libm::sin(mean_anomaly), libm::cos(mean_anomaly));
+        return mean_anomaly + (eccentric_anomaly(m, e) - m);
     }
     let turns = if mean_anomaly.abs() <= PI {
         0.0

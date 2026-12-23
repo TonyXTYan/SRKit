@@ -4,7 +4,7 @@
 use core::f64::consts::{PI, TAU};
 use srkit_core::Vec3;
 use srkit_gravity::kepler;
-use srkit_gravity::nbody::{Body, Params, Scheme, System};
+use srkit_gravity::nbody::{Body, Order, Params, Scheme, System};
 use srkit_gravity::{Propagation, Unfinished};
 
 const ALL: u64 = u64::MAX;
@@ -251,4 +251,27 @@ fn unfinished_runs_are_left_whole() {
     let delayed = Params::newtonian(1.0, 30.0).with_propagation(Propagation::Extrapolated);
     let mut s = binary(delayed, 0.5, 0.1);
     assert_eq!(s.advance(1.0, 1e-10, ALL).unwrap_err(), Unfinished::Delayed);
+}
+
+/// The work counted, which the budget is spent in: a substep takes one Newtonian force, and at 1PN three corrections too.
+#[test]
+fn every_force_evaluation_is_counted() {
+    let evals = |order| {
+        let bodies = vec![
+            Body::new(1.0, Vec3::new(1.0, 0.0, 0.0), Vec3::new(0.0, 0.5, 0.0)),
+            Body::new(1.0, Vec3::new(-1.0, 0.0, 0.0), Vec3::new(0.0, -0.5, 0.0)),
+        ];
+        // c so large that the corrections change no step
+        let params = Params {
+            order,
+            ..Params::newtonian(1.0, 1e9)
+        };
+        let mut s = System::new(params, bodies);
+        let work = s.advance(1.0, 1e-8, ALL).unwrap();
+        (work.evals, work.steps)
+    };
+    let (newton, one_pn) = (evals(Order::Newtonian), evals(Order::OnePn));
+    assert_eq!(newton.1, one_pn.1);
+    // one more at the start of the call, Newtonian, to set the clock
+    assert_eq!(4 * (newton.0 - 1) + 1, one_pn.0);
 }

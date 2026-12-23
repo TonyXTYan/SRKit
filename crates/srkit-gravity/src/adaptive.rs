@@ -47,7 +47,8 @@ use srkit_core::Vec3;
 /// What [`System::advance`] did.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Work {
-    /// Force evaluations, rejected attempts included.
+    /// Force evaluations, rejected attempts included. A substep takes one, and at 1PN four: the Newtonian force once and
+    /// the correction three times.
     pub evals: u64,
     /// Steps accepted.
     pub steps: u64,
@@ -145,6 +146,7 @@ impl Flow<'_> {
             (b.x, b.v) = (*x, *v);
         }
         eih_corrections(self.params.g, &self.bodies, &mut self.pn);
+        self.evals += 1;
         let inv_c2 = 1.0 / (self.params.c * self.params.c);
         for a in &mut self.pn {
             *a = *a * inv_c2;
@@ -172,7 +174,6 @@ impl Flow<'_> {
             let dt = h / (u * per_mass + omega);
             let mut rise = 0.0;
             if self.one_pn() {
-                self.evals += 2;
                 self.post_newtonian(&y[..n], &y[2 * n..3 * n]);
                 for i in 0..n {
                     rise += 0.5 * y[n + i].dot(self.grad[i]);
