@@ -326,7 +326,8 @@ pub fn scene<const N: usize>(n: usize, beta: f64, frames: &[f64]) -> (Vec<Set>, 
         l.resize(2 * N, 0);
         clocks::from_limbs(&l)
     };
-    // each event's emission tick and source, as srkit_log::exact::arrival_tick rounds them
+    // Each event as a store of whole ticks would hold it: moved down to a tick, on the grid. (`arrival_tick` itself
+    // also takes events between ticks; the scans here compare whole ticks, so it is asked about the stored event.)
     let mut stored = Vec::with_capacity(n);
     let mut settled = Vec::with_capacity(n);
     for e in &s.ev {
@@ -334,7 +335,8 @@ pub fn scene<const N: usize>(n: usize, beta: f64, frames: &[f64]) -> (Vec<Set>, 
         let up = fr.tick_at(ev.t).unwrap();
         let emission = if fr.time_at(up).unwrap() > ev.t { up.checked_sub(Duration::from_unsigned_millis(1)).unwrap() } else { up };
         stored.push((emission, fr.grid(ev.x).unwrap()));
-        settled.push(srkit_log::exact::arrival_tick(fr, ev, &s.seat.view(), 8).ok());
+        let held = Event::new(fr.time_at(emission).unwrap(), ev.x);
+        settled.push(srkit_log::exact::arrival_tick(fr, held, &s.seat.view(), 8).ok());
     }
     let mut sets = vec![];
     let mut disagree = vec![];

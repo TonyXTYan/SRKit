@@ -94,8 +94,8 @@ answer disabled, the high-limb test starting one limb late, a missing cross term
 
 ### End to end: the round-15 scene
 
-`src/arrive.rs`'s scene: 2,000 events around a seat, an epoch of 10^40 ms, emission ticks and sources rounded exactly
-as `srkit_log::exact::arrival_tick` rounds them. Scanned at the first tick of frames 0, 1, 17, 200 and 359 and the tick
+`src/arrive.rs`'s scene: 2,000 events around a seat, an epoch of 10^40 ms, each emission held at
+the whole tick before it and each source on the metre grid. Scanned at the first tick of frames 0, 1, 17, 200 and 359 and the tick
 before each, with the seat at rest and at 0.6 c, at 384 bits (and frames 0 and 1 padded to 1,024 bits):
 
 - the GPU's codes are SRKit's, word for word (measured);
