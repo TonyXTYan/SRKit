@@ -3,7 +3,7 @@ name: Proofs
 
 on:
   push:
-    paths: [lean/**, '!lean/**.md', '!lean/bridge/**', .github/workflows/lean.yml]
+    paths: [lean/**, '!lean/**.md', '!lean/bridge/**', '!lean/coverage.tsv', '!lean/scripts/coverage.py', .github/workflows/lean.yml]
   workflow_dispatch:
 
 permissions:

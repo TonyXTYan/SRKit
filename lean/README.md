@@ -14,7 +14,8 @@ There is no `sorry`, and no axiom beyond Lean's three standard ones.
 ## Coverage
 
 [`coverage.tsv`](coverage.tsv) lists every `pub fn` with its status, the theorems that cover it and what they leave out.
-`python3 lean/scripts/coverage.py` counts it, checks that each theorem named exists, and checks the map against the source.
+`python3 lean/scripts/coverage.py` counts it, checks that each theorem and function named exists, and lists the public
+functions that have no row yet.
 
 | proved | part | open | coverage | plumbing | unsuited |
 |---|---|---|---|---|---|

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Count how much of SRKit the proofs in lean/ cover, from lean/coverage.tsv, and check that map.
 
-    python3 lean/scripts/coverage.py                   the count; every theorem named exists; the map lists every `pub fn`
+    python3 lean/scripts/coverage.py                   the count; every theorem and function named must exist; what
+                                                       public functions the map does not have yet
     python3 lean/scripts/coverage.py --deps DIR        also looks up the theorems of other repositories, in the packages that
                                                        Lake put in DIR (lean/.lake/packages), or in a copy of physlib_Relativity
 
@@ -77,6 +78,7 @@ def main():
             if len(hits) != 1:
                 bad.append(f"{t}, named for {file}: {len(hits)} theorems with that name")
 
+    unmapped = []
     mapped = collections.defaultdict(lambda: (collections.Counter(), collections.Counter()))
     for file, fns, *_ in rows:
         for have, new in zip(mapped[file], count(fns)):
@@ -88,8 +90,8 @@ def main():
         src = path.read_text(encoding="utf-8")
         public, private = mapped.pop(file, (collections.Counter(), collections.Counter()))
         real = collections.Counter(re.findall(r"^ *pub (?:const )?fn (\w+)", src, re.M))
-        if diff := (real - public) + (public - real):
-            bad.append(f"{file}: map and source differ on {dict(diff)}")
+        unmapped += [f"{file}: {f}" for f in real - public]
+        bad += [f"{file}: no public function {f}, or not that many" for f in public - real]
         bad += [f"{file}: no function {f}" for f in private if not re.search(rf"\bfn {f}\b", src)]
     bad += [f"{file}: no such file" for file in mapped]
 
@@ -100,6 +102,8 @@ def main():
     print(", ".join(f"{total[s]} {s}" for s in STATUS) + f"; coverage {total['proved']}/{n} = {100 * total['proved'] / n:.0f}%")
     for tag, k in unseen.items():
         print(f"{k} mentions of theorems in {'SRKit' if tag == 'srkit' else 'physlib_Relativity'} not looked up; see --deps")
+    if unmapped:                                          # no fault, or every new function would need its row at once
+        print("not in the map yet: " + ", ".join(unmapped))
     print("\n".join(bad))
     return 1 if bad else 0
 
