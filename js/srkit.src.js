@@ -539,7 +539,7 @@
          relative to the distance between neighbours: for close passes, very eccentric orbits and precise 1PN runs. Not for a delayed
          field. Returns { done, evals, steps, t }; done is false if it stopped early (maxEvals, or a collision of points), at time t. */
       advance(dt, { tol = 1e-10, maxEvals = 1e6, record = false } = {}) {
-        calls++; const done = status(x.grav_advance(this.h, dt, tol, maxEvals, record ? 1 : 0), 'gravity.advance');
+        calls++; const done = status(x.grav_advance(this.h, dt, tol, maxEvals, record ? 1 : 0), 'gravity.advance'); live();
         return { done, evals: O[0], steps: O[1], t: O[2] };
       }
       /* record(): keep the current state for seen(); false if its time is not after the last one kept */

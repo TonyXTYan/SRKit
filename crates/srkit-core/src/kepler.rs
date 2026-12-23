@@ -21,9 +21,9 @@ fn x_minus_sin(x: f64) -> f64 {
 /// Eccentric anomaly `E` solving `E - e sin E = M` for mean anomaly `M` (radians) and eccentricity `0 <= e <= 1`.
 ///
 /// No iteration (Markley 1995, *Celest. Mech. Dyn. Astron.* 63, 101). By symmetry and period take `M` in `[0, π]`.
-/// The Padé form `sin E = E (6 α - (α - 1) E²)/(6 α + E²)`, with `α` chosen to be right at `E = 0` and at `E = π`,
-/// turns the equation into a cubic whose real root is within 4e-4 of `E`; one fifth-order correction, from the value
-/// and four derivatives of `f(E) = E - e sin E - M`, takes that to rounding.
+/// The Padé form `sin E = E (6 α - (α - 3) E²)/(6 α + 3 E²)`, right to third order at `E = 0` for any `α` and at `E = π`
+/// for the `α` used at `M = π`, turns the equation into a cubic whose real root is within 5e-4 of `E`; one fifth-order
+/// correction, from the value and four derivatives of `f(E) = E - e sin E - M`, takes that to rounding.
 ///
 /// Near periapsis on an eccentric orbit `E` and `e sin E` are almost equal, and their difference would carry the
 /// rounding of `E` magnified by `1/(1 - e cos E)`. So `f` is formed as `(1 - e) E + e (E - sin E) - M`, where the first

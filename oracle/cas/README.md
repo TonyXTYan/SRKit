@@ -25,7 +25,6 @@ What is taken from the literature and not derived here: the three-body `G²` ter
 
 They print a note and do not fail, so that the kit can be fixed on its own branch. The note goes when the fault does.
 
-- **`kepler::eccentric_anomaly`**, its description only, not its answers (which hold to 1e-15): the Padé form there is written with a third of the code's `α`, and the cubic's root is within 4.4e-4 of `E`, not 4e-4.
 - **`Vec3::perpendicular`** returns the normal nearest `x`, not nearest `z` as described, for any vector with |z| ≥ 0.9. It is a unit normal all the same.
 
 A limit, not a fault: `CircularOrbit::from_radius_speed` has γ good to about 1e-9 where 1 − β is near 1e-8.

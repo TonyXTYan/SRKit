@@ -126,6 +126,10 @@ owned.free(); ok(Number.isNaN(owned.tau(2100)), 'a freed worldline answers NaN')
     mem.grow(1);
     assert.deepEqual(read(), expected, String(read) + ' after memory growth'); checks++;
   }
+  // advance() moves the bodies, so its answer is checked by value: it lands on the time asked for.
+  const pair = new K.gravity.Nbody({ g: 1, c: 20 }); pair.add(1, X, V); pair.add(1, [4, 4, 0], [0, 1, 0]); mem.grow(1);
+  const jump = pair.advance(2); pair.free();
+  ok(jump.done && jump.t === 2 && jump.steps > 0 && jump.evals > 0, 'advance() after memory growth');
   w.free(); sim.free();
 }
 const before = SRKit.wl.live(), pages = SRKit.raw.memory.buffer.byteLength;
