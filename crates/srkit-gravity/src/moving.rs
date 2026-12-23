@@ -212,6 +212,7 @@ impl Placement {
             return None;
         }
         let mut s = first + (last - first) * (target - glo) / (ghi - glo);
+        let mut settled = false;
         for _ in 0..100 {
             let (g, dg) = global(s)?;
             if g < target {
@@ -226,9 +227,22 @@ impl Placement {
                 0.5 * (lo + hi)
             };
             if step == s || hi - lo <= 4.0 * f64::EPSILON * (hi.abs() + 1.0) {
+                settled = true;
                 break;
             }
             s = step;
+        }
+        // The slope swings between 1 - |V v'|/c² and 1 + |V v'|/c², so near c the steps can bounce between two
+        // points on either side of the crossing. The bracket still holds it: bisect what is left.
+        while !settled {
+            s = 0.5 * (lo + hi);
+            if !(s > lo && s < hi) || hi - lo <= 4.0 * f64::EPSILON * (hi.abs() + 1.0) {
+                settled = true;
+            } else if global(s)?.0 < target {
+                lo = s;
+            } else {
+                hi = s;
+            }
         }
         let (x, v) = self.history.state(i, s)?;
         Some((s, x, v))
