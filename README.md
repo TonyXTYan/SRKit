@@ -129,7 +129,7 @@ clock.firstArrival(10n ** 150n, [299792458000n, 0n, 0n]) - 10n ** 150n;         
 
 ## How it is checked
 
-348 Rust tests, doctests included (core 134, measured values 17, cosmology 42, closed-form GR scalars 50, N-body gravity 38, event log 10, diagrams 54, binding 3), 1,213 checks of the JavaScript binding and 258 of the Python binding (counts at 24 December 2026). What they are:
+349 Rust tests, doctests included (core 134, measured values 18, cosmology 42, closed-form GR scalars 50, N-body gravity 38, event log 10, diagrams 54, binding 3), 1,213 checks of the JavaScript binding and 258 of the Python binding (counts at 24 December 2026). What they are:
 
 - **Golden vectors.** `tools/golden_core.py` computes 680 cases from their textbook formulas (or a quadrature, or a root found by mpmath) at 60 significant digits, sharing no code with the crate. `tests/golden.rs` holds each family to a stated relative tolerance. Measured worst errors: 1e-15 to 5e-15 for segments, rides, optics, boosts, burns and Kepler's equation; 1e-11 to 1e-10 where the input is a velocity near c; 6e-12 for reach (its iteration stops at 1e-12 by design).
 - **Third parties.** The cosmology is cross-checked against astropy and the Kerr orbits against KerrGeoPy (agreement to 1e-9; `crates/srkit-gr/README.md`).

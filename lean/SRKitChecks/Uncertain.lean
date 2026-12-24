@@ -80,19 +80,46 @@ theorem self_div (b B Q : ℝ) (hb : b ≠ 0) :
 
 /-! ### Differences (`through`) -/
 
-/-- The five-point slope, curvature and third derivative that `through` forms from the values at `0, ±1, ±2` are
-exact for every quartic. -/
+/-- The five-point slope, curvature, third and fourth derivative that `through` forms from the values at `0, ±1, ±2`
+are exact for every quartic. -/
 theorem five_point (c₀ c₁ c₂ c₃ c₄ : ℝ) :
     let f := fun x : ℝ ↦ c₀ + c₁ * x + c₂ * x ^ 2 / 2 + c₃ * x ^ 3 / 6 + c₄ * x ^ 4 / 24
     (8 * (f 1 - f (-1)) - (f 2 - f (-2))) / 12 = c₁ ∧
     (16 * ((f 1 - f 0) + (f (-1) - f 0)) - ((f 2 - f 0) + (f (-2) - f 0))) / 12 = c₂ ∧
-    ((f 2 - f (-2)) - 2 * (f 1 - f (-1))) / 2 = c₃ := by
-  refine ⟨?_, ?_, ?_⟩ <;> ring
+    ((f 2 - f (-2)) - 2 * (f 1 - f (-1))) / 2 = c₃ ∧
+    ((f 2 - f 0) + (f (-2) - f 0)) - 4 * ((f 1 - f 0) + (f (-1) - f 0)) = c₄ := by
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> ring
 
 /-- The corner difference gives the mixed derivative `m` of every quadratic, whatever the rest of it is. -/
 theorem corners (c₀ g₁ g₂ h₁ h₂ m : ℝ) :
     let f := fun x y : ℝ ↦ c₀ + g₁ * x + g₂ * y + h₁ * x ^ 2 / 2 + h₂ * y ^ 2 / 2 + m * x * y
     ((f 1 1 - f 1 (-1)) - (f (-1) 1 - f (-1) (-1))) / 4 = m := by
+  ring
+
+/-- With the values on the axes, the corners also give the mixed third derivative `t = ∂³f/∂x∂y²` and the mixed fourth
+`u = ∂⁴f/∂x²∂y²`, whatever a quartic `a` along `x`, a quartic `b` along `y`, `m` and `s = ∂³f/∂x²∂y` are. -/
+theorem corners_higher (c₀ a₁ a₂ a₃ a₄ b₁ b₂ b₃ b₄ m s t u : ℝ) :
+    let f := fun x y : ℝ ↦ c₀ + (a₁ * x + a₂ * x ^ 2 + a₃ * x ^ 3 + a₄ * x ^ 4) +
+      (b₁ * y + b₂ * y ^ 2 + b₃ * y ^ 3 + b₄ * y ^ 4) + m * x * y + s * x ^ 2 * y / 2 + t * x * y ^ 2 / 2 + u * x ^ 2 * y ^ 2 / 4
+    ((f 1 1 - f (-1) 1) + (f 1 (-1) - f (-1) (-1))) / 2 - (f 1 0 - f (-1) 0) = t ∧
+    ((f 1 1 - f 0 0) + (f (-1) (-1) - f 0 0)) + ((f 1 (-1) - f 0 0) + (f (-1) 1 - f 0 0)) -
+      2 * (((f 1 0 - f 0 0) + (f (-1) 0 - f 0 0)) + ((f 0 1 - f 0 0) + (f 0 (-1) - f 0 0))) = u := by
+  refine ⟨?_, ?_⟩ <;> ring
+
+/-- Two opposite corners of three sources give `∂³f/∂x∂y∂z = w`: half of `f(1,1,1) − f(−1,−1,−1)`, less the odd
+differences on the axes and the six mixed third derivatives `tᵢⱼ = ∂³f/∂ξᵢ∂ξⱼ²`. The even part `e`, whatever it is, drops out. -/
+theorem corners_triple (g₁ g₂ g₃ a₁ a₂ a₃ t₁₂ t₂₁ t₂₃ t₃₂ t₃₁ t₁₃ w : ℝ) (e : ℝ → ℝ → ℝ → ℝ)
+    (he : ∀ x y z, e (-x) (-y) (-z) = e x y z) :
+    let f := fun x y z : ℝ ↦ e x y z + g₁ * x + g₂ * y + g₃ * z + a₁ * x ^ 3 + a₂ * y ^ 3 + a₃ * z ^ 3 +
+      (t₁₂ * x * y ^ 2 + t₂₁ * y * x ^ 2 + t₂₃ * y * z ^ 2 + t₃₂ * z * y ^ 2 + t₃₁ * z * x ^ 2 + t₁₃ * x * z ^ 2) / 2 + w * x * y * z
+    ((f 1 1 1 - f (-1) (-1) (-1)) - ((f 1 0 0 - f (-1) 0 0) + (f 0 1 0 - f 0 (-1) 0) + (f 0 0 1 - f 0 0 (-1))) -
+      ((t₁₂ + t₂₁) + (t₂₃ + t₃₂) + (t₃₁ + t₁₃))) / 2 = w := by
+  have h := he 1 1 1
+  have h₁ := he 1 0 0
+  have h₂ := he 0 1 0
+  have h₃ := he 0 0 1
+  simp only [neg_zero] at h₁ h₂ h₃
+  simp only [h, h₁, h₂, h₃]
   ring
 
 /-! ### Unit systems (`systems.rs`) -/

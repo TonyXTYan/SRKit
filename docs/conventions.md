@@ -65,11 +65,14 @@ d·d′ = J L Lᵀ J′ᵀ = J Σ J′ᵀ. Carrying d instead of σ is all it ta
 **Where it stops.** The same number carries the second derivatives H along ξ. For normal inputs the mean moves by
 ½ tr H and the variance grows by ½ tr H². The ratio q = √(½ tr H²)/|d| is then the test of the linear approximation: above
 0.1 a result is flagged. That happens at a turning point (d = 0), and about 3.5σ from the edge of a square root.
+Slope and curvature at one point can miss a higher order: x(1 + y²) at the origin has slope 1 and no curvature, but its variance is
+6, not 1. `through` therefore also measures the spread of the third- and fourth-order terms, mixed ones included, and flags
+it above the same 0.1.
 
 | To push a spread through | use | it sees |
 | --- | --- | --- |
 | a formula of your own | `Uncertain` in place of `f64` | exact slopes and curvature at one point |
-| any function of SRKit's | `through(f, &inputs)` | the function out to ±2σ along each source |
+| any function of SRKit's | `through(f, &inputs)` | the function out to ±2σ along each source, and at 1σ in two and three at once |
 | a function that is far from linear | `monte_carlo(f, &inputs, seed, &mut buffer)` | all of it; and it counts the draws that are not physics, such as β > 1 |
 
 A spread is not a bound. It says nothing of rounding error, and it is not the certified enclosure (`Ball`, `Iv`) of

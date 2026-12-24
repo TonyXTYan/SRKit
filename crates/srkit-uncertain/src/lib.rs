@@ -29,8 +29,9 @@
 //! square-root edge such as a horizon. Below [`LIMIT`] results count as linear ([`Uncertain::is_linear`]), and
 //! `Display` writes a warning beside the others.
 //!
-//! That is a test of the second order at one point. It cannot see a kink, an edge or a second branch a few σ away.
-//! [`through`] looks for them by evaluating the function out to 2σ, and [`monte_carlo`] by sampling it.
+//! That is a test of the second order at one point. It cannot see a higher order (`x + xy²` at the origin has slope
+//! 1 and no curvature, yet its variance is 6), nor a kink, an edge or a second branch a few σ away. [`through`] looks
+//! for them by evaluating the function out to 2σ, and [`monte_carlo`] by sampling it.
 //!
 //! ## Not an error bound
 //!
@@ -54,7 +55,7 @@
 //! // δτ² = (√(1−β²) δt)² + (t β/√(1−β²) δβ)² = 0.08² + 0.0375²
 //! assert!((tau.sigma() - f64::hypot(0.08, 0.0375)).abs() < 1e-15);
 //!
-//! // 2. any `f64` function, untouched: steps of 1σ and 2σ along each source
+//! // 2. any `f64` function, untouched: steps of 1σ and 2σ along each source, 1σ in two or three at once
 //! let kit = |[b, t]: [f64; 2]| [t * f64::sqrt(1.0 - b * b)];
 //! let same = through(kit, &[beta, t]);
 //! assert!((same.out[0].sigma() / tau.sigma() - 1.0).abs() < 1e-6);

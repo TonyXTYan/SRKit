@@ -187,11 +187,11 @@ fn finite_steps_find_what_derivatives_miss() {
     let x = U1::source(0.0, 1.0, 0);
     assert!(x.sin().is_linear());
     let t = through(|[x]: [f64; 1]| [x.sin()], &[x]);
-    assert!(!t.is_linear(0) && t.cubic[0] > 0.3);
-    // g ξ + t ξ³/6: σ² = g² + gt + 5t²/12, so to first order in t the change is t/2g
+    assert!(!t.is_linear(0) && t.higher[0] > 0.3);
+    // g ξ + t ξ³/6: the second term's own spread is √(5/12) t, and σ² = g² + gt + 5t²/12
     let (g, c) = (2.0, 0.03);
     let t = through(|[x]| [g * x + c * x * x * x / 6.0], &[x]);
-    close(t.cubic[0], c / (2.0 * g), 1e-10);
+    close(t.higher[0], (5f64 / 12.0).sqrt() * c / g, 1e-10);
     close(t.out[0].sigma(), g, 1e-14);
     let mut buf = vec![0.0; 400_000];
     let m = monte_carlo(|[x]| g * x + c * x * x * x / 6.0, &[x], 3, &mut buf);
@@ -204,7 +204,7 @@ fn finite_steps_find_what_derivatives_miss() {
     for k in 0..3 {
         let near = U3::source(1.5, 1.0, k);
         let t = through(|[x]: [f64; 1]| [x.sqrt()], &[near]);
-        assert!(t.out[0].sigma().is_nan() && t.cubic[0].is_nan() && !t.is_linear(0));
+        assert!(t.out[0].sigma().is_nan() && t.higher[0].is_nan() && !t.is_linear(0));
         assert!(t.out[0].nonlinearity().is_nan() && t.out[0].sigma_second_order().is_nan());
     }
     // xy at the origin: only the corner points see it
@@ -215,6 +215,51 @@ fn finite_steps_find_what_derivatives_miss() {
     // a function that is flat is known exactly
     let t = through(|_| [4.0], &[x, y]);
     assert!(t.is_linear(0) && t.out[0] == U2::exact(4.0));
+}
+
+/// Terms that vanish on every axis, or have no slope and no curvature, still count: each of these has d = (1, 0, …) and
+/// H = 0. `(function, its true σ)`, the moments of a normal distribution being 1, 3, 15, 105.
+#[test]
+fn terms_that_mix_sources_are_not_missed() {
+    let u3 = U3::independent([0.0; 3], [1.0; 3]);
+    type F = fn([f64; 3]) -> [f64; 1];
+    let cases: [(F, f64); 6] = [
+        (|[x, y, _]| [x * (1.0 + y * y)], 6.0), // 1 + 2 + 3
+        (|[x, y, _]| [x * (4.0 - x * x + 3.0 * y * y)], 40.0), // 16 + 15 + 27 − 24 + 24 − 18; Tᵢⱼⱼ = −6 + 6
+        (|[x, y, z]| [x + x * y * z], 2.0),
+        (
+            |[x, y, z]| [x + x * y * z + x * z * z + y * x * x],
+            2.0 + 2.0 + 3.0 + 3.0,
+        ),
+        (|[x, _, _]| [x + x * x * x * x], 1.0 + 96.0),
+        (|[x, y, _]| [x + x * x * y * y], 1.0 + 8.0),
+    ];
+    let mut buf = vec![0.0; 400_000];
+    for (i, (f, var)) in cases.into_iter().enumerate() {
+        let t = through(f, &u3);
+        let slope = t.out[0].sigma();
+        assert!(t.out[0].is_linear(), "{i}: slope and curvature see nothing");
+        assert!(!t.is_linear(0), "{i}: {t:?}");
+        let m = monte_carlo(|x| f(x)[0], &u3, 5, &mut buf);
+        close(m.sigma, var.sqrt(), 0.03);
+        assert!(
+            (var.sqrt() - slope).abs() <= t.higher[0] * slope * (1.0 + 1e-12),
+            "{i}: {t:?}"
+        );
+    }
+    // the values themselves: σ of each term beyond the first
+    for (i, spread) in [
+        (0, 3f64.sqrt()),
+        (2, 1.0),
+        (4, 96f64.sqrt()),
+        (5, 8f64.sqrt()),
+    ] {
+        close(through(cases[i].0, &u3).higher[0], spread, 1e-14);
+    }
+    // small mixed terms pass, and a NaN in the corners alone does not
+    assert!(through(|[x, y, z]| [x + 0.03 * (x * y * y + x * y * z)], &u3).is_linear(0));
+    let gap = |[x, y, z]: [f64; 3]| [x + if x * y * z == 0.0 { 0.0 } else { f64::NAN }];
+    assert!(!through(gap, &u3).is_linear(0));
 }
 
 /// A chain of black boxes is the black box of the chain, correlations and second order included.

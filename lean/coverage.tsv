@@ -145,6 +145,6 @@ SRKit	srkit-uncertain/jet.rs	bias mean sigma_second_order nonlinearity	open		the
 SRKit	srkit-uncertain/jet.rs	map	proved	map_series	over the reals, up to terms of third order; so for the products and quotients (mul_series, div_series, self_div)
 SRKit	srkit-uncertain/jet.rs	recip	proved	div_series	over the reals, up to terms of third order
 SRKit	srkit-uncertain/jet.rs	sqrt cbrt exp exp_m1 ln ln_1p sin cos tan asin acos atan atan2 sinh cosh tanh asinh acosh atanh powi powf	part	map_series	given the first two derivatives, which SymPy takes (UNC-2)
-SRKit	srkit-uncertain/sample.rs	through	proved	five_point corners	exact for quartics along a source and quadratics across two; what else a function does between the points is not covered
+SRKit	srkit-uncertain/sample.rs	through	proved	five_point corners corners_higher corners_triple	the differences, exact for quartics; that the variance of the higher orders is what spread() computes is SymPy's (UNC-1); what a function does between the points is not covered
 SRKit	srkit-uncertain/sample.rs	is_linear	plumbing		
 SRKit	srkit-uncertain/sample.rs	monte_carlo	unsuited		sampling: tested against known distributions

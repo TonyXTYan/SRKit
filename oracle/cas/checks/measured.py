@@ -31,12 +31,38 @@ def moments(t):
     mf, mg = expect(f, xi), expect(g, xi)
     t.zero("mean = v + ½ tr H", mf - v - H.trace() / 2)
     t.zero("covariance = d·d′ + ½ tr HH′", expect(f * g, xi) - mf * mg - (d.T * e)[0] - (H * K).trace() / 2)
-    # the third order that `through` reports: gξ + tξ³/6 has σ² = g² + gt + 5t²/12, so σ/g − 1 = t/2g + …
-    G, T = sp.symbols("g t", positive=True)
-    h = G * xi[0] + T * xi[0]**3 / 6
-    var = expect(h**2, xi[:1]) - expect(h, xi[:1])**2
-    t.zero("a cubic's variance", var - (G**2 + G * T + Q(5, 12) * T**2))
-    t.zero("its first-order effect on σ", sp.diff(sp.sqrt(var) / G, T).subs(T, 0) - 1 / (2 * G))
+    # what `through` reports of the third and fourth order: their own spread, with every kind of coefficient it measures
+    z = sp.symbols("xi1:4", real=True)
+    T = {k: sp.Symbol("t%d%d%d" % k, real=True) for k in itertools.combinations_with_replacement(range(3), 3)}
+    U = {k: sp.Symbol("u%d%d%d%d" % k, real=True) if k[0] == k[1] and k[2] == k[3] else sp.Integer(0)
+         for k in itertools.combinations_with_replacement(range(3), 4)}
+    full = lambda S, n: {k: S[tuple(sorted(k))] for k in itertools.product(range(3), repeat=n)}
+    T3, U4 = full(T, 3), full(U, 4)
+    third = sum(c * z[i] * z[j] * z[k] for (i, j, k), c in T3.items()) / 6
+    fourth = sum(c * z[i] * z[j] * z[k] * z[l] for (i, j, k, l), c in U4.items()) / 24
+    moment = lambda m: sp.prod(sp.factorial2(p - 1) if p % 2 == 0 else 0 for p in m)     # checked by integration here:
+    for p in range(9):
+        t.zero(f"moment {p} of a standard normal number", expect(xi[0]**p, xi[:1]) - moment((p,)))
+    mean = lambda e: sum(c * moment(m) for m, c in sp.Poly(sp.expand(e), *z).terms())
+    r3 = range(3)
+    t.zero("the third order's variance, T:T/6 + |t|²/4", mean(third**2) - mean(third)**2 - sum(c**2 for c in T3.values()) / 6
+           - sum(sum(T3[i, j, j] for j in r3)**2 for i in r3) / 4)
+    t.zero("the fourth order's variance, U::U/24 + |u|²/8", mean(fourth**2) - mean(fourth)**2 - sum(c**2 for c in U4.values()) / 24
+           - sum(sum(U4[i, i, j, j] for j in r3)**2 for i in r3) / 8)
+    t.zero("they are uncorrelated", mean(third * fourth) - mean(third) * mean(fourth))
+    # and the differences that measure the mixed ones, exact on every polynomial of fourth order with these terms
+    g, w = sp.symbols("g1:4", real=True), sp.symbols("h11 h12 h13 h22 h23 h33", real=True)
+    poly = sum(a * b for a, b in zip(g, z)) + third + fourth + sum(
+        c * z[i] * z[j] / (2 if i == j else 1) for c, (i, j) in zip(w, itertools.combinations_with_replacement(r3, 2)))
+    at = lambda *p: sp.expand(poly.subs(dict(zip(z, p)), simultaneous=True))
+    odd = [at(*(int(i == k) for i in r3)) - at(*(-int(i == k) for i in r3)) for k in r3]
+    even = [at(*(int(i == k) for i in r3)) + at(*(-int(i == k) for i in r3)) for k in r3]
+    pp, pm, mp_, mm = at(1, 1, 0), at(1, -1, 0), at(-1, 1, 0), at(-1, -1, 0)
+    t.zero("∂³/∂ξ₁∂ξ₂²", ((pp - mp_) + (pm - mm)) / 2 - odd[0] - T[0, 1, 1])
+    t.zero("∂⁴/∂ξ₁²∂ξ₂²", pp + pm + mp_ + mm - 2 * (even[0] + even[1]) - U[0, 0, 1, 1])
+    t.zero("∂⁴/∂ξ₁⁴", at(2, 0, 0) + at(-2, 0, 0) - 4 * even[0] - U[0, 0, 0, 0])
+    pairs = sum(T3[i, j, j] for i in r3 for j in r3 if i != j)
+    t.zero("∂³/∂ξ₁∂ξ₂∂ξ₃", (at(1, 1, 1) - at(-1, -1, -1) - sum(odd) - pairs) / 2 - T[0, 1, 2])
     # LIMIT = 0.1: what it lets through for one source
     q = sp.symbols("q", positive=True)                                   # q = h/(√2 d)
     t.zero("σ grows by √(1 + q²)", sp.sqrt(1 + (sp.sqrt(2) * q)**2 / 2) - sp.sqrt(1 + q**2))

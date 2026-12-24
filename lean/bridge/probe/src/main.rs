@@ -504,15 +504,16 @@ fn call(name: &str, a: &mut Args, o: &mut Out) {
             }
         }
         "differences" => {
-            // a quartic's Taylor coefficients, and the mixed one of a quadratic -> what `through` finds
+            // a quartic's Taylor coefficients, and the mixed ones xy, xy², xyz, x²y² -> what `through` finds
             let c = [a.n(), a.n(), a.n(), a.n(), a.n()];
-            let m = a.n();
-            let xi = Uncertain::independent([0.0, 0.0], [1.0, 1.0]);
+            let (m, s, w, u) = (a.n(), a.n(), a.n(), a.n());
+            let xi = Uncertain::independent([0.0; 3], [1.0; 3]);
             let quartic =
                 |x: f64| c[0] + x * (c[1] + x / 2.0 * (c[2] + x / 3.0 * (c[3] + x / 4.0 * c[4])));
-            let t = through(|[x, y]| [quartic(x) + m * x * y], &xi);
-            let u = t.out[0];
-            o.all(&[u.d[0], u.h[0][0], u.h[0][1], t.cubic[0]]);
+            let mixed = |[x, y, z]: [f64; 3]| x * y * (m + s * y / 2.0 + w * z + u * x * y / 4.0);
+            let t = through(|p| [quartic(p[0]) + mixed(p)], &xi);
+            let r = t.out[0];
+            o.all(&[r.d[0], r.h[0][0], r.h[0][1], t.higher[0]]);
         }
         "units" => {
             // charge (0 Gaussian), length, energy, dimension -> sizes in geometrised, particle and Planck units

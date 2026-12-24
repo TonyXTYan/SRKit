@@ -247,6 +247,7 @@ impl<const N: usize> Uncertain<N> {
     }
 
     /// Whether the linear σ can be used: [`Uncertain::nonlinearity`] at most [`LIMIT`], and everything finite.
+    /// It knows only the second order at this point; [`through`](crate::through) also looks at the higher ones.
     pub fn is_linear(&self) -> bool {
         self.v.is_finite() && self.nonlinearity() <= LIMIT
     }

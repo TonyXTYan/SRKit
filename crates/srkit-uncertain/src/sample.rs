@@ -4,34 +4,41 @@
 use crate::jet::{norm, Uncertain, LIMIT};
 
 /// What [`through`] returns: each result as an [`Uncertain`] in the same sources as the inputs, so results can be
-/// combined further, and the size of the third order.
+/// combined further, and the size of what the second order leaves out.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Through<const N: usize, const M: usize> {
     /// The results.
     pub out: [Uncertain<N>; M],
-    /// For each result, the relative change of σ that its third derivatives along the sources make. For one
-    /// source, `gξ + tξ³/6` has variance `g² + gt + 5t²/12`, so σ changes by `t/2g` of itself.
-    pub cubic: [f64; M],
+    /// For each result, the spread that its third- and fourth-order terms make on their own, over the linear σ. By
+    /// the triangle inequality for standard deviations they change the true spread by no more than this fraction of
+    /// σ. For one source, `tξ³/6` has the spread `√(5/12) t` and `uξ⁴/24` has `u/√6`.
+    pub higher: [f64; M],
 }
 
 impl<const N: usize, const M: usize> Through<N, M> {
-    /// Whether the linear σ of result `m` can be used: second order ([`Uncertain::is_linear`]) and third order both
-    /// within [`LIMIT`], and the function finite out to 2σ along every source.
+    /// Whether the linear σ of result `m` can be used: the second order ([`Uncertain::is_linear`]) and the higher
+    /// ones both within [`LIMIT`], and the function finite at every point tried.
     pub fn is_linear(&self, m: usize) -> bool {
-        self.out[m].is_linear() && self.cubic[m] <= LIMIT
+        self.out[m].is_linear() && self.higher[m] <= LIMIT
     }
 }
 
 /// Push `inputs` through any `f64` function, such as one of SRKit's own, by evaluating it at 0, ±1σ and ±2σ along
-/// each source and at the corners (±1σ, ±1σ) of each pair: `1 + 4N + 2N(N − 1)` calls.
+/// each source, at the corners (±1σ, ±1σ) of each pair and at two opposite corners ±(1σ, 1σ, 1σ) of each three:
+/// `1 + 4N + 2N(N − 1) + N(N − 1)(N − 2)/3` calls, which is 5, 13, 27 and 49 for one to four sources.
 ///
-/// The derivatives are the five-point differences, exact for a quartic. The steps are the measurement's own σ, not
+/// The slopes are the five-point differences, exact for a quartic. The steps are the measurement's own σ, not
 /// a small number, on purpose: that is the range over which the function has to be smooth, and a function that
 /// leaves its domain within 2σ gives NaN here, not a confident answer.
 ///
-/// Two limits. A σ below about 1e-10 of its input leaves few digits in the differences (the linear σ is then good to
-/// about 1e-16/relative σ, and [`Uncertain::nonlinearity`] grows in proportion); write the formula in
-/// [`Uncertain`] instead. And a feature narrower than 1σ can fall between the points; [`monte_carlo`] finds it.
+/// [`Through::higher`] is built from every third derivative, the mixed ones included, and from the fourth ones
+/// `∂⁴/∂ξⱼ⁴` and `∂⁴/∂ξⱼ²∂ξₖ²`. A term like `ξⱼ³ξₖ` cannot be told from `ξⱼξₖ` at these points and counts as
+/// curvature.
+///
+/// Three limits. A σ below about 1e-10 of its input leaves few digits in the differences (the linear σ is then good
+/// to about 1e-16/relative σ, and [`Uncertain::nonlinearity`] grows in proportion); write the formula in
+/// [`Uncertain`] instead. A fourth-order term in three or more sources at once, such as `ξ₁ξ₂ξ₃ξ₄`, is not looked
+/// for. And a feature narrower than 1σ can fall between the points. [`monte_carlo`] finds the last two.
 pub fn through<const N: usize, const K: usize, const M: usize>(
     mut f: impl FnMut([f64; K]) -> [f64; M],
     inputs: &[Uncertain<N>; K],
@@ -40,7 +47,9 @@ pub fn through<const N: usize, const K: usize, const M: usize>(
     let zero = [0.0; N];
     let f0 = at(&zero);
     let mut out = f0.map(Uncertain::exact);
-    let mut third = [[0.0; N]; M];
+    // odd[m][k] = f(ξₖ = 1) − f(ξₖ = −1), and even[m][k] = f(1) + f(−1) − 2 f(0), formed from small numbers
+    let (mut odd, mut even) = ([[0.0; N]; M], [[0.0; N]; M]);
+    let mut high = [Higher::<N>::NONE; M];
     for k in 0..N {
         let mut step = |x: f64| {
             let mut xi = zero;
@@ -50,12 +59,14 @@ pub fn through<const N: usize, const K: usize, const M: usize>(
         let (p1, m1, p2, m2) = (step(1.0), step(-1.0), step(2.0), step(-2.0));
         for m in 0..M {
             let (o1, o2) = (p1[m] - m1[m], p2[m] - m2[m]);
-            // second differences about f0, each formed from small numbers
             let e1 = (p1[m] - f0[m]) + (m1[m] - f0[m]);
             let e2 = (p2[m] - f0[m]) + (m2[m] - f0[m]);
             out[m].d[k] = (8.0 * o1 - o2) / 12.0;
             out[m].h[k][k] = (16.0 * e1 - e2) / 12.0;
-            third[m][k] = 0.5 * (0.5 * (o2 - 2.0 * o1));
+            high[m].third[k][k] = 0.5 * (o2 - 2.0 * o1);
+            high[m].fourth[k][k] = e2 - 4.0 * e1;
+            odd[m][k] = o1;
+            even[m][k] = e1;
         }
     }
     for j in 0..N {
@@ -69,21 +80,90 @@ pub fn through<const N: usize, const K: usize, const M: usize>(
             let (pp, pm) = (corner(1.0, 1.0), corner(1.0, -1.0));
             let (mp, mm) = (corner(-1.0, 1.0), corner(-1.0, -1.0));
             for m in 0..M {
-                let c = 0.25 * ((pp[m] - pm[m]) - (mp[m] - mm[m]));
+                let (pp, pm, mp, mm) = (pp[m], pm[m], mp[m], mm[m]);
+                let c = 0.25 * ((pp - pm) - (mp - mm));
                 out[m].h[j][k] = c;
                 out[m].h[k][j] = c;
+                high[m].third[j][k] = 0.5 * ((pp - mp) + (pm - mm)) - odd[m][j];
+                high[m].third[k][j] = 0.5 * ((pp - pm) + (mp - mm)) - odd[m][k];
+                let round = ((pp - f0[m]) + (mm - f0[m])) + ((pm - f0[m]) + (mp - f0[m]));
+                let u = round - 2.0 * (even[m][j] + even[m][k]);
+                high[m].fourth[j][k] = u;
+                high[m].fourth[k][j] = u;
             }
         }
     }
-    let cubic = core::array::from_fn(|m| {
-        let (t, s) = (norm(&third[m]), out[m].sigma());
+    for i in 0..N {
+        for j in 0..i {
+            for k in 0..j {
+                let mut both = |s: f64| {
+                    let mut xi = zero;
+                    (xi[i], xi[j], xi[k]) = (s, s, s);
+                    at(&xi)
+                };
+                let (p, n) = (both(1.0), both(-1.0));
+                for m in 0..M {
+                    let (o, t) = (&odd[m], &high[m].third);
+                    let pairs = (t[i][j] + t[j][i]) + (t[j][k] + t[k][j]) + (t[k][i] + t[i][k]);
+                    let ijk = 0.5 * ((p[m] - n[m]) - (o[i] + o[j] + o[k]) - pairs);
+                    high[m].triple = norm(&[high[m].triple, ijk]);
+                }
+            }
+        }
+    }
+    let higher = core::array::from_fn(|m| {
+        let (t, s) = (high[m].spread(), out[m].sigma());
         if t == 0.0 && s == 0.0 {
             0.0
         } else {
             t / s
         }
     });
-    Through { out, cubic }
+    Through { out, higher }
+}
+
+/// The third and fourth derivatives of one result along the sources.
+#[derive(Clone, Copy)]
+struct Higher<const N: usize> {
+    /// `third[j][k] = ∂³f/∂ξⱼ∂ξₖ²`.
+    third: [[f64; N]; N],
+    /// `√Σ (∂³f/∂ξᵢ∂ξⱼ∂ξₖ)²` over the triples `i > j > k`.
+    triple: f64,
+    /// `fourth[j][k] = ∂⁴f/∂ξⱼ²∂ξₖ²`.
+    fourth: [[f64; N]; N],
+}
+
+impl<const N: usize> Higher<N> {
+    const NONE: Self = Self {
+        third: [[0.0; N]; N],
+        triple: 0.0,
+        fourth: [[0.0; N]; N],
+    };
+
+    /// The standard deviation of `Tᵢⱼₖξᵢξⱼξₖ/6 + Uᵢⱼₖₗξᵢξⱼξₖξₗ/24`. With `tᵢ = Tᵢⱼⱼ` and `uᵢ = Uᵢᵢⱼⱼ` (summed over `j`)
+    /// the variance is `T:T/6 + |t|²/4 + U::U/24 + |u|²/8`: an odd and an even function of `ξ` are uncorrelated.
+    fn spread(&self) -> f64 {
+        let (t, u) = (&self.third, &self.fourth);
+        let part = |a: &[[f64; N]; N], on: f64, off: f64, sum: f64| {
+            let rows: [f64; N] = core::array::from_fn(|j| {
+                norm(&core::array::from_fn::<f64, N, _>(|k| {
+                    a[j][k] * if j == k { on } else { off }
+                }))
+            });
+            let sums: [f64; N] = core::array::from_fn(|j| sum * a[j].iter().sum::<f64>());
+            norm(&[norm(&rows), norm(&sums)])
+        };
+        // how often each derivative stands in the full contraction: Tⱼⱼⱼ once, Tⱼₖₖ 3 times, Tᵢⱼₖ 6 times;
+        // Uⱼⱼⱼⱼ once, Uⱼⱼₖₖ 6 times, which the two halves of the symmetric table share
+        let third = part(t, libm::sqrt(1.0 / 6.0), libm::sqrt(0.5), 0.5);
+        let fourth = part(
+            u,
+            libm::sqrt(1.0 / 24.0),
+            libm::sqrt(0.125),
+            libm::sqrt(0.125),
+        );
+        norm(&[third, self.triple, fourth])
+    }
 }
 
 /// What [`monte_carlo`] found.
