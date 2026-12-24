@@ -200,6 +200,13 @@ fn finite_steps_find_what_derivatives_miss() {
     let near = U1::source(1.5, 1.0, 0);
     let t = through(|[x]: [f64; 1]| [x.sqrt()], &[near]);
     assert!(t.out[0].sigma().is_nan() && !t.is_linear(0));
+    // and is not hidden by a source that has no part in it, whichever comes first
+    for k in 0..3 {
+        let near = U3::source(1.5, 1.0, k);
+        let t = through(|[x]: [f64; 1]| [x.sqrt()], &[near]);
+        assert!(t.out[0].sigma().is_nan() && t.cubic[0].is_nan() && !t.is_linear(0));
+        assert!(t.out[0].nonlinearity().is_nan() && t.out[0].sigma_second_order().is_nan());
+    }
     // xy at the origin: only the corner points see it
     let [x, y] = U2::independent([0.0, 0.0], [2.0, 3.0]);
     let t = through(|[x, y]| [x * y], &[x, y]);
@@ -305,6 +312,27 @@ fn covariances_are_checked() {
     let c = -0.9;
     let m = [[1.0, c, c], [c, 1.0, c], [c, c, 1.0]];
     assert_eq!(U3::correlated([0.0; 3], m), Err(NotACovariance));
+    // a pair fully correlated, whose third partner treats them differently by 1e-6: eigenvalue −1e-6
+    let m = [[1.0, 1.0, 1.0], [1.0, 1.0, 1.000001], [1.0, 1.000001, 1.0]];
+    assert_eq!(U3::correlated([0.0; 3], m), Err(NotACovariance));
+    let m = [[1.0, 1.0, 1.0], [1.0, 1.0, 0.999999], [1.0, 0.999999, 1.0]];
+    assert_eq!(U3::correlated([0.0; 3], m), Err(NotACovariance));
+    // an input that has no part in the others' correlation keeps its source to itself
+    let m = [[1.0, 0.6, 0.0], [0.6, 1.0, 0.0], [0.0, 0.0, 4.0]];
+    let [x, y, z] = U3::correlated([0.0; 3], m).unwrap();
+    assert_eq!((x.d, z.d), ([1.0, 0.0, 0.0], [0.0, 0.0, 2.0]));
+    close(y.d[1], 0.8, 1e-15);
+    // two nearly equal inputs keep the little that sets them apart: 1 − ρ = 1e-11
+    let c = 1.0 - 1e-11;
+    let [x, y, z] =
+        U3::correlated([0.0; 3], [[1.0, c, 0.5], [c, 1.0, 0.5], [0.5, 0.5, 1.0]]).unwrap();
+    close((x - y).sigma(), 2e-11f64.sqrt(), 1e-4);
+    close(x.correlation(&z), 0.5, 1e-14);
+    // all of rank one
+    let v = [0.3, -1.7, 40.0];
+    let m = core::array::from_fn(|i| core::array::from_fn(|j| v[i] * v[j]));
+    let [x, y, z] = U3::correlated([0.0; 3], m).unwrap();
+    assert!((x / 0.3 + y / 1.7).sigma() < 1e-15 && (x / 0.3 - z / 40.0).sigma() < 1e-15);
     // fully correlated is allowed: y = 2x
     let [x, y] = U2::correlated([1.0, 2.0], [[0.01, 0.02], [0.02, 0.04]]).unwrap();
     assert!((y - 2.0 * x).sigma() < 1e-16);
@@ -314,6 +342,52 @@ fn covariances_are_checked() {
     let m = [[k * k, 0.5 * k / k], [0.5 * k / k, 1.0 / (k * k)]];
     let [x, y] = U2::correlated([k, 1.0 / k], m).unwrap();
     close(x.correlation(&y), 0.5, 1e-14);
+}
+
+/// Every covariance that is one is taken, whatever its rank, and given back; one pushed below zero is not.
+#[test]
+fn covariances_of_any_rank() {
+    let xi = Uncertain::<1>::source(0.0, 1.0, 0);
+    let mut buf = vec![0.0; 20_000];
+    monte_carlo(|[x]| x, &[xi], 9, &mut buf);
+    // the sampler's draws, sorted, taken at a stride that is prime to their number: a cheap shuffle
+    let mut at = 0;
+    let mut next = || {
+        at = (at + 7919) % 20_000;
+        buf[at]
+    };
+    for trial in 0..2000 {
+        let rank = 1 + trial % 4;
+        let size: [f64; 4] = core::array::from_fn(|_| (3.0 * next()).exp());
+        let f: [[f64; 4]; 4] = core::array::from_fn(|i| {
+            core::array::from_fn(|k| if k < rank { size[i] * next() } else { 0.0 })
+        });
+        let m: [[f64; 4]; 4] = core::array::from_fn(|i| {
+            core::array::from_fn(|j| (0..4).map(|k| f[i][k] * f[j][k]).sum())
+        });
+        let x = Uncertain::<4>::correlated([0.0; 4], m).expect("a covariance");
+        for i in 0..4 {
+            for j in 0..4 {
+                let scale = (m[i][i] * m[j][j]).sqrt();
+                assert!(
+                    (x[i].covariance(&x[j]) - m[i][j]).abs() <= 1e-12 * scale,
+                    "{m:?}"
+                );
+            }
+        }
+        // take 1e-5 of the mean variance off the correlation matrix's diagonal: with a zero eigenvalue it goes negative
+        if rank < 4 {
+            let mut less = m;
+            for (i, row) in less.iter_mut().enumerate() {
+                row[i] *= 1.0 - 1e-5;
+            }
+            assert_eq!(
+                Uncertain::correlated([0.0; 4], less),
+                Err(NotACovariance),
+                "{m:?}"
+            );
+        }
+    }
 }
 
 #[test]

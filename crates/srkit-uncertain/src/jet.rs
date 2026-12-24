@@ -85,54 +85,104 @@ impl<const N: usize> Uncertain<N> {
         core::array::from_fn(|k| Self::source(v[k], sigma[k], k))
     }
 
-    /// `N` inputs with means `v` and covariance matrix `cov`: `x = v + Lξ` with Cholesky's lower triangular
-    /// `L Lᵀ = cov`.
+    /// `N` inputs with means `v` and covariance matrix `cov`: `x = v + Lξ` with a square root `L Lᵀ = cov`.
     ///
-    /// A singular covariance is allowed (inputs that are fully correlated, or exact). A matrix whose negative part
-    /// is beyond rounding (1e-12 of the variances) is refused.
+    /// Any square root gives the same spreads and covariances. This one is lower triangular (Cholesky's): source `k` moves
+    /// input `k` and later ones, never an earlier one, so an input correlated with no other has source `k` to itself.
+    ///
+    /// A singular covariance is allowed (inputs that are fully correlated, or exact). A matrix that is not a covariance
+    /// by more than rounding, 1e-12 in the correlations, is refused. Inputs correlated to within that of ±1 move as one.
     pub fn correlated(v: [f64; N], cov: [[f64; N]; N]) -> Result<[Self; N], NotACovariance> {
         const TOL: f64 = 1e-12;
-        let mut l = [[0.0; N]; N];
+        let sigma: [f64; N] = core::array::from_fn(|i| libm::sqrt(cov[i][i]));
+        // the correlations, from which the eliminated part is taken away step by step
+        let mut rest = [[0.0; N]; N];
         for i in 0..N {
-            if !(cov[i][i] >= 0.0 && cov[i][i].is_finite()) {
+            // a NaN, from a negative variance too, fails this
+            if !(sigma[i] >= 0.0 && sigma[i].is_finite()) {
                 return Err(NotACovariance);
+            }
+            for j in 0..N {
+                rest[i][j] = if i == j && sigma[i] > 0.0 {
+                    1.0
+                } else if cov[i][j] == 0.0 {
+                    0.0
+                } else {
+                    // infinite if an exact input is said to be correlated: refused below
+                    cov[i][j] / sigma[i] / sigma[j]
+                };
+                if !(libm::fabs(rest[i][j]) <= 1.0 + TOL) {
+                    return Err(NotACovariance);
+                }
             }
         }
-        // the scale of entry (i, j), by Cauchy and Schwarz the most it can be
-        let scale = |i: usize, j: usize| libm::sqrt(cov[i][i]) * libm::sqrt(cov[j][j]);
-        for j in 0..N {
-            let mut rest = cov[j][j];
-            for k in 0..j {
-                rest -= l[j][k] * l[j][k];
-            }
-            if rest < -TOL * cov[j][j] {
-                return Err(NotACovariance);
-            }
-            // a pivot at rounding level is a direction with no spread of its own
-            let pivot = if rest > TOL * cov[j][j] {
-                libm::sqrt(rest)
-            } else {
-                0.0
-            };
-            l[j][j] = pivot;
-            for i in j + 1..N {
-                if !(libm::fabs(cov[i][j] - cov[j][i]) <= TOL * scale(i, j)) {
+        for i in 0..N {
+            for j in 0..i {
+                if libm::fabs(rest[i][j] - rest[j][i]) > TOL {
                     return Err(NotACovariance);
                 }
-                let mut s = cov[i][j];
-                for k in 0..j {
-                    s -= l[i][k] * l[j][k];
+            }
+        }
+        let mut l = [[0.0; N]; N];
+        let mut done = [false; N];
+        for k in 0..N {
+            let mut p = N;
+            for i in 0..N {
+                if !done[i] && (p == N || rest[i][i] > rest[p][p]) {
+                    p = i;
                 }
-                if pivot > 0.0 {
-                    l[i][j] = s / pivot;
-                } else if !(libm::fabs(s) <= 2.0 * libm::sqrt(TOL) * scale(i, j)) {
-                    return Err(NotACovariance);
+            }
+            if rest[p][p] <= TOL {
+                // no spread is left, so no covariance may be: an entry off the diagonal would be a negative eigenvalue
+                for i in 0..N {
+                    for j in 0..N {
+                        if !done[i] && !done[j] && libm::fabs(rest[i][j]) > TOL {
+                            return Err(NotACovariance);
+                        }
+                    }
+                }
+                break;
+            }
+            let pivot = libm::sqrt(rest[p][p]);
+            done[p] = true;
+            l[p][k] = pivot;
+            for i in 0..N {
+                if !done[i] {
+                    l[i][k] = rest[i][p] / pivot;
+                }
+            }
+            for i in 0..N {
+                for j in 0..N {
+                    if !done[i] && !done[j] {
+                        rest[i][j] -= l[i][k] * l[j][k];
+                    }
+                }
+            }
+        }
+        // The order in which inputs were eliminated, most spread first, is what keeps a singular matrix accurate, and
+        // left the sources in that order. Turning them among themselves changes no covariance: turn until row i ends at
+        // source i.
+        for i in 0..N {
+            for j in i + 1..N {
+                if l[i][j] != 0.0 {
+                    let r = libm::hypot(l[i][i], l[i][j]);
+                    let (c, s) = (l[i][i] / r, l[i][j] / r);
+                    for row in l.iter_mut().skip(i) {
+                        (row[i], row[j]) = (c * row[i] + s * row[j], c * row[j] - s * row[i]);
+                    }
+                    l[i][i] = r;
+                    l[i][j] = 0.0;
+                }
+            }
+            if l[i][i] < 0.0 {
+                for row in l.iter_mut().skip(i) {
+                    row[i] = -row[i];
                 }
             }
         }
         Ok(core::array::from_fn(|i| Self {
             v: v[i],
-            d: l[i],
+            d: l[i].map(|c| sigma[i] * c),
             h: [[0.0; N]; N],
         }))
     }
@@ -368,8 +418,10 @@ pub(crate) fn norm(x: &[f64]) -> f64 {
     let mut top = 0.0;
     for &a in x {
         let a = libm::fabs(a);
-        // written so that a NaN is kept
-        if !(a <= top) {
+        if a.is_nan() {
+            return a;
+        }
+        if a > top {
             top = a;
         }
     }

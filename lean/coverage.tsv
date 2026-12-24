@@ -139,7 +139,7 @@ SRKit	srkit-log/lib.rs	arrival	proved	reception_strictMono emission_strictMono s
 SRKit	srkit-log/lib.rs	known_by read	proved	inbox_read inbox_twice	
 SRKit	srkit-log/lib.rs	light_age read_until	plumbing		
 SRKit	srkit-uncertain/jet.rs	new relative source*2 exact independent at is_linear	plumbing		
-SRKit	srkit-uncertain/jet.rs	correlated covariance	proved	covariance_eq	for any square root of the covariance; that Cholesky's loop finds one is tested
+SRKit	srkit-uncertain/jet.rs	correlated covariance	proved	covariance_eq	for any square root of the covariance; that the pivoted loop finds one is tested
 SRKit	srkit-uncertain/jet.rs	sigma correlation	proved	covariance_eq	over the reals
 SRKit	srkit-uncertain/jet.rs	bias mean sigma_second_order nonlinearity	open		the moments of a normal distribution; by integration in SymPy (UNC-1)
 SRKit	srkit-uncertain/jet.rs	map	proved	map_series	over the reals, up to terms of third order; so for the products and quotients (mul_series, div_series, self_div)

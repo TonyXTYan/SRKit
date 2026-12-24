@@ -7,7 +7,7 @@
 //!
 //! A measured input is a mean and a spread. Write all inputs of a problem as functions of `N` independent
 //! standard normal numbers `ξ = (ξ₁ … ξ_N)`, the *sources*. For inputs `x` with mean `m` and covariance `Σ`, take
-//! any `L` with `L Lᵀ = Σ` (Cholesky's) and put `x = m + L ξ`: then `⟨(x − m)(x − m)ᵀ⟩ = L⟨ξξᵀ⟩Lᵀ = Σ`.
+//! any `L` with `L Lᵀ = Σ` and put `x = m + L ξ`: then `⟨(x − m)(x − m)ᵀ⟩ = L⟨ξξᵀ⟩Lᵀ = Σ`.
 //!
 //! Every later quantity is a function of the same `ξ`, and [`Uncertain`] carries its Taylor series there to second
 //! order, `f(ξ) = v + d·ξ + ½ ξᵀHξ`. From `⟨ξ_j ξ_k⟩ = δ_jk` and `⟨ξ_i ξ_j ξ_k ξ_l⟩ = δ_ij δ_kl + δ_ik δ_jl + δ_il δ_jk`:
