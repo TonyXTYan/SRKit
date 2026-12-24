@@ -413,3 +413,50 @@ def isco(a, sign):
 def keplerE(a, x): return (x ** 3 - 2 * x + a) / sqrt(x ** 3 * bpt(a, x))
 def keplerL(a, x): return (x ** 4 - 2 * a * x + a * a) / sqrt(x ** 3 * bpt(a, x))
 def keplerUt(a, x): return (x ** 3 + a) / sqrt(x ** 3 * bpt(a, x))
+
+
+# ---- Uncertain: series `(v, d, H)` in two sources, `H` as `(h11, h12, h22)`
+
+def _series(v, d, H): return [v, *d, *H]
+def _sym(p, q): return (2 * p[0] * q[0], p[0] * q[1] + p[1] * q[0], 2 * p[1] * q[1])     # d dᵀ' + d' dᵀ
+
+
+def mulSeries(a, A, P, b, B, Q):
+    """`mul_series`"""
+    return _series(a * b, [x * b + a * y for x, y in zip(A, B)], [p * b + a * q + s for p, q, s in zip(P, Q, _sym(A, B))])
+
+
+def divSeries(a, A, P, b, B, Q):
+    """`div_series`"""
+    q = a / b
+    D = [(x - q * y) / b for x, y in zip(A, B)]
+    return _series(q, D, [(p - q * r - s) / b for p, r, s in zip(P, Q, _sym(D, B))])
+
+
+def mapSeries(A, P, f, f1, f2):
+    """`map_series`"""
+    return _series(f, [f1 * x for x in A], [f1 * p + f2 * s / 2 for p, s in zip(P, _sym(A, A))])
+
+
+def unitSize(u, d):
+    """`Units.unit`"""
+    out = mpf(1)
+    for b, n in zip(u, d):
+        out *= b ** n
+    return out
+
+
+def geometrisedUnits(c, G, k, ke, L):
+    m = L * c ** 2 / G
+    return m, L, L / c, m * c ** 2 / k, sqrt(ke * m * c ** 2 * L)
+
+
+def energyUnits(c, h, k, ke, E):
+    m, l = E / c ** 2, h * c / E
+    return m, l, h / E, E / k, sqrt(ke * m * c ** 2 * l)
+
+
+def planckUnits(c, h, G, k, ke):
+    m = sqrt(h * c / G)
+    l = h / (m * c)
+    return m, l, l / c, m * c ** 2 / k, sqrt(ke * m * c ** 2 * l)

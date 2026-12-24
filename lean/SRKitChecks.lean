@@ -23,4 +23,5 @@ import SRKitChecks.Searches
 import SRKitChecks.Sight
 import SRKitChecks.Spinors
 import SRKitChecks.Statics
+import SRKitChecks.Uncertain
 import SRKitChecks.Views

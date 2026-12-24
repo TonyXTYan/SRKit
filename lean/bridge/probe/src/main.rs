@@ -4,7 +4,9 @@ use srkit_core::causal::{self, Causal, GridVec, Resolution};
 use srkit_core::kinematics::{self, Event, FourVector};
 use srkit_core::lorentz::{self, Lorentz, Quat};
 use srkit_core::segment::{Burn, Hyperbolic, Segment, Steered};
+use srkit_core::systems::{Charge, Dim, UnitSystem};
 use srkit_core::time::{Duration, Timestamp};
+use srkit_core::uncertain::{through, Uncertain};
 use srkit_core::{
     body, collide, frames, kepler, optics, orbit, plan, reach, rindler, rocket, roots, shoot, trip,
     Vec3,
@@ -488,6 +490,52 @@ fn call(name: &str, a: &mut Args, o: &mut Out) {
             o.n(hawking::mass_loss_rate(m, e))
                 .n(t)
                 .n(hawking::mass_for_lifetime(t, e));
+        }
+        "series" => {
+            // two series in two sources (v, d1, d2, h11, h12, h22) and f, f1, f2 -> product, quotient, map
+            let mut u = || {
+                let (v, d, h, m) = (a.n(), [a.n(), a.n()], a.n(), a.n());
+                let h = [[h, m], [m, a.n()]];
+                Uncertain::<2> { v, d, h }
+            };
+            let (x, y) = (u(), u());
+            for r in [x * y, x / y, x.map(a.n(), a.n(), a.n())] {
+                o.all(&[r.v, r.d[0], r.d[1], r.h[0][0], r.h[0][1], r.h[1][1]]);
+            }
+        }
+        "differences" => {
+            // a quartic's Taylor coefficients, and the mixed one of a quadratic -> what `through` finds
+            let c = [a.n(), a.n(), a.n(), a.n(), a.n()];
+            let m = a.n();
+            let xi = Uncertain::independent([0.0, 0.0], [1.0, 1.0]);
+            let quartic =
+                |x: f64| c[0] + x * (c[1] + x / 2.0 * (c[2] + x / 3.0 * (c[3] + x / 4.0 * c[4])));
+            let t = through(|[x, y]| [quartic(x) + m * x * y], &xi);
+            let u = t.out[0];
+            o.all(&[u.d[0], u.h[0][0], u.h[0][1], t.cubic[0]]);
+        }
+        "units" => {
+            // charge (0 Gaussian), length, energy, dimension -> sizes in geometrised, particle and Planck units
+            let q = match a.i() {
+                0 => Charge::Gaussian,
+                _ => Charge::HeavisideLorentz,
+            };
+            let (l, e) = (a.n(), a.n());
+            let mut z = || a.i() as i8;
+            let d = Dim {
+                mass: z(),
+                length: z(),
+                time: z(),
+                temperature: z(),
+                charge: z(),
+            };
+            for s in [
+                UnitSystem::geometrised(l, q),
+                UnitSystem::energy(e, q),
+                UnitSystem::planck(q),
+            ] {
+                o.n(s.unit(d));
+            }
         }
         _ => {
             o.w("unknown");
