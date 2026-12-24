@@ -20,6 +20,7 @@ std = ["alloc"]
 [dependencies]
 bnum.workspace = true
 libm.workspace = true
+srkit-uncertain.workspace = true
 
 [dev-dependencies]
 proptest.workspace = true

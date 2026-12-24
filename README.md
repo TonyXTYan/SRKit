@@ -30,12 +30,15 @@ The project site, [tonyxtyan.github.io/SRKit](https://tonyxtyan.github.io/SRKit/
 | [`srkit-gravity`](crates/srkit-gravity) | A gravity patch on special relativity, not general relativity: N-body forces in flat spacetime, Newtonian with symplectic integrators at a fixed step or an adaptive one that follows close passes to a tolerance, the exact Kepler step, optional first post-Newtonian (EIH) terms, a field that can travel at c (kicks arrive after r/c, orbits stay bound), fast bound systems placed by a Lorentz boost, and what a moving observer sees through slow light | yes; needs `alloc` |
 | [`srkit-log`](crates/srkit-log) | An append-only event log read through light cones: each receiver gets events in the order their light arrives | no |
 | [`srkit-edu`](crates/srkit-edu) | Minkowski diagrams as deterministic SVG | no |
+| [`srkit-uncertain`](crates/srkit-uncertain) | Measured inputs: values with one-sigma spreads that keep their correlations, a test of the linear approximation, any `f64` function pushed through by finite steps, and a seeded Monte Carlo. `srkit-core` re-exports it as `uncertain` | yes |
 | [`srkit-wasm`](crates/srkit-wasm) | The WebAssembly binding: a plain C ABI. [`js/srkit.src.js`](js/srkit.src.js) is its loader, [`js/srkit.d.ts`](js/srkit.d.ts) its types | no |
 | [`srkit-py`](crates/srkit-py) | The Python binding (PyO3, abi3). Its own small workspace: it needs a Python toolchain | no |
 
 ## What the core does
 
-**Units.** Geometry is in natural units with `c = 1`: choose a unit of time and measure lengths in the distance light covers in it (seconds and light-seconds; Julian years and light-years in the game). Velocities are fractions of `c`, rapidities are dimensionless, proper accelerations are rates of change of rapidity. `srkit_core::units` has the exact SI constants and `Units` converts both ways. Rapidity, not velocity, is a segment's state, so a ride at γ 10⁶ keeps every digit.
+**Units.** Geometry is in natural units with `c = 1`: choose a unit of time and measure lengths in the distance light covers in it (seconds and light-seconds; Julian years and light-years in the game). Velocities are fractions of `c`, rapidities are dimensionless, proper accelerations are rates of change of rapidity. `srkit_core::units` has the exact SI constants and `Units` converts both ways. Rapidity, not velocity, is a segment's state, so a ride at γ 10⁶ keeps every digit. [`systems.rs`](crates/srkit-core/src/systems.rs) converts any quantity between SI, `c = 1`, geometrised, particle-physics and Planck units, and [`conventions.rs`](crates/srkit-core/src/conventions.rs) translates between the two metric signatures. Both work on inputs and outputs only ([`docs/conventions.md`](docs/conventions.md)); Rust only so far.
+
+**Measured inputs** ([`srkit-uncertain`](crates/srkit-uncertain)). A value with a spread keeps its slopes along the independent sources of error, so results that share an input stay correlated and `x − x` is exactly `0 ± 0`. It carries the second derivatives too, and flags a result whose linear σ should not be trusted. `through` takes any function of the kit's as it is; `cargo run --example uncertain` shows it.
 
 **Segments** ([`segment.rs`](crates/srkit-core/src/segment.rs)). Each gives position, velocity and proper time as explicit functions of coordinate time, and the inverse. Nothing is stepped.
 
@@ -126,7 +129,7 @@ clock.firstArrival(10n ** 150n, [299792458000n, 0n, 0n]) - 10n ** 150n;         
 
 ## How it is checked
 
-316 Rust tests, doctests included (core 119, cosmology 42, closed-form GR scalars 50, N-body gravity 38, event log 10, diagrams 54, binding 3), 1,213 checks of the JavaScript binding and 258 of the Python binding (counts at 23 December 2026). What they are:
+349 Rust tests, doctests included (core 134, measured values 18, cosmology 42, closed-form GR scalars 50, N-body gravity 38, event log 10, diagrams 54, binding 3), 1,213 checks of the JavaScript binding and 258 of the Python binding (counts at 24 December 2026). What they are:
 
 - **Golden vectors.** `tools/golden_core.py` computes 680 cases from their textbook formulas (or a quadrature, or a root found by mpmath) at 60 significant digits, sharing no code with the crate. `tests/golden.rs` holds each family to a stated relative tolerance. Measured worst errors: 1e-15 to 5e-15 for segments, rides, optics, boosts, burns and Kepler's equation; 1e-11 to 1e-10 where the input is a velocity near c; 6e-12 for reach (its iteration stops at 1e-12 by design).
 - **Third parties.** The cosmology is cross-checked against astropy and the Kerr orbits against KerrGeoPy (agreement to 1e-9; `crates/srkit-gr/README.md`).

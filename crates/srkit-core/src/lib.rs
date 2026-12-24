@@ -18,7 +18,10 @@
 //! Geometry uses natural units with `c = 1`: pick any unit of time and measure lengths in the distance light
 //! covers in it (seconds and light-seconds, Julian years and light-years). Velocities are fractions of `c`,
 //! rapidities are dimensionless and proper accelerations are in inverse time. [`units`] holds the exact SI
-//! constants and [`units::Units`] converts to and from SI.
+//! constants and [`units::Units`] converts to and from SI. [`systems`] converts any quantity between SI, `c = 1`,
+//! geometrised, particle-physics and Planck units. The signature is `(+ − − −)`; [`conventions`] translates to the
+//! other one. [`uncertain`] carries measurement errors through any of this. All three work on what goes in and what
+//! comes out: the functions in between compute as they always did.
 //!
 //! ## Numerical contract
 //!
@@ -40,6 +43,7 @@ extern crate std;
 pub mod body;
 pub mod causal;
 pub mod collide;
+pub mod conventions;
 pub mod frames;
 pub mod kepler;
 pub mod kinematics;
@@ -54,11 +58,15 @@ pub mod rocket;
 pub mod roots;
 pub mod segment;
 pub mod shoot;
+pub mod systems;
 pub mod time;
 pub mod trip;
 pub mod units;
 pub mod vec3;
 pub mod worldline;
+
+/// Values with one-sigma spreads that keep their correlations: the crate `srkit-uncertain`.
+pub use srkit_uncertain as uncertain;
 
 pub use kinematics::Event;
 pub use segment::Segment;

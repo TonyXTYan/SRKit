@@ -11,6 +11,9 @@ SRKit	srkit-core/causal.rs	classify_at classify*2 arrived_at arrived*2	proved	ar
 SRKit	srkit-core/causal.rs	light_ticks_at light_ticks*2 first_arrival_at first_arrival*2	proved	lightTicks_isLeast isqrtCeil_isLeast newtonLoop_spec	integers, no rounding
 SRKit	srkit-core/causal.rs	settle_arrival*2 settle_arrival_at	part	settle_sound settle_eq_first settle_complete settle_depends_on_estimate arrived_mono_of_speed arrived_mono_far	exact condition for a well-defined first tick, with binary64 spacing at long range; fails for fast receivers, so the general claim is false
 SRKit	srkit-core/collide.rs	gamma_of boost_event to_frame from_frame gamma_rel_minus_one centre_of_momentum elastic reflect contact	proved	gammaOfSpeed_eq fromFrame_toFrame toFrame_fromFrame gammaRelMinusOne_eq invMass_eq boost_total cm_momenta elastic_total gam_reflect first_contact no_contact	over the reals
+SRKit	srkit-core/conventions.rs	eta_tt	plumbing		
+SRKit	srkit-core/conventions.rs	factor	proved	signature_factor	
+SRKit	srkit-core/conventions.rs	dot interval2 lower raise in_signature contract	proved	raise_lower signature_factor	over the reals
 SRKit	srkit-core/frames.rs	coordinates event time distance	proved	fromFrame_toFrame toFrame_fromFrame boost_mink	over the reals
 SRKit	srkit-core/frames.rs	null_coordinates from_null_coordinates	proved	null_boost from_null_null	over the reals
 SRKit	srkit-core/frames.rs	light_cone_coordinates	proved	lightAge_eq_distance	over the reals
@@ -58,6 +61,12 @@ SRKit	srkit-core/segment.rs	pivot	proved	Sight.pivot_spec canSignal_iff	over the
 SRKit	srkit-core/segment.rs	d_sinh d_cosh mass_fraction acceleration dtau t_of_tau at_tau proper_duration vmax horizon_margin	proved	dSinh_eq dCosh_eq burn_acceleration hyperbolic_dtau dcosh_from_dsinh hyperbolic_deriv burn_deriv steered_time speed_peaks_at_end canSignal_iff	over the reals
 SRKit	srkit-core/shoot.rs	light_intercept	proved	lightIntercept_iff interceptDelay_eq	over the reals
 SRKit	srkit-core/shoot.rs	projectile light_direction scatter_front front_speed sphere_entry	proved	projectile_speed null_boost_norm scatterFront_iff frontSpeed boost_line first_contact	over the reals
+SRKit	srkit-core/systems.rs	new exact measured to_si_uncertain from_si_uncertain convert_uncertain	plumbing		
+SRKit	srkit-core/systems.rs	times over pow unit	proved	unit_times unit_pow	over the reals
+SRKit	srkit-core/systems.rs	to_si from_si convert	proved	Uncertain.round_trip	over the reals; the rounding of a round trip is tested
+SRKit	srkit-core/systems.rs	light geometrised of_mass energy planck reduced_planck	proved	Uncertain.geometrised Uncertain.energy Uncertain.planck	that c, G, ħ, k and κε₀ are 1 there, given the charge unit's square root; the constants' values are CODATA's
+SRKit	srkit-core/systems.rs	energy_power length_power	part	Uncertain.energy Uncertain.geometrised	the scaling with the free unit is tested, not proved
+SRKit	srkit-core/systems.rs	power_of_g power_of_epsilon0	part	gm_free_of_g mass_in_g	for GM and for a mass; the other powers are solved for in SymPy (UNI-1)
 SRKit	srkit-core/time.rs	from_ticks*2 from_millis*2 from_raw_millis raw_millis from_raw_ticks*2 raw_ticks from_decimal*2 checked_add*2 checked_sub*2 signed_duration_since duration_since local_seconds_since modulo_millis modulo_ticks modulo local_seconds_since_at phase_seconds_at phase_seconds from_unsigned_ticks from_unsigned_millis from_parts is_negative magnitude_millis magnitude_ticks local_seconds_at negated local_seconds	plumbing		big-integer add, subtract, remainder
 SRKit	srkit-core/time.rs	stationary_arrival_metres stationary_signal_arrived light_travel_time_metres	proved	whole_then_rest_le lightTravelMillis_isLeast	integers, no rounding
 SRKit	srkit-core/trip.rs	new*3 state state_clamped tau_of_u tau_of_v mass_ratio*2	proved	flipBurn_time leg_capped trip_null_steps trip_state_deriv trip_inverse rocket_equation	over the reals
@@ -129,3 +138,13 @@ SRKit	srkit-log/lib.rs	id at payload new*2 append try_append len is_empty get ar
 SRKit	srkit-log/lib.rs	arrival	proved	reception_strictMono emission_strictMono segment_search fixed	as recv
 SRKit	srkit-log/lib.rs	known_by read	proved	inbox_read inbox_twice	
 SRKit	srkit-log/lib.rs	light_age read_until	plumbing		
+SRKit	srkit-uncertain/jet.rs	new relative source*2 exact independent at is_linear	plumbing		
+SRKit	srkit-uncertain/jet.rs	correlated covariance	proved	covariance_eq	for any square root of the covariance; that the pivoted loop finds one is tested
+SRKit	srkit-uncertain/jet.rs	sigma correlation	proved	covariance_eq	over the reals
+SRKit	srkit-uncertain/jet.rs	bias mean sigma_second_order nonlinearity	open		the moments of a normal distribution; by integration in SymPy (UNC-1)
+SRKit	srkit-uncertain/jet.rs	map	proved	map_series	over the reals, up to terms of third order; so for the products and quotients (mul_series, div_series, self_div)
+SRKit	srkit-uncertain/jet.rs	recip	proved	div_series	over the reals, up to terms of third order
+SRKit	srkit-uncertain/jet.rs	sqrt cbrt exp exp_m1 ln ln_1p sin cos tan asin acos atan atan2 sinh cosh tanh asinh acosh atanh powi powf	part	map_series	given the first two derivatives, which SymPy takes (UNC-2)
+SRKit	srkit-uncertain/sample.rs	through	proved	five_point corners corners_higher corners_triple	the differences, exact for quartics; that the variance of the higher orders is what spread() computes is SymPy's (UNC-1); what a function does between the points is not covered
+SRKit	srkit-uncertain/sample.rs	is_linear	plumbing		
+SRKit	srkit-uncertain/sample.rs	monte_carlo	unsuited		sampling: tested against known distributions

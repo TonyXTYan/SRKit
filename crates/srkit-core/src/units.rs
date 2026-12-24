@@ -2,6 +2,11 @@
 //!
 //! Constants carry their full official precision (CODATA 2018, the 2019 SI redefinition, IAU 2012 and 2015
 //! resolutions). Round them only when you show them.
+//!
+//! The plain constants are the numbers the kit computes with. The few that are measured, not defined, have a twin
+//! ending in `_MEASURED` that carries its uncertainty.
+
+use crate::uncertain::Measured;
 
 /// Speed of light in vacuum, m/s. Exact by the definition of the metre.
 pub const C: f64 = 299_792_458.0;
@@ -25,14 +30,25 @@ pub const HBAR: f64 = 1.054_571_817_646_156_5e-34;
 pub const BOLTZMANN: f64 = 1.380_649e-23;
 /// Newtonian constant of gravitation, m³ kg⁻¹ s⁻² (CODATA 2018; relative uncertainty 2.2e-5).
 pub const G_NEWTON: f64 = 6.674_30e-11;
+/// [`G_NEWTON`] with its standard uncertainty: 6.674 30(15) × 10⁻¹¹ (CODATA 2018; the IAU's 2026 list keeps it).
+pub const G_NEWTON_MEASURED: Measured = Measured::new(G_NEWTON, 1.5e-15);
+/// Electronvolt, J. Exact (2019 SI).
+pub const EV: f64 = 1.602_176_634e-19;
+/// Vacuum permittivity `ε₀`, F/m (CODATA 2018; relative uncertainty 1.5e-10).
+pub const EPSILON_0: f64 = 8.854_187_812_8e-12;
+/// [`EPSILON_0`] with its standard uncertainty: 8.854 187 8128(13) × 10⁻¹² (CODATA 2018).
+pub const EPSILON_0_MEASURED: Measured = Measured::new(EPSILON_0, 1.3e-21);
 /// Stefan-Boltzmann constant, W m⁻² K⁻⁴ (exact in the 2019 SI; rounded to binary64).
 pub const STEFAN_BOLTZMANN: f64 = 5.670_374_419_184_429_5e-8;
 /// Nominal solar luminosity, W (IAU 2015 Resolution B3).
 pub const L_SUN: f64 = 3.828e26;
 /// Nominal solar radius, m (IAU 2015 Resolution B3).
 pub const R_SUN: f64 = 6.957e8;
-/// Nominal solar mass parameter `GM`, m³/s² (IAU 2015 Resolution B3).
+/// Nominal solar mass parameter `GM`, m³/s² (IAU 2015 Resolution B3). A conversion constant, exact by definition.
 pub const GM_SUN: f64 = 1.327_124_4e20;
+/// The Sun's measured `GM`, m³/s²: 1.327 124 400 418 × 10²⁰ ± 1.0 × 10⁸ in barycentric dynamical time (IAU 2026
+/// System of Astronomical Constants, from INPOP21a). Eight parts in 10¹³, thirty million times better than `G`.
+pub const GM_SUN_MEASURED: Measured = Measured::new(1.327_124_400_418e20, 1.0e8);
 /// Solar mass, kg: `GM_SUN / G_NEWTON`.
 pub const M_SUN: f64 = GM_SUN / G_NEWTON;
 

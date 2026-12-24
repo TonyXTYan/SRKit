@@ -1,0 +1,13 @@
+[package]
+name = "srkit-uncertain"
+description = "Measurement uncertainty: values with one-sigma spreads that keep their correlations, a check of the linear approximation, and Monte Carlo"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[dependencies]
+libm.workspace = true

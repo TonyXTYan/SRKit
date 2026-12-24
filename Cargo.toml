@@ -6,6 +6,7 @@ members = [
     "crates/srkit-gravity",
     "crates/srkit-log",
     "crates/srkit-edu",
+    "crates/srkit-uncertain",
     "crates/srkit-wasm",
 ]
 # srkit-py needs a Python toolchain (PyO3 + maturin); build it from its own directory.
@@ -33,6 +34,7 @@ srkit-gr = { path = "crates/srkit-gr" }
 srkit-gravity = { path = "crates/srkit-gravity" }
 srkit-log = { path = "crates/srkit-log" }
 srkit-edu = { path = "crates/srkit-edu" }
+srkit-uncertain = { path = "crates/srkit-uncertain" }
 
 # The deterministic path: no fast-math, no FMA contraction (rustc never contracts), one codegen unit so the
 # wasm bytes are reproducible from the pinned toolchain and lockfile.

@@ -19,7 +19,7 @@ functions that have no row yet.
 
 | proved | part | open | coverage | plumbing | unsuited |
 |---|---|---|---|---|---|
-| 280 | 10 | 1 | 96% | 289 | 7 |
+| 307 | 35 | 5 | 88% | 305 | 8 |
 
 *Proved* means that the mathematics the function computes is a theorem, not that the Rust is verified or that `f64` is accurate;
 the last column of the map says what is left out. *Part* means some of what it claims. *Unsuited* functions are fits and
@@ -80,6 +80,13 @@ which Lean's kernel checks in exact integers on boxes (`start_residual`); the co
 
 **General relativity's scalars** (`Kerr.lean`, `Statics.lean`; `srkit-gr`). Horizons, ergosurface, circular orbits, the photon orbit and
 the ISCO closed form of Kerr; Shapiro delay, clocks in a weak field, Hawking's lifetime from the mass-loss rate.
+
+**Measured values and units** (`Uncertain.lean`; `srkit-uncertain`, `systems.rs`, `conventions.rs`). `covariance_eq`: slopes along
+independent sources give `J Σ Jᵀ`, whichever square root of `Σ` they came through. `mul_series`, `div_series`, `map_series`: the rules
+for slopes and curvatures agree with the operations up to third order, with the remainder written out. `five_point`, `corners`,
+`corners_higher`, `corners_triple`: the finite steps are exact for a quartic. `geometrised`, `energy`, `planck`: in each system the constants it sets to 1 are 1;
+`unit_times`: so a formula right in one is right in all. `gm_free_of_g`: `GM` converts without `G`. Most functions of `jet.rs`
+count as *part*: the chain rule is proved, and the elementary functions' derivatives are SymPy's (`oracle/cas`, `UNC-2`).
 
 ## Assumed, or not covered
 

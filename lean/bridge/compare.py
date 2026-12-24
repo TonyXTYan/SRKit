@@ -299,6 +299,29 @@ def holes(n):
         ask("hawking", [m, al], ["any", "any", m])
 
 
+@group
+def measured(n):
+    """Second-order series, the differences behind `through`, and the unit systems."""
+    c, G, h, k = mpf(299792458), mpf("6.67430e-11"), mpf("6.62607015e-34") / (2 * pi), mpf("1.380649e-23")
+    for _ in range(n):
+        x, y = ([u(.5, 2) * rng.choice((-1, 1)), [u(-1, 1), u(-1, 1)], [u(-1, 1) for _ in range(3)]] for _ in range(2))
+        f = [u(-2, 2) for _ in range(3)]
+        ask("series", [x[0], *x[1:], y[0], *y[1:], *f],
+            M.mulSeries(*x, *y) + M.divSeries(*x, *y) + M.mapSeries(*x[1:], *f), 1e-12, 1)
+        t = [u(-2, 2) for _ in range(5)]
+        m = u(-2, 2)
+        s, w, v4 = u(-2, 2), u(-2, 2), u(-2, 2)                          # ∂³/∂x∂y², ∂³/∂x∂y∂z, ∂⁴/∂x²∂y²
+        # five_point and the corners; the last is the spread of the third and fourth order over the slope's size
+        var = (t[3] ** 2 + 3 * s ** 2 + 6 * w ** 2) / 6 + (t[3] + s) ** 2 / 4 \
+            + (t[4] ** 2 + 6 * v4 ** 2) / 24 + ((t[4] + v4) ** 2 + v4 ** 2) / 8
+        ask("differences", [*t, m, s, w, v4], [t[1], t[2], m, mp.sqrt(var) / abs(t[1])], 1e-11, max(1, 1 / abs(t[1]) ** 2))
+        q, L, E = rng.randint(0, 1), lg(-6, 12), lg(-25, -8)
+        d = [rng.randint(-2, 2) for _ in range(5)]
+        ke = mpf("8.8541878128e-12") * (1 if q else 4 * pi)
+        ask("units", [q, L, E, *d], [M.unitSize(b, d) for b in (M.geometrisedUnits(c, G, k, ke, L), M.energyUnits(c, h, k, ke, E),
+                                                                M.planckUnits(c, h, G, k, ke))], 1e-13)
+
+
 def main():
     only = sys.argv[1:]
     for name, f in GROUPS.items():
