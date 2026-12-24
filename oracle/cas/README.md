@@ -42,14 +42,14 @@ wolframscript -file oracle/cas/wolfram/run.wl
 
 ## The count
 
-`python3 oracle/cas/run.py --count lean/coverage.tsv` sets these checks beside the coverage map of the Lean proofs in [`lean/`](../../lean/README.md). On 23 Dec 2026, for SRKit's functions:
+`python3 oracle/cas/run.py --count lean/coverage.tsv` sets these checks beside the coverage map of the Lean proofs in [`lean/`](../../lean/README.md). On 24 Dec 2026, for SRKit's functions:
 
 | Lean status | all | sympy | code | sympy or code | wolfram written | wolfram run |
 |---|---|---|---|---|---|---|
-| proved | 284 | 31 | 59 | 60 | 12 | 12 |
-| part | 14 | 7 | 7 | 7 | 3 | 3 |
-| open | 1 | 1 | 1 | 1 | 1 | 1 |
-| unsuited | 9 | 0 | 2 | 2 | 0 | 0 |
-| plumbing | 294 | 3 | 8 | 9 | 0 | 0 |
+| proved | 311 | 41 | 72 | 73 | 12 | 12 |
+| part | 39 | 9 | 30 | 30 | 3 | 3 |
+| open | 5 | 5 | 5 | 5 | 1 | 1 |
+| unsuited | 10 | 0 | 2 | 2 | 0 | 0 |
+| plumbing | 310 | 3 | 8 | 9 | 0 | 0 |
 
 Private functions that the map names are counted. `polish` and `delayed_newtonian` are checked here and not in it.
