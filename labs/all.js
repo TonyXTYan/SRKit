@@ -14,11 +14,17 @@ import horizon from "./horizon.js";
 import ring from "./ring.js";
 import billiards from "./billiards.js";
 import jets from "./jets.js";
+import bend from "./bend.js";
+import lens from "./lens.js";
+import radar from "./radar.js";
+import orbiter from "./orbiter.js";
+import orbit from "./orbit.js";
+import laplace from "./laplace.js";
 import muons from "./muons.js";
 import diagram from "./diagram.js";
 import clock from "./clock.js";
 import { know } from "./kit/known.js";
 
-export const demos = [twins, flyby, barn, train, clock, bell, diagram, speeds, turn, horizon, sky, jets, muons, ring, billiards, hail];
+export const demos = [twins, flyby, barn, train, clock, bell, diagram, speeds, turn, horizon, sky, jets, muons, ring, billiards, bend, lens, radar, orbiter, orbit, laplace, hail];
 demos.forEach(know);
 export const find = (name) => demos.find((demo) => demo.name === name);
