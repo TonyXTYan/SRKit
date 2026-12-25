@@ -251,7 +251,7 @@ At one g, 1/a is 0.97 years. The ship sees home's clock slow down and stop there
 
 Home sees the ship for good, however late: at t it sees the ship's clock at ln(1 + a t)/a, which has no end.
 
-Once the engine stops the ship coasts below the speed of light, every flash catches up, and there is no horizon. Whether there was one depends on what the ship would go on to do.
+Once the engine stops the ship coasts below the speed of light, every flash catches up, and there is no horizon. Whether there was one depends on what the ship would go on to do. The picture goes to aτ = 3.2, and a strong pull can get there before the engine is to stop. The lab says so then.
 
 SRKit: `Worldline.recv` for when a flash gets there, `send` for what is seen, `seg.mk.hyp` for the ship.
 Oracle: SR-139 (the ship's clock as home sees it). The tests compare every flash with the formula above.

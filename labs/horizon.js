@@ -16,7 +16,7 @@ const FLASHES = 14;
 export function flight({ engine, pull, stop }) {
   const a = pull * SR.units.G_PER_YEAR;
   const reach = 3.2 / a; // years aboard that are shown
-  const off = engine === "on" ? Infinity : Math.min(stop, reach);
+  const off = engine === "on" ? Infinity : stop; // which can be later than what is shown
   const segs = [];
   if (off === Infinity) segs.push(SR.seg.mk.hyp(0, FAR, O, [1, 0, 0], a, 0));
   else {
@@ -29,7 +29,7 @@ export function flight({ engine, pull, stop }) {
   const flashes = Array.from({ length: FLASHES }, (_, i) => {
     const sent = every * (i + 1);
     const t = ship.recv(sent, O);
-    if (!Number.isFinite(t) || t > FAR / 2) return { sent, t: null, tau: null, D: null };
+    if (!Number.isFinite(t) || (off === Infinity && t > FAR / 2)) return { sent, t: null, tau: null, D: null };
     const { X, V } = ship.at(t);
     return { sent, t, tau: ship.tau(t), X: X[0], D: SR.optics.aberrate([Math.atanh(V[0]), 0, 0], [-1, 0, 0]).D };
   });
@@ -66,7 +66,7 @@ class Flight {
       const { t, X } = ship.atTau((reach * i) / 80);
       return [X[0], t];
     });
-    return { tau: this.t, ...moment(this.it, this.t), edge, flashes, off: off === Infinity ? null : off, every, last, path: this.path };
+    return { tau: this.t, ...moment(this.it, this.t), edge, flashes, off: off === Infinity ? null : off, reach, every, last, path: this.path };
   }
 }
 
@@ -102,15 +102,19 @@ export default define({
     "Light is always faster than the ship, and yet it needn't catch it. The ship has a head start, and gains speed so that the gap closes by less and less. With a pull of g the head start that is enough is c²/g, a bit under a light-year at one g.",
     "It works one way only. Home goes on seeing the ship for as long as it likes, though redder all the time. And the horizon is there only for as long as the engine is to run.",
   ],
-  tell: ({ tau, t, seen, D, V, edge, off, watched, flashes }) => {
+  tell: ({ tau, t, seen, D, V, edge, off, reach, watched, flashes }) => {
     const got = flashes.filter((f) => f.tau !== null && f.tau <= tau).length;
     const never = flashes.filter((f) => f.tau === null && f.sent <= t).length;
     return {
       story: off !== null && tau >= off
         ? "The engine is off, and there is no horizon any more. Every flash that home has ever sent will get here."
-        : seen > 0.9 * edge
-          ? `The ship sees home at ${seen.toFixed(3)} years after the start and will never see it at ${edge.toFixed(2)}. Home's clock seems to stop there.`
-          : `Home's flashes come in more and more slowly, and ${D.toFixed(2)} times as high as they were sent.`,
+        : off !== null && off > reach
+          ? `The engine goes off at ${off.toFixed(1)} years aboard, later than this picture goes. Light that home sends after ${edge.toFixed(2)} years can't get to the ship before that.`
+          : seen <= 0.9 * edge
+            ? `Home's flashes come in more and more slowly, and ${D.toFixed(2)} times as high as they were sent.`
+            : `The ship sees home at ${seen.toFixed(3)} years after the start${off === null
+              ? ` and will never see it at ${edge.toFixed(2)}. Home's clock seems to stop there.`
+              : `. If it never turned its engine off, it would never see it at ${edge.toFixed(2)}.`}`,
       figure: [`${seen.toFixed(3)} years`, "after the start is how home looks from the ship"],
       rows: [
         [off === null ? "Home will never look older than" : "Behind the ship while it pulls", off === null ? `${edge.toFixed(3)} years` : `a horizon ${edge.toFixed(2)} light-years back`],
