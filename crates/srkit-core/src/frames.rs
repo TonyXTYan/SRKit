@@ -88,18 +88,18 @@ pub fn radar(worldline: &Worldline<'_>, event: Event) -> Radar {
 
 /// Light-cone coordinates: the observer's proper time when the event is seen, and the event's distance in the
 /// observer's rest frame at that moment (its light age there).
+///
+/// Good near `c` on a burn, whose rapidity is known; a coast is given by its velocity, which holds the rapidity to about
+/// `1e-16 e^(2φ)`.
 pub fn light_cone_coordinates(worldline: &Worldline<'_>, event: Event) -> Option<(f64, f64)> {
     let t_recv = worldline.recv(event);
     if !t_recv.is_finite() {
         return None;
     }
     let state = worldline.at(t_recv);
-    let phi = libm::atanh(state.v.norm().min(1.0 - 1e-16));
-    let rapidity = if phi > 0.0 {
-        state.v / state.v.norm() * phi
-    } else {
-        Vec3::ZERO
-    };
+    let rapidity = worldline.segments()[worldline.find(t_recv)]
+        .seg
+        .rapidity(t_recv);
     let (dt, _) = boost_rapidity(rapidity, event.t - t_recv, event.x - state.x);
     Some((worldline.tau(t_recv), -dt))
 }

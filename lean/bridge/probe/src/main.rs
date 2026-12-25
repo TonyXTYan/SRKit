@@ -1,5 +1,7 @@
 //! `name arg arg ...` on each input line, the kit's result on each output line, to the bit. Nothing is computed here.
 
+mod more;
+
 use srkit_core::causal::{self, Causal, GridVec, Resolution};
 use srkit_core::kinematics::{self, Event, FourVector};
 use srkit_core::lorentz::{self, Lorentz, Quat};
@@ -539,7 +541,9 @@ fn call(name: &str, a: &mut Args, o: &mut Out) {
             }
         }
         _ => {
-            o.w("unknown");
+            if !more::call(name, a, o) {
+                o.w("unknown");
+            }
         }
     }
 }

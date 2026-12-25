@@ -6,6 +6,7 @@ import SRKitChecks.ExactClock
 import SRKitChecks.Expanding
 import SRKitChecks.Gaps
 import SRKitChecks.Integrators
+import SRKitChecks.JetFunctions
 import SRKitChecks.Kepler
 import SRKitChecks.KeplerOneShot
 import SRKitChecks.KeplerSigns
@@ -17,6 +18,7 @@ import SRKitChecks.Motion
 import SRKitChecks.NBody
 import SRKitChecks.Observers
 import SRKitChecks.PolyCheck
+import SRKitChecks.PostNewtonian
 import SRKitChecks.Roots
 import SRKitChecks.SearchFix
 import SRKitChecks.Searches

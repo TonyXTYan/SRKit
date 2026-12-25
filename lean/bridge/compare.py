@@ -322,6 +322,314 @@ def measured(n):
                                                                 M.planckUnits(c, h, G, k, ke))], 1e-13)
 
 
+# ---- `more.rs`: thinner functions, each between a formula above and its caller
+
+SPEED = 299792458
+
+
+@group
+def doors(n):
+    """The exact clock through its other names. Whole numbers, no tolerance."""
+    for i in range(8 * n):
+        rate, g = 10 ** rng.randint(0, 12), 10 ** rng.randint(0, 6)
+        x = [rng.randint(-2 ** b, 2 ** b) for b in (rng.randint(1, 126) for _ in range(3))]
+        first = lambda s, f: M.lightTicks(s, f, *x)
+        fine, coarse = (SPEED * g, rate), (SPEED, 1000)
+        e = rng.randint(0, 2 ** rng.randint(1, 200))
+        now = max(0, e + rng.choice([first(*fine), first(*coarse)]) + rng.randint(-1, 1)) if i % 3 else rng.randint(0, 2 * e + 9)
+        want = []
+        for s, f in (fine, coarse):
+            here = int(now >= e and M.arrived(s, f, now - e, *x))
+            want += [here] * (2 if s is fine[0] else 1) + [e + first(s, f)] * (2 if s is fine[0] else 1)
+            want += [first(s, f), M.compareClock(s, f, abs(now - e), *x)]
+        ask("arrived", [rate, g, e, now, *x], want)
+        d = rng.randint(0, 2 ** rng.randint(1, 200))
+        late = M.lightTravelMillis(d)
+        now = max(0, e + late + rng.randint(-1, 1)) if i % 3 else rng.randint(0, 2 * e + 9)
+        ask("stationary", [e, now, d], [e + late, int(now >= e and now - e >= late), late])
+
+
+@group
+def signs(n):
+    """Intervals, and both signatures (`raise_lower`, `signature_factor`)."""
+    for i in range(2 * n):
+        p, q = [u(-5, 5), *vec(5)], [u(-5, 5), *vec(5)]
+        if i % 4 == 0:                                                        # on the light cone, without rounding
+            p, q = [mpf(v) for v in (2, 1, 2, 1)], [mpf(v) for v in (2 + rng.choice((-5, 5)), 4, 6, 1)]
+        d = [b - a for a, b in zip(p, q)]
+        s, r = d[0] ** 2 - dot(d[1:], d[1:]), norm(d[1:])
+        ask("interval", [*p, *q], [(s, 200), int(mp.sign(s)), int(d[0] >= r), (s, 200), (-s, 200)])
+        want = []
+        for eta in (1, -1):
+            low = [eta * p[0], *mul(-eta, p[1:])]
+            both = eta * (p[0] * q[0] - dot(p[1:], q[1:]))
+            want += near([*low, *mul(-1, low), *p, both, both], 200) + [mpf(-1), mpf(1), mpf(1)]
+        ask("signature", [*p, *q], want)
+
+
+@group
+def frames(n):
+    for _ in range(n):
+        b, p, w = u(0, 1), u(-8, 8), u(.01, 1)
+        ask("speed", [b, p, w], [1 / sqrt((1 - b) * (1 + b)), mp.atanh(b), tanh(p), cosh(p) - 1, cosh(p) - 1, mp.expm1(p / w), 1 / abs(p)])
+        v, q, k = vec(.99), vec(.99), unit()
+        gv, gq = (1 / sqrt(1 - dot(a, a)) for a in (v, q))
+        t2, x2 = M.boostVel(v, gv, (gq, mul(gq, q)))                          # `boost_velocity`
+        ask("relative", [v, q, k], [*near(mul(1 / t2, x2), 1), gq, *near(mul(gq, q), gq), *near(sub(q, mul(2 * dot(q, k), k)), 1)])
+        t, x = u(-9, 9), u(-9, 9)
+        ask("null", [t, x], near([t - x, t + x, t, x], 9))
+        w, r, d, t, x = vec(3), vec(3), vec(2), u(-3, 3), vec(3)
+        s = 6 * exp(norm(w) + norm(d))
+        B, R = M.boost(w), M.rotation(r)
+        A = M.m2(B, R)
+        # `thrust_eq`: a push in body axes multiplies from the right; a turn does the same
+        out = [M.apply(m, (t, x)) for m in (A, M.m2(A, M.boost(d)), M.m2(A, M.rotation(d)), A)]
+        cube = M.apply(M.m2(M.m2(A, A), A), (t, x))
+        ask("attitude", [w, r, d, t, x], [z for a in out for z in near([a[0], *a[1]], s)]
+            + [*near(w, 3), gam(mul(sinh(norm(w)) / norm(w), w)), *near(mul(sinh(norm(w)) / norm(w), w), s)]
+            + near([cube[0], *cube[1]], 6 * exp(3 * norm(w))))
+        q = [u(-2, 2) for _ in range(4)]
+        ask("normalized", q, near([a / norm(q) for a in q], 1))
+        c, v, t0, x0, t, x = lg(-1, 9), vec(.99), u(-3, 3), vec(9), u(-3, 3), vec(9)
+        t0, t = t0 / c, t / c
+        gb = 1 / sqrt(1 - dot(v, v))
+        a = M.boostVel(v, gb, (c * (t - t0), sub(x, x0)))
+        b = M.boostVel(mul(-1, v), gb, (c * t, x))
+        size = 30 * gb
+        ask("placement", [c, mul(c, v), t0, x0, t, x], [(a[0] / c, size / c), *near(a[1], size), (t0 + b[0] / c, size / c),
+                                                        *near(add(x0, b[1]), size)], 1e-9)
+
+
+@group
+def sight(n):
+    for _ in range(n):
+        phi, k, s = u(-6, 6), unit(), lg(-3, 3)
+        ahead = [mpf(1), mpf(0), mpf(0)]                                      # forward, right, up
+        D = M.seenDoppler(phi, ahead, k)
+        v = mul(1 / D, M.seenVec(phi, ahead, k))
+        off, th = sqrt(k[1] ** 2 + k[2] ** 2), mp.atan2(sqrt(k[1] ** 2 + k[2] ** 2), k[0])
+        ask("observe", [phi, *mul(s, k)], [D, (th, 1), (M.aberrateAngle(phi, th), exp(-abs(phi))) if off > .01 else "any",
+                                           *near(v, 1), D, (th, 1), (k[0], 1)], 1e-10)
+        r = vec(6)
+        f = M.direction(r)
+        E = M.seenDoppler(*f, k)
+        ask("remap", [r, k], [*near(mul(1 / E, M.seenVec(*f, k)), 1), E, *near(k, exp(2 * f[0])), (E, E * exp(2 * f[0]))])
+        # `null_boost_norm`, `projectile_speed`, `frontSpeed`
+        w, a = vec(3), u(0, .99)
+        g = 1 / sqrt(1 - a * a)
+        ray = M.boostEvent(mul(-1, w), (mpf(1), k))
+        x0, eye, s = vec(5), vec(5), u(0, 3)
+        to = sub(sub(eye, x0), mul(s, k))
+        ask("shots", [w, k, a, x0, s, eye], [*near(M.fromFrame(w, mul(g * a, k)), gam(w) * g), *near(mul(1 / ray[0], ray[1]), 1),
+                                             1 / (1 - dot(k, to) / norm(to))], 1e-9)
+
+
+@group
+def meetings(n):
+    """First contact of two balls, and of a shot with a ball: the root is found again, by bisection in the frame of the theorem."""
+    for _ in range(3 * n):
+        # `first_contact` in the frame of zero momentum: the first time at which the distance is r₁ + r₂
+        m1, m2, r1, r2 = lg(-1, 1), lg(-1, 1), u(.05, .6), u(.05, .6)
+        p1, p2 = [u(-1, 1), *vec(3)], [u(-1, 1), *vec(3)]
+        aim = lambda a, b: mul(u(.1, 2), direction(add(sub(b, a), vec(1)))[1])
+        u1, u2 = ([mpf(float(z)) for z in aim(a, b)] for a, b in ((p1[1:], p2[1:]), (p2[1:], p1[1:])))
+        w = M.cmVel(m1, u1, m2, u2)
+        balls = []
+        for p, q in ((p1, u1), (p2, u2)):
+            t, x = M.boostEvent(w, (p[0], p[1:]))
+            z = M.toFrame(w, q)
+            balls.append((t, x, z, mul(1 / gam(z), z)))
+        start = max(balls[0][0], balls[1][0])
+        at = lambda i, t: add(balls[i][1], mul(t - balls[i][0], balls[i][3]))
+        gap = lambda t: norm(sub(at(1, t), at(0, t))) - r1 - r2
+        dv, d0 = sub(balls[1][3], balls[0][3]), sub(at(1, start), at(0, start))
+        nearest = start - dot(d0, dv) / dot(dv, dv)
+        args = [*p1, u1, m1, r1, *p2, u2, m2, r2]
+        if nearest <= start or gap(nearest) > 0:
+            ask("contact", args, ["none"])
+            continue
+        if abs(gap(nearest)) < 1e-6 or abs(gap(start)) < 1e-6:                # a graze: rounding decides
+            continue
+        now = gap(start) <= 0
+        t = start if now else M.close(lambda t: -gap(t), mpf(10) ** -28, 1, start, nearest)
+        k = direction(sub(at(1, t), at(0, t)))[1]
+        ends = [M.boostEvent(mul(-1, w), (t, at(i, t))) for i in (0, 1)]
+        new = [M.fromFrame(w, sub(b[2], mul(2 * dot(b[2], k), k))) for b in balls]
+        size = 100 / min(1, norm(dv))
+        ask("contact", args, [int(now), *(z for e in ends for z in near([e[0], *e[1]], size)), *near(new[0], size), *near(new[1], size),
+                              *near(k, size), (t, size)], 1e-8)
+    for _ in range(3 * n):
+        r, c, w = u(.1, 2), [u(-1, 1), *vec(3)], vec(2)
+        f = [u(-1, 1), *vec(4)]
+        light = rng.random() < .3
+        v = mul(1 if light else u(.2, .99), direction(add(sub(c[1:], f[1:]), vec(1.5)))[1])
+        v = [mpf(float(z)) for z in v]
+        there = lambda s: M.boostEvent(w, (f[0] + s - c[0], sub(add(f[1:], mul(s, v)), c[1:])))[1]
+        a, b = there(mpf(0)), sub(there(mpf(1)), there(mpf(0)))               # a straight line in the target's frame, `boost_line`
+        low = -dot(a, b) / dot(b, b)
+        gap = lambda s: norm(add(a, mul(s, b))) - r
+        args = [*f, v, *c, w, r]
+        if gap(0) > 0 and (low <= 0 or gap(low) > 0):
+            ask("sphere", args, ["none"])
+        elif min(abs(gap(0)), abs(gap(low))) > 1e-6:
+            s = mpf(0) if gap(0) <= 0 else M.close(lambda s: -gap(s), mpf(10) ** -28, 1, mpf(0), low)
+            ask("sphere", args, near([f[0] + s, *add(f[1:], mul(s, v))], 100 * gam(w)), 1e-8)
+    for _ in range(n):
+        p, y = u(0, 3), u(-20, 20)
+        root = M.close(lambda t: t ** 3 + p * t - y, mpf(10) ** -28, 1, mpf(-9), mpf(9))
+        ask("bisect", [p, y, -9, 9], [(root, 1), (root, 1)])
+        w, q = vec(9), mul(lg(-1, 6), unit())                                 # near c, where 1 − v² has to be given
+        q = [mpf(float(z)) for z in q]
+        g = gam(q)
+        ask("meets_at", [w, q], [M.lightMeetsLine(dot(w, w), dot(w, q) / g, 1 - 1 / g ** 2)], 1e-9)
+
+
+@group
+def rides(n):
+    for _ in range(n):
+        x, k, p, a = vec(3), unit(), u(.01, 4), lg(-1, 1)
+        far = (cosh(p) - 1) / a                                               # `brake_distance`
+        ask("brake", [x, k, p, a], [1 + sinh(p) / a, 2 + p / a, *near(add(x, mul(far, k)), 3 + far), *near([mpf(0)] * 3, 1), p])
+        al, p0, e = lg(-1, 1) * rng.choice((-1, 1)), u(-2, 2), [u(-9, 9), *vec(9)]
+        T, X = e[0] + sinh(p0) / al, e[1] + cosh(p0) / al                     # from the wedge's corner
+        s = mp.sign(al)
+        w, n1, a1 = vec(2), unit(), lg(-1, 1)
+        g0, nu = gam(w), dot(w, n1)
+        N = M.ns(g0, nu, w, n1)
+        dt, dx = e[0] + nu / a1, add(e[1:], mul(1 / a1, N))
+        size = 9 + 3 * exp(2) / abs(al)
+        if abs(s * X - T) > 1e-6:
+            corner = near([-sinh(p0) / al, -cosh(p0) / al, mpf(0), mpf(0)], size)
+            last = [(e[0] - T + X, size), int(X - T > 0)] if al > 0 else ["any", "any"]
+            ask("wedge", [al, p0, *e, w, n1, a1], [*corner, *last, *near([s * X - T, s * X + T], size),
+                *near([dot(add(w, N), dx) - (g0 + nu) * dt, (g0 - nu) * dt - dot(sub(w, N), dx)], size * 20)], 1e-10)
+        end, v, w1 = lg(-1, 1), vec(.99), u(.1, 1)
+        b1 = mpf(float(w1)) / 10 / end                                        # the burn's first acceleration
+        spent = lambda s: (M.burn(w1 / b1, w1, p0, s)[1] + M.burn(w1 / b1, w1, p0, s)[2]) / 2
+        s_burn = M.close(lambda s: spent(s) - end, mpf(10) ** -25, 1, mpf(0), end)
+        s_hyp = (mp.asinh(sinh(p0) + al * end) - p0) / al
+        s_st = M.close(lambda s: M.timeAt(a1, g0, nu, a1 * s) - end, mpf(10) ** -25, 1, mpf(0), end)
+        top = lambda *speeds: max(map(abs, speeds))
+        ue = add(mul(cosh(a1 * s_st), w), mul(sinh(a1 * s_st), N))
+        beta = lambda q: norm(q) / gam(q)
+        ask("whole", [end, v, p0, al, w1, w, n1], [
+            end * sqrt(1 - dot(v, v)), norm(v), s_hyp, top(tanh(p0), tanh(p0 + al * s_hyp)), s_burn,
+            top(tanh(p0), tanh(M.burn(w1 / b1, w1, p0, s_burn)[0])), "any", "any", end * sqrt(1 - mpf(".81")), mpf(".9"), mpf(0), mpf(1)], 1e-9, 1)
+        ask("whole", [end, v, p0, a1, w1, w, n1], ["any"] * 6 + [s_st, top(beta(w), beta(ue))] + ["any"] * 4, 1e-9, 1)
+        d, a, cap, part = lg(-1, 2), lg(-1, .5), mpf(rng.choice([1.05, 3, 1e9])), mpf(rng.choice([-.5, 0, .3, .9, 1, 1.5]))
+        pc = min(mp.acosh(cap), acosh1p(a * d / 2))
+        ta = pc / a
+        tc = (d - 2 * (cosh(pc) - 1) / a) / sinh(pc) if mp.acosh(cap) < acosh1p(a * d / 2) else mpf(0)
+        s = min(max(part, mpf(0)), mpf(1)) * (2 * ta + tc)                    # held at launch before it, and at arrival after it
+        U, V = (M.legState(a, pc, ta, tc, z, s) for z in (-1, 1))
+        size = 2 * M.legState(a, pc, ta, tc, 1, 2 * ta + tc)
+        ask("clamped", [d, a, cap, part], [z for q in (U, V, (U + V) / 2, (V - U) / 2) for z in ((q, size), (q, size))]
+            + [(min(a * s, pc, a * (2 * ta + tc - s)), 1 + pc)] * 2 + [mpf(1)], 1e-10)
+
+
+@group
+def seen(n):
+    """What a ship that coasts and then burns along x sees, on the burn near c too: the light comes in at φ, and from the ship the
+    event is as far as that light took, `lightAge_eq_distance`. (A coast is given by its velocity, which near c holds few digits.)"""
+    for i in range(3 * n):
+        p, al = u(-3, 3) if i % 2 else u(-16, 16), lg(-2, 1)
+        s = u(-2, 2) if i % 2 else lg(-12, .3)
+        k, far = unit() if i % 2 else [mpf(1 if p > 0 else -1), mpf(0), mpf(0)], lg(-2, 1)      # even ones: dead ahead
+        # where the ship is at its own time s, and an event that it sees then, at this distance and direction in its frame
+        if s < 0:
+            x0, phi = (s * cosh(p), s * sinh(p)), p
+        else:
+            x0, phi = ((sinh(p + al * s) - sinh(p)) / al, (cosh(p + al * s) - cosh(p)) / al), p + al * s
+        t, x = M.boostRapidity(-phi, [mpf(1), mpf(0), mpf(0)], (-far, mul(far, k)))
+        e = [mpf(float(x0[0] + t)), *(mpf(float(z)) for z in add([x0[1], mpf(0), mpf(0)], x))]
+        if (abs(x0[0]) + abs(x0[1]) + abs(t) + norm(x)) * exp(abs(phi)) / far > 10 ** 8:
+            continue                                                          # what the event's own rounding loses
+        start = 1 + 3 * abs(s) * cosh(p) if i % 2 else 2 * (abs(s) * cosh(p) + far * exp(-abs(phi)))
+        ask("lightcone", [p, al, start, *e], [(s, max(abs(s), far)), far, *["any"] * 7], 1e-7)
+
+
+@group
+def dimensions(n):
+    c, G, h, k, eps = SPEED, mpf("6.67430e-11"), mpf("6.62607015e-34") / (2 * pi), mpf("1.380649e-23"), mpf("8.8541878128e-12")
+    for _ in range(2 * n):
+        p, q, m = [rng.randint(-4, 4) for _ in range(5)], [rng.randint(-4, 4) for _ in range(5)], rng.randint(-4, 4)
+        ask("dims", [*p, *q, m], [a + b for a, b in zip(p, q)] + [a - b for a, b in zip(p, q)] + [a * m for a in p]
+            + [p[0] - p[1] - p[2] + p[3], sum(p)])
+        d, gm, E, x = [rng.randint(-2, 2) for _ in range(5)], lg(3, 25), lg(-25, -8), lg(-3, 3)
+        systems = [lambda G, e: M.geometrisedUnits(c, G, k, 4 * pi * e, gm / mpf(c) ** 2), lambda G, e: M.energyUnits(c, h, k, 4 * pi * e, E),
+                   lambda G, e: M.planckUnits(c, h, G, k, 4 * pi * e)]
+        size = [M.unitSize(f(G, eps), d) for f in systems]
+        # the power of G in a unit is what is left when G is multiplied by e
+        powers = [z for f, one in zip(systems, size) for z in (log(M.unitSize(f(G * mp.e, eps), d) / one), log(M.unitSize(f(G, eps * mp.e), d) / one))]
+        if max(abs(mp.log10(v)) for v in (*size, size[0] / size[1], x * size[0], x * size[0] / size[1])) > 290:
+            continue                                                             # out of an f64's range, as `unit` says
+        ask("convert", [gm, E, x, *d], [x * size[0], x / size[0], x * size[0] / size[1], *near(powers, 1), *near([mpf(0)] * 4, 1)], 1e-13)
+
+
+@group
+def history(n):
+    for _ in range(n // 2):
+        H0, Om = lg(-11, -9), u(.05, .9)
+        h, s = H0 * sqrt(1 - Om), (Om / (1 - Om)) ** (mpf(1) / 3)
+        t, t2 = (mpf(float(q / h)) for q in sorted((u(.01, 1.2), u(.01, 1.2))))
+        z, b, phi, al, T = lg(-2, 1), lg(-1, .5), u(-3, 3), mpf(float(lg(-2, 1) * h)), lg(0, 1)
+        far = 1 / (s * h)
+        at = lambda a: log(a / s)                                             # v at a scale factor, and the time there
+        when = lambda v: mp.asinh(exp(mpf(3) / 2 * v)) / (mpf(3) / 2 * h)
+        v, v2, one = M.vt(h, t), M.vt(h, t2), at(mpf(1))
+        gone = lambda v: M.early(v) * far
+        left = lambda v: M.late(v) * far
+        chi = mpf(float(left(v2)))
+        grow, U, a = exp(v2 - v), al / h, s * exp(v)
+        ask("history", [H0, Om, t, t2, z, b, chi, phi, al, T], [
+            (gone(v2) - gone(v), gone(v2)), (gone(one) - gone(at(1 / (1 + z))), gone(one)), gone(v), a * gone(v), left(v), t2, t2,
+            (left(v2) / left(v)) ** 3, 1 / (1 + z), (1 / b - 1, 1), s, (v + log(s), 1), when(at(b)), H0 * sqrt(Om / b ** 3 + 1 - Om),
+            when(at(1 / (1 + z))), (when(one) - when(at(1 / (1 + z))), when(one)), grow - 1, T, when(at(T)), h * h * t,
+            h / tanh(mpf(3) / 2 * h * t) * t2, h * t2, phi / grow, mp.asinh(sinh(phi) / grow), U, sqrt(1 + U * U)], 1e-9)
+
+
+@group
+def binaries(n):
+    for _ in range(n):
+        m, a = lg(20, 34), u(-.995, .995)
+        rs = 2 * mpf("6.67430e-11") * m / mpf(SPEED) ** 2
+        r1, r2 = (mpf(float(rs * lg(.1, 9))) for _ in range(2))
+        lapse = lambda r: sqrt(1 - rs / r)
+        z = (rs / r1 - rs / r2) / (lapse(r1) * (lapse(r1) + lapse(r2)))
+        ask("holes", [m, a, r1, r2], [*(1 - M.keplerE(w * abs(a), sqrt(M.isco(abs(a), w))) for w in (1, -1)),
+            pi * sqrt(((r1 + r2) / 2) ** 3 / (mpf("6.67430e-11") * m)), rs, mpf(3) / 2 * rs, z], 1e-9)
+        # `twoBody`: the centre coasts, and the separation is one body about a fixed centre
+        G, m1, m2, dt = lg(-1, 1), lg(-1, 1), lg(-1, 1), lg(-1, .5)
+        x1, x2, v1 = vec(3), vec(3), vec(1)
+        x, k = sub(x1, x2), sqrt(G * (m1 + m2) / norm(sub(x1, x2)))
+        v2 = [mpf(float(q)) for q in sub(v1, mul(k * u(.3, 1.6), unit()))]
+        v = sub(v1, v2)
+        if norm(cross(x, v)) > .1 * norm(x) * norm(v):
+            y, w = M.propagate(G * (m1 + m2), x, v, dt)
+            f1, f2 = m1 / (m1 + m2), m2 / (m1 + m2)
+            vc = add(mul(f1, v1), mul(f2, v2))
+            xc = add(add(mul(f1, x1), mul(f2, x2)), mul(dt, vc))
+            big, fast = norm(x) + norm(y) + norm(xc), norm(v) + norm(w) + norm(vc)
+            ask("two_body", [G, m1, x1, v1, m2, x2, v2, dt], [*near(add(xc, mul(f2, y)), big), *near(add(vc, mul(f2, w)), fast),
+                                                             *near(sub(xc, mul(f1, y)), big), *near(sub(vc, mul(f1, w)), fast)], 1e-9)
+        mu, a, e, E = lg(-1, 1), lg(-1, 1), u(0, .95), u(-6, 6)               # `state_solves`
+        r, q = a * (1 - e * mp.cos(E)), sqrt(1 - e * e)
+        rate = sqrt(mu / a) / r
+        ask("anomaly", [mu, a, e, E], near([a * (mp.cos(E) - e), a * q * mp.sin(E), mpf(0)], a)
+            + near([-a * mp.sin(E) * rate, a * q * mp.cos(E) * rate, mpf(0)], a * rate))
+        k = rng.randint(1, 4)
+        ms, xs, vs, G, c = [lg(-1, 1) for _ in range(k)], [vec(5) for _ in range(k)], [vec(1) for _ in range(k)], lg(-1, 0), lg(.5, 2)
+        total = sum(ms)
+        mean = lambda w: mul(1 / total, [sum(m * q[i] for m, q in zip(ms, w)) for i in range(3)])
+        X, V = mean(xs), mean(vs)
+        spin = [sum(m * cross(x, v)[i] for m, x, v in zip(ms, xs, vs)) for i in range(3)]
+        acc = M.eih(G, c, ms, xs, vs)
+        big = 1 + max(map(norm, acc))
+        ask("totals", [G, c, k, *(q for b in zip(ms, xs, vs) for q in b)], [(M.energy1pn(G, c, ms, xs, vs), total + abs(M.energy1pn(G, c, ms, xs, vs))),
+            *near(sum(acc, []), big), total, *near(X, 5), *near(V, 1), *near(mul(total, V), total), *near(spin, 5 * total),
+            *(q for x, v in zip(xs, vs) for q in near(sub(x, X), 5) + near(sub(v, V), 1))], 1e-10)
+
+
 def main():
     only = sys.argv[1:]
     for name, f in GROUPS.items():
@@ -340,7 +648,7 @@ def main():
             if w == "any":
                 continue
             numbers += 1
-            if isinstance(w, int) or w is None:
+            if isinstance(w, (int, str)) or w is None:
                 error = 0 if g == ("NaN" if w is None else str(w)) else mp.inf
             else:
                 w, size = w if isinstance(w, tuple) else (w, scale or abs(w))
