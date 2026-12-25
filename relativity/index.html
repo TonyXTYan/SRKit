@@ -54,7 +54,7 @@
 <div class="kits">
 <section>
 <h2><a href="https://tonyxtyan.github.io/SRKit/">SRKit</a></h2>
-<p><b>Flat spacetime.</b> Clocks, rulers, light and what you see from a fast ship, from exact formulas.</p>
+<p><b>Flat spacetime.</b> Clocks, rulers, light and what you see from a fast ship, from exact formulas. A patch adds a little gravity.</p>
 <p class="go"><a class="open" href="https://tonyxtyan.github.io/SRKit/">Open SRKit</a> <a href="https://tonyxtyan.github.io/SRKit/docs/index.html">Documentation</a> <a href="https://github.com/TonyXTYan/SRKit">Code</a></p>
 </section>
 <section>
@@ -126,11 +126,22 @@
 <section class="part">
 <header><h2>A little gravity</h2><p>Still flat, with a patch. <span data-count="SRKit"></span></p></header>
 <div class="idea">
-<div><h3>Good enough, up to a point</h3>
-<p>SRKit can add gravity as a force between bodies, with Einstein's first corrections and a delay for the speed of light. That is a patch on special relativity, not general relativity.</p></div>
-<ul class="read">
-<li><a href="https://tonyxtyan.github.io/SRKit/docs/examples/07-mercury.html"><b>Mercury's perihelion</b> The patch gets the famous 43 seconds of arc in a century. The same page shows how gravity that lags behind would pull every orbit apart.</a></li>
-<li><a href="https://github.com/TonyXTYan/GRKit/blob/main/docs/lensing-vs-patch.md"><b>Where a patch for light gives out</b> Treat space round a mass as glass, and light that passes 140 GM/c² away bends right to 1%. At 10 GM/c² it bends a fifth too little.</a></li>
+<div><h3>Light feels it too</h3>
+<p>SRKit adds gravity as a force, Newton's pull and the first correction to it. This is a patch on special relativity, not general relativity. It bends light right to 1%, until the light is aimed within 14 GM/c² of the mass.</p></div>
+<ul class="labs">
+<li><a href="https://tonyxtyan.github.io/SRKit/lab/bend/"><b>Starlight past a star</b> It is turned twice as far as Newton's pull would turn it.</a></li>
+<li><a href="https://tonyxtyan.github.io/SRKit/lab/lens/"><b>A star that bends light</b> A galaxy goes behind a heavy star, and is seen all round it.</a></li>
+<li><a href="https://tonyxtyan.github.io/SRKit/lab/radar/"><b>The late radar echo</b> A planet goes behind the Sun, and its echo is late by 200 millionths of a second.</a></li>
+</ul>
+</div>
+
+<div class="idea">
+<div><h3>Orbits and clocks</h3>
+<p>Small corrections add up, lap after lap. Mercury showed that something was missing from Newton's pull, and a satellite's clock shows it every day.</p></div>
+<ul class="labs">
+<li><a href="https://tonyxtyan.github.io/SRKit/lab/orbiter/"><b>The clock in orbit</b> Its speed slows it, its height hurries it. Navigation needs both.</a></li>
+<li><a href="https://tonyxtyan.github.io/SRKit/lab/orbit/"><b>The orbit that never closes</b> Each lap comes closest a little further round. Mercury does it by 43″ a century.</a></li>
+<li><a href="https://tonyxtyan.github.io/SRKit/lab/laplace/"><b>Pulled to where it was</b> If gravity pointed to where things were, every orbit would fly apart.</a></li>
 </ul>
 </div>
 </section>
@@ -140,10 +151,18 @@
 
 <div class="idea">
 <div><h3>Round a black hole</h3>
-<p>Close enough, light itself goes round. Closer than that, no speed will hold you up. And from afar you can see what is straight behind.</p></div>
+<p>Close enough, light itself goes round. Closer than that, no speed will hold you up. And a hole that spins has energy to give away.</p></div>
 <ul class="labs">
 <li><a href="https://tonyxtyan.github.io/GRKit/lab/orbits/"><b>Black hole orbits</b> Throw a ship round a black hole. Too close, and no orbit will hold it.</a></li>
 <li><a href="https://tonyxtyan.github.io/GRKit/lab/lens/"><b>A black hole lens</b> Drag a black hole across the sky and see round it, and what is behind it.</a></li>
+<li><a href="https://tonyxtyan.github.io/GRKit/lab/generator/"><b>Black hole energy generator</b> Split a capsule at the last moment, and a spinning hole gives back more than you threw.</a></li>
+</ul>
+</div>
+
+<div class="idea">
+<div><h3>Too heavy to draw live</h3>
+<p>For these films GRKit followed every pixel's light back to where it came from, one ray at a time.</p></div>
+<ul class="labs">
 <li><a href="https://tonyxtyan.github.io/GRKit/#flyby" data-picture="https://tonyxtyan.github.io/GRKit/media/camera-path.jpg"><b>Free fall through a magnetised disc</b> A film. The camera falls past a spinning black hole, through the gas that circles it.</a></li>
 <li><a href="https://tonyxtyan.github.io/GRKit/#merger" data-picture="https://tonyxtyan.github.io/GRKit/media/merger.jpg"><b>Two black holes merging</b> A film. Every part of it says whether it is exact, approximate or data.</a></li>
 </ul>

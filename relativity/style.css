@@ -72,16 +72,14 @@ ul { margin: 0; padding: 0; list-style: none; }
 /* However many labs an idea has, their row is full. */
 .labs { display: flex; flex-wrap: wrap; gap: 24px clamp(16px, 2vw, 28px); }
 .labs li { flex: 1 1 200px; }
-.labs a, .read a { display: block; height: 100%; color: var(--soft); font-size: 15px; line-height: 1.45; text-decoration: none; border-radius: var(--corner); }
-.labs b, .read b { display: block; margin-bottom: 4px; font: 500 1.2rem/1.2 var(--serif); }
-.labs a:hover b, .read a:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+.labs a { display: block; height: 100%; color: var(--soft); font-size: 15px; line-height: 1.45; text-decoration: none; border-radius: var(--corner); }
+.labs b { display: block; margin-bottom: 4px; font: 500 1.2rem/1.2 var(--serif); }
+.labs a:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
 .picture { display: block; position: relative; aspect-ratio: 8 / 5; margin-bottom: 12px; overflow: hidden; border-radius: var(--corner); background: var(--paper); }
 .picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .picture::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--line); border-radius: inherit; }
 .labs a:hover .picture::after { border-color: var(--soft); }
 [data-theme="dark"] .when-light, [data-theme="light"] .when-dark { display: none; }
-.read { display: grid; grid-template-columns: 1fr 1fr; gap: 24px clamp(28px, 4vw, 64px); }
-.read a { max-width: 56ch; }
 
 .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 28px clamp(28px, 4vw, 64px); padding: 28px 0; }
 .notes h3 { font-size: 1.2rem; }
@@ -95,7 +93,7 @@ footer { max-width: 1500px; margin: 24px auto 0; padding: 0 var(--gutter) 40px; 
   .labs li { flex-basis: 150px; }
 }
 @media (max-width: 600px) {
-  .kits, .read { grid-template-columns: minmax(0, 1fr); }
+  .kits { grid-template-columns: minmax(0, 1fr); }
   #says { min-height: 4.65em; }
   .labs { gap: 22px 14px; }
 }
