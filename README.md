@@ -30,8 +30,6 @@ The labs as they were on 26 December 2026, at commit [`5b88cba`](https://github.
 | [fast-billiards](screenshots/labs/fast-billiards.png) | Billiards near the speed of light |
 | [hail-a-ship](screenshots/labs/hail-a-ship.png) | Hail a ship with light |
 
-MIT licence, as the rest of SRKit.
-
 The labs with gravity added on, as they were on 26 December 2026 at commit [`0313dc7`](https://github.com/TonyXTYan/SRKit/commit/0313dc7) ([PR 11](https://github.com/TonyXTYan/SRKit/pull/11)), in Chromium, 1280 by 860 pixels.
 
 | Picture | Lab |
@@ -43,3 +41,5 @@ The labs with gravity added on, as they were on 26 December 2026 at commit [`031
 | [clock-in-orbit](screenshots/labs/clock-in-orbit.png) | The clock in orbit |
 | [open-orbit](screenshots/labs/open-orbit.png) | The orbit that never closes |
 | [late-gravity](screenshots/labs/late-gravity.png) | Pulled to where it was |
+
+MIT licence, as the rest of SRKit.
