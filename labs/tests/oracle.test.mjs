@@ -319,3 +319,13 @@ test("bell: the string breaks when the rear ship finds it drawn out by what it g
   }
   assert.equal(build({ engines: "alike", speed: 0.5, gap: 1, pull: 1, give: 0.5 }).snap, null, "at 0.5 c it is drawn out by 15% only");
 });
+test("bell: the words go by whether an engine has started by the rider's now, not by how fast a ship is for the rider", () => {
+  for (const ride of [0, 0.5, 1]) {
+    const it = run("bell", { ride, give: 1.5 });
+    for (let i = 0; i <= 40; i++) {
+      it.seek((it.end * i) / 40);
+      const { rearOn, frontOn } = it.frame.events;
+      assert.equal(/about to start/.test(it.demo.tell(it.frame, it.params).story), !(rearOn.done || frontOn.done), `riding ${ride}, step ${i}`);
+    }
+  }
+});

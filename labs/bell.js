@@ -103,9 +103,9 @@ export default define({
         ? `By the rear ship's own now the front one is always ${string.toFixed(2)} light-years away, so the string is never stretched. By yours the two are ${distance.toFixed(2)} apart.`
         : broken
           ? `The string is broken. ${u < 0.005 ? `You still measure the ships ${distance.toFixed(2)} light-years apart, as they were at the start.` : `By your now the front ship set off ${early.toFixed(2)} years before the rear one, and drew ahead.`}`
-          : lines.rear.V > 0 || lines.front.V > 0
+          : events.rearOn.done || events.frontOn.done // not their speeds, which a rider's own takes away from
             ? `You measure the ships ${distance.toFixed(2)} light-years apart. The rear one finds ${string.toFixed(2)}, and the string has to be that long.`
-            : "Two ships at rest, with a string between them. They are about to start their engines.",
+            : "Two ships with a string between them, which keep still beside each other. They are about to start their engines.",
       figure: [`${(string / gap).toFixed(2)}×`, "is how far the string has to reach, against its length at rest"],
       rows: [
         ["Apart, by your now", `${distance.toFixed(2)} light-years`],
