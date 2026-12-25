@@ -6,7 +6,7 @@
 import { STORY, choice, define, range } from "./kit/define.js";
 import { SANS, disc, polyline } from "./kit/draw.js";
 import { canvas } from "./kit/pictures.js";
-import { arrow, inside, label } from "./parts/draw.js";
+import { arrow, inside, label, names } from "./parts/draw.js";
 import { pitch, shift } from "./parts/doppler.js";
 import SR from "./srkit.js";
 
@@ -36,7 +36,8 @@ const WAYS = {
     const middle = [(1.6 + a) * (side < 0.5 ? -1 : 1), (a - 0.5) * 3, 0];
     return [SR.seg.mk.circ(t0 - 200, t0 + 400, middle, r, (speed / r) * (side < 0.5 ? 1 : -1), [1, 0, 0], [0, 1, 0], 2 * Math.PI * b)];
   },
-  // It brakes, stands for a moment and goes back the way it came, on a hyperbola of constant pull.
+  // It brakes, stands for a moment and goes back the way it came, on a hyperbola of constant pull. Once it has its speed again it coasts: with the
+  // pull for ever, light sent late enough would never catch it (a Rindler horizon), and no answer could come.
   back(speed, [a, b, side], t0) {
     const [turn, near] = [2 * Math.PI * a, (1.6 + 2 * b) * (side < 0.5 ? -1 : 1)];
     const [f, n] = [[Math.cos(turn), Math.sin(turn), 0], [-Math.sin(turn), Math.cos(turn), 0]];
@@ -44,7 +45,9 @@ const WAYS = {
     const half = Math.sqrt(REACH ** 2 - near ** 2);
     const pull = (Math.cosh(phi) - 1) / (half * 1.4); // so that it gets as far as 0.4 of the way beyond the middle
     const P0 = f.map((v, i) => -half * v + near * n[i]);
-    return [SR.seg.mk.lin(t0 - 400, t0, P0.map((v, i) => v - 400 * speed * f[i]), f.map((v) => speed * v)), SR.seg.mk.hyp(t0, t0 + 400, P0, f, -pull, phi)];
+    const t1 = t0 + (2 * Math.sinh(phi)) / pull; // when it is back at P0, as fast as it came
+    return [SR.seg.mk.lin(t0 - 400, t0, P0.map((v, i) => v - 400 * speed * f[i]), f.map((v) => speed * v)), SR.seg.mk.hyp(t0, t1, P0, f, -pull, phi),
+      SR.seg.mk.lin(t1, t1 + 800, P0, f.map((v) => -speed * v))];
   },
 };
 
@@ -130,10 +133,12 @@ class Hail {
     if (this.over) return Infinity;
     if (this.done !== null) return this.done + REST;
     const last = this.pulses.at(-1);
-    if (last && last.back > this.t) return last.back;
+    if (last && last.back > this.t) return Math.min(last.back, this.late);
     if (!this.playing) return this.pulses.length ? this.t : this.from + 1.6;
     return Math.max(this.t, this.gone());
   }
+  /** When the last answer from a ship still on the map would be here. A pulse that has to chase one further out is not waited for. */
+  get late() { return this.gone() + 2 * REACH; }
   /** When the player sees it leave, or the end of the time for a ship that stays. */
   gone() {
     if (this.leaves?.ship !== this.ship) {
@@ -154,6 +159,10 @@ class Hail {
       return;
     }
     const last = this.pulses.at(-1);
+    if (last && last.back > this.t && this.t >= this.late) {
+      last.late = true;
+      return this.#close(false);
+    }
     if (last && last.back >= this.t - 1e-12 && !last.told) {
       last.told = true;
       if (last.hit) {
@@ -253,7 +262,8 @@ export default define({
           : done
             ? hit
               ? `It answers. You sent your light ${last.far.toFixed(1)} light-seconds out, to a place where there was nothing to see yet.`
-              : last ? `No answer. The last beam passed ${last.miss.toFixed(1)} light-seconds from it, ${last.off * lead > 0 ? "too far ahead" : "behind it"}.` : "It has gone without a word from you."
+              : last?.late ? "No answer. It was off the map before your light could catch it."
+                : last ? `No answer. The last beam passed ${last.miss.toFixed(1)} light-seconds from it, ${last.off * lead > 0 ? "too far ahead" : "behind it"}.` : "It has gone without a word from you."
             : wait > 0
               ? `Your light is on its way. The answer cannot be here for another ${wait.toFixed(1)} s.`
               : last
@@ -298,7 +308,6 @@ function draw(c, state) {
     }
     const p = at(now);
     ship(c, p, V, theme.paper, theme.soft);
-    inside(c, theme, "is now", p[0] + 12, p[1] - 9, w, { size: 12, colour: theme.soft });
   }
 
   // The way it has been seen to go, and the ship as it is seen.
@@ -306,7 +315,10 @@ function draw(c, state) {
   const s = at(X);
   polyline(c, [s, [x0, y0]], shift(D, theme, { alpha: 0.35 }), 1);
   ship(c, s, V, shift(D, theme), theme.paper);
-  inside(c, theme, `seen, ${far.toFixed(1)} s old`, s[0] + 13, s[1] + 17, w, { size: 12, colour: shift(D, theme) });
+
+  const beside = names(c, theme, w, h - room);
+  beside.keep([...s, 9]);
+  if (open) beside.keep([...at(now), 9]);
 
   // Pulses: known to the player, who sent them, at every moment.
   pulses.forEach((p, i) => {
@@ -319,11 +331,15 @@ function draw(c, state) {
     if (!latest) return;
     const m = at(p.X);
     disc(c, ...m, WIDE * scale, null, p.hit ? theme.strong : theme.soft, p.hit ? 2 : 1.2);
-    inside(c, theme, p.hit ? "met here" : "was here", m[0] + 8, m[1] - WIDE * scale - 5, w, { size: 12, colour: theme.ink });
+    beside.keep([...m, WIDE * scale]);
+    beside.put(p.hit ? "met here" : "was here", m, { gap: WIDE * scale + 3 });
     if (!p.hit) return;
     const home = Math.min(Math.max(t - p.met, 0), p.far); // the answer on its way in
     if (home < p.far) disc(c, ...at(p.X.map((v) => v * (1 - home / p.far))), 4, shift(1, theme));
   });
+
+  beside.put(`seen, ${far.toFixed(1)} s old`, s, { colour: shift(D, theme) });
+  if (open) beside.put("is now", at(now), { colour: theme.soft });
 
   // The player, and where the pointer aims.
   disc(c, x0, y0, 6, theme.strong, theme.paper, 2);

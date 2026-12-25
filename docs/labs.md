@@ -76,12 +76,12 @@ Settings: `speed`, `what` (`die`, `ball`, `row`), `ghost` (`flat`, `turned`, `no
 
 You see a ship at distance r as it was r ago. Light that you send now needs about as long to get out to it. So between the picture and the meeting the ship moves on for both, and aiming at the picture, or at where the ship is by now, misses.
 
-The meeting is an event on the ship's worldline and on the cone of light that leaves you now. As the ship is slower than light there is exactly one. For a ship seen squarely at distance 1 that goes across at v, it is at the time s after you send with
+The meeting is an event on the ship's worldline and on the cone of light that leaves you now. As the ship is slower than light, and none of these ships speeds up for ever, there is exactly one. (One that did would have a Rindler horizon: light sent late enough would never catch it. The ship that comes in and goes back out coasts once it has its speed again.) For a ship seen squarely at distance 1 that goes across at v, it is at the time s after you send with
 
     s² = 1 + v² (1 + s)²
 
 
-which for 0.6 c gives s = 2.125 and a lead of 61.9° from the picture. The game judges a pulse at that event: it is a hit if the beam passes within 0.45 light-seconds of the ship there. The answer is back after 2s.
+which for 0.6 c gives s = 2.125 and a lead of 61.9° from the picture. The game judges a pulse at that event: it is a hit if the beam passes within 0.45 light-seconds of the ship there. The answer is back after 2s. A pulse that has to chase a ship off the map is not waited for.
 
 SRKit: `Worldline.send` for the picture, `Worldline.recv` for the meeting, `optics.playback` for the Doppler factor. The ships are `lin`, `circ` and `hyp` segments.
 Oracle: SR-169 (the lead) and SR-170 (the time to the meeting).

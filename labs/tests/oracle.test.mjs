@@ -197,3 +197,21 @@ test("a colour stands for a Doppler factor: redder below 1, bluer above, and gre
   }
   assert.ok(parts(lit(1, 0.9))[0] > parts(lit(1, 0.4))[0]);
 });
+
+test("hail: light always gets to the ship and back, however late it is sent, and every game ends", () => {
+  for (const way of ["straight", "round", "back"]) for (const speed of [0.1, 0.6, 0.95]) for (const seed of [1, 2, 3]) {
+    const it = run("hail", { way, speed }, { seed });
+    it.act("begin");
+    const wait = [0, 14, 25][seed - 1]; // a ship that pulled away for ever would leave the reach of light sent after a while: a Rindler horizon
+    let since = 0;
+    for (let i = 0; i < 6000 && !it.frame.over; i++) {
+      since = it.frame.done ? 0 : since + 0.25;
+      if (it.frame.ready && since > wait) {
+        assert.ok(Number.isFinite(it.frame.met) && it.frame.aim.every(Number.isFinite), `${way} at ${speed} c, sent ${since} s in`);
+        it.act("hail", ...it.frame.X);
+      }
+      it.advance(0.25);
+    }
+    assert.ok(it.frame.over, `${way} at ${speed} c, seed ${seed}: the game goes on for ever`);
+  }
+});
