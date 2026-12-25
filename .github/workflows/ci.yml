@@ -54,6 +54,8 @@ jobs:
         run: node tools/bits.js
       - name: The worked examples in docs/ match the oracle
         run: node tools/check_examples.js
+      - name: The labs show the oracle's numbers and keep their promises
+        run: node --test labs/tests/*.test.mjs
       - name: The benchmark pages' GPU kernels, run on a software GPU (WebGPU in Node on Mesa's lavapipe)
         # rounds 5-8: aberration, light-cone vertices, direct-sum and Barnes-Hut forces, the GPU-built tree; checked
         # against f64 references that are themselves checked against dist/srkit.js (bench/web/ci_gpu.mjs)

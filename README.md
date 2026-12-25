@@ -18,7 +18,11 @@ Comments and READMEs cite the game's design record in places: question IDs such 
 | *The Special Relativity Game* | An idle game from a space start-up in the 2000s to the heat death of the universe; SRKit is its engine | Not public yet |
 | A 2D relativity puzzle sandbox | Levels won by events every frame agrees on | Planned; name not settled |
 
-The project site, [tonyxtyan.github.io/SRKit](https://tonyxtyan.github.io/SRKit/), is built from [`site/`](site/index.html) by `tools/build_site.sh` and published from `main` by `.github/workflows/pages.yml`: a landing page with a live calculator that runs this engine's WebAssembly build, and the `srkit-edu` diagrams. Until 15 December 2026 that address served the Navigator.
+The project site, [tonyxtyan.github.io/SRKit](https://tonyxtyan.github.io/SRKit/), is built from [`site/`](site/index.html) and [`labs/`](labs) by `tools/build_site.sh` and published from `main` by `.github/workflows/pages.yml`: a grid of live labs that run this engine's WebAssembly build, a calculator, and the `srkit-edu` diagrams. Until 15 December 2026 that address served the Navigator.
+
+## Labs
+
+Special relativity to play with, worked out live by SRKit in the browser: the twin paradox with a star to drag, a die that flies past at nearly the speed of light, a pole in a barn, Einstein's train, a light clock and Bell's spaceships to ride along with, all speeds on one disc, a ship that ends up turned without turning, a horizon with no gravity, the sky at 0.95 c, jets that seem faster than light, muons, a spinning ring, fast billiards, a spacetime diagram to drag about, ships to hail with pulses of light. [`docs/labs.md`](docs/labs.md) derives what each shows, says which oracle rows it is checked against, and how to put one in a page of your own. `tools/build_labs.sh --serve` runs them from a checkout. They are laid out as the labs of [QMKit](https://github.com/TonyXTYan/QMKit), whose kit they use: [`labs/tools/from_qmkit.mjs`](labs/tools/from_qmkit.mjs) has the version and the changes.
 
 ## The crates
 
@@ -230,6 +234,7 @@ crates/            the eight crates (seven in the workspace, srkit-py in its own
 js/                srkit.src.js (the loader) and srkit.d.ts
 bench/             benchmarks and prototypes (own workspace): exact clocks, batch, SIMD and GPU paths; BATCH.md, CLOCKS-GPU.md, GPU-PLAN.md
 tools/             build_js.py, build_site.sh, build_docs.py, test_js.js, bits.js, check_examples.js, bench_clocks.js, golden_core.py, check_all.sh
+labs/              the live labs, one file each, with the kit from QMKit and their tests
 site/              the project site's landing page (built into _site/, not tracked)
 docs/              the documentation pages (conventions, performance, worked examples), built into _site/docs/
 oracle/            the physics oracle: oracle.csv, oracle_check.py and the reference scripts the tests cite
