@@ -11,6 +11,9 @@ clocks that decide causality exactly. One Rust core serves Rust, JavaScript (Web
 - [Performance](performance.html): what to run on the CPU and the GPU, in `f64` and `f32`, with the measured
   costs behind each rule.
 
+- [The labs](labs.html): what each lab on the front page shows, derived, and how to put one in a page of
+  your own.
+
 ## Worked examples
 
 Each example derives a result by hand, computes it with SRKit, and checks it against a row of the oracle. CI

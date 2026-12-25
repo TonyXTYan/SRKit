@@ -1,0 +1,288 @@
+/* The demos' pages. The colours, fonts and other variables are in demos/kit/style.js, and tools/look.mjs puts them in front of this file. */
+* { box-sizing: border-box; min-width: 0; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 var(--sans); overflow-x: clip; }
+canvas { display: block; }
+h1, h2, h3, .figure b { font-family: var(--serif); font-weight: 500; line-height: 1.1; margin: 0; }
+h1 { font-size: clamp(2rem, 4.5vw, 2.75rem); white-space: nowrap; letter-spacing: -0.01em; }
+h2, .words h1 { font-size: 1.9rem; letter-spacing: 0; white-space: normal; }
+h3 { font-size: 1.15rem; margin-top: 1.4em; }
+p { margin: 0.7em 0 0; color: var(--soft); max-width: 62ch; }
+a { color: var(--ink); text-underline-offset: 0.25em; text-decoration-color: var(--soft); }
+a:hover { text-decoration-color: var(--ink); }
+:focus-visible { outline: 2px solid var(--strong); outline-offset: 3px; }
+
+.top { padding: 28px var(--gutter) 20px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 40px; align-items: center; }
+.top p { margin: 0; }
+.wheel { display: inline-block; width: 26px; height: 26px; vertical-align: -7px; margin: 0 4px; }
+
+/* --- the grid: pictures on the page's own background, so nothing frames them --- */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 36px clamp(20px, 2.5vw, 36px); max-width: 1500px; margin: 0 auto; padding: 24px var(--gutter) 0; list-style: none; }
+.card { display: block; height: 100%; text-decoration: none; border-radius: var(--corner); }
+.picture { display: block; position: relative; aspect-ratio: 8 / 5; border-radius: var(--corner); overflow: hidden; background: var(--paper); }
+.picture > * { display: block; width: 100%; height: 100%; object-fit: cover; }
+.picture video { position: absolute; inset: 0; opacity: 0; } /* until it plays, the still under it shows */
+.picture video.on { opacity: 1; }
+.picture::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--line); border-radius: inherit; }
+.card:hover .picture::after { border-color: var(--soft); }
+.card h3 { font-size: 1.4rem; margin-top: 14px; }
+.card:hover h3 { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+.card p { margin-top: 6px; font-size: 15px; }
+.card .model { font-size: 14px; }
+.model b { font-weight: 500; color: var(--ink); }
+.motion { justify-self: end; }
+/* The row that stays at the top of a page: links, and at the right the button for the style, which does not scroll with them. */
+.head { position: sticky; top: 0; z-index: 2; display: flex; min-height: 49px; background: var(--paper); border-bottom: 1px solid var(--line); }
+.head nav { flex: 1; }
+.head .look { width: auto; padding: 0 var(--gutter) 0 12px; border-radius: 0; }
+.head .look:focus-visible { outline-offset: -3px; }
+/* The grid's parts, one for each kind of demo, and the links to them. */
+.kinds { display: flex; gap: 4px 28px; padding: 0 12px 0 var(--gutter); overflow-x: auto; scrollbar-width: none; }
+.kinds::-webkit-scrollbar { display: none; }
+.kinds a { flex: none; padding: 11px 0; text-decoration: none; white-space: nowrap; }
+.kinds a:hover { text-decoration: underline; }
+.kinds a:focus-visible { outline-offset: -3px; border-radius: var(--corner); }
+/* Other pages of the site, at the right where there is room. */
+.kinds .link { color: var(--soft); }
+.kinds .link:hover { color: var(--ink); }
+.kinds a:not(.link) + .link { margin-left: auto; }
+.kinds span { color: var(--soft); margin-left: 3px; font-variant-numeric: tabular-nums; }
+section[id] { padding: 40px 0 32px; scroll-margin-top: 40px; }
+section[id] > h2, section[id] > p { max-width: 1500px; margin-inline: auto; padding: 0 var(--gutter); }
+section[id]:last-child { padding-bottom: 72px; }
+/* The research labs stand apart from the rest. */
+#research { background: var(--well); border-block: 1px solid var(--line); padding-bottom: 48px; margin-top: 24px; }
+
+/* --- links to the other demos: one row that stays at the top, and scrolls sideways where it does not fit --- */
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: var(--gutter); top: 10px; z-index: 3; padding: 4px 8px; background: var(--paper); }
+#demo:focus { outline: none; }
+.tabs { display: flex; gap: 4px; padding: 0; scroll-padding: 0 56px 0 calc(var(--gutter) + 120px); overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+/* Fades the row out at the right edge while more tabs follow. After the last tab it lies on empty space.
+   The row has no padding on that side, which would hold the fade short of the edge. The way back to the grid stays at the left. */
+.tabs::after { content: ""; flex: none; position: sticky; right: 0; width: 56px; background: linear-gradient(to right, transparent, var(--paper) 85%); pointer-events: none; }
+.tabs a { flex: none; padding: 11px 12px 9px; border-bottom: 3px solid transparent; color: var(--soft); text-decoration: none; white-space: nowrap; }
+.tabs a:hover { color: var(--ink); }
+.tabs .all { position: sticky; left: 0; z-index: 1; padding: 11px 8px 9px var(--gutter); margin-right: 16px; color: var(--ink); background: var(--paper); }
+/* Tabs that scroll under it fade out before they reach its words. The fade takes no clicks from them. */
+.tabs .all::after { content: ""; position: absolute; left: 100%; top: 0; bottom: -3px; width: 28px; background: linear-gradient(to right, var(--paper), transparent); pointer-events: none; }
+.tabs a[aria-current="page"] { color: var(--ink); border-color: var(--ink); }
+.tabs a:focus-visible { outline-offset: -3px; border-radius: var(--corner); }
+
+/* --- a demo: a full-width stage, then what it means, what to change, and what comes out --- */
+.demo { padding-bottom: 56px; }
+.demo:empty { min-height: 100svh; } /* until its script has started, so that nothing jumps */
+dd { text-align: right; }
+.stage { position: relative; height: clamp(320px, 62svh, 760px); background: var(--paper); overflow: hidden; }
+.stage canvas:focus-visible { outline-offset: -3px; }
+.qmkit-pin { text-shadow: 0 0 6px var(--paper), 0 0 2px var(--paper); }
+.qmkit-notice { inset: 0 var(--gutter) auto; width: fit-content; padding: 2px 6px 2px 0; background: var(--veil); }
+.buttons, .qmkit-buttons { left: var(--gutter); right: var(--gutter); display: flex; flex-wrap: wrap; gap: 8px; }
+.buttons.inline { margin-top: 8px; }
+.qmkit-buttons button { font: inherit; font-size: 15px; background: var(--veil); border: 1px solid var(--edge); }
+button { font: inherit; font-size: 15px; color: var(--ink); background: var(--veil); border: 1px solid var(--edge); border-radius: var(--corner); min-height: 44px; padding: 0 16px; cursor: pointer; }
+.qmkit-buttons .qmkit-sound { padding: 0; }
+.qmkit-hint { right: var(--gutter); }
+button:disabled { opacity: 0.4; cursor: default; }
+button:hover, .qmkit-buttons button:hover { border-color: var(--strong); }
+button[aria-pressed="true"], .qmkit-buttons button[aria-pressed="true"], .qmkit-buttons button.qmkit-main { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+/* A demo's own page. On a wide window its picture stays at the left while the settings beside it scroll with the page. On a narrow one it stays at
+   the top and they pass under it. So a setting never has to be changed out of sight of what it does. --head is the row of links, and --view
+   how much of a narrow window the picture keeps, by the kind of picture: more for
+   one that is worked in, or that has several parts. */
+:root { --head: 49px; --view: 50svh; --side: clamp(260px, 38vw, 340px); }
+:root:has(.split > .tall), :root:has(.split > .weave), :root:has(.split > .desk) { --view: 60svh; }
+:root:has(.split > .full) { --view: min(70svh, 100svh - var(--head) - 130px); }
+/* What the keyboard goes to comes out from under the picture. */
+@media (max-width: 999.98px) and (min-height: 540.02px) { :root:has(.split) { scroll-padding-top: calc(var(--head) + var(--view) + 12px); } }
+.split { padding-bottom: 0; }
+.split > .stage { position: sticky; top: var(--head); z-index: 1; height: var(--view); min-height: 200px; border-bottom: 1px solid var(--line); }
+.beside { padding: 16px var(--gutter) 28px; }
+.column, .under { display: grid; gap: 16px clamp(20px, 4vw, 40px); align-items: start; }
+.panel.column { padding: 0; margin: 0; max-width: none; grid-template-columns: minmax(0, 1fr); }
+.under { margin-top: 18px; font-size: 15px; }
+.column .title { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+.column h1, .column h2 { font-size: 1.5rem; white-space: normal; text-wrap: balance; letter-spacing: 0; }
+.column .figure b { font-size: 2rem; }
+.column .chart { height: 110px; }
+.column .tools > :first-child, .under > :first-child, .under .words p:first-child { margin-top: 0; }
+.out { flex: none; display: flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 10px; font-size: 14px; }
+.out svg { width: 16px; height: 16px; fill: none; stroke: currentcolor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+@media (min-width: 640px) {
+  .panel.column { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .column > :not(.controls, .numbers) { grid-column: 1 / -1; }
+}
+@media (pointer: coarse) { .out { display: none; } } /* a phone or a tablet has one window at a time */
+
+/* Side by side: on a wide window, and on a phone that lies on its side. */
+@media (min-width: 1000px), (min-width: 600px) and (max-height: 540px) {
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); }
+  .split > .stage { height: calc(100svh - var(--head)); border-bottom: 0; }
+  .beside { padding: 14px 20px 28px 16px; }
+  .split .panel.column { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 1000px) { :root { --side: clamp(340px, 28vw, 440px); } }
+/* So little height that nothing would be left for the settings. */
+@media (max-width: 599.98px) and (max-height: 430px) { .split > .stage { position: relative; top: 0; } }
+
+/* The settings in a window of their own: the picture has all of this one, but for a row that says where they are. */
+.split.apart { display: block; }
+.split.apart > .stage { height: calc(100svh - var(--head) - 60px); }
+.away { display: flex; align-items: center; justify-content: space-between; gap: 8px 20px; min-height: 60px; padding: 8px var(--gutter); }
+.away p { margin: 0; }
+.alone { min-height: 100vh; }
+.alone .beside { padding: 16px 20px 28px; }
+
+/* A demo with many settings has them in groups, one at a time. On a wide window those that do not fit scroll by themselves, so that the figures stay. */
+.groups { display: flex; gap: 2px; border-bottom: 1px solid var(--line); }
+.groups button { flex: 1 1 auto; min-height: 38px; padding: 0 6px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--soft); }
+.groups button[aria-selected="true"] { color: var(--ink); border-color: var(--ink); }
+.groups button:hover { color: var(--ink); }
+.groups button:focus-visible { outline-offset: -3px; }
+.group { display: grid; gap: 9px; align-content: start; padding: 4px 6px 8px 0; scrollbar-width: thin; }
+.group[hidden] { display: none; }
+.group .pick { display: grid; justify-content: stretch; gap: 4px; margin: 0; font-size: 14px; color: var(--soft); }
+.group .pick[hidden] { display: none; }
+select { width: 100%; min-height: 38px; padding: 0 10px; font: inherit; font-size: 15px; color: var(--ink); background: var(--well); border: 1px solid var(--edge); border-radius: var(--corner); }
+@media (min-width: 1000px) {
+  .split:not(.apart) .grouped { display: flex; flex-direction: column; gap: 10px; align-items: stretch; height: max(520px, calc(100svh - var(--head) - 14px)); }
+  .split:not(.apart) .grouped .controls { display: flex; flex-direction: column; flex: 1 1 0; min-height: 200px; }
+  .split:not(.apart) .grouped .group { flex: 1 1 0; min-height: 0; overflow-y: auto; }
+}
+
+/* Settings a little closer together than elsewhere, so that more of them show at once. */
+.column .controls { gap: 9px; }
+.column .choice span { min-height: 34px; padding: 4px 11px; font-size: 14px; white-space: normal; text-align: center; line-height: 1.25; }
+.column .choice { gap: 5px; }
+.column .choice legend, .column .slide { font-size: 14px; }
+.column .slide input[type="range"] { height: 24px; }
+.column small { font-size: 13px; }
+.column .buttons button { min-height: 36px; padding: 0 12px; font-size: 14px; }
+.column .stay { min-height: 34px; font-size: 14px; }
+/* Words that are too long for a narrow column go on in a second line. */
+.column .choice label { max-width: 100%; }
+.column dl > div { flex-wrap: wrap; gap: 0 16px; }
+.column dt, .column dd { overflow-wrap: anywhere; }
+.column dd { margin-left: auto; }
+.grouped .numbers { border-top: 1px solid var(--line); padding-top: 8px; }
+.grouped .numbers .figure b { font-size: 1.7rem; }
+.grouped .numbers dl { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; margin-top: 4px; font-size: 13px; }
+.grouped .numbers dl > div { padding: 3px 0; gap: 8px; }
+@media (pointer: coarse) {
+  .column .choice span { min-height: 42px; }
+  .column .slide input[type="range"] { height: 40px; }
+  .column .buttons button, .groups button, select { min-height: 44px; }
+  select { font-size: 16px; }
+}
+.panel { padding: 24px var(--gutter) 0; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 0.9fr); gap: 28px clamp(28px, 4vw, 64px); max-width: 1500px; margin: 0 auto; align-items: start; }
+
+.controls { display: grid; gap: 10px; }
+.choice { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.choice legend { padding: 0; margin-bottom: 4px; font-size: 15px; color: var(--soft); }
+.choice label { position: relative; cursor: pointer; }
+.choice input { position: absolute; inset: 0; opacity: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
+.choice span { display: grid; place-items: center; min-height: 40px; padding: 0 13px; border: 1px solid var(--line); border-radius: var(--corner); font-size: 15px; white-space: nowrap; }
+.choice label:hover span { border-color: var(--soft); }
+.choice input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.choice input:focus-visible + span { outline: 2px solid var(--strong); outline-offset: 3px; }
+.slide { display: grid; grid-template-columns: minmax(0, 1fr) auto; font-size: 15px; color: var(--soft); }
+.slide output { color: var(--ink); font-variant-numeric: tabular-nums; }
+.slide input { grid-column: 1 / -1; width: 100%; height: 32px; margin: 0; background: none; -webkit-appearance: none; appearance: none; cursor: pointer; }
+.slide input::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: var(--edge); }
+.slide input::-moz-range-track { height: 3px; border-radius: 2px; background: var(--edge); }
+.slide input::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -9.5px; border-radius: 50%; background: var(--ink); border: 0; }
+.slide input::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--ink); border: 0; }
+.slide[hidden], .choice[hidden] { display: none; }
+.slide .exact { display: flex; align-items: center; gap: 6px; }
+.slide .exact input { width: 5.6em; height: 32px; padding: 0 8px; font: inherit; font-variant-numeric: tabular-nums; text-align: right; color: var(--ink); background: var(--well); border: 1px solid var(--edge); border-radius: var(--corner); -webkit-appearance: none; appearance: textfield; cursor: text; }
+.slide .exact input::-webkit-inner-spin-button { display: none; }
+.slide .exact span { min-width: 2.4em; }
+.off { opacity: 0.35; }
+@media (pointer: coarse) {
+  .slide input, .exact input, .field input, .stay label { height: 44px; }
+  .exact input, .stay .exact input, .field input, textarea { font-size: 16px; } /* any smaller and an iPhone zooms in on it */
+  .choice span { min-height: 44px; }
+}
+
+/* Staying at one time, under the settings. */
+.stay { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 15px; color: var(--soft); }
+.stay label { display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; }
+.stay input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var(--ink); }
+.exact { display: flex; align-items: center; gap: 6px; }
+.stay .exact input, .field input { width: 5.6em; height: 32px; padding: 0 8px; font: inherit; font-variant-numeric: tabular-nums; text-align: right; color: var(--ink); background: var(--well); border: 1px solid var(--edge); border-radius: var(--corner); -webkit-appearance: none; appearance: textfield; }
+.stay .exact input::-webkit-inner-spin-button, .field input::-webkit-inner-spin-button { display: none; }
+small { display: block; font-size: 14px; line-height: 1.45; color: var(--soft); }
+small:empty { display: none; }
+.stay small, .slide small, .choice small { grid-column: 1 / -1; flex-basis: 100%; }
+
+/* --- more to set and to read, and pictures and films to save: two parts that start out closed --- */
+.more { grid-column: 1 / -1; border-top: 1px solid var(--line); }
+details { border-bottom: 1px solid var(--line); }
+summary { padding: 14px 0; cursor: pointer; }
+summary:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
+.inside { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 24px clamp(28px, 4vw, 64px); padding: 4px 0 28px; align-items: start; }
+.inside h3 { margin: 0 0 12px; }
+.inside > div > p:first-child { margin-top: 0; }
+.inside .controls + button { margin-top: 12px; }
+.wide { grid-column: 1 / -1; }
+.field { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; font-size: 15px; color: var(--soft); }
+.field input { width: 8em; }
+textarea, .inside pre { width: 100%; margin: 0; padding: 10px 12px; font: 14px/1.5 var(--mono); color: var(--ink); background: var(--well); border: 1px solid var(--edge); border-radius: var(--corner); resize: vertical; }
+.inside pre { margin-top: 10px; border-color: var(--line); white-space: pre-wrap; overflow-wrap: anywhere; }
+.readings { width: 100%; border-collapse: collapse; font-size: 15px; }
+.readings th { padding: 6px 12px 6px 0; font-weight: 400; text-align: left; color: var(--soft); border-top: 1px solid var(--line); }
+.readings td { padding: 6px 0; text-align: right; font-variant-numeric: tabular-nums; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+progress { width: 100%; height: 6px; margin-top: 14px; accent-color: var(--ink); }
+.saving a { font-size: 15px; }
+.inside [hidden] { display: none; }
+
+.figure { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
+.figure b { font-size: 2.9rem; font-variant-numeric: tabular-nums lining-nums; }
+.figure > span { color: var(--soft); }
+.bar { position: relative; height: 8px; margin: 12px 0 14px; background: var(--trough); border-radius: 4px; }
+.bar i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--ink); border-radius: 4px; }
+.bar u { position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; background: var(--strong); }
+dl { margin: 10px 0 0; font-size: 15px; }
+dl > div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-top: 1px solid var(--line); }
+dl > div[hidden] { display: none; }
+dt { color: var(--soft); }
+dd { margin: 0; font-variant-numeric: tabular-nums; }
+.chart { width: 100%; height: 120px; margin-top: 10px; }
+.key { font-size: 14px; margin-top: 6px; }
+
+.notes { padding: 40px var(--gutter) 72px; border-top: 1px solid var(--line); max-width: 1500px; margin: 0 auto; }
+.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 0 clamp(28px, 4vw, 64px); }
+.columns p { font-size: 15px; }
+
+@media (max-width: 1000px) {
+  .top { grid-template-columns: minmax(0, 1fr); }
+  .motion { justify-self: start; }
+  .panel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .words { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .top { padding-top: 20px; gap: 6px; }
+  .stage { height: clamp(320px, 58svh, 560px); }
+  .panel { grid-template-columns: minmax(0, 1fr); padding-top: 18px; }
+  .buttons button, .qmkit-buttons button:not(.qmkit-sound) { padding: 0 12px; }
+  .qmkit-buttons { column-gap: 6px; }
+  .qmkit-buttons .qmkit-sound { width: 40px; } /* so that three buttons and this one fit in a row on most phones */
+}
+
+/* The way from a demo to the guide on using it elsewhere. */
+.use { padding: 0 var(--gutter) 32px; max-width: 1500px; margin: 0 auto; }
+
+/* --- a page made for a frame on another page: the picture fills what the frame leaves it --- */
+.embed { height: 100vh; display: flex; flex-direction: column; overflow: hidden; background: var(--paper); --gutter: 12px; }
+.embed main { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+.embed .stage { flex: 1 1 0; height: auto; min-height: 120px; }
+.embed .qmkit-caption { padding: 0 var(--gutter); max-width: none; font-size: 14px; }
+.embed .buttons.inline { padding: 0 var(--gutter) 4px; }
+.embed .controls { flex: 0 1 auto; max-height: 50%; overflow-y: auto; padding: 12px var(--gutter); grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px 28px; }
+.embed .more { flex: 0 1 auto; max-height: 50%; overflow-y: auto; padding: 0 var(--gutter); }
+.embed .inside .controls { max-height: none; padding: 0; overflow: visible; }
+.embed footer { padding: 4px var(--gutter) 6px; font-size: 13px; line-height: 1.4; }
+.embed footer[hidden] { display: none; }
+.embed footer a { color: var(--soft); }
+.embed footer a:hover { color: var(--ink); }
