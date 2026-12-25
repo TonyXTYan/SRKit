@@ -15,6 +15,7 @@ step "JavaScript build";  python3 -I tools/build_js.py
 step "binding tests";     node --expose-gc tools/test_js.js
 step "native and wasm32 agree to the bit"; node tools/bits.js
 step "worked examples match the oracle"; node tools/check_examples.js
+step "labs";              node --test --test-reporter=dot labs/tests/*.test.mjs
 step "API reference";     RUSTDOCFLAGS="-D warnings" cargo doc -q --workspace --no-deps --locked --exclude srkit-py
 
 printf '\nall checks passed\n'

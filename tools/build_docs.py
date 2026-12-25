@@ -25,7 +25,7 @@ TEMPLATE = """<!doctype html>
 <link rel="stylesheet" href="{up}docs.css">
 </head>
 <body>
-<nav><a href="{up}../">SRKit</a> · <a href="{up}index.html">Docs</a> · <a href="{up}conventions.html">Conventions</a>
+<nav><a href="{up}../">SRKit</a> · <a href="{up}index.html">Docs</a> · <a href="{up}labs.html">Labs</a> · <a href="{up}conventions.html">Conventions</a>
 · <a href="{up}rust/srkit_core/index.html">Rust</a> · <a href="{up}js/index.html">JavaScript</a>
 · <a href="{up}python.html">Python</a></nav>
 <main>
@@ -73,7 +73,7 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     (out / "docs.css").write_text(CSS, encoding="utf-8")
     docs = ROOT / "docs"
-    pages = {"index.md": None, "conventions.md": None, "performance.md": None}
+    pages = {"index.md": None, "labs.md": None, "conventions.md": None, "performance.md": None}
     for name in pages:
         (out / name.replace(".md", ".html")).write_text(page((docs / name).read_text(encoding="utf-8"), 0), encoding="utf-8")
     # pictures the pages link to (the performance charts, from bench/tools/plot_performance.py)

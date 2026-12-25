@@ -1,0 +1,87 @@
+// Puts a demo on its page: its picture with its buttons, and beside it the panel with whatever the demo brings of its own. The demo itself knows
+// nothing of this page, and this file knows nothing about any one demo. The rest of the page is there already, from tools/pages.mjs.
+
+import { movable } from "./apart.js";
+import { NAME } from "./kit/brand.js";
+import { mount } from "./kit/mount.js";
+import { panel } from "./kit/panel.js";
+
+/** Settings survive a reload, and a look at another demo, in this tab of the browser. */
+const store = {
+  read(name) {
+    try {
+      return JSON.parse(sessionStorage.getItem(`${NAME}-${name}`) ?? "{}");
+    } catch {
+      return {}; // no storage here, so the defaults stand
+    }
+  },
+  write(name, params) {
+    try {
+      sessionStorage.setItem(`${NAME}-${name}`, JSON.stringify(params));
+    } catch { /* as above */ }
+  },
+};
+/** Whether the reader has switched the sound of a demo off in this tab. From then on every demo starts silent, until they switch one on. */
+const muted = {
+  get now() {
+    try {
+      return sessionStorage.getItem("qmkit-muted") === "yes";
+    } catch {
+      return false;
+    }
+  },
+  set now(on) {
+    try {
+      sessionStorage.setItem("qmkit-muted", on ? "yes" : "no");
+    } catch { /* as above */ }
+  },
+};
+const box = (parent, name) => {
+  const e = Object.assign(document.createElement("div"), { className: name });
+  parent.append(e);
+  return e;
+};
+
+export function place(demo, section) {
+  const { name } = demo;
+  section.classList.add("split");
+  const stage = box(section, ["stage", demo.shape].filter(Boolean).join(" "));
+  // A demo that needs its sound starts with it and says so. All others are silent until the reader presses the loudspeaker.
+  const loud = Boolean(demo.sound?.needed) && !muted.now;
+  const options = { theme: document.documentElement?.dataset.theme, buttons: !demo.bare, watch: section, hint: loud, ...(loud && { sound: true }) };
+  let view;
+  const { [demo.sound?.setting]: was, ...before } = store.read(name); // a sound of the demo's own goes by the tab too
+  try {
+    view = mount(stage, demo, { ...options, params: before });
+  } catch {
+    stage.replaceChildren(); // settings kept from another version of the page
+    view = mount(stage, demo, options);
+  }
+  addEventListener("qmkit-theme", (e) => (view.theme = e.detail)); // the button in the row of demos: tools/look.mjs
+  view.on("sound", () => (muted.now = !view.sound));
+  const side = box(section, "beside");
+  const column = panel(view, side, { heading: "h1", column: true });
+  if (demo.tools) {
+    const own = box(column, "tools");
+    column.querySelector(".controls").after(own);
+    demo.tools(view, own);
+  }
+  movable(section, side, column.querySelector(".title"));
+  // Whoever opened the advanced part once has it open in every demo, until they close it.
+  const more = side.querySelector("details.advanced");
+  if (store.read("/advanced").open) more.open = true;
+  more.addEventListener("toggle", () => store.write("/advanced", { open: more.open }));
+  // Whatever changed them: a control, a preset, or something of the demo's own.
+  let kept = view.params;
+  view.on("frame", () => {
+    if (view.params !== kept) store.write(name, (kept = view.params));
+  });
+
+  // The row of demos scrolls sideways where it does not fit. Bring this one to its middle.
+  const here = document.querySelector('.tabs [aria-current="page"]');
+  if (here) {
+    const row = here.parentElement;
+    row.scrollLeft = here.offsetLeft - (row.clientWidth - here.offsetWidth) / 2;
+  }
+  return view;
+}

@@ -8,11 +8,13 @@ on:
   push:
     paths:
       - 'site/**'
+      - 'labs/**'
       - 'docs/**'
       - 'crates/**'
       - 'js/**'
       - 'tools/build_js.py'
       - 'tools/build_site.sh'
+      - 'tools/build_labs.sh'
       - 'tools/sitemap.py'
       - 'tools/previews_manifest.py'
       - 'tools/build_docs.py'

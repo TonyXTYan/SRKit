@@ -5,87 +5,95 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SRKit: special relativity from closed forms</title>
 <meta name="description" content="SRKit is a special-relativity engine in Rust, with WebAssembly and Python bindings: piecewise-analytic worldlines, exact proper time, light-cone queries, an exact integer clock, flat ΛCDM and general-relativity scalars. With the demos built on it.">
-<meta name="color-scheme" content="dark light">
+<!-- labs: head -->
 <style>
-  :root {
-    --bg: #0d0f14; --panel: #151922; --line: #262c3a; --text: #e6e4dc; --muted: #9a9a92;
-    --accent: #6fb0ff; --warm: #ff8fb1; --ok: #8fd694;
-    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  }
-  @media (prefers-color-scheme: light) {
-    :root { --bg: #f7f6f2; --panel: #ffffff; --line: #dedcd3; --text: #1a1a19; --muted: #5f5e58;
-            --accent: #1f6fd1; --warm: #c0396b; --ok: #2f7d3a; }
-  }
-  * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; }
-  body { margin: 0; background: var(--bg); color: var(--text);
-         font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
-  main { max-width: 860px; margin: 0 auto; padding: 0 20px 64px; }
-  a { color: var(--accent); }
-  h1 { font-size: 2.4rem; line-height: 1.1; margin: 0 0 8px; letter-spacing: -0.02em; }
-  h2 { font-size: 1.35rem; margin: 48px 0 12px; padding-top: 12px; border-top: 1px solid var(--line); }
-  h3 { font-size: 1.05rem; margin: 0 0 4px; }
-  p, ul { margin: 0 0 12px; }
+  /* The labs' style sheet, lab/style.css, dresses the whole page. This is what the rest of it needs besides. */
+  :root { --panel: var(--well); --muted: var(--soft); --accent: var(--ink); }
+  .shift { display: inline-block; width: 84px; height: 9px; border-radius: 5px; margin: 0 4px; vertical-align: 1px; }
+  .moved { margin: 0 var(--gutter) 20px; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--corner); color: var(--soft); font-size: 15px; }
+  .moved strong { color: var(--ink); font-weight: 500; }
+  .library { max-width: calc(900px + 2 * var(--gutter)); margin: 0 auto; padding: 0 var(--gutter) 64px; }
+  .library > section { padding: 40px 0 0; scroll-margin-top: 40px; }
+  .library > section > h2, .library > section > p { max-width: none; margin-inline: 0; padding: 0; }
+  .library > section > p { max-width: 68ch; }
+  .library > section:last-child { padding-bottom: 0; }
+  .library ul { margin: 12px 0; padding-left: 1.2em; color: var(--soft); }
+  .library li { margin-top: 8px; }
+  .library b, .library figcaption b { color: var(--ink); font-weight: 500; }
+  .library .muted { font-size: 15px; }
   code, pre { font-family: var(--mono); font-size: 0.88em; }
-  pre { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; overflow-x: auto; }
-  .muted { color: var(--muted); }
+  code { color: var(--ink); overflow-wrap: anywhere; }
+  pre { background: var(--panel); border: 1px solid var(--line); border-radius: var(--corner); padding: 12px 14px; overflow-x: auto; }
+  pre code { overflow-wrap: normal; }
   .small { font-size: 0.9rem; }
-  header { padding: 48px 0 8px; }
-  .lede { font-size: 1.15rem; max-width: 46em; }
-  .links { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 14px; }
-  .moved { margin: 20px 0 0; padding: 12px 16px; border: 1px solid var(--warm); border-radius: 8px; background: var(--panel); }
-  .moved strong { color: var(--warm); }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
-  .card p { margin: 0 0 8px; font-size: 0.95rem; }
-  .card .go { font-size: 0.95rem; }
-  .tag { display: inline-block; font-size: 0.75rem; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--line);
-         color: var(--muted); margin-left: 6px; vertical-align: 2px; }
-  .tag.live { color: var(--ok); border-color: var(--ok); }
-  table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
-  th, td { text-align: left; vertical-align: top; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); }
-  th { color: var(--muted); font-weight: 600; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 14px; margin-top: 16px; }
+  .tile { background: var(--panel); border: 1px solid var(--line); border-radius: var(--corner); padding: 16px; }
+  .tile h3 { margin: 0; }
+  .tile p { font-size: 15px; }
+  .tag { display: inline-block; font: 12px var(--sans); padding: 1px 8px; border-radius: 99px; border: 1px solid var(--line); color: var(--soft); margin-left: 6px; vertical-align: 2px; }
+  .tag.live { color: var(--ink); border-color: var(--soft); }
+  .wide-table { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; margin-top: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 7px 10px 7px 0; border-bottom: 1px solid var(--line); }
+  th { color: var(--soft); font-weight: 500; }
   td code { white-space: nowrap; }
-  .calc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
-  .calc label { display: block; font-size: 0.95rem; margin: 0 0 10px; }
-  .calc select, .calc input[type=range] { width: 100%; margin-top: 4px; font: inherit; }
-  .calc select { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
-  .out { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 8px; }
-  .out div { border-left: 3px solid var(--accent); padding-left: 10px; }
-  .out b { display: block; font-size: 1.4rem; font-variant-numeric: tabular-nums; }
-  .out span { font-size: 0.85rem; color: var(--muted); }
+  .calc { background: var(--panel); border: 1px solid var(--line); border-radius: var(--corner); padding: 16px; margin-top: 16px; }
+  .calc label { display: block; font-size: 15px; margin: 0 0 10px; }
+  .calc select, .calc input[type=range] { width: 100%; margin-top: 4px; }
+  .calc input[type=range] { accent-color: var(--ink); }
+  .out { flex: initial; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 8px; padding: 0; }
+  .out div { border-left: 2px solid var(--soft); padding-left: 10px; }
+  .out b { display: block; font: 500 1.7rem/1.2 var(--serif); font-variant-numeric: tabular-nums lining-nums; }
+  .out span { font-size: 14px; color: var(--soft); }
   figure { margin: 0; }
-  figure img { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); }
-  figure video { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); background: #0d0f14; }
-  .clips { display: grid; gap: 26px; }
-  figcaption { font-size: 0.88rem; color: var(--muted); margin-top: 6px; }
-  footer { margin-top: 48px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 0.88rem; color: var(--muted); }
+  figure img { width: 100%; height: auto; border-radius: var(--corner); border: 1px solid var(--line); }
+  figure video { display: block; width: 100%; height: auto; border-radius: var(--corner); border: 1px solid var(--line); background: #000000; }
+  .clips { display: grid; gap: 26px; margin-top: 16px; }
+  figcaption { font-size: 14px; color: var(--soft); margin-top: 6px; }
+  [data-theme="dark"] .when-light, [data-theme="light"] .when-dark { display: none; }
+  .picture .live { position: absolute; inset: 0; }
+  .foot { margin-top: 48px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; color: var(--soft); }
 </style>
 </head>
 <body>
-<main>
+<header class="top">
+<h1>SRKit</h1>
+<p>Special relativity in <!-- labs: count --> labs, worked out in your browser while you watch. Colour is the Doppler shift
+<!-- labs: colours --> of light that reaches you, red for lower and blue for higher. White and grey are what is measured.</p>
+<button class="motion" type="button" hidden>Pause the pictures</button>
+</header>
 
-<header>
-  <h1>SRKit</h1>
-  <p class="lede">Special relativity in 3+1 Minkowski spacetime, from closed forms: piecewise-analytic worldlines,
+<div class="moved" id="navigator-moved">
+  <strong>Looking for the Relativistic Navigator?</strong> This address used to open it. On 15 December 2026 it
+  moved to its own repository, <a href="https://github.com/TonyXTYan/demo_SRKit_Navigator">demo_SRKit_Navigator</a>.
+  Its page is now <a href="https://tonyxtyan.github.io/demo_SRKit_Navigator/">tonyxtyan.github.io/demo_SRKit_Navigator</a>.
+</div>
+
+<div class="head">
+<nav class="kinds" aria-label="SRKit">
+<!-- labs: kinds -->
+<a href="#library">The library</a>
+<a href="#clips">Clips</a>
+<a href="#built-with">Built with it</a>
+<a class="link" href="docs/index.html">Documentation</a>
+<a class="link" href="https://github.com/TonyXTYan/SRKit">Code on GitHub</a>
+</nav>
+<!-- labs: button -->
+</div>
+
+<main>
+<!-- labs: grid -->
+<div class="library">
+
+<section id="library">
+  <h2>The library behind them</h2>
+  <p>SRKit is special relativity in 3+1 Minkowski spacetime, from closed forms: piecewise-analytic worldlines,
   exact proper time, light-cone queries, an exact integer clock, flat ΛCDM seen from inside, and a small set of
   general-relativity scalars. Written in Rust, with WebAssembly (JavaScript) and Python bindings, and checked
   against an independent table of reference numbers.</p>
-  <p class="muted small">Version 0.3.0. MIT licence. Not yet on crates.io, npm or PyPI.</p>
-  <div class="links">
-    <a href="https://github.com/TonyXTYan/SRKit">Code on GitHub</a>
-    <a href="https://github.com/TonyXTYan/SRKit#readme">README</a>
-    <a href="docs/index.html">Documentation</a>
-    <a href="#clips">Clips</a>
-    <a href="#built-with">Demos built with it</a>
-    <a href="#try">Try it in this page</a>
-  </div>
-  <div class="moved" id="navigator-moved">
-    <strong>Looking for the Relativistic Navigator?</strong> This address used to open it. On 15 December 2026 it
-    moved to its own repository, <a href="https://github.com/TonyXTYan/demo_SRKit_Navigator">demo_SRKit_Navigator</a>.
-    Its page is now <a href="https://tonyxtyan.github.io/demo_SRKit_Navigator/">tonyxtyan.github.io/demo_SRKit_Navigator</a>.
-  </div>
-</header>
+  <p class="muted">Version 0.3.0. MIT licence. Not yet on crates.io, npm or PyPI.
+  The <a href="https://github.com/TonyXTYan/SRKit#readme">README</a> has the APIs, the units and the limits.</p>
+</section>
 
 <section id="try">
   <h2>Try it: a ride at constant proper acceleration</h2>
@@ -117,29 +125,29 @@
 
 <section id="does">
   <h2>What it does</h2>
-  <div class="grid">
-    <div class="card"><h3>Worldlines without stepping</h3>
+  <div class="tiles">
+    <div class="tile"><h3>Worldlines without stepping</h3>
       <p>Each segment (rest, inertial, hyperbolic, steered thrust, rocket burn with falling mass, circular, light-like)
       gives position, velocity and proper time as explicit functions of time, and the inverse. Rapidity is the state,
       so a ride at γ = 10⁶ keeps every digit.</p></div>
-    <div class="card"><h3>Light cones</h3>
+    <div class="tile"><h3>Light cones</h3>
       <p>What an observer sees of a worldline, and when light from an event reaches one, as the unique root of an
       increasing function. An accelerating ship's horizon is found in closed form, so "never" is an answer.</p></div>
-    <div class="card"><h3>Itineraries</h3>
+    <div class="tile"><h3>Itineraries</h3>
       <p>Rides that join with no jump in velocity: boost, coast with a speed cap, brake; entering and leaving circular
       orbits; round trips with stopovers; where a ship can reach on a proper-time budget.</p></div>
-    <div class="card"><h3>What a traveller sees</h3>
+    <div class="tile"><h3>What a traveller sees</h3>
       <p>Aberration and Doppler in a ship's axes, the apparent rate of a distant clock, boosts by a rapidity vector,
       radar coordinates, the Rindler horizon, diffraction and link budgets.</p></div>
-    <div class="card"><h3>Exact time and causality</h3>
+    <div class="tile"><h3>Exact time and causality</h3>
       <p>Time is an integer tick count, 384 to 1,024 bits, with the tick and the spatial grid chosen by the
       application. "Has this signal arrived by tick n?" is decided in integers, with no rounding.</p></div>
-    <div class="card"><h3>Cosmology and gravity</h3>
+    <div class="tile"><h3>Cosmology and gravity</h3>
       <p>Flat ΛCDM in closed form (scale factor, conformal time, event horizon, last contact, Hubble drag), and
       Schwarzschild and Kerr scalars: time dilation, ISCO, Shapiro delay, deflection, Hawking radiation.</p></div>
   </div>
 
-  <table style="margin-top:18px">
+  <div class="wide-table"><table style="margin-top:18px">
     <tr><th>Crate</th><th>What it is</th></tr>
     <tr><td><code>srkit-core</code></td><td>Segments, worldlines, light cones, itineraries, optics, rockets, horizons, the exact clock and causal predicates (<code>no_std</code>)</td></tr>
     <tr><td><code>srkit-flrw</code></td><td>Flat ΛCDM in closed form (<code>no_std</code>)</td></tr>
@@ -149,7 +157,7 @@
     <tr><td><code>srkit-edu</code></td><td>Minkowski diagrams as deterministic SVG (the two below)</td></tr>
     <tr><td><code>srkit-wasm</code></td><td>The WebAssembly binding, with a JavaScript loader and TypeScript types (core, cosmology, gravity)</td></tr>
     <tr><td><code>srkit-py</code></td><td>The Python binding (PyO3; the core)</td></tr>
-  </table>
+  </table></div>
 </section>
 
 <section id="exact-time">
@@ -159,13 +167,13 @@
   (128-bit: at a one-metre grid, 1.8 × 10<sup>22</sup> light-years each way). Adding, subtracting, comparing and deciding causality are integer
   operations, so nothing is lost however far from the epoch an event lies. The application picks the width, the tick
   and the grid; light moves at exactly 299,792,458 m/s, or at a slower whole speed for a game world.</p>
-  <table>
+  <div class="wide-table"><table>
     <tr><th>Width</th><th>Tick 1 ms</th><th>Tick 1 ns</th><th>Tick 1 ps</th></tr>
     <tr><td>384 bits</td><td>1.2 × 10<sup>105</sup> yr</td><td>1.2 × 10<sup>99</sup> yr</td><td>1.2 × 10<sup>96</sup> yr</td></tr>
     <tr><td>512 bits</td><td>4.2 × 10<sup>143</sup> yr</td><td>4.2 × 10<sup>137</sup> yr</td><td>4.2 × 10<sup>134</sup> yr</td></tr>
     <tr><td>768 bits</td><td>4.9 × 10<sup>220</sup> yr</td><td>4.9 × 10<sup>214</sup> yr</td><td>4.9 × 10<sup>211</sup> yr</td></tr>
     <tr><td>1,024 bits</td><td>5.7 × 10<sup>297</sup> yr</td><td>5.7 × 10<sup>291</sup> yr</td><td>5.7 × 10<sup>288</sup> yr</td></tr>
-  </table>
+  </table></div>
   <p class="muted small">How far each clock reaches before it overflows (2<sup>bits</sup> ticks, in Julian years).</p>
   <ul>
     <li><b>One millisecond at 10<sup>100</sup>.</b> An epoch 10<sup>100</sup> ms out, plus one millisecond, differs from it
@@ -187,7 +195,7 @@
   <h2>Speed</h2>
   <p>Exactness costs something, and here is how much. The check below asks whether light from an emission tick has
   reached a point at Proxima's distance, at an epoch 10<sup>100</sup> years out, timed on one core of a cloud machine.</p>
-  <table>
+  <div class="wide-table"><table>
     <tr><th>Number type</th><th>Runs in</th><th>ns per check</th></tr>
     <tr><td>Double (<code>f64</code>)</td><td>Rust</td><td>2.5, but wrong: at this epoch it sees no time pass</td></tr>
     <tr><td>SRKit, 384-bit</td><td>Rust</td><td>38</td></tr>
@@ -196,7 +204,7 @@
     <tr><td><code>int</code> / <code>gmpy2</code> (GMP) / <code>mpmath</code></td><td>Python</td><td>270 / 370 / 6,700</td></tr>
     <tr><td>SRKit, 384-bit</td><td>WebAssembly</td><td>130</td></tr>
     <tr><td><code>BigInt</code></td><td>JavaScript</td><td>220</td></tr>
-  </table>
+  </table></div>
   <p>So SRKit is exact at about 15 times the cost of a double, and about 5 times faster than a general big-integer
   library in Rust. In V8, the engine of Chrome and Node (measured in Node), it is about 1.7 times faster than JavaScript's <code>BigInt</code>.</p>
   <p>Drawing needs the event on each moving body whose light reaches the eye now. For a ship's 17-segment worldline
@@ -217,13 +225,13 @@
   <p>The rest is prototyped in <code>bench/</code> and not yet in the crates: explicit SIMD, and GPU kernels in Metal
   and WebGPU in <code>f32</code>. On a MacBook Pro with an Apple M5 Max (18 CPU cores, 40-core GPU), in Chrome 159
   and Safari 27.2, per pass at a million items:</p>
-  <table>
+  <div class="wide-table"><table>
     <tr><th>Work, 10<sup>6</sup> items</th><th>Fastest CPU path</th><th>GPU</th></tr>
     <tr><td>Aberration and Doppler of stars</td><td>1.0–1.1 ms (WebAssembly SIMD, one core); 0.25 ms (native, 18 cores)</td><td>0.034–0.049 ms</td></tr>
     <tr><td>Gravity, every pair (direct sum)</td><td>47 s (18 cores, SIMD)</td><td>2.9–3.7 s Metal; 4.0–4.4 s WebGPU</td></tr>
     <tr><td>Barnes–Hut tree build</td><td>132–175 ms (one core)</td><td>0.9 ms Metal; 1.1 ms Chrome; 2.2 ms Safari</td></tr>
     <tr><td>A whole gravity step: tree, forces, move</td><td></td><td>6.2 ms Metal; 7.4 ms Chrome; 12.2 ms Safari</td></tr>
-  </table>
+  </table></div>
   <p>So a million gravitating bodies fit a 120 Hz frame in Metal and Chrome when spread evenly, and a 60 Hz frame when
   clustered (9.8 ms in Metal). On one core, explicit SIMD runs the gravity pair loop 3.4–3.6 times faster than
   SRKit's own <code>f64</code> loop in <code>f32</code> lanes (on the M5 Max), and about 1.5 times faster in
@@ -291,19 +299,15 @@
 
 <section id="diagrams">
   <h2>Diagrams it draws</h2>
-  <div class="grid">
+  <div class="tiles">
     <figure>
-      <picture>
-        <source srcset="figures/twins-dark.svg" media="(prefers-color-scheme: dark)">
-        <img src="figures/twins-light.svg" alt="Spacetime diagram of the twin paradox: a one-gravity round trip to Proxima Centauri." width="720" height="751">
-      </picture>
+      <img class="when-dark" src="figures/twins-dark.svg" alt="Spacetime diagram of the twin paradox: a one-gravity round trip to Proxima Centauri." loading="lazy">
+      <img class="when-light" src="figures/twins-light.svg" alt="Spacetime diagram of the twin paradox: a one-gravity round trip to Proxima Centauri." loading="lazy">
       <figcaption>The twin paradox at one gravity, to Proxima Centauri and back. <code>srkit-edu</code>, built with this page.</figcaption>
     </figure>
     <figure>
-      <picture>
-        <source srcset="figures/chase-dark.svg" media="(prefers-color-scheme: dark)">
-        <img src="figures/chase-light.svg" alt="Spacetime diagram of a light signal chasing a ship that holds one gravity, with the horizon behind it." loading="lazy">
-      </picture>
+      <img class="when-dark" src="figures/chase-dark.svg" alt="Spacetime diagram of a light signal chasing a ship that holds one gravity, with the horizon behind it." loading="lazy">
+      <img class="when-light" src="figures/chase-light.svg" alt="Spacetime diagram of a light signal chasing a ship that holds one gravity, with the horizon behind it." loading="lazy">
       <figcaption>Light chasing a ship that holds one gravity: the horizon behind it. <code>srkit-edu</code>.</figcaption>
     </figure>
   </div>
@@ -323,34 +327,34 @@
 
 <section id="built-with">
   <h2>Built with SRKit</h2>
-  <div class="grid">
-    <div class="card">
+  <div class="tiles">
+    <div class="tile">
       <h3>Slow-light first person <span class="tag live">live</span></h3>
       <p>Fly a ship with six degrees of freedom where light is slow: the view folds forward, shifts colour and
       brightens ahead. Planes, space, a real sky, clocks, collisions, shooting at light speed. Runs in the browser and in VR.</p>
       <p class="go"><a href="https://tonyxtyan.github.io/demo_SRKit_first_person/">Open it</a></p>
       <p class="muted small">Its Lorentz frames, bodies, collisions and shots are in <code>srkit-core</code>.</p>
     </div>
-    <div class="card">
+    <div class="tile">
       <h3>Relativistic Navigator <span class="tag live">live</span></h3>
       <p>Plan a ride at constant acceleration to a real star, the Galactic centre or Andromeda, and see the clocks,
       sky, maps and spacetime charts as the traveller would. 9,715 real stars.</p>
       <p class="go"><a href="https://tonyxtyan.github.io/demo_SRKit_Navigator/">Open it</a> ·
       <a href="https://github.com/TonyXTYan/demo_SRKit_Navigator">Source</a></p>
     </div>
-    <div class="card">
+    <div class="tile">
       <h3>A first course in special relativity <span class="tag live">live</span></h3>
       <p>Lessons and a talk, "How far could you go in one lifetime?", written in LaTeX with
       <a href="https://github.com/TonyXTYan/TeXCast">TeXCast</a>: SRKit draws the spacetime diagrams and the live scenes.</p>
       <p class="go"><a href="https://tonyxtyan.github.io/demo_TeXCast_SRKit/">Open the course</a> ·
       <a href="https://tonyxtyan.github.io/demo_TeXCast_SRKit/showcase/showcase.html">the talk</a></p>
     </div>
-    <div class="card">
+    <div class="tile">
       <h3>The Special Relativity Game <span class="tag">in development</span></h3>
       <p>An idle game that runs from a space start-up in the 2000s to the heat death of the universe, under real
       special relativity. SRKit is its engine; the game is not public yet.</p>
     </div>
-    <div class="card">
+    <div class="tile">
       <h3>A 2D relativity sandbox <span class="tag">coming</span></h3>
       <p>A puzzle board where you place pieces and press Run, and each level is won by events every frame agrees on:
       a detector clicks, two pulses meet, a clock reads a set value. Planned; its name is not settled.</p>
@@ -370,13 +374,15 @@ python3 -I tools/build_js.py      # dist/srkit.js, srkit.wasm, srkit.d.ts</code>
   <p>The <a href="https://github.com/TonyXTYan/SRKit#readme">README</a> has the Rust and Python APIs, the units, and the known limits.</p>
 </section>
 
-<footer>
+<footer class="foot">
   SRKit by Tony Yan, MIT licence. Code and text were written with
   <a href="https://claude.com/claude-code">Claude Code</a>, directed and reviewed by Tony Yan.
   <span id="build"></span>
 </footer>
 
+</div>
 </main>
+<script type="module" src="lab/front.js"></script>
 <script src="srkit.js"></script>
 <script>
 (function () {
