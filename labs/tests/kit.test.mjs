@@ -9,6 +9,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { $, frames, observers, parse, run as pass, settle as watch } from "./page.mjs";
+import SR from "../srkit.js";
 import { demos, find } from "../all.js";
 import { mount } from "../index.js";
 import { panel } from "../kit/panel.js";
@@ -174,4 +175,27 @@ test("the files that are QMKit's are as labs/tools/from_qmkit.mjs made them", ()
   for (const file of readdirSync(`${labs}kit`)) assert.ok(known.has(`kit/${file}`), `kit/${file} is neither QMKit's nor known`);
   assert.equal(find("nothing"), undefined);
   assert.equal(inTurn([1]).length, 1);
+});
+
+test("no lab asks a worldline for anything once it has let go of it: SRKit then answers with whatever it worked out last", () => {
+  const { from } = SR.Worldline;
+  let freed = 0;
+  SR.Worldline.from = (...given) => {
+    const line = from(...given);
+    const free = line.free.bind(line);
+    let { h } = line;
+    let gone = false;
+    Object.defineProperty(line, "h", { get: () => (assert.ok(!gone, "a worldline that was let go of"), h), set: (v) => { h = v; } });
+    line.free = () => { if (!gone) { free(); gone = true; freed++; } };
+    return line;
+  };
+  try {
+    for (const demo of demos) for (const params of [{}, ...Object.values(demo.presets ?? {})]) {
+      const it = new Run(demo, params, { seed: 1 });
+      sound(demo, it, demo.name);
+      it.advance(1);
+      sound(demo, it, demo.name);
+    }
+  } finally { SR.Worldline.from = from; }
+  assert.ok(freed > 0);
 });

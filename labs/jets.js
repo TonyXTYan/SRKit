@@ -17,19 +17,14 @@ export function look(speed, angle) {
   const V = [speed * Math.sin(angle), speed * Math.cos(angle), 0];
   const cloud = SR.Worldline.from([SR.seg.mk.lin(0, 1e3, [0, 0, 0], V)], 0, 0);
   const us = [0, AWAY, 0];
-  // When light of the time t gets to us, counted from when the first did.
-  const arrives = (t) => {
-    const { X } = cloud.at(t);
-    // |us − X| − AWAY, written so that it keeps its digits.
-    const far = (X[0] ** 2 + X[1] ** 2 - 2 * X[1] * AWAY) / (Math.hypot(us[0] - X[0], us[1] - X[1]) + AWAY);
-    return t + far;
-  };
-  const D = SR.optics.playback([0, 0, 0], [0, -1, 0], V);
-  const [t1] = [YEARS];
-  const across = cloud.at(t1).X[0] / arrives(t1);
+  const { X } = cloud.at(YEARS);
   cloud.free();
-  return { V, arrives, across, D };
+  // When the last light gets to us, counted from when the first did. The way it has less to go is |us − X| − AWAY, written so that it keeps its digits.
+  const last = YEARS + (X[0] ** 2 + X[1] ** 2 - 2 * X[1] * AWAY) / (Math.hypot(us[0] - X[0], us[1] - X[1]) + AWAY);
+  const across = X[0] / last;
+  return { V, last, across, D: SR.optics.playback([0, 0, 0], [0, -1, 0], V) };
 }
+
 class Jet {
   t = 0;
   constructor(params) { this.set(params); }
@@ -37,7 +32,6 @@ class Jet {
     const share = this.it ? this.t / this.end : 0;
     this.params = params;
     this.it = look(params.speed, params.angle * DEGREE);
-    this.last = this.it.arrives(YEARS);
     this.t = share * this.end;
     return true;
   }
@@ -47,10 +41,10 @@ class Jet {
   advance(by) { this.seek(this.t + by); }
   frame() {
     const { t, it, params: { speed, angle } } = this;
-    const { V, arrives, across, D } = it;
+    const { V, last, across, D } = it;
     const now = Math.min(t, YEARS);
-    const flashes = Array.from({ length: YEARS / EVERY + 1 }, (_, i) => ({ t: i * EVERY, X: V.map((v) => v * i * EVERY), at: arrives(i * EVERY) }));
-    return { t, X: V.map((v) => v * now), V, across, D, flashes, last: this.last, speed, angle };
+    const flashes = Array.from({ length: YEARS / EVERY + 1 }, (_, i) => ({ t: i * EVERY, X: V.map((v) => v * i * EVERY) }));
+    return { t, X: V.map((v) => v * now), V, across, D, flashes, last, speed, angle };
   }
 }
 

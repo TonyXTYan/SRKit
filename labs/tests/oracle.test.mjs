@@ -432,6 +432,8 @@ test("jets: a cloud seems to cross the sky at v sin θ/(1 − v cos θ), which i
     const it = look(v, deg * DEGREE);
     near(it.across, (v * Math.sin(deg * DEGREE)) / (1 - v * Math.cos(deg * DEGREE)), 2e-6, "from ten million light-years");
     near(it.D, 1 / (gammaOf(v) * (1 - v * Math.cos(deg * DEGREE))), 1e-9);
+    const { frame } = at("jets", { speed: v, angle: deg }, 3);
+    near(frame.last, 10 * (1 - v * Math.cos(deg * DEGREE)), 2e-5, "ten years of flight, as we see them");
   }
   near(look(0.98, Math.acos(0.98)).across, 0.98 * gammaOf(0.98), 1e-5);
 });
