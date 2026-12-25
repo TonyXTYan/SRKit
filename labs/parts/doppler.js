@@ -23,6 +23,15 @@ export function shift(D, theme, { light = 1, alpha = 1 } = {}) {
   const [r, g, b] = oklch(L, 0.17 * Math.abs(x) ** 0.55 * Math.min(light, 1), x > 0 ? HUES.up : HUES.down);
   return `rgb(${r} ${g} ${b}${alpha === 1 ? "" : ` / ${+alpha.toFixed(3)}`})`;
 }
+/** The same colours as bytes for a picture made of pixels: `n` steps of light, from none to `most`, three numbers each. */
+export function shades(D, theme, n, most = 1.25) {
+  const x = Math.min(Math.max(Math.log2(D) / FULL, -1), 1);
+  const [paper, usual] = theme.light ? [1, 0.56] : [0, 0.75];
+  return Array.from({ length: n }, (_, i) => {
+    const light = (most * i) / (n - 1);
+    return oklch(Math.min(Math.max(paper + (usual - paper) * light, 0), 1), 0.17 * Math.abs(x) ** 0.55 * Math.min(light, 1), x > 0 ? HUES.up : HUES.down);
+  });
+}
 /** The same colour as light on a solid thing, whose lightness goes from 0 to 1 whatever the paper is, as in a photograph. */
 export function lit(D, lightness) {
   const x = Math.min(Math.max(Math.log2(D) / FULL, -1), 1);
