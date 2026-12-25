@@ -13,7 +13,7 @@ import SR from "./srkit.js";
 const { units } = SR;
 const SUN = units.GM_SUN / units.C ** 2 / units.R_SUN; // GM/(Rc²)
 /** GM/(Rc²) of the stars to pick from. Sirius B has 1.018 of the Sun's mass in 0.0081 of its radius, and the neutron star 1.4 in 12 km. */
-const STARS = { sun: SUN, dwarf: (1.018 / 0.0081) * SUN, neutron: (1.4 * units.GM_SUN) / units.C ** 2 / 12e3 };
+export const STARS = { sun: SUN, dwarf: (1.018 / 0.0081) * SUN, neutron: (1.4 * units.GM_SUN) / units.C ** 2 / 12e3 };
 const FAN = [1, 1.5, 2.1, 2.9, 3.9, 5.1]; // of the ray that just touches the star
 const WIDE = 6.5; // star radii that are shown on either side
 const STEPS = 120;
@@ -24,9 +24,14 @@ const nice = (v) => {
   const ten = 10 ** Math.floor(Math.log10(v));
   return Math.max(1, [1, 2, 5, 10].findLast((n) => n * ten <= v) * ten);
 };
+/**
+ * The `b` of the ray that just clears the star, both as SRKit has it and in general relativity. Near a heavy star the second has to aim up to 1.6%
+ * wider, and without that the dashed line would go through the star.
+ */
+export const clear = (R) => Math.max(graze(R), exact.graze(exact.areal(R)));
 /** Where the light of a ray is, from when the outermost ray's comes into the picture, at the same times for every ray. All set out together. */
 function follow(b, R, order) {
-  const outer = FAN.at(-1) * graze(R);
+  const outer = FAN.at(-1) * clear(R);
   const from = 1e3 * Math.max(outer, 1e3);
   const start = sync(outer, R, from);
   const ray = new Ray(b, { order, from });
@@ -66,7 +71,7 @@ export const weightOf = ({ star, weight }) => STARS[star] ?? weight;
 /** All about one ray, `pass` times as far out as the one that just touches. */
 export function ray(x, pass) {
   const R = 1 / x;
-  const touch = graze(R);
+  const touch = clear(R);
   const b = touch * pass;
   const it = { b, touch, patch: bend(b), newton: bend(b, 0), exact: exact.bend(b), first: 4 / b };
   return { ...it, off: it.patch / it.exact - 1, near: exact.closest(b) - 1 };
@@ -88,7 +93,7 @@ class Starlight {
     const R = 1 / x;
     if (x !== this.x) { // a new star
       this.x = x;
-      const touch = graze(R);
+      const touch = clear(R);
       const most = bend(touch);
       this.larger = most > 0.12 ? 1 : nice(0.45 / most);
       this.fan = FAN.map((k) => follow(touch * k, R, 1));

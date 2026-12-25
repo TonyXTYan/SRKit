@@ -128,6 +128,17 @@ test("bend: the eclipse of 1919, and a neutron star that the correction is not g
   const it = run("bend", { star: "neutron", pass: 1 }, { seed: 1 });
   assert.ok(it.frame.off < -0.1 && /No/.test(it.demo.tell(it.frame, it.params).rows.at(-1)[1]));
 });
+test("bend: no ray that can be picked goes through the star, by the correction or in general relativity", async () => {
+  const { STARS, clear } = await import("../bend.js");
+  for (const x of [0.002, 0.02, 0.05, 0.1, 0.12, 0.15, 0.17, 0.2, ...Object.values(STARS)]) {
+    const [R, b] = [1 / x, clear(1 / x)];
+    const [ours, theirs] = [closest(b), exact.closest(b) - 1];
+    assert.ok(Math.min(ours, theirs) >= R * (1 - 1e-8), `${x}: ${ours / R} and ${theirs / R}`);
+    near(Math.min(ours, theirs), R, 1e-8, "and one of them touches it");
+  }
+  const { paths } = run("bend", { star: "own", weight: 0.2, pass: 1 }, { seed: 1 }).frame;
+  for (const path of [paths.patch, paths.exact]) assert.ok(Math.min(...path.map(([x, y]) => Math.hypot(x, y))) > 1 - 1e-8);
+});
 const { rates } = await import("../orbiter.js");
 test("orbiter: the clocks of satellite navigation gain 38.5 µs a day, 45.7 by height less 7.2 by speed, and the Space Station's lose 25", () => {
   const day = 86400e6;
@@ -142,6 +153,9 @@ test("orbiter: they agree at one and a half radii, and the exact rate is √(1 �
     const it = rates(world, 1.5);
     assert.ok(Math.abs(it.true) < 1e-12 && Math.abs(it.both) < 0.1 * it.height, world);
   }
+  // The correction's sum is 0 there only to first order.
+  near(rates("neutron", 1.5).both * 86400, 526.64, 1e-4);
+  assert.ok(Math.abs(rates("neutron", 1.4547).both) < 1e-5);
   const m = (1.4 * units.GM_SUN) / units.C ** 2;
   near(rates("neutron", 4).true, Math.sqrt(1 - (3 * m) / 48e3) / Math.sqrt(1 - (2 * m) / 12e3) - 1, 1e-9);
   near(rates("earth", 4).both, rates("earth", 4).true, 3e-9, "Earth");

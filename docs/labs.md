@@ -404,6 +404,8 @@ Newton's pull alone has the 1 and not the v², and so half of it: Soldner had th
 
 The lab doesn't use these. It sends the ray and measures its angle.
 
+The nearest ray to pick just clears the star both ways. Outside a star of radius R in harmonic distance, general relativity's has b = (R + 1)/√(1 − 2/(R + 1)) in units of GM/c², up to 1.6% wider than the correction's at the heaviest star here. With the smaller of the two the dashed line would go through the star.
+
 Sirius B is taken as 1.018 of the Sun's mass in 0.0081 of its radius, and the neutron star as 1.4 of the Sun's mass in 12 km. Turns that are too small to see are drawn larger, and the picture says by how much.
 
 SRKit: `gravity.Nbody` with `order` 1 for the correction and 0 for Newton's pull alone, `advance`.
@@ -464,7 +466,7 @@ A clock that moves at v runs at 1/γ, which is about 1 − v²/2: special relati
 Low down that is a loss and high up a gain, and it is zero at r = 1.5 R, whatever the body. A satellite for navigation, 26,560 km from the middle of the Earth, loses 7.2 µs a day by its speed and gains 45.7 by its height.
 Light goes 11.5 km in the 38.5 µs that are left.
 
-General relativity has √(1 − 3GM/r)/√(1 − 2GM/R) for the ratio of the two clocks, which is 1 at the same r = 1.5 R.
+General relativity has √(1 − 3GM/r)/√(1 − 2GM/R) for the ratio of the two clocks, which is 1 at exactly r = 1.5 R. The lab multiplies the two factors, (1 − Φ(r))/(1 − Φ(R)) and 1/γ, so its sum has terms of second order left there: 0.001 s a day for the white dwarf, and 527 s for the neutron star, whose zero is at 1.45 R.
 
 SRKit: `orbit.ofSpeed` for γ, `gravity.kepler` for the orbit, `gr.staticDtauDt` and `gr.circularOrbitDtDtau` for the dashed line. The factor 1 − Φ is written in the lab.
 Checked by: the usual numbers for navigation satellites, and the two roots written out.

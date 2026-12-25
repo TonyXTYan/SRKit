@@ -1,5 +1,5 @@
 // A clock in orbit against one on the ground: its speed makes it slow, by special relativity, and its height makes it fast, which is what gravity
-// adds. At half a radius up they cancel. Round the Earth the sum is what satellite navigation has to put right.
+// adds. At half a radius up they cancel, to first order. Round the Earth the sum is what satellite navigation has to put right.
 
 import { STORY, choice, define, range } from "./kit/define.js";
 import { SANS, disc, polyline } from "./kit/draw.js";
@@ -96,7 +96,7 @@ export default define({
   readings: ({ speed, height, both, true: t, off, v, period, gained }) => ({ speed: speed * DAY, height: height * DAY, both: both * DAY, exact: t * DAY, off, v, period, gained }),
 
   pictures: { stage: canvas(draw, {
-    label: "On the left a clock on its orbit round the Earth, and one on the ground. On the right, how much the one in orbit gains in a day for every distance: a part below zero for its speed, one above for its height, and their sum, which crosses zero at one and a half radii.",
+    label: "On the left a clock on its orbit round the Earth, and one on the ground. On the right, how much the one in orbit gains in a day for every distance: a part below zero for its speed, one above for its height, and their sum, which crosses zero at one and a half radii, or a little nearer round a neutron star.",
     cursor: "default",
     hand: {
       scroll: "free",
@@ -134,9 +134,9 @@ export default define({
     };
   },
   notes: [
-    ["What is computed", "The part for the speed is 1/γ, from SRKit's clocks on a ring that turns. The part for the height is 1 − GM/(rc²) for each clock, which is what gravity adds at first order. Kepler's orbit, also SRKit's, gives the speed for the distance."],
+    ["What is computed", "The part for the speed is 1/γ, from SRKit's clocks on a ring that turns. The part for the height is 1 − GM/(rc²) for each clock, which is what gravity adds at first order. Kepler's orbit, also SRKit's, gives the speed for the distance. The sum is the two rates multiplied together, less 1."],
     ["A correction, not general relativity", "What is left out goes as the square of GM/(rc²): a part in a billion of the sum for the Earth, one in a few thousand for a white dwarf. For a neutron star the parts themselves are out by a tenth or more, and the lab says so. The dashed line is general relativity's √(1 − 3GM/(rc²)) against √(1 − 2GM/(Rc²)), from SRKit's formulas for it."],
-    ["Where they cancel", "The sum is GM/(Rc²) − 3GM/(2rc²), which is 0 at r = 1.5 R for every round body. General relativity's own formula has its zero at exactly the same place."],
+    ["Where they cancel", "At first order the sum is GM/(Rc²) − 3GM/(2rc²), which is 0 at r = 1.5 R for every round body. General relativity's own formula has its zero at exactly that place. The correction's has it there but for the terms of second order: nothing to notice for the Earth, a millisecond a day for the white dwarf, and for the neutron star nine minutes a day, with its zero at 1.45 R."],
     ["What is left out", "The ground turns with the Earth, which costs the clock on the equator 0.1 µs a day, and the Earth is a little flat. Orbits are circles here. A real one takes the clock up and down, and its receiver has to put that right as well."],
   ],
 });
@@ -170,7 +170,7 @@ function draw(c, state) {
   arrow(c, p, [p[0] - Math.sin(a) * 26, p[1] - Math.cos(a) * 26], theme.soft, 1.6, 7);
   disc(c, ...p, 5, theme.strong, theme.paper, 1.5);
   disc(c, x0, y0 - scale, 3.5, theme.strong, theme.paper, 1);
-  if (!small && out > 1.6) inside(c, theme, "clocks agree at 1.5 radii", x0, y0 + 1.5 * scale + 16, w, { align: "center", size: 11, colour: theme.soft });
+  if (!small && out > 1.6) inside(c, theme, params.world === "earth" ? "clocks agree at 1.5 radii" : "clocks agree at 1.5 radii in general relativity", x0, y0 + 1.5 * scale + 16, w, { align: "center", size: 11, colour: theme.soft });
 
   // What it gains in a day, for every distance.
   const last = curve.at(-1);
