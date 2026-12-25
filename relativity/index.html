@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relativity: SRKit and GRKit</title>
+<meta name="description" content="Special and general relativity to play with, in the browser: from moving clocks to black holes, one idea at a time. SRKit works out flat spacetime, GRKit curved.">
+<link rel="canonical" href="https://tonyxtyan.github.io/relativity/">
+<meta property="og:title" content="Relativity">
+<meta property="og:description" content="From moving clocks to black holes, one idea at a time, in labs that run in the browser.">
+<meta property="og:image" content="https://tonyxtyan.github.io/GRKit/media/camera-path.jpg">
+<meta name="theme-color" content="#000000">
+<script>
+// The style that the reader picked on any of the kits' pages, before anything is drawn. They share one key, and black is what they start in.
+{
+  const root = document.documentElement, papers = { dark: "#000000", light: "#ffffff" };
+  const kept = () => { try { return localStorage.getItem("qmkit-theme"); } catch { return null; } };
+  const wear = (name) => {
+    root.dataset.theme = papers[name] ? name : "dark";
+    document.querySelector('meta[name="theme-color"]').content = papers[root.dataset.theme];
+  };
+  wear(kept());
+  document.addEventListener("click", ({ target }) => {
+    if (!target.closest(".look")) return;
+    wear(root.dataset.theme === "dark" ? "light" : "dark");
+    try { localStorage.setItem("qmkit-theme", root.dataset.theme); } catch { /* it lasts for this page */ }
+  });
+  addEventListener("storage", (e) => e.key === "qmkit-theme" && wear(e.newValue));
+  addEventListener("pageshow", (e) => e.persisted && wear(kept() ?? root.dataset.theme));
+}
+</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#path">Skip to the labs</a>
+
+<header class="top">
+<h1>Relativity</h1>
+<p>Two kits to play with: one for flat spacetime, one for curved. Slide a mass into the light and see where the first ends and the second begins.</p>
+<button class="look" type="button" aria-label="Switch between dark and light" title="Switch between dark and light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></svg></button>
+</header>
+
+<section class="live" aria-label="Light passing a mass" hidden>
+<canvas id="light" role="img" aria-label="Flat fronts of light come in from the left and pass a mass. With no mass they stay flat. With more they are held back and bent, and in the end they fall in."></canvas>
+<button class="motion" type="button">Pause</button>
+<div class="dial">
+<p id="says"></p>
+<input id="mass" type="range" min="0" max="1" step="0.005" value="0" aria-label="Mass in the way of the light">
+<div class="ends" aria-hidden="true"><span>no mass</span><span>more mass</span></div>
+</div>
+</section>
+
+<main>
+<div class="kits">
+<section>
+<h2><a href="https://tonyxtyan.github.io/SRKit/">SRKit</a></h2>
+<p><b>Flat spacetime.</b> Clocks, rulers, light and what you see from a fast ship, from exact formulas.</p>
+<p class="go"><a class="open" href="https://tonyxtyan.github.io/SRKit/">Open SRKit</a> <a href="https://tonyxtyan.github.io/SRKit/docs/index.html">Documentation</a> <a href="https://github.com/TonyXTYan/SRKit">Code</a></p>
+</section>
+<section>
+<h2><a href="https://tonyxtyan.github.io/GRKit/">GRKit</a></h2>
+<p><b>Curved spacetime.</b> Orbits and light round black holes, from exact formulas as far as they go and heavy numerics after that. It is built on SRKit.</p>
+<p class="go"><a class="open" href="https://tonyxtyan.github.io/GRKit/">Open GRKit</a> <a href="https://github.com/TonyXTYan/GRKit/blob/main/README.md">Documentation</a> <a href="https://github.com/TonyXTYan/GRKit">Code</a></p>
+</section>
+</div>
+
+<div id="path" tabindex="-1">
+<!-- One line for each lab: its address, its name and what it does. The picture and the counts follow from the address: README.md. -->
+
+<section class="part">
+<header><h2>Flat spacetime</h2><p>No gravity at all. <span data-count="SRKit"></span></p></header>
+
+<div class="idea">
+<div><h3>Moving clocks run late</h3>
+<p>Light goes at one speed for everybody. So a clock made of light ticks slower when it moves, and everything else has to keep up with it.</p></div>
+<ul class="labs">
+<li><a href="https://tonyxtyan.github.io/SRKit/lab/clock/"><b>The light clock</b> A clock with one moving part, which goes at the speed of light. Set it moving and it ticks late.</a></li>
+<li><a href="https://tonyxtyan.github.io/SRKit/lab/muons/"><b>Muons that reach the ground</b> They live long enough to fall 660 metres. They fall 15 kilometres.</a></li>
+<li><a href="https://tonyxtyan.github.io/SRKit/lab/twins/"><b>Twin paradox</b> The traveller comes home younger. Drag the star and see where the years went.</a></li>
+</ul>
+</div>
+
+<div class="idea">
+<div><h3>Now depends on who you ask</h3>
+<p>What happens at one time for you does not for someone going past. Most of the paradoxes end here.</p></div>
+<ul class="labs">
+<li><a href="https://tonyxtyan.github.io/SRKit/lab/train/"><b>Lightning and the train</b> Two flashes at the same time. Get on the train, and they are not.</a></li>
+<li><a href="https://tonyxtyan.github.io/SRKit/lab/diagram/"><b>Whose now is it?</b> Drag two events about, and find out who may say which came first.</a></li>
+<li><a href="https://tonyxtyan.github.io/SRKit/lab/barn/"><b>The pole in the barn</b> A 25 metre pole in a 15 metre barn, with both doors shut. Ride with either one.</a></li>
+<li><a href="https://tonyxtyan.github.io/SRKit/lab/bell/"><b>Bell's spaceships</b> Two ships set off together and pull alike, with a string between them. It breaks.</a></li>
+</ul>
+</div>
+
+<div class="idea">
+<div><h3>Speeds do not simply add</h3>
+<p>One push on top of another never gets you to the speed of light. If they point different ways, they turn you as well.</p></div>
+<ul class="labs">
+<li><a href="https://tonyxtyan.github.io/SRKit/lab/speeds/"><b>Adding speeds</b> 0.8 c and 0.6 c make 0.946 c. Every speed there is fits on this disc.</a></li>
+<li><a href="https://tonyxtyan.github.io/SRKit/lab/turn/"><b>Turned without turning</b> Four pushes, forwards, left, back and right, and the ship points another way.</a></li>
+<li><a href="https://tonyxtyan.github.io/SRKit/lab/billiards/"><b>Billiards near the speed of light</b> Two equal balls part at a right angle. Not when they are this fast.</a></li>
+</ul>
+</div>
+
+<div class="idea">
+<div><h3>Seeing is not measuring</h3>
+<p>Light that reaches you together did not all set off together. So fast things look turned, and some look faster than light.</p></div>
+<ul class="labs">
+<li><a href="https://tonyxtyan.github.io/SRKit/lab/flyby/"><b>A die at nearly the speed of light</b> It is measured squashed. It is seen turned, and shows the side it is leaving behind.</a></li>
+<li><a href="https://tonyxtyan.github.io/SRKit/lab/sky/"><b>The sky at nearly the speed of light</b> Speed up, and the stars crowd together ahead of you.</a></li>
+<li><a href="https://tonyxtyan.github.io/SRKit/lab/jets/"><b>Faster than light, to look at</b> This cloud crosses the sky at five times the speed of light. Nothing in it does.</a></li>
+<li><a href="https://tonyxtyan.github.io/SRKit/lab/hail/"><b>Hail a ship with light</b> You see where it was. Send your light to where it will be.</a></li>
+</ul>
+</div>
+
+<div class="idea">
+<div><h3>With the engine on</h3>
+<p>Keep speeding up and part of the world can never reach you again. That is a horizon already, and there is no gravity yet.</p></div>
+<ul class="labs">
+<li><a href="https://tonyxtyan.github.io/SRKit/lab/horizon/"><b>Out of light's reach</b> Keep the engine on, and home's light from next year will never catch you.</a></li>
+<li><a href="https://tonyxtyan.github.io/SRKit/lab/ring/"><b>Light round a spinning ring</b> Light goes both ways round at one speed. It doesn't get back at one time.</a></li>
+<li><a href="https://tonyxtyan.github.io/demo_SRKit_Navigator/" data-picture="https://tonyxtyan.github.io/assets/figures/navigator-sky.jpg"><b>Relativistic Navigator</b> An app built on SRKit. Plan a ride to a real star, and see the clocks and the sky from aboard.</a></li>
+</ul>
+</div>
+</section>
+
+<section class="part">
+<header><h2>A little gravity</h2><p>Still flat, with a patch. <span data-count="SRKit"></span></p></header>
+<div class="idea">
+<div><h3>Good enough, up to a point</h3>
+<p>SRKit can add gravity as a force between bodies, with Einstein's first corrections and a delay for the speed of light. That is a patch on special relativity, not general relativity.</p></div>
+<ul class="read">
+<li><a href="https://tonyxtyan.github.io/SRKit/docs/examples/07-mercury.html"><b>Mercury's perihelion</b> The patch gets the famous 43 seconds of arc in a century. The same page shows how gravity that lags behind would pull every orbit apart.</a></li>
+<li><a href="https://github.com/TonyXTYan/GRKit/blob/main/docs/lensing-vs-patch.md"><b>Where a patch for light gives out</b> Treat space round a mass as glass, and light that passes 140 GM/c² away bends right to 1%. At 10 GM/c² it bends a fifth too little.</a></li>
+</ul>
+</div>
+</section>
+
+<section class="part">
+<header><h2>Curved spacetime</h2><p>General relativity. <span data-count="GRKit"></span></p></header>
+
+<div class="idea">
+<div><h3>Round a black hole</h3>
+<p>Close enough, light itself goes round. Closer than that, no speed will hold you up. And from afar you can see what is straight behind.</p></div>
+<ul class="labs">
+<li><a href="https://tonyxtyan.github.io/GRKit/lab/orbits/"><b>Black hole orbits</b> Throw a ship round a black hole. Too close, and no orbit will hold it.</a></li>
+<li><a href="https://tonyxtyan.github.io/GRKit/lab/lens/"><b>A black hole lens</b> Drag a black hole across the sky and see round it, and what is behind it.</a></li>
+<li><a href="https://tonyxtyan.github.io/GRKit/#flyby" data-picture="https://tonyxtyan.github.io/GRKit/media/camera-path.jpg"><b>Free fall through a magnetised disc</b> A film. The camera falls past a spinning black hole, through the gas that circles it.</a></li>
+<li><a href="https://tonyxtyan.github.io/GRKit/#merger" data-picture="https://tonyxtyan.github.io/GRKit/media/merger.jpg"><b>Two black holes merging</b> A film. Every part of it says whether it is exact, approximate or data.</a></li>
+</ul>
+</div>
+
+<div class="idea">
+<div><h3>Spacetimes that nobody has seen</h3>
+<p>Einstein's equations allow a white hole. A warp bubble needs a kind of matter that nobody has found. How light would cross them can be worked out all the same.</p></div>
+<ul class="labs">
+<li><a href="https://tonyxtyan.github.io/GRKit/lab/trip/"><b>A warp trip, seen by everyone</b> Faster than light, a ship is there while you can still see it waiting to leave.</a></li>
+<li><a href="https://tonyxtyan.github.io/GRKit/#exotic" data-picture="https://tonyxtyan.github.io/GRKit/media/white-hole-outburst.jpg"><b>White holes and warp bubbles</b> Films. What each one looks like, and what had to be assumed.</a></li>
+</ul>
+</div>
+</section>
+</div>
+
+<section class="part">
+<header><h2>Behind the labs</h2></header>
+<div class="notes">
+<div><h3>One on top of the other</h3><p>GRKit carries a copy of SRKit. From it come the units, the exact clocks, what a moving camera sees, and formulas to be checked against. SRKit needs nothing from GRKit.</p></div>
+<div><h3>Checked</h3><p>Both are written in Rust and run in the browser as WebAssembly. Each is held against its own table of numbers worked out apart from it (<a href="https://github.com/TonyXTYan/SRKit/blob/main/oracle/README.md">SRKit's</a>, <a href="https://github.com/TonyXTYan/GRKit/blob/main/oracle/oracle.csv">GRKit's</a>), and much of what the algorithms rest on is proved in Lean (<a href="https://github.com/TonyXTYan/SRKit/blob/main/lean/README.md">SRKit's</a>, <a href="https://github.com/TonyXTYan/GRKit/blob/main/lean/README.md">GRKit's</a>).</p></div>
+<div><h3>Yours to use</h3><p>Both have the MIT licence. Any lab can go into a page or slides of your own: how, for <a href="https://tonyxtyan.github.io/SRKit/docs/labs.html#use-one">SRKit's labs</a> and for <a href="https://github.com/TonyXTYan/GRKit/blob/claude/dev/docs/labs.md#in-your-own-page">GRKit's</a>.</p></div>
+<div><h3>The picture at the top</h3><p>The light's paths are exact ones round a mass that does not spin. Each front is where the light is at one moment for a clock far away, so at a hole's edge it seems to stop. Blue is light that a clock hovering there finds raised in frequency. Distances from the centre are those by which a circle is 2πr long.</p></div>
+</div>
+</section>
+</main>
+
+<footer>By <a href="https://tonyxtyan.github.io/">Tony XT Yan</a>, with Claude Code.</footer>
+
+<script type="module" src="page.js"></script>
+</body>
+</html>
