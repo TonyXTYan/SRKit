@@ -22,7 +22,7 @@ The project site, [tonyxtyan.github.io/SRKit](https://tonyxtyan.github.io/SRKit/
 
 ## Labs
 
-Special relativity to play with, worked out live by SRKit in the browser: the twin paradox with a star to drag, a die that flies past at nearly the speed of light, ships to hail with pulses of light. [`docs/labs.md`](docs/labs.md) derives what each shows, says which oracle rows it is checked against, and how to put one in a page of your own. `tools/build_labs.sh --serve` runs them from a checkout. They are laid out as the labs of [QMKit](https://github.com/TonyXTYan/QMKit), whose kit they use: [`labs/tools/from_qmkit.mjs`](labs/tools/from_qmkit.mjs) has the version and the changes.
+Special relativity to play with, worked out live by SRKit in the browser: the twin paradox with a star to drag, a die that flies past at nearly the speed of light, a pole in a barn, Einstein's train, a light clock and Bell's spaceships to ride along with, ships to hail with pulses of light. [`docs/labs.md`](docs/labs.md) derives what each shows, says which oracle rows it is checked against, and how to put one in a page of your own. `tools/build_labs.sh --serve` runs them from a checkout. They are laid out as the labs of [QMKit](https://github.com/TonyXTYan/QMKit), whose kit they use: [`labs/tools/from_qmkit.mjs`](labs/tools/from_qmkit.mjs) has the version and the changes.
 
 ## The crates
 
