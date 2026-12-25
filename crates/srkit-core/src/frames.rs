@@ -96,21 +96,10 @@ pub fn light_cone_coordinates(worldline: &Worldline<'_>, event: Event) -> Option
     if !t_recv.is_finite() {
         return None;
     }
-    let here = &worldline.segments()[worldline.find(t_recv)];
-    let s = here.seg.dtau(t_recv);
-    let (state, clock) = (here.seg.at(t_recv), here.seg.at_tau(s));
-    // The segment's own rapidity: a speed near c no longer holds its digits. A jump has none.
-    let phi = if clock.jump {
-        libm::atanh(1.0 - 1e-16)
-    } else {
-        clock.phi.abs()
-    };
-    let speed = state.v.norm();
-    let rapidity = if phi > 0.0 && speed > 0.0 {
-        state.v / speed * phi
-    } else {
-        Vec3::ZERO
-    };
+    let state = worldline.at(t_recv);
+    let rapidity = worldline.segments()[worldline.find(t_recv)]
+        .seg
+        .rapidity(t_recv);
     let (dt, _) = boost_rapidity(rapidity, event.t - t_recv, event.x - state.x);
-    Some((here.tau0 + s, -dt))
+    Some((worldline.tau(t_recv), -dt))
 }

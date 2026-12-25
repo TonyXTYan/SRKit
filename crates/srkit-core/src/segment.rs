@@ -780,6 +780,31 @@ impl Segment {
         }
     }
 
+    /// The rapidity at coordinate time `t`, along the motion. Not from the speed where the segment knows better: near `c` a
+    /// speed no longer holds its digits. Nor by way of proper time, which stops telling moments apart near burn-out.
+    pub(crate) fn rapidity(&self, t: f64) -> Vec3 {
+        let along = |w: Vec3, phi: f64| {
+            let size = w.norm();
+            if size > 0.0 {
+                w / size * phi
+            } else {
+                Vec3::ZERO
+            }
+        };
+        match self {
+            Self::Hyperbolic(g) => g.n * libm::asinh(g.hyp(t).0),
+            Self::Steered(g) => {
+                let (_, _, u, _) = g.at_q(g.q_at(t));
+                along(u, libm::asinh(u.norm()))
+            }
+            Self::Burn(g) => g.n * g.at_l(-g.m_at(t)).2,
+            Self::Rest(_) | Self::Inertial(_) | Self::Circular(_) | Self::Null(_) => {
+                let v = self.at(t).v;
+                along(v, libm::atanh(v.norm().min(1.0 - 1e-16)))
+            }
+        }
+    }
+
     /// Proper time elapsed from `t0` to coordinate time `t`.
     pub fn dtau(&self, t: f64) -> f64 {
         match self {
