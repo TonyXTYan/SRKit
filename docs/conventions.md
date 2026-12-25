@@ -26,6 +26,70 @@ The Rust core takes any time unit through `units::Units` (`SECONDS`, `YEARS`, `M
 the [landing page](../index.html#exact-time) gives their reach and what the tests show, and
 [example 6](examples/06-exact-clocks.html) walks through one.
 
+### Other systems of units
+
+A natural system is a choice of base units in which some constants come out as the number 1. In Rust,
+`systems::UnitSystem` holds such a choice and converts any quantity between any two, given its dimension:
+
+| System | Set to 1 | Free unit | `UnitSystem::` |
+| --- | --- | --- | --- |
+| SI | | | `SI` |
+| SRKit's own | c | a time | `light(Units::YEARS)` |
+| geometrised | G, c, k | a length, or a body's GM | `geometrised(metres, charge)`, `of_mass(gm, charge)` |
+| particle physics | ħ, c, k | an energy | `energy(1e9 * EV, charge)` for GeV |
+| Planck | G, ħ, c, k | none | `planck(charge)` |
+| reduced Planck | 8πG, ħ, c, k | none | `reduced_planck(charge)` |
+
+The dimension has to be given, because a natural system forgets it: 1 GeV⁻¹ is 0.1973 fm as a length and
+6.58 × 10⁻²⁵ s as a time. `charge` says whether ε₀ = 1 (Heaviside–Lorentz, e = 0.303) or 4πε₀ = 1 (Gaussian,
+e = 0.0854).
+
+```rust
+let gev = UnitSystem::energy(1e9 * EV, Charge::HeavisideLorentz);
+let mb = gev.to_si(1.0, Dim::AREA) / 1e-31;                       // 1 GeV⁻² = 0.3894 mb
+let planck = UnitSystem::planck(Charge::Gaussian);
+let m = gev.convert(0.938272, Dim::MASS, &planck);                // a proton is 7.685e-20 Planck masses
+```
+
+These work on what goes into SRKit and what comes out. The functions themselves compute in c = 1 as before.
+
+## Measured values
+
+`uncertain::Uncertain<N>` is a number with a one-sigma spread that remembers which of `N` independent sources
+the spread came from. So correlations look after themselves, and x − x is exactly 0 ± 0.
+
+**Derivation.** Write the inputs as x = m + Lξ, with ξ independent standard normal numbers and L Lᵀ = Σ their
+covariance. A result with slopes J = ∂f/∂x then has slopes d = J L along ξ, and the covariance of two results is
+d·d′ = J L Lᵀ J′ᵀ = J Σ J′ᵀ. Carrying d instead of σ is all it takes.
+
+**Where it stops.** The same number carries the second derivatives H along ξ. For normal inputs the mean moves by
+½ tr H and the variance grows by ½ tr H². The ratio q = √(½ tr H²)/|d| is then the test of the linear approximation: above
+0.1 a result is flagged. That happens at a turning point (d = 0), and about 3.5σ from the edge of a square root.
+Slope and curvature at one point can miss a higher order: x(1 + y²) at the origin has slope 1 and no curvature, but its variance is
+6, not 1. `through` therefore also measures the spread of the third- and fourth-order terms, mixed ones included, and flags
+it above the same 0.1.
+
+| To push a spread through | use | it sees |
+| --- | --- | --- |
+| a formula of your own | `Uncertain` in place of `f64` | exact slopes and curvature at one point |
+| any function of SRKit's | `through(f, &inputs)` | the function out to ±2σ along each source, and at 1σ in two and three at once |
+| a function that is far from linear | `monte_carlo(f, &inputs, seed, &mut buffer)` | all of it; and it counts the draws that are not physics, such as β > 1 |
+
+A spread is not a bound. It says nothing of rounding error, and it is not the certified enclosure (`Ball`, `Iv`) of
+[GRKit](https://github.com/TonyXTYan/GRKit).
+
+**Constants.** c, ħ, k and the electronvolt are exact. G is known to 22 parts in a million and the Sun's GM to 8 in 10¹³
+(`units::G_NEWTON_MEASURED`, `GM_SUN_MEASURED`). GM has no mass in its dimension (length³/time²), so
+converting it to geometrised units never involves G. The Sun's Schwarzschild radius comes out as
+
+| from | 2GM/c² |
+| --- | --- |
+| GM | 2953.2500770304 ± 0.0000000022 m |
+| M = GM/G in kg, the same G used to convert back | 2953.2500770304 ± 0.0000000022 m |
+| M in kg, its link with G forgotten | 2953.250 ± 0.094 m |
+
+`cargo run --example uncertain` prints these and more.
+
 ## Rapidity, not speed
 
 The state variable is the **rapidity** φ, with v = tanh φ, γ = cosh φ and γv = sinh φ. Rapidities along one
@@ -42,6 +106,28 @@ precision at any speed.
 - **Coordinate time** t is the rest frame of the stars (the "home" frame). **Proper time** τ is what a ship's
   clock reads.
 - **Null coordinates** for rides along one line: u = t − x and v = t + x.
+
+### The other signature
+
+GRKit and most general-relativity texts use (− + + +). An expression with the metric in it *n* times changes by
+(−1)ⁿ when η → −η:
+
+| | (+ − − −), SRKit | (− + + +), GRKit |
+| --- | --- | --- |
+| events, u^μ, p^μ, τ, φ, γ, β | same | same |
+| timelike s² | +Δτ² | −Δτ² |
+| p·p | +m² | −m² |
+| energy | E = p^t = +p_t | E = p^t = −p_t |
+| momentum along x | p^x = −p_x | p^x = +p_x |
+
+In Rust, `conventions::Signature` names the choice in the call (`Signature::MostlyPlus.dot(a, b)`), and a `Covector`
+carries the signature it was lowered with. `Event::interval2` and `FourVector::dot` stay in (+ − − −).
+
+### Boosts
+
+`kinematics::boost_rapidity` and `FourVector::boost(β)` are passive: they give the components, in a frame that moves at β,
+of the same vector. `lorentz::Lorentz::boost(w)` is active: it takes a body at rest to one moving with rapidity w. One
+is the other with the sign of its argument changed.
 
 ## Light and what a ship sees
 

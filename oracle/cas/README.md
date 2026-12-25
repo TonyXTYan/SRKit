@@ -15,6 +15,7 @@ python3 oracle/cas/run.py GRA KIN-3  # only checks whose ID starts so
 | `checks/gravity.py` | `GRA`: the first post-Newtonian equations and energy from their Lagrangian (three bodies, exact arithmetic), the integrators' order, the delayed view, a fast binary placed in the global frame. The gravity patch on special relativity, not general relativity |
 | `checks/cosmology.py` | `COS`: conformal time and its companions as hypergeometric functions, reach, last light, thrust against the expansion; light bent by a weak field; a hole's loss of mass |
 | `checks/kinematics.py` | `KIN`: Thomas precession, attitudes, worldlines of several pieces (clocks, light, radar, the event log), orbits and rides, stopping points, entry to an orbit, Kepler's equation in one shot |
+| `checks/measured.py` | `UNC`: the moments behind `srkit-uncertain` by integration over a normal distribution; its derivative rules, and its finite steps, against SymPy's derivatives. `UNI`: every unit system solved for from the constants it sets to 1 |
 | `checks/methods.py` | the methods that replaced iterations. `KIN-8`, `KIN-9`: a light cone on a burn as one quadratic, for thrust at any angle and for rides, near `c` included. `GRA-7` to `GRA-9`: close passes on a clock that slows, against the exact two-body orbit and against the Einstein–Infeld–Hoffmann equations |
 
 `oracle.csv` and the crates' own golden files (`srkit-flrw/tools/crosscheck.py`, `srkit-gr/tools/crosscheck.py`) are not repeated here: they fix numbers, these derive formulas and try the functions that had neither a proof nor an independent number.
@@ -41,14 +42,14 @@ wolframscript -file oracle/cas/wolfram/run.wl
 
 ## The count
 
-`python3 oracle/cas/run.py --count path/to/coverage.tsv` sets these checks beside the Lean proofs' coverage map (`PhysLibRelativity/Kits/coverage.tsv` in `physlib_Relativity`). On 23 Dec 2026, for SRKit's functions:
+`python3 oracle/cas/run.py --count lean/coverage.tsv` sets these checks beside the coverage map of the Lean proofs in [`lean/`](../../lean/README.md). On 25 Dec 2026, for SRKit's functions:
 
 | Lean status | all | sympy | code | sympy or code | wolfram written | wolfram run |
 |---|---|---|---|---|---|---|
-| proved | 217 | 2 | 9 | 9 | 1 | 1 |
-| part | 41 | 14 | 22 | 22 | 5 | 5 |
-| open | 32 | 17 | 30 | 31 | 7 | 7 |
-| unsuited | 7 | 0 | 0 | 0 | 0 | 0 |
-| plumbing | 287 | 1 | 4 | 5 | 0 | 0 |
+| proved | 336 | 43 | 95 | 96 | 12 | 12 |
+| part | 19 | 12 | 12 | 12 | 4 | 4 |
+| open | 0 | 0 | 0 | 0 | 0 | 0 |
+| unsuited | 10 | 0 | 2 | 2 | 0 | 0 |
+| plumbing | 310 | 3 | 8 | 9 | 0 | 0 |
 
-The map was drawn before the methods of `checks/methods.py` existed, so 13 functions checked here are not in it yet.
+Private functions that the map names are counted. `polish` and `delayed_newtonian` are checked here and not in it.

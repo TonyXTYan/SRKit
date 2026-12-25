@@ -30,12 +30,15 @@ The project site, [tonyxtyan.github.io/SRKit](https://tonyxtyan.github.io/SRKit/
 | [`srkit-gravity`](crates/srkit-gravity) | A gravity patch on special relativity, not general relativity: N-body forces in flat spacetime, Newtonian with symplectic integrators at a fixed step or an adaptive one that follows close passes to a tolerance, the exact Kepler step, optional first post-Newtonian (EIH) terms, a field that can travel at c (kicks arrive after r/c, orbits stay bound), fast bound systems placed by a Lorentz boost, and what a moving observer sees through slow light | yes; needs `alloc` |
 | [`srkit-log`](crates/srkit-log) | An append-only event log read through light cones: each receiver gets events in the order their light arrives | no |
 | [`srkit-edu`](crates/srkit-edu) | Minkowski diagrams as deterministic SVG | no |
+| [`srkit-uncertain`](crates/srkit-uncertain) | Measured inputs: values with one-sigma spreads that keep their correlations, a test of the linear approximation, any `f64` function pushed through by finite steps, and a seeded Monte Carlo. `srkit-core` re-exports it as `uncertain` | yes |
 | [`srkit-wasm`](crates/srkit-wasm) | The WebAssembly binding: a plain C ABI. [`js/srkit.src.js`](js/srkit.src.js) is its loader, [`js/srkit.d.ts`](js/srkit.d.ts) its types | no |
 | [`srkit-py`](crates/srkit-py) | The Python binding (PyO3, abi3). Its own small workspace: it needs a Python toolchain | no |
 
 ## What the core does
 
-**Units.** Geometry is in natural units with `c = 1`: choose a unit of time and measure lengths in the distance light covers in it (seconds and light-seconds; Julian years and light-years in the game). Velocities are fractions of `c`, rapidities are dimensionless, proper accelerations are rates of change of rapidity. `srkit_core::units` has the exact SI constants and `Units` converts both ways. Rapidity, not velocity, is a segment's state, so a ride at γ 10⁶ keeps every digit.
+**Units.** Geometry is in natural units with `c = 1`: choose a unit of time and measure lengths in the distance light covers in it (seconds and light-seconds; Julian years and light-years in the game). Velocities are fractions of `c`, rapidities are dimensionless, proper accelerations are rates of change of rapidity. `srkit_core::units` has the exact SI constants and `Units` converts both ways. Rapidity, not velocity, is a segment's state, so a ride at γ 10⁶ keeps every digit. [`systems.rs`](crates/srkit-core/src/systems.rs) converts any quantity between SI, `c = 1`, geometrised, particle-physics and Planck units, and [`conventions.rs`](crates/srkit-core/src/conventions.rs) translates between the two metric signatures. Both work on inputs and outputs only ([`docs/conventions.md`](docs/conventions.md)); Rust only so far.
+
+**Measured inputs** ([`srkit-uncertain`](crates/srkit-uncertain)). A value with a spread keeps its slopes along the independent sources of error, so results that share an input stay correlated and `x − x` is exactly `0 ± 0`. It carries the second derivatives too, and flags a result whose linear σ should not be trusted. `through` takes any function of the kit's as it is; `cargo run --example uncertain` shows it.
 
 **Segments** ([`segment.rs`](crates/srkit-core/src/segment.rs)). Each gives position, velocity and proper time as explicit functions of coordinate time, and the inverse. Nothing is stepped.
 
@@ -126,13 +129,14 @@ clock.firstArrival(10n ** 150n, [299792458000n, 0n, 0n]) - 10n ** 150n;         
 
 ## How it is checked
 
-316 Rust tests, doctests included (core 119, cosmology 42, closed-form GR scalars 50, N-body gravity 38, event log 10, diagrams 54, binding 3), 1,213 checks of the JavaScript binding and 258 of the Python binding (counts at 23 December 2026). What they are:
+349 Rust tests, doctests included (core 134, measured values 18, cosmology 42, closed-form GR scalars 50, N-body gravity 38, event log 10, diagrams 54, binding 3), 1,213 checks of the JavaScript binding and 258 of the Python binding (counts at 24 December 2026). What they are:
 
 - **Golden vectors.** `tools/golden_core.py` computes 680 cases from their textbook formulas (or a quadrature, or a root found by mpmath) at 60 significant digits, sharing no code with the crate. `tests/golden.rs` holds each family to a stated relative tolerance. Measured worst errors: 1e-15 to 5e-15 for segments, rides, optics, boosts, burns and Kepler's equation; 1e-11 to 1e-10 where the input is a velocity near c; 6e-12 for reach (its iteration stops at 1e-12 by design).
 - **Third parties.** The cosmology is cross-checked against astropy and the Kerr orbits against KerrGeoPy (agreement to 1e-9; `crates/srkit-gr/README.md`).
 - **The physics oracle.** [`oracle/oracle.csv`](oracle/README.md) is the table of reference numbers, shared with the game and kept here. `srkit-core` recomputes 92 of its rows through the public API, `srkit-flrw`, `srkit-gr` and `srkit-gravity` the rows that are theirs. Rows that are game design are left to `oracle/oracle_check.py`, which reproduces every row with mpmath.
 - **Properties** (proptest): proper time inverts; nothing outruns light; velocity is the derivative of position; light-cone roots lie on the cone; the interval is invariant under boosts; steered thrust holds its proper acceleration and agrees with the straight form when aligned; burns obey the rocket equation; itineraries join in position and velocity and end on their target; the event log gives one history however it is read.
 - **Exact causality.** The decision takes a 128-bit path when the distance allows and the 512-bit path otherwise; `causal::narrow_tests` checks that they agree on 20,000 random cases, exact null cases and the edges of the 128-bit range. On the oracle's adversarial test (arrivals a hair after a tick, DT-14), `ceil()` of the floating-point answer is a tick early 2,678 times in 100,000; the settled tick is never early and never late.
+- **Proofs.** [`lean/`](lean/README.md) proves in Lean 4 that the exact clock's integer test is the light cone, that the closed forms for light delay, boosts, orbits and Kepler's equation are right and unique, and that the bracketed searches end. The proofs are about formulas copied from the code; `lean/bridge/compare.py` holds the compiled code against the same formulas on random inputs, in CI.
 - **The applications.** The Navigator ([`TonyXTYan/demo_SRKit_Navigator`](https://github.com/TonyXTYan/demo_SRKit_Navigator)) and the game's alpha 3.3e3 prototype run on it, and each has a parity test against the JavaScript physics it replaced. The Navigator's, in its own repository: 7,145 and 926 assertions against the original equations, and 61 browser checks.
 
 ## Speed
@@ -229,6 +233,7 @@ tools/             build_js.py, build_site.sh, build_docs.py, test_js.js, bits.j
 site/              the project site's landing page (built into _site/, not tracked)
 docs/              the documentation pages (conventions, performance, worked examples), built into _site/docs/
 oracle/            the physics oracle: oracle.csv, oracle_check.py and the reference scripts the tests cite
+lean/              Lean 4 proofs of what the algorithms claim, and a script that holds the code against them
 dist/              built output (not tracked)
 ```
 

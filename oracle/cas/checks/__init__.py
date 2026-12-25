@@ -1,2 +1,2 @@
 """Importing this registers every check."""
-from . import cosmology, gravity, kinematics, methods  # noqa: F401
+from . import cosmology, gravity, kinematics, measured, methods  # noqa: F401

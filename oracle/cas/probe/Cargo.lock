@@ -20,6 +20,7 @@ version = "0.3.0"
 dependencies = [
  "bnum",
  "libm",
+ "srkit-uncertain",
 ]
 
 [[package]]
@@ -62,4 +63,11 @@ dependencies = [
  "srkit-gr",
  "srkit-gravity",
  "srkit-log",
+]
+
+[[package]]
+name = "srkit-uncertain"
+version = "0.3.0"
+dependencies = [
+ "libm",
 ]

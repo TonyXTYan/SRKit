@@ -3,6 +3,9 @@
 use srkit_core::kinematics::Event;
 use srkit_core::lorentz::{Attitude, Quat};
 use srkit_core::segment::{Burn, Segment, Steered};
+use srkit_core::systems::{Charge, Dim, UnitSystem};
+use srkit_core::uncertain::{through, Uncertain};
+use srkit_core::units::Units;
 use srkit_core::worldline::WorldlineBuf;
 use srkit_core::{frames, kepler, orbit, plan, reach, trip, Vec3};
 use srkit_flrw::Cosmology;
@@ -331,9 +334,69 @@ fn call(name: &str, a: &[f64]) -> Out {
                 push(&mut o, q.v);
             }
         }
+        "unit" => {
+            // system, its free unit, charge (0 Gaussian, 1 Heaviside-Lorentz), dimension -> size, powers of G and eps0
+            let (kind, x) = (a.n() as i32, a.n());
+            let q = if a.n() == 0.0 {
+                Charge::Gaussian
+            } else {
+                Charge::HeavisideLorentz
+            };
+            let u = match kind {
+                0 => UnitSystem::light(Units::new(x)),
+                1 => UnitSystem::geometrised(x, q),
+                2 => UnitSystem::energy(x, q),
+                3 => UnitSystem::planck(q),
+                _ => UnitSystem::reduced_planck(q),
+            };
+            let d = Dim {
+                mass: a.n() as i8,
+                length: a.n() as i8,
+                time: a.n() as i8,
+                temperature: a.n() as i8,
+                charge: a.n() as i8,
+            };
+            o.extend([u.unit(d), u.power_of_g(d), u.power_of_epsilon0(d)]);
+        }
+        "uncertain" => {
+            // which function, means, covariance -> its series by the rules, its series by steps, the moments
+            let (which, x, y) = (a.n() as i32, a.n(), a.n());
+            let (xx, xy, yy) = (a.n(), a.n(), a.n());
+            let xs = Uncertain::correlated([x, y], [[xx, xy], [xy, yy]]).expect("covariance");
+            let j = formula(which, xs[0], xs[1]);
+            let e = |[x, y]: [f64; 2]| {
+                [formula(which, Uncertain::<0>::exact(x), Uncertain::exact(y)).v]
+            };
+            let t = through(e, &xs);
+            for u in [j, t.out[0]] {
+                o.extend([u.v, u.d[0], u.d[1], u.h[0][0], u.h[0][1], u.h[1][1]]);
+            }
+            o.extend([
+                j.sigma(),
+                j.mean(),
+                j.sigma_second_order(),
+                j.nonlinearity(),
+            ]);
+            o.extend([j.covariance(&xs[0]), j.correlation(&xs[1])]);
+        }
         _ => return vec!["unknown".into()],
     }
     f(&o)
+}
+
+/// The formulas of `UNC-2`, each written once more in SymPy there. Between them they use every function that
+/// `Uncertain` has.
+fn formula<const N: usize>(which: i32, x: Uncertain<N>, y: Uncertain<N>) -> Uncertain<N> {
+    match which {
+        0 => x * y - x / y + 2.0 / (3.0 - x * y),
+        1 => (x.tanh() + y.sinh().recip()) * (x / y).cosh(),
+        2 => (x * x + y).sqrt() * (x * y).ln() - (x + y).cbrt(),
+        3 => (x.sin() * y.cos()).exp() + (0.2 * x).tan(),
+        4 => (0.3 * x).asin() - (0.3 * y).acos() * (x * y).atan(),
+        5 => (x - y).asinh() + (1.0 + x * y).acosh() * (0.2 * (x + y)).atanh(),
+        6 => (0.1 * x).exp_m1() * (y * y).ln_1p() + x.powi(-3) * y.powf(2.5),
+        _ => y.atan2(-x) + (x * x).atan2(-(0.1 * y)) * x.powi(4),
+    }
 }
 
 fn main() {

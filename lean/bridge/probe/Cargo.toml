@@ -1,0 +1,15 @@
+[package]
+name = "srkit-lean-probe"
+description = "Calls the kit's own functions, one per input line, so that compare.py can hold them against the Lean definitions"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+# Its own workspace, so the kit's build, tests and lockfile never see it.
+[workspace]
+
+[dependencies]
+srkit-core = { path = "../../../crates/srkit-core" }
+srkit-flrw = { path = "../../../crates/srkit-flrw" }
+srkit-gr = { path = "../../../crates/srkit-gr" }
+srkit-gravity = { path = "../../../crates/srkit-gravity" }

@@ -1,0 +1,150 @@
+# What the proofs in this folder cover of SRKit's public functions. `python3 lean/scripts/coverage.py` counts it and checks it against
+# the code. A function in brackets is private; name*N is a name used N times in the file. `physlib:` marks a theorem of physlib_Relativity.
+# kit	file	functions	status	theorems	what is and is not covered
+SRKit	srkit-core/body.rs	new body inertial born_from_rest seen_many	plumbing		
+SRKit	srkit-core/body.rs	doppler_denominator	proved	dopplerDenominator_eq	over the reals
+SRKit	srkit-core/body.rs	born_cone	proved	bornCone_iff	the quadratic and both its roots; over the reals
+SRKit	srkit-core/body.rs	point_at	proved	bodyClock bodyClock_old born_rigid	Δt/γ − v·r is the clock; over the reals, and the digits that form saves are tested, not proved
+SRKit	srkit-core/body.rs	seen*2	proved	Sight.seen_inertial Sight.seen_piece bornCone_iff emission_rate dopplerDenominator_eq bodyClock	over the reals
+SRKit	srkit-core/causal.rs	new*3 to with_c c_metres_per_second ticks_per_second grid_per_metre tick_seconds grid_metres light_steps_per_tick millisecond_metre resolution bits reach_log10_years grid seconds local_seconds local_seconds_between phase_seconds from_metres from_metres_at from_decimal	plumbing		
+SRKit	srkit-core/causal.rs	classify_at classify*2 arrived_at arrived*2	proved	arrived_iff_light compareClock_eq compareWide_eq compareNarrow_eq wide_no_overflow squareWords_spec words_cmp	integers, no rounding; transcription only
+SRKit	srkit-core/causal.rs	light_ticks_at light_ticks*2 first_arrival_at first_arrival*2	proved	lightTicks_isLeast isqrtCeil_isLeast newtonLoop_spec	integers, no rounding
+SRKit	srkit-core/causal.rs	settle_arrival*2 settle_arrival_at	part	settle_sound settle_eq_first settle_complete settle_depends_on_estimate arrived_mono_of_speed arrived_mono_far	exact condition for a well-defined first tick, with binary64 spacing at long range; fails for fast receivers, so the general claim is false
+SRKit	srkit-core/collide.rs	gamma_of boost_event to_frame from_frame gamma_rel_minus_one centre_of_momentum elastic reflect contact	proved	gammaOfSpeed_eq fromFrame_toFrame toFrame_fromFrame gammaRelMinusOne_eq invMass_eq boost_total cm_momenta elastic_total gam_reflect first_contact no_contact	over the reals
+SRKit	srkit-core/conventions.rs	eta_tt	plumbing		
+SRKit	srkit-core/conventions.rs	factor	proved	signature_factor	
+SRKit	srkit-core/conventions.rs	dot interval2 lower raise in_signature contract	proved	raise_lower signature_factor	over the reals
+SRKit	srkit-core/frames.rs	coordinates event time distance	proved	fromFrame_toFrame toFrame_fromFrame boost_mink	over the reals
+SRKit	srkit-core/frames.rs	null_coordinates from_null_coordinates	proved	null_boost from_null_null	over the reals
+SRKit	srkit-core/frames.rs	light_cone_coordinates	proved	lightAge_eq_distance	over the reals
+SRKit	srkit-core/frames.rs	radar	proved	radar_inertial segment_search anchored fixed	through recv and send; over the reals
+SRKit	srkit-core/kepler.rs	eccentric_anomaly (x_minus_sin)	proved	one_shot reduce xMinusSin eccentric_anomaly_unique	within 1e-16 of the root, relative, for 0 ≤ e ≤ 1 and 0 < M ≤ PI (binary64's π) in exact arithmetic; reduce has the turns and the change of sign for other M; x_minus_sin's series for 0 < x ≤ 0.6; the rounding is tested
+SRKit	srkit-core/kepler.rs	position_in_plane true_anomaly	proved	position_radius trueAnomaly_eq state_solves	over the reals
+SRKit	srkit-core/kinematics.rs	new*2 is_finite to dot	plumbing		
+SRKit	srkit-core/kinematics.rs	interval2 separation can_reach velocity boost boost_rapidity*2 gamma gamma_of_speed speed_shortfall kinetic_per_rest_energy	proved	boost_mink canReach_boost velocity_mink boost_boost_neg boostRapidity_eq gammaOfSpeed_eq speedShortfall_eq coshM1_eq	over the reals
+SRKit	srkit-core/kinematics.rs	rapidity_of_speed	proved	Gaps.rapidity_unique	over the reals
+SRKit	srkit-core/kinematics.rs	compose_velocities relative_velocity	proved	composeVelocities_eq boost_velocity	over the reals
+SRKit	srkit-core/kinematics.rs	doppler_factor doppler_of_rapidity	proved	dopplerFactor_eq dopplerOfRapidity_eq	over the reals
+SRKit	srkit-core/kinematics.rs	aberrate	proved	aberrate_eq seenDir_norm deaberrate_eq	over the reals
+SRKit	srkit-core/kinematics.rs	aberrate_angle	proved	aberrateAngle_eq	over the reals
+SRKit	srkit-core/kinematics.rs	speed_of_rapidity	proved	physlib:SR.boost_tanh_mul_boost_tanh	collinear rapidities add
+SRKit	srkit-core/lorentz.rs	max_difference	plumbing		
+SRKit	srkit-core/lorentz.rs	boost rotation then_after*2 inverse*2 renormalized apply rotate*2 split rapidity four_velocity wigner from_rotation_vector normalized thrust turn to_lorentz to_world	proved	apply_boost apply_rotation apply_mul quat_mul apply_inverse quat_inverse renormalized_det herm_apply apply_quat4 apply_interval split_spec split_rapidity wigner_eq thrust_eq rotate_boost	over the reals
+SRKit	srkit-core/lorentz.rs	sky_to_body	proved	Views.sky_to_body deaberrate_eq apply_quat4	over the reals
+SRKit	srkit-core/lorentz.rs	rotation_vector	proved	Views.rotation_vector	over the reals
+SRKit	srkit-core/lorentz.rs	wigner_angle	proved	wigner_eq halfAngle wigner_C_pos	sign included; over the reals
+SRKit	srkit-core/math.rs	sqrt hypot	unsuited		platform square root and libm's hypot: bit tests
+SRKit	srkit-core/optics.rs	new*2 rapidity apply_many basis	plumbing		
+SRKit	srkit-core/optics.rs	rayleigh_resolution friis_received_power photon_bit_rate black_body_luminosity	unsuited		engineering definitions with measured constants
+SRKit	srkit-core/optics.rs	observe aberrate apply unapply deaberrate emission_distance playback	proved	aberrateAngle_eq aberrate_eq deaberrate_eq emissionDistance_eq playback_eq emission_rate	over the reals
+SRKit	srkit-core/orbit.rs	segment state	plumbing		
+SRKit	srkit-core/orbit.rs	from_radius_speed from_radius_acceleration sagnac doppler_range	proved	circle_accel orbit_from_accel sagnac doppler_range	over the reals
+SRKit	srkit-core/orbit.rs	thomas_precession_per_lap	proved	thomas_eq Gaps.thomas_turns	a spin carried round obeys Fermi–Walker transport and turns by it
+SRKit	srkit-core/orbit.rs	light_cone_tau	proved	reception_strictMono emission_strictMono fixed close_stops	the repaired search; over the reals
+SRKit	srkit-core/plan.rs	name start end len is_empty iter get rest hyp_piece lin_piece null_piece circ_piece	plumbing		
+SRKit	srkit-core/plan.rs	acosh1p cosh_m1 line brake	proved	acosh1p_spec coshM1_eq line_peak line_capped brake_distance	over the reals
+SRKit	srkit-core/plan.rs	plane_through orbit_entry orbit_exit	proved	nearest_normal tangent_entry line_peak brake_distance	over the reals
+SRKit	srkit-core/reach.rs	flip_burn_tau flip_burn_distance	proved	flipBurn flipBurn_time	over the reals
+SRKit	srkit-core/reach.rs	reach	proved	reach_rate steered_motion brake_distance Searches.reach_convex Searches.reach_finishes	over the reals; its loop meets its own test within 58 of its 80 steps
+SRKit	srkit-core/rindler.rs	of	plumbing		
+SRKit	srkit-core/rindler.rs	margin can_signal last_signal_time margin_to_be_seen horizon_distance	proved	canSignal_iff canBeSeen_iff physlib:SR.receivesRightRay_iff	any event, off the line of thrust too; over the reals
+SRKit	srkit-core/rocket.rs	mass_ratio rapidity_of_mass_ratio propellant_per_dry_mass sail_rapidity kinetic_per_rest_energy	proved	rocket_equation exhaust_speed massRatio_inverse sail_rapidity coshM1_eq	over the reals
+SRKit	srkit-core/rocket.rs	energy_per_dry_rest_energy	plumbing		a unit choice
+SRKit	srkit-core/roots.rs	bisect	proved	bisect_bracket bisect_root	over the reals
+SRKit	srkit-core/roots.rs	newton	proved	fixed close_stops	right for every rising function with slopes between positive bounds
+SRKit	srkit-core/roots.rs	light_meets_line light_meets_line_at	proved	lightMeetsLine_iff	over the reals; the second takes 1 − v² as given
+SRKit	srkit-core/segment.rs	new*7 from_proper_velocity between rest inertial hyperbolic circular null t0 t1 set_t1 is_null kind_name validate	plumbing		
+SRKit	srkit-core/segment.rs	cone_closed_form*2 (cone_crossing)	proved	ns_products timeAt_eq steered_iff one_side steered_side cone_iff_quadratic cone_disc_nonneg cone_quadratic_iff accelerated_side_unique	thrust along the motion and at any angle to it; over the reals
+SRKit	srkit-core/segment.rs	recv send	proved	steered_iff steered_side reception_strictMono emission_strictMono recv_inertial send_inertial scalar_root fixed	closed forms, and the repaired search for mass-losing burns and circles; over the reals
+SRKit	srkit-core/segment.rs	at	proved	hyperbolic_deriv burn_deriv burn_deriv_photon steered_motion steered_unit circle_accel	every kind of segment; over the reals
+SRKit	srkit-core/segment.rs	pivot	proved	Sight.pivot_spec canSignal_iff	over the reals
+SRKit	srkit-core/segment.rs	d_sinh d_cosh mass_fraction acceleration dtau t_of_tau at_tau proper_duration vmax horizon_margin	proved	dSinh_eq dCosh_eq burn_acceleration hyperbolic_dtau dcosh_from_dsinh hyperbolic_deriv burn_deriv steered_time speed_peaks_at_end canSignal_iff	over the reals
+SRKit	srkit-core/shoot.rs	light_intercept	proved	lightIntercept_iff interceptDelay_eq	over the reals
+SRKit	srkit-core/shoot.rs	projectile light_direction scatter_front front_speed sphere_entry	proved	projectile_speed null_boost_norm scatterFront_iff frontSpeed boost_line first_contact	over the reals
+SRKit	srkit-core/systems.rs	new exact measured to_si_uncertain from_si_uncertain convert_uncertain	plumbing		
+SRKit	srkit-core/systems.rs	times over pow unit	proved	unit_times unit_pow	over the reals
+SRKit	srkit-core/systems.rs	to_si from_si convert	proved	Uncertain.round_trip	over the reals; the rounding of a round trip is tested
+SRKit	srkit-core/systems.rs	light geometrised of_mass energy planck reduced_planck	proved	Uncertain.geometrised Uncertain.energy Uncertain.planck	that c, G, ħ, k and κε₀ are 1 there, given the charge unit's square root; the constants' values are CODATA's
+SRKit	srkit-core/systems.rs	energy_power length_power	proved	free_unit Uncertain.energy Uncertain.geometrised	
+SRKit	srkit-core/systems.rs	power_of_g power_of_epsilon0	proved	power_in_unit powers_of_g power_of_eps gm_free_of_g mass_in_g	
+SRKit	srkit-core/time.rs	from_ticks*2 from_millis*2 from_raw_millis raw_millis from_raw_ticks*2 raw_ticks from_decimal*2 checked_add*2 checked_sub*2 signed_duration_since duration_since local_seconds_since modulo_millis modulo_ticks modulo local_seconds_since_at phase_seconds_at phase_seconds from_unsigned_ticks from_unsigned_millis from_parts is_negative magnitude_millis magnitude_ticks local_seconds_at negated local_seconds	plumbing		big-integer add, subtract, remainder
+SRKit	srkit-core/time.rs	stationary_arrival_metres stationary_signal_arrived light_travel_time_metres	proved	whole_then_rest_le lightTravelMillis_isLeast	integers, no rounding
+SRKit	srkit-core/trip.rs	new*3 state state_clamped tau_of_u tau_of_v mass_ratio*2	proved	flipBurn_time leg_capped trip_null_steps trip_state_deriv trip_inverse rocket_equation	over the reals
+SRKit	srkit-core/trip.rs	light_cone_tau (cone_exact) (cone_on_piece)	proved	uv_eq piece_iff piece_disc piece_roots piece_side piece_unique coast_iff trip_inverse off_axis reception_strictMono emission_strictMono fixed	over the reals
+SRKit	srkit-core/units.rs	new length_m time_from_si time_to_si length_from_si length_to_si speed_from_si speed_to_si accel_from_si accel_to_si	plumbing		
+SRKit	srkit-core/vec3.rs	new from_array to_array is_finite dot cross norm_squared norm dist normalized normalized_or	plumbing		
+SRKit	srkit-core/vec3.rs	perpendicular	proved	nearest_normal	over the reals
+SRKit	srkit-core/worldline.rs	new*3 segments*2 len is_empty has_null find find_tau at at_tau vmax from_anchored push prune_before view check_continuity	plumbing		
+SRKit	srkit-core/worldline.rs	recv send seen_from	proved	reception_strictMono emission_strictMono segment_search fixed	the right segment, and that segment's own recv and send; over the reals
+SRKit	srkit-core/worldline.rs	anchor tau t_of_tau	proved	anchored	over the reals
+SRKit	srkit-edu/axis.rs	value*2 next at_least text*2 new*2 count indices label	plumbing		drawing
+SRKit	srkit-edu/diagram.rs	to_pixels new theme title subtitle axis_titles legend grid coordinates worldline worldline_between event event_placed light_cone signal simultaneity constant_position frame_axes frame_grid proper_time_ticks rindler_horizon seen layout render	plumbing		drawing
+SRKit	srkit-edu/geometry.rs	is_finite contains	plumbing		drawing
+SRKit	srkit-edu/geometry.rs	clip_segment clip_line clip_ray	proved	clip_axis	over the reals
+SRKit	srkit-edu/geometry.rs	clip_polyline	part	clip_axis	each piece; not how pieces are joined
+SRKit	srkit-edu/scenes.rs	twin_paradox_diagram rindler_chase_diagram	plumbing		drawing
+SRKit	srkit-edu/scenes.rs	twin_paradox rindler_chase	plumbing		scenes built from core functions
+SRKit	srkit-edu/style.rs	pattern new series light guide horizon with_colour with_width with_dash rgb surface	plumbing		drawing
+SRKit	srkit-edu/svg.rs	new finish open attr num points children content empty text close close_inline	plumbing		drawing
+SRKit	srkit-edu/view.rs	new*3 moving_with equal_scales axis	plumbing		drawing
+SRKit	srkit-edu/view.rs	from_velocity frame coords event	plumbing		one-line calls of the core boost
+SRKit	srkit-flrw/conformal.rs	conformal_time conformal_time_at_scale_factor conformal_time_limit conformal_time_remaining	proved	Conformal.conformal_time early_start late_end total	the total as a constant in Γ functions was compared, not proved
+SRKit	srkit-flrw/conformal.rs	time_at_conformal_time time_at_conformal_time_remaining	proved	Conformal.conformal_time early_strictMono late_strictAnti newton_concave log_slopes	Newton never overshoots; not how many steps it takes
+SRKit	srkit-flrw/conformal.rs	comoving_distance comoving_distance_at_redshift particle_horizon particle_horizon_proper event_horizon event_horizon_proper reach last_contact_time last_light_time last_reply_time light_reception light_arrival_time light_emission_time	proved	light_conformal reach_iff Conformal.conformal_time newton_concave	over the reals
+SRKit	srkit-flrw/conformal.rs	reachable_share_of_observable reach_volume_ratio reach_mass	proved	Conformal.conformal_time Views.reach_mass	over the reals
+SRKit	srkit-flrw/cosmology.rs	with_time_unit per_year per_second from_km_s_mpc from_h_lambda_per_year in_time_unit h0 omega_m omega_lambda time_unit_seconds length_unit_metres acceleration_from_si h_lambda	plumbing		
+SRKit	srkit-flrw/cosmology.rs	scale_factor_at_redshift redshift_at_scale_factor scale_factor_at_equality scale_factor ln_scale_factor time_at_scale_factor time_at_ln_scale_factor hubble hubble_at_scale_factor age time_at_redshift lookback_time redshift_between	proved	scale_deriv friedmann time_at_scale age ln_scale redshift_between redshift_inverse	over the reals; the large-t forms agree to rounding, which is not proved
+SRKit	srkit-flrw/desitter.rs	h_lambda_si de_sitter_horizon de_sitter_temperature cmb_temperature cmb_temperature_at_scale_factor sink_temperature lambda_tidal_acceleration_si scale_factor_overflow_time	plumbing		definitions with measured constants
+SRKit	srkit-flrw/desitter.rs	cmb_crossover_scale_factor cmb_crossover_time lambda_tidal_acceleration recession_speed de_sitter_recession_speed	proved	crossover time_at_scale deSitter_tidal recession	over the reals
+SRKit	srkit-flrw/desitter.rs	last_light_gain	proved	Views.last_light_gain photons_left	over the reals
+SRKit	srkit-flrw/drag.rs	coasting_proper_velocity coasting_rapidity coasting_gamma drag_limited_proper_velocity drag_limited_gamma de_sitter_thrust_proper_velocity	proved	peculiar thrust_solution coasting_forms deSitter_thrust	over the reals
+SRKit	srkit-flrw/drag.rs	thrust_proper_velocity	proved	thrust_solution scale_integral	over the reals
+SRKit	srkit-flrw/drag.rs	scale_factor_integral de_sitter_thrust_proper_time	proved	scale_integral drift_deriv deSitter_tau deSitter_forms	over the reals
+SRKit	srkit-gr/hawking.rs	power_coefficient temperature entropy power	plumbing		formulas quoted from quantum field theory
+SRKit	srkit-gr/hawking.rs	lifetime mass_for_lifetime	proved	hawking_lifetime	from the loss rate; over the reals
+SRKit	srkit-gr/hawking.rs	mass_loss_rate	part	hawking_lifetime	its 1/M² form; the constant is not derived
+SRKit	srkit-gr/kerr.rs	outer_horizon_radius inner_horizon_radius ergosphere_radius horizon_angular_velocity irreducible_mass extractable_energy_fraction static_dtau_dt zamo_angular_velocity zamo_dtau_dt photon_orbit_radius marginally_bound_radius isco_radius isco_specific_energy isco_specific_angular_momentum isco_dt_dtau accretion_efficiency circular_orbit_dt_dtau circular_orbit_specific_energy circular_orbit_specific_angular_momentum circular_orbit_angular_velocity	proved	horizons ergosurface horizon_values extractable stationary_norm zamo_L photon_orbit marginally_bound isco_eq isco_values kepler_omega kepler_norm kepler_E_L srkit_forms	over the reals
+SRKit	srkit-gr/lib.rs	gravitational_parameter mass_from_gravitational_parameter gravitational_radius gravitational_time	plumbing		
+SRKit	srkit-gr/newtonian.rs	total	plumbing		
+SRKit	srkit-gr/newtonian.rs	binding_energy_uniform_sphere circular_speed escape_speed circular_period synodic_period hohmann_transfer_time hohmann_delta_v	proved	binding newton_speeds synodic hohmann state_solves	over the reals
+SRKit	srkit-gr/schwarzschild.rs	schwarzschild_radius static_dtau_dt gravitational_redshift	proved	physlib:GR.lapse_pos physlib:GR.redshift_ratio physlib:GR.arrival_sub_arrival	
+SRKit	srkit-gr/schwarzschild.rs	photon_sphere_radius isco_radius circular_orbit_angular_velocity	proved	physlib:GR.dVeffNull_eq_zero_iff physlib:GR.VeffNull_photonSphere physlib:GR.stable_iff physlib:GR.kepler	
+SRKit	srkit-gr/schwarzschild.rs	marginally_bound_radius circular_orbit_dt_dtau	proved	physlib:GR.marginally_bound circular_dt_dtau	over the reals
+SRKit	srkit-gr/weak_field.rs	shapiro_delay_leg shapiro_delay shapiro_delay_between static_rate_offset circular_orbit_rate_offset orbit_vs_surface_rate_offset	proved	shapiro_leg shapiro_between rate_offsets surface_offset	as the first-order terms they claim to be
+SRKit	srkit-gr/weak_field.rs	einstein_angle	proved	einstein_angle	from the lens equation, given the weak-field bend
+SRKit	srkit-gr/weak_field.rs	deflection_angle	proved	Views.deflection_angle	the pull of an index 1 + 2m/r along the straight line
+SRKit	srkit-gravity/adaptive.rs	advance (field) (leap)	part	on_orbit same_conic leap_back drift_drift kick_newton per_mass pair_rate neville extrapolate_exact	a step (field, leap): two bodies stay exactly on their orbit while the clock's rate stays positive, as it always does on a bound one, and any number of bodies step back exactly; the extrapolation removes even powers of the substep; that the error has only those, and the choice of steps, are not proved; a gravity patch to SR, not GR; over the reals
+SRKit	srkit-gravity/adaptive.rs	(substeps) (one_pn) (kinetic) (post_newtonian) (pace)	plumbing		
+SRKit	srkit-gravity/adaptive.rs	(scales) (size)	unsuited		a heuristic measure of the error
+SRKit	srkit-gravity/kepler.rs	stumpff propagate two_body elements state_from_anomaly	proved	universal_ellipse universal_hyperbola universal_parabola posn_deriv velo_deriv rad_pos kepF_strictMono twoBody ecc_conserved conic state_solves	a gravity patch to SR, not GR; over the reals, with the root found
+SRKit	srkit-gravity/moving.rs	velocity gamma record forget_before new	plumbing		
+SRKit	srkit-gravity/moving.rs	to_global to_rest	proved	fromFrame_toFrame toFrame_fromFrame composeVelocities_eq	over the reals
+SRKit	srkit-gravity/moving.rs	rest_state bodies_at	proved	fixed fromFrame_toFrame Sight.rest_time	over the reals; a gravity patch to SR, not GR
+SRKit	srkit-gravity/moving.rs	from_global	unsuited		a stated O(j t³) approximation
+SRKit	srkit-gravity/nbody.rs	new*2 newtonian with_1pn with_propagation run	plumbing		
+SRKit	srkit-gravity/nbody.rs	step	part	yoshida_order4 kick_angularMomentum drift_angularMomentum	Yoshida weights and angular momentum; the order of the leapfrog step and the energy error are not covered
+SRKit	srkit-gravity/nbody.rs	mass centre_of_mass to_centre_of_mass_frame momentum angular_momentum energy_newtonian	proved	momentum_conserved centre_moves centre_frame angular_conserved energy_conserved	conserved by the Newtonian forces, softening included; a gravity patch to SR, not GR
+SRKit	srkit-gravity/nbody.rs	accelerations energy	part	total_force total_torque energy_conserved PostNewtonian.energy_1pn	the Newtonian order for any number of bodies; the first post-Newtonian one only as it keeps energy_1pn, for two
+SRKit	srkit-gravity/nbody.rs	eih_corrections	proved	Gaps.third_body	that the O(N²) loop is the equation with its three-body sums; the equation itself (a gravity patch to SR) is Poisson and Will's, not derived
+SRKit	srkit-gravity/nbody.rs	energy_1pn	part	PostNewtonian.energy_1pn	two bodies in any frame keep it up to 1/c⁴ under the 1PN pull of accelerations; three, in SymPy (GRA-2)
+SRKit	srkit-gravity/view.rs	new bodies len is_empty times record forget_before	plumbing		
+SRKit	srkit-gravity/view.rs	aberrate	proved	aberrate_eq seenDir_norm	over the reals
+SRKit	srkit-gravity/view.rs	state	proved	hermite	over the reals
+SRKit	srkit-gravity/view.rs	retarded seen	proved	hermite bisect_bracket emission_strictMono aberrate_eq playback_eq	one root while the body is slower than light; the walk back over samples by reading
+SRKit	srkit-log/exact.rs	time_at grid	plumbing		
+SRKit	srkit-log/exact.rs	tick_at	proved	tick_at firstTick	over the reals
+SRKit	srkit-log/exact.rs	arrival_tick (emission) (arrived_after)	part	firstTick old_early_iff tick_delay fix_never_early settle_sound	never early, and how late; positions are still rounded to the grid, which these leave out
+SRKit	srkit-log/lib.rs	id at payload new*2 append try_append len is_empty get archive to_text from_text peek history replan	plumbing		
+SRKit	srkit-log/lib.rs	arrival	proved	reception_strictMono emission_strictMono segment_search fixed	as recv
+SRKit	srkit-log/lib.rs	known_by read	proved	inbox_read inbox_twice	
+SRKit	srkit-log/lib.rs	light_age read_until	plumbing		
+SRKit	srkit-uncertain/jet.rs	new relative source*2 exact independent at is_linear	plumbing		
+SRKit	srkit-uncertain/jet.rs	correlated covariance	proved	covariance_eq	for any square root of the covariance; that the pivoted loop finds one is tested
+SRKit	srkit-uncertain/jet.rs	sigma correlation	proved	covariance_eq	over the reals
+SRKit	srkit-uncertain/jet.rs	bias mean sigma_second_order nonlinearity	part	JetFunctions.mean JetFunctions.variance	from the first four moments of a normal distribution, which SymPy integrates (UNC-1)
+SRKit	srkit-uncertain/jet.rs	map	proved	map_series	over the reals, up to terms of third order; so for the products and quotients (mul_series, div_series, self_div)
+SRKit	srkit-uncertain/jet.rs	recip	proved	div_series	over the reals, up to terms of third order
+SRKit	srkit-uncertain/jet.rs	sqrt cbrt exp exp_m1 ln ln_1p sin cos tan asin acos atan atan2 sinh cosh tanh asinh acosh atanh powi powf	proved	map_series jet_sqrt jet_cbrt jet_exp jet_exp_m1 jet_ln jet_ln_1p jet_sin jet_cos jet_tan jet_asin jet_atan atan2_slopes jet_sinh jet_cosh jet_tanh jet_asinh jet_acosh jet_atanh jet_powi jet_powf	both derivatives as the code writes them; the values are libm's
+SRKit	srkit-uncertain/sample.rs	through	proved	five_point corners corners_higher corners_triple	the differences, exact for quartics; that the variance of the higher orders is what spread() computes is SymPy's (UNC-1); what a function does between the points is not covered
+SRKit	srkit-uncertain/sample.rs	is_linear	plumbing		
+SRKit	srkit-uncertain/sample.rs	monte_carlo	unsuited		sampling: tested against known distributions

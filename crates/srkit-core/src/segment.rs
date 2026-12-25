@@ -395,7 +395,8 @@ impl Steered {
             self.t0 + 0.5 * (self.plus * libm::expm1(w) - self.minus * libm::expm1(-w)) / a
         })
     }
-    fn at_q(&self, q: f64) -> (f64, Vec3, Vec3) {
+    /// Time since the start, place, proper velocity and Lorentz factor at `q = alpha s`.
+    fn at_q(&self, q: f64) -> (f64, Vec3, Vec3, f64) {
         let (ep, em) = (libm::expm1(q), libm::expm1(-q));
         // gamma0 sinh q + nt (cosh q - 1), as two terms of one sign
         let dt = 0.5 * (self.plus * ep - self.minus * em) / self.alpha;
@@ -405,7 +406,7 @@ impl Steered {
         let x = self.p0 + (self.u0 * sh + self.ns * cm1) / self.alpha;
         let gamma = 0.5 * (self.plus * libm::exp(q) + self.minus * libm::exp(-q));
         let u = self.u0 * (1.0 + cm1) + self.ns * sh;
-        (dt, x, u / gamma)
+        (dt, x, u, gamma)
     }
 }
 
@@ -753,8 +754,8 @@ impl Segment {
                 }
             }
             Self::Steered(g) => {
-                let (_, x, v) = g.at_q(g.q_at(t));
-                State { x, v }
+                let (_, x, u, gamma) = g.at_q(g.q_at(t));
+                State { x, v: u / gamma }
             }
             Self::Burn(g) => {
                 let (_, dx, phi) = g.at_l(-g.m_at(t));
@@ -776,6 +777,31 @@ impl Segment {
                 x: g.p0 + g.n * (t - g.t0),
                 v: g.n,
             },
+        }
+    }
+
+    /// The rapidity at coordinate time `t`, along the motion. Not from the speed where the segment knows better: near `c` a
+    /// speed no longer holds its digits. Nor by way of proper time, which stops telling moments apart near burn-out.
+    pub(crate) fn rapidity(&self, t: f64) -> Vec3 {
+        let along = |w: Vec3, phi: f64| {
+            let size = w.norm();
+            if size > 0.0 {
+                w / size * phi
+            } else {
+                Vec3::ZERO
+            }
+        };
+        match self {
+            Self::Hyperbolic(g) => g.n * libm::asinh(g.hyp(t).0),
+            Self::Steered(g) => {
+                let (_, _, u, _) = g.at_q(g.q_at(t));
+                along(u, libm::asinh(u.norm()))
+            }
+            Self::Burn(g) => g.n * g.at_l(-g.m_at(t)).2,
+            Self::Rest(_) | Self::Inertial(_) | Self::Circular(_) | Self::Null(_) => {
+                let v = self.at(t).v;
+                along(v, libm::atanh(v.norm().min(1.0 - 1e-16)))
+            }
         }
     }
 
@@ -840,12 +866,13 @@ impl Segment {
                 }
             }
             Self::Steered(g) => {
-                let (dt, x, v) = g.at_q(g.alpha * s);
+                let (dt, x, u, gamma) = g.at_q(g.alpha * s);
                 TauState {
                     t: g.t0 + dt,
                     x,
-                    v,
-                    phi: libm::atanh(v.norm().min(1.0 - 1e-16)),
+                    v: u / gamma,
+                    // not from the speed, which near c no longer holds its digits
+                    phi: libm::asinh(u.norm()),
                     acc: g.alpha,
                     jump: false,
                 }

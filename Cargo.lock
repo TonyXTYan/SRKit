@@ -260,6 +260,7 @@ dependencies = [
  "bnum",
  "libm",
  "proptest",
+ "srkit-uncertain",
 ]
 
 [[package]]
@@ -302,6 +303,13 @@ version = "0.3.0"
 dependencies = [
  "proptest",
  "srkit-core",
+]
+
+[[package]]
+name = "srkit-uncertain"
+version = "0.3.0"
+dependencies = [
+ "libm",
 ]
 
 [[package]]

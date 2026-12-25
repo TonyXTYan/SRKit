@@ -513,3 +513,40 @@ fn light_cone_roots_keep_their_digits_at_any_scale() {
         );
     }
 }
+
+/// Near `c` a speed holds few digits of the rapidity and past φ = 18.7 none, so neither the distance of what a fast ship
+/// sees nor the rapidity of a steered burn may be taken from one.
+#[test]
+fn rapidity_near_c_does_not_come_from_the_speed() {
+    for phi in [1.0_f64, 9.0, 15.0, 17.0, 25.0] {
+        // light sent dead ahead from one light-second away reaches the ship at t = 0: in its frame it came from e^φ away
+        let g = Hyperbolic::new(
+            -1e-9,
+            9.0,
+            Vec3::X * (-1e-9 * phi.tanh()),
+            Vec3::X,
+            1e-6,
+            phi,
+        );
+        let segs = [Anchored::new(Segment::Hyperbolic(g), 0.0)];
+        let line = Worldline::new(&segs).unwrap();
+        let (_, far) = frames::light_cone_coordinates(&line, Event::new(-1.0, Vec3::X)).unwrap();
+        assert!((far / phi.exp() - 1.0).abs() < 1e-12, "{phi}: {far}");
+        // straight on, a steered burn adds up rapidity
+        let u0 = Vec3::X * phi.sinh();
+        let s = Steered::from_proper_velocity(0.0, 1e30, Vec3::ZERO, u0, Vec3::X, 2.0).unwrap();
+        let q = Segment::Steered(s).at_tau(1.5);
+        assert!((q.phi - (phi + 3.0)).abs() < 1e-13, "{phi}: {}", q.phi);
+    }
+    // a photon rocket that has burned to e⁻⁴⁰ of its mass: its proper time has rounded to that of burn-out, its rapidity has not
+    let b = Burn::new(0.0, 1e30, Vec3::ZERO, Vec3::X, 0.0, 1.0, 1.0).unwrap();
+    let segs = [Anchored::new(Segment::Burn(b), 0.0)];
+    let line = Worldline::new(&segs).unwrap();
+    // t = ½(m + ½(1 − e^(−2m))) at rapidity m
+    let t = 0.5 * (40.0 + 0.5);
+    let x = line.at(t).x.x;
+    // light from one second ahead
+    let (_, far) =
+        frames::light_cone_coordinates(&line, Event::new(t - 1.0, Vec3::X * (x + 1.0))).unwrap();
+    assert!((far / 40.0_f64.exp() - 1.0).abs() < 1e-12, "{far}");
+}

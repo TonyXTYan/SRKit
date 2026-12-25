@@ -1,0 +1,11 @@
+name = "SRKitChecks"
+defaultTargets = ["SRKitChecks"]
+
+# The Mathlib that physlib_Relativity builds against (v4.36.0), pinned to the same commit.
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+
+[[lean_lib]]
+name = "SRKitChecks"
