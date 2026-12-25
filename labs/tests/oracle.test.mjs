@@ -406,3 +406,85 @@ test("horizon: what gets to the ship, when, and how red, is what the hyperbola s
   assert.ok(off.flashes.every((f) => f.tau !== null));
   near(off.flashes.at(-1).D, Math.exp(-1.5), 1e-9);
 });
+
+// --- diagram, jets, muons, ring, billiards ------------------------------------------------------------------------------------------
+test("diagram: the interval is the same at every speed, and only events that light cannot join change their order", async () => {
+  const { between } = await import("../diagram.js");
+  for (const [bt, bx, kind] of [[1, 2.5, "space"], [2.5, 1, "time"], [2, -2, "light"]]) {
+    const orders = new Set();
+    for (const speed of [-0.95, -0.4, 0, 0.3, 0.95]) {
+      const { frame } = at("diagram", { swing: "no", speed, at: 0, ax: 0, bt, bx }, 0);
+      const [a, b] = frame.mine;
+      near((b[0] - a[0]) ** 2 - (b[1] - a[1]) ** 2, bt * bt - bx * bx, 1e-9);
+      assert.equal(frame.kind, kind);
+      orders.add(Math.sign(b[0] - a[0]));
+    }
+    assert.equal(orders.size > 1, kind === "space", kind);
+    const { level } = between([0, 0], [bt, bx]);
+    if (kind === "space") near(into(level, [bt, bx])[0], 0, 1e-12, "at one time");
+    if (kind === "time") near(into(level, [bt, bx])[1], 0, 1e-12, "at one place");
+  }
+});
+
+test("jets: a cloud seems to cross the sky at v sin θ/(1 − v cos θ), which is most, γv, at arccos v", async () => {
+  const { look } = await import("../jets.js");
+  for (const [v, deg] of [[0.98, 12], [0.5, 60], [0.99, 90], [0.6, 120]]) {
+    const it = look(v, deg * DEGREE);
+    near(it.across, (v * Math.sin(deg * DEGREE)) / (1 - v * Math.cos(deg * DEGREE)), 2e-6, "from ten million light-years");
+    near(it.D, 1 / (gammaOf(v) * (1 - v * Math.cos(deg * DEGREE))), 1e-9);
+  }
+  near(look(0.98, Math.acos(0.98)).across, 0.98 * gammaOf(0.98), 1e-5);
+});
+
+test("muons: the fall by both clocks and the share that lives are the textbook's, and the 400 go by it", async () => {
+  const { LIFE, fall } = await import("../muons.js");
+  const it = fall(0.998, 15);
+  near(it.time, 15 / (0.998 * 0.299792458), 1e-9);
+  near(it.gamma, gammaOf(0.998), 1e-6);
+  near(it.share, Math.exp(-it.time / gammaOf(0.998) / LIFE), 1e-6);
+  near(LIFE * 0.299792458, 0.6586, 1e-3, "660 metres");
+  let all = 0;
+  for (let seed = 1; seed <= 25; seed++) {
+    const lab = run("muons", {}, { seed });
+    lab.seek(lab.end);
+    assert.equal(lab.frame.made, 400);
+    assert.equal(lab.frame.there + lab.frame.gone, 400);
+    all += lab.frame.there;
+  }
+  const [mean, spread] = [10000 * it.share, Math.sqrt(10000 * it.share * (1 - it.share))];
+  assert.ok(Math.abs(all - mean) < 4 * spread, `${all} of 10,000, and ${mean.toFixed(0)} were to be expected`);
+});
+
+test("ring: the two pulses, the clocks and the rulers are the oracle's", async () => {
+  const { rim } = await import("../ring.js");
+  const it = rim(0.5, 1.5); // 30 m at c = 20 m/s
+  oracle("SR-159", it.late);
+  oracle("SR-160", it.late / it.gamma);
+  oracle("SR-161", it.gap);
+  oracle("SR-162", it.gap * it.gamma);
+  oracle("SR-164", it.round * 20);
+  // Set from neighbour to neighbour: by the boost of the rim's own frame, a clock dφ further on is at one time with this one a little later.
+  const [n, v] = [4000, 0.5];
+  const step = into(-v, [0, (2 * Math.PI * gammaOf(v)) / n]);
+  near((step[0] / gammaOf(v)) * n, rim(v).gap, 1e-6);
+  const { frame } = at("ring", { look: "clocks", speed: 0.5 }, 3);
+  near(frame.clocks[0] - frame.clocks.at(-1), frame.gap);
+});
+
+test("billiards: the angles and speeds are the oracle's, and nothing is lost", async () => {
+  const { hit, opening } = await import("../billiards.js");
+  // Even scattering: the line between the middles at 45° in the frame where the momenta cancel.
+  let [lo, hi] = [0, 0.95];
+  const uneven = (off) => { const { ua, ub } = hit({ speed: 0.8, off, heavy: 1 }); return Math.hypot(...ua) - Math.hypot(...ub); };
+  for (let i = 0; i < 60; i++) uneven((lo + hi) / 2) < 0 ? (lo = (lo + hi) / 2) : (hi = (lo + hi) / 2);
+  const even = hit({ speed: 0.8, off: lo, heavy: 1 });
+  oracle("SR-141", opening(even, 1).angle / DEGREE);
+  oracle("SR-142", hit({ speed: 0.8, off: 0, heavy: 0.5 }).v[1][0]); // 1 into 2 is a half into 1
+  for (const speed of [0.1, 0.8, 0.98]) for (const off of [-0.7, 0.2, 0.9]) for (const heavy of [0.25, 1, 4]) {
+    const it = hit({ speed, off, heavy });
+    const { energy, after, angle } = opening(it, heavy);
+    near(after, energy, 1e-9);
+    for (const k of [0, 1]) near(heavy * it.ua[k] + it.ub[k], heavy * it.u[k], 1e-9);
+    if (heavy === 1) assert.ok(angle < Math.PI / 2 && (speed > 0.5 || angle > 1.56));
+  }
+});

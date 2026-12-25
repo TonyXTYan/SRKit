@@ -13,10 +13,15 @@ logarithm of D, so twice and half are equally strong. It is a scale and not what
 - [Lightning and the train](#train)
 - [The light clock](#clock)
 - [Bell's spaceships](#bell)
+- [Whose now is it?](#diagram)
 - [Adding speeds](#speeds)
 - [Turned without turning](#turn)
 - [Out of light's reach](#horizon)
 - [The sky at nearly the speed of light](#sky)
+- [Faster than light, to look at](#jets)
+- [Muons that reach the ground](#muons)
+- [Light round a spinning ring](#ring)
+- [Billiards near the speed of light](#billiards)
 - [Hail a ship with light](#hail)
 - [Put a lab in your own page or slides](#use-one)
 - [How a lab is made](#make-one)
@@ -172,6 +177,25 @@ Oracle: SR-156 (how far apart they end), SR-138 (the front clock when the distan
 
 Settings: `ride` from 0, the frame where they started, to 1, the one where they end, `engines` (`alike`, `rigid`), `speed` at which they stop their engines, `gap` in light-years, `pull` in g, `give` as a share.
 
+<a id="diagram"></a>
+
+## Whose now is it?
+
+Two events, Δt apart in time and Δx in space. A frame that goes at u has Δt′ = γ (Δt − u Δx) and Δx′ = γ (Δx − u Δt). Neither stays, but
+
+    Δt′² − Δx′² = Δt² − Δx²
+
+
+does, as the terms with u cancel and γ²(1 − u²) = 1. So as you change your speed an event slides along a hyperbola.
+
+If |Δx| > |Δt| the frame at u = Δt/Δx has the two at one time, and faster ones have them the other way round. Light has no time to get from the one to the other, so nothing is upset by that.
+If |Δt| > |Δx| no u below 1 gets Δt′ to zero. The order is the same for everybody, and a clock that goes at Δx/Δt is at both and reads √(Δt² − Δx²) between them, less than any other finds.
+
+SRKit: `optics.boost` for the events and the grid.
+The tests check the interval, the order and both of those speeds. No oracle row is about this one.
+
+Settings: `speed` of your own, `swing` (`yes`, `no`) for a speed that goes to and fro, `curves` (`both`, `grid`, `none`), and the events: `at`, `ax` for time and place of A, `bt`, `bx` for B, in seconds and light-seconds.
+
 <a id="speeds"></a>
 
 ## Adding speeds
@@ -253,6 +277,78 @@ SRKit: `optics.aberrateMany` for the stars, `optics.searchlight` for the brightn
 Oracle: SR-123 (where a star is seen), SR-125 (D² ahead), SR-129 (how hot it looks).
 
 Settings: `top` speed, `pull` in g, `count` (`all`, `place`, `light`), `rings` (`yes`, `no`).
+
+<a id="jets"></a>
+
+## Faster than light, to look at
+
+A cloud leaves a galaxy at v, at an angle θ from the way to us. What it sends at the time t starts out nearer to us by v t cos θ. It gets here at t (1 − v cos θ), counted from the first light. In that time the cloud is seen to have gone v t sin θ across the sky. So it seems to go at
+
+    v sin θ / (1 − v cos θ)
+
+
+which is 4.9 c for 0.98 c at 12°. For a given v it is most at cos θ = v, and is then γv, which has no limit. Nothing in it goes faster than light: the cloud follows close behind its own pictures.
+
+SRKit: `Worldline.at` for the cloud, `optics.playback` for the pitch of its light.
+The tests compare the lab, which has us ten million light-years away, with the formula, which has us infinitely far. No oracle row is about this one.
+
+Settings: `speed`, `angle` in degrees.
+
+<a id="muons"></a>
+
+## Muons that reach the ground
+
+A muon at rest lives 2.197 µs on average (2.1969811(22) µs, Particle Data Group), in which light goes 659 m. Made 15 km up at 0.998 c it needs 50 µs to the ground, 23 mean lives: one in ten thousand million would get there if its clock kept time with ours.
+Its clock goes slow by γ = 15.8, and has 3.2 µs for the fall. So exp(−3.2/2.197) = 24% get through. For the muon its own life is as ever, and the air is 15/γ = 0.95 km thick.
+
+Each of the 400 muons has a life drawn from the exponential law, by its own clock.
+
+SRKit: `Worldline.tau` for the fall by the muon's clock.
+The tests compare that with the formula, and the count in 25 runs with what is to be expected. No oracle row is about this one.
+
+Settings: `speed`, `height` in kilometres, `clocks` (`slow`, `same`).
+
+<a id="ring"></a>
+
+## Light round a spinning ring
+
+A ring of radius r turns with its rim at v. A lamp on it flashes, and mirrors lead the light round the rim both ways, at c for whoever stands in the middle. The pulse that goes with the ring has the lamp running away from it, and the other has it coming:
+
+    t₊ = 2πr/(1 − v),    t₋ = 2πr/(1 + v),    t₊ − t₋ = 4πr v γ²
+
+
+That is Sagnac's delay. The lamp's own clock has it at 4πr v γ.
+
+Now set clocks round the rim, each from its neighbour with light. Neighbours are at rest with each other, nearly, and agree on a now that is tilted against the middle's: over a piece dl of the rim, γ dl by its own rulers, it is off by v γ dl on the clocks. Once round, the last clock is behind the first by
+
+    2πr v γ
+
+
+half of what the lamp finds between the pulses. Neither can be mended by more care, as there is no one now for all of a thing that turns.
+
+Rulers along the rim are shorter by γ, and rulers across are not. So 2πrγ of them fit, and the rim is more than π times as long as it is wide (Ehrenfest, 1909).
+
+SRKit: `orbit.ofSpeed` for γ and for the clocks, and the boost for the colours, which are those of the light for the middle. The lamp gets both pulses back at the pitch that it sent.
+Oracle: SR-159 and SR-160 (the delay on both clocks), SR-161 and SR-162 (the clocks once round), SR-164 (the rim by its own rulers).
+
+Settings: `look` (`light`, `clocks`, `rulers`), `speed` of the rim. The radius is one light-second.
+
+<a id="billiards"></a>
+
+## Billiards near the speed of light
+
+A ball hits an equal one at rest. Newton has p = p₁ + p₂ and p² = p₁² + p₂² for momentum and energy, which is Pythagoras: they part at 90°, unless one stops.
+At high speed the energies √(m² + p²) add up instead. Take the hit that shares the speed evenly. In the frame where the momenta cancel both balls go at w before and after, and here straight across. Back in the first frame each then goes at an angle α from the first ball's way, with
+
+    tan α = 1/γ_w,    γ_w² = (γ + 1)/2
+
+
+so 2α = 81.8° for 0.8 c, and it closes as the speed goes up. Uneven hits part at an angle between that and 90°.
+
+SRKit: `collide.contact` for the touch and what comes of it.
+Oracle: SR-141 (the angle at 0.8 c), SR-142 (straight on, one mass against two). The tests also add up energy and momentum before and after.
+
+Settings: `speed`, `off` the middle as a share of a graze, `heavy` for the first ball's mass against the other's, `old` (`yes`, `no`) for Newton's way.
 
 <a id="hail"></a>
 
