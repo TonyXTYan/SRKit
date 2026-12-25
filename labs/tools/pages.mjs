@@ -19,14 +19,15 @@ const labs = fileURLToPath(new URL("..", import.meta.url));
 const safe = (text) => String(text).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 export const lineOf = (demo) => demo.line || demo.words.find((w) => w !== STORY) || demo.title;
 
-/** The parts of the grid: `kind` of a lab, then the heading and the sentence over it. */
+/** The parts of the grid: `about` of a lab or else its `kind`, then the heading and the sentence over it. */
 export const KINDS = {
   educational: ["Labs", "Change a speed, drag a star, and watch what clocks, rulers and light do about it."],
+  gravity: ["Gravity, added on", "A correction on top of special relativity, not general relativity: space stays flat, and gravity is a force with its first terms in 1/c². Each lab says how far that can be trusted, nearly all with the exact answer beside it."],
   games: ["Games", "Light is slow in here. Play against that."],
   research: ["Research", ""],
   utilities: ["Utilities", ""],
 };
-export const parts = (all = demos) => Object.entries(KINDS).map(([kind, [heading, words]]) => [kind, heading, words, all.filter((d) => d.kind === kind)]).filter(([, , , its]) => its.length);
+export const parts = (all = demos) => Object.entries(KINDS).map(([kind, [heading, words]]) => [kind, heading, words, all.filter((d) => (d.about ?? d.kind) === kind)]).filter(([, , , its]) => its.length);
 
 const FAILED = `onerror="document.querySelector('.failed').hidden = false"`;
 const failed = (title) => `<p class="use failed" role="alert" hidden>${safe(title)} did not load. It needs WebAssembly. Reload the page to try again.</p>`;
@@ -102,12 +103,13 @@ const card = (d) => `<li><a class="card" href="lab/${d.name}/"><span class="pict
 export const FRONT = {
   head: () => `${dressed}\n${fonts()}\n<link rel="stylesheet" href="lab/style.css">`,
   count: () => String(demos.length),
+  gravity: () => String(demos.filter((d) => d.about === "gravity").length),
   button: () => button,
   colours: () => {
     const steps = Array.from({ length: 9 }, (_, i) => `${shift(2 ** (i / 2 - 2), themes.dark)}`);
     return `<span class="shift" role="img" aria-label="A strip of colour from red through grey to blue" style="background: linear-gradient(to right, ${steps.join(", ")})"></span>`;
   },
-  kinds: () => parts().map(([kind, heading, , its]) => `<a href="#${kind === "educational" ? "labs" : kind}">${safe(heading)} <span>${its.length}</span></a>`).join("\n"),
+  kinds: () => parts().map(([kind, heading, , its]) => `<a href="#${kind === "educational" ? "labs" : kind}">${safe(heading.split(",")[0])} <span>${its.length}</span></a>`).join("\n"),
   grid: () => parts().map(([kind, heading, words, its]) => `<section id="${kind === "educational" ? "labs" : kind}">
 <h2>${safe(heading)}</h2>
 <p>${safe(words)}</p>

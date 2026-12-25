@@ -22,6 +22,13 @@ logarithm of D, so twice and half are equally strong. It is a scale and not what
 - [Muons that reach the ground](#muons)
 - [Light round a spinning ring](#ring)
 - [Billiards near the speed of light](#billiards)
+- [Gravity, added on](#gravity): what the correction is, and how far it goes
+  - [Starlight past a star](#bend)
+  - [A star that bends light](#lens)
+  - [The late radar echo](#radar)
+  - [The clock in orbit](#orbiter)
+  - [The orbit that never closes](#orbit)
+  - [Pulled to where it was](#laplace)
 - [Hail a ship with light](#hail)
 - [Put a lab in your own page or slides](#use-one)
 - [How a lab is made](#make-one)
@@ -350,6 +357,158 @@ Oracle: SR-141 (the angle at 0.8 c), SR-142 (straight on, one mass against two).
 
 Settings: `speed`, `off` the middle as a share of a graze, `heavy` for the first ball's mass against the other's, `old` (`yes`, `no`) for Newton's way.
 
+<a id="gravity"></a>
+
+## Gravity, added on
+
+The next six labs have gravity in them, and special relativity has none. What SRKit has is **a correction on top of special relativity, and not general relativity**. Space and time stay flat. A mass pulls at
+what goes by with Newton's force and the first terms after it in 1/c² (the first post-Newtonian order, from the equations of Einstein, Infeld and Hoffmann). There is no metric and no horizon. With
+Φ = GM/(rc²) and c = 1, a light body near a mass at rest goes by
+
+    dv/dt = ∇Φ (1 − 4Φ + v²) − 4 (v·∇Φ) v
+
+That is made for slow bodies, and most of it is small for them. But drop −4Φ and it is what general relativity gives for *any* speed at first order in Φ, in harmonic coordinates. So a body of no mass that is sent off
+at c is a ray of light, as long as Φ is small, and that is how the labs get light: `gravity.Nbody` with `order: 1`, a mass, and a second body of mass 0 at the speed of light.
+
+What does the pull do to its speed? Multiply by v, and the angle drops out: d(v²)/dΦ = 2(1 − 4Φ − 3v²). For light that goes at 1 far away, that is
+
+    v² = 5/9 − 4Φ/3 + (4/9) e^(−6Φ) = 1 − 4Φ + 8Φ² − …
+
+so light slows down to about 1 − 2Φ near a mass, whichever way it goes. The labs start their rays at that speed. (What `Nbody.seen` says is another matter: light goes straight past the bodies there.)
+
+**How far it goes.** What is left out is of order Φ against what is there. The labs have general relativity's own answer beside the correction, for the same star at the same harmonic distances. It is that of Schwarzschild's
+metric, by quadrature, in `labs/parts/exact.js`. That file is there to compare with and nothing in SRKit uses it. The tests hold it to numbers from [GRKit](https://github.com/TonyXTYan/GRKit), stored in `labs/tests/grkit.json` with the commit
+that they are from.
+
+| | off by 1% | off by 5% | off by more |
+|---|---|---|---|
+| light that aims at b | b = 14 GM/c² | 10 GM/c² | 25% at 7. None gets away below 5.2, which the correction doesn't know |
+| light at the edge of a star | GM/(Rc²) = 0.085 | 0.13 | 11% at 0.17, about a neutron star |
+| the ring round a star | only from within 5 radii of the heaviest | | 0.2% at most from 12 radii on, as its light keeps well away from the star. 1.6% at the worst setting |
+| light's delay | never here | | 0.1% at 10 GM/c² |
+| the turn of an orbit | a(1 − e²) = 240 GM/c² | 55 GM/c² | 11% at 30 |
+
+Each lab says in its panel how far it is off at its settings, and writes it across the picture from 5% on. A dashed line is general relativity in all of them.
+
+<a id="bend"></a>
+
+### Starlight past a star
+
+Along a straight line at distance b the pull across it is Φ/r · b/r = GMb/r³ (c = 1), and for light 1 + v² = 2 times that. Added up along the line it gives the angle
+
+    α = 2 ∫ GM b dx / (b² + x²)^(3/2) = 4GM/b
+
+Newton's pull alone has the 1 and not the v², and so half of it: Soldner had that in 1801, and Einstein in 1911. At the edge of the Sun it is 1.75 seconds of arc, against 0.87. The line is a bit bent already where the pull is strongest, and that and the terms in Φ² give more:
+
+    α = 4 (GM/b) + 4π (GM/b)² + …    where general relativity has 15π/4 in place of 4π
+
+The lab doesn't use these. It sends the ray and measures its angle.
+
+The nearest ray to pick just clears the star both ways. Outside a star of radius R in harmonic distance, general relativity's has b = (R + 1)/√(1 − 2/(R + 1)) in units of GM/c², up to 1.6% wider than the correction's at the heaviest star here. With the smaller of the two the dashed line would go through the star.
+
+Sirius B is taken as 1.018 of the Sun's mass in 0.0081 of its radius, and the neutron star as 1.4 of the Sun's mass in 12 km. Turns that are too small to see are drawn larger, and the picture says by how much.
+
+SRKit: `gravity.Nbody` with `order` 1 for the correction and 0 for Newton's pull alone, `advance`.
+Checked by: `gr.deflectionAngle` for the Sun to one part in 100,000, and GRKit's angles from b = 5.3 to 471,144 GM/c² for the dashed line.
+
+Settings: `star` (`sun`, `dwarf`, `neutron`, `own`), `weight` as GM/(Rc²), `pass` in times the distance at which it just touches, `also` (`all`, `exact`, `newton`, `none`).
+
+<a id="lens"></a>
+
+### A star that bends light
+
+You are at a distance D from a star, and look at an angle θ from its middle. The ray that gets to you there came in at b = Dθ and has been turned by 4GM/b on its way. So it comes from the angle
+
+    β = θ − 4GM/(Dθ)
+
+from the star, on a sky that is very far behind it. Every place β is seen at two angles θ, one on each side of the star. The place right behind it, β = 0, is seen all round at once, on a ring of radius θ = √(4GM/D). It shows if that is more
+than the star's own R/D, so from D = R²/(4GM) on.
+
+The lab doesn't use this formula either, which is for small angles. It sends 50 rays past the star, finds where and at which angle each gets to you, and looks up each point of the picture between them. Stars are points, and
+each of their two pictures is as much brighter as the sky is larger there.
+
+If you fly towards the star at v you are at the same place as somebody at rest there, and get the same light. It comes from other angles for you, tan(θ′/2) = √((1 − v)/(1 + v)) tan(θ/2), and with its pitch and brightness changed: that is
+all special relativity, as in [the sky at nearly the speed of light](#sky). At 0.6 c the ring looks half as large.
+
+With **Half and half** the left of the picture is SRKit's correction and the right general relativity. The ring meets at the seam at any weight. For a heavy star the lines next to its edge don't.
+
+SRKit: `gravity.Nbody` for the rays, `optics.aberrate` for the flight.
+Checked by: GRKit's rays for the right half, at 19 angles from three distances. From 12 radii on the ring is within 0.2% of it, and within 2% everywhere in the lab.
+
+Settings: `show` (`patch`, `split`, `exact`, `none`), `weight` as GM/(Rc²), `far` in radii of the star, `speed`, `off` as how far from the middle the galaxy goes by, `behind` (`galaxy`, `net`).
+
+<a id="radar"></a>
+
+### The late radar echo
+
+Light near the Sun goes at 1 − 2Φ, so over a way from r₁ on one side to r₂ on the other that passes at b it is late by
+
+    ∫ 2Φ dx = 2GM ln(4 r₁ r₂ / b²)
+
+and an echo by twice that: 214 µs for Venus when the beam goes by at 1.6 of the Sun's radii. That is 64 km there and back. The beam is also bent, but that makes its way longer only at the next order. Special relativity alone has no delay.
+
+The lab aims a ray so that it gets from the Earth to the planet and takes the time from it. What is measured in the end is how the delay changes from day to day. By itself it depends on what is called a distance near the Sun: counted by Schwarzschild's radius
+in place of the harmonic one it would be 20 µs less, 4GM/c³, on every day.
+
+SRKit: `gravity.Nbody`, `advance`, `gr.shapiroDelay` for the formula.
+Checked by: the formula, to 2 parts in 10,000, and general relativity's own time between the same two places, to a billionth of a second. That in turn is GRKit's at five pairs of places.
+
+Settings: `planet` (`mercury`, `venus`, `mars`, `saturn`), `miss` in radii of the Sun, `law` (`both`, `none`).
+
+<a id="orbiter"></a>
+
+### The clock in orbit
+
+A clock that moves at v runs at 1/γ, which is about 1 − v²/2: special relativity. Gravity adds that one at rest at r runs at 1 − Φ(r). On a circle v² = GM/r. So against a clock on the ground at R the one in orbit gains, of each unit of time,
+
+    GM/R − GM/r − GM/(2r) = GM/R − (3/2) GM/r
+
+Low down that is a loss and high up a gain, and it is zero at r = 1.5 R, whatever the body. A satellite for navigation, 26,560 km from the middle of the Earth, loses 7.2 µs a day by its speed and gains 45.7 by its height.
+Light goes 11.5 km in the 38.5 µs that are left.
+
+General relativity has √(1 − 3GM/r)/√(1 − 2GM/R) for the ratio of the two clocks, which is 1 at exactly r = 1.5 R. The lab multiplies the two factors, (1 − Φ(r))/(1 − Φ(R)) and 1/γ, so its sum has terms of second order left there: 0.001 s a day for the white dwarf, and 527 s for the neutron star, whose zero is at 1.45 R.
+
+SRKit: `orbit.ofSpeed` for γ, `gravity.kepler` for the orbit, `gr.staticDtauDt` and `gr.circularOrbitDtDtau` for the dashed line. The factor 1 − Φ is written in the lab.
+Checked by: the usual numbers for navigation satellites, and the two roots written out.
+
+Settings: `world` (`earth`, `dwarf`, `neutron`), `out` in radii from the middle, `count` (`both`, `speed`, `height`).
+
+<a id="orbit"></a>
+
+### The orbit that never closes
+
+An ellipse closes because, for a pull that goes exactly as 1/r², the distance swings in and out once in exactly one turn. The correction spoils that a little, and the closest place moves on each lap by
+
+    Δφ = 6πGM / (a(1 − e²))
+
+to first order. For Mercury that is 0.1035″ a lap, and 42.98″ over the 415 laps of a century. The lab measures the angle on the run: from the closest place, at the speed that takes it out to a(1 + e), to where the distance stops growing, twice.
+
+The two neutron stars are both heavy, so both move, and each is under the other's correction. The formula holds with M for the mass of both. With the masses 1.438 and 1.390 of the Sun's and the lap of 0.323 days that are known for them, the closest place moves on
+by 4.226° a year, as it is seen to (Weisberg and Huang, 2016). These masses were found from this very turn and one more effect, so it shows that the numbers fit together and is not a test by itself. For S2 the GRAVITY collaboration (2020) found 1.10 ± 0.19 times
+the 12.1′ a lap that is expected.
+
+SRKit: `gravity.Nbody` with `order: 1`, `advance`; `kepler` for the times at which places on the lap are kept.
+Oracle: SR-166 (Mercury). The dashed line is checked against GRKit at six orbits.
+
+Settings: `which` (`mercury`, `s2`, `pulsar`, `own`), `size` as a(1 − e²) in GM/c², `ecc`, `law` (`patch`, `newton`), `also` (`yes`, `no`).
+
+<a id="laplace"></a>
+
+### Pulled to where it was
+
+Two equal stars go round each other at v each, a distance 2r apart. Let the pull travel at c and point to where the other star was when it left. It was on its way for 2r/c, and in that time the other went on by 2r v/c. So the pull points behind it by the angle v/c, and has that share of itself along the way that the pulled star goes.
+Over a lap that does the work 2πr · (v/c) F on each star. The energy that holds the two together is F r, so they gain 4πv/c of it, and part. Laplace turned that round in 1805: as nothing of the kind is seen, gravity would have to be millions of times faster than light.
+
+The step that he couldn't know is that a pull may go at c and still not point there. In general relativity it points to where the other star has got to, going by its speed and acceleration when the pull set out (Carlip, 2000), and nearly nothing is left. In SRKit that is a rule put in by hand,
+and only Newton's force is delayed.
+
+What a real pair does lose, by gravitational waves, is (Peters and Mathews, 1963) 32π/5 · (2v/c)⁵ = 643 (v/c)⁵ of that energy a lap for equal masses on a circle. SRKit's correction has no waves. The lab gives the number, and says so on the picture from 5% on.
+
+SRKit: `gravity.Nbody` with `propagation` as `retarded`, `extrapolated` or `instant`, `step`, `invariants` for the energy.
+Oracle: SR-167 (what is gained in one lap at v/c = 0.0005).
+
+Settings: `pull` (`retarded`, `extrapolated`, `instant`), `speed`, `arrows` (`yes`, `no`).
+
 <a id="hail"></a>
 
 ## Hail a ship with light
@@ -412,6 +571,7 @@ From code, as modules:
 
 The labs are laid out as [QMKit's](https://github.com/TonyXTYan/QMKit), whose kit runs them: [its guide](https://github.com/TonyXTYan/QMKit/blob/main/docs/demos.md) says what a lab's file holds.
 `labs/tools/from_qmkit.mjs` says which version of QMKit that is and what was changed. A lab is one file in `labs/`, with a line in `labs/all.js`, a part on this page, and tests of its numbers in `labs/tests/`.
+Labs with `about: "gravity"` have a part of the grid of their own, `labs/parts/gravity.js` for their rays and `labs/parts/trust.js` to say how far they go.
 Three layers stay apart: the physics is SRKit's and comes from `labs/srkit.js`, the simulation gives plain data for a time, and the pictures know only that data.
 
 ```sh
