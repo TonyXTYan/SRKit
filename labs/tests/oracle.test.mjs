@@ -215,3 +215,276 @@ test("hail: light always gets to the ship and back, however late it is sent, and
     assert.ok(it.frame.over, `${way} at ${speed} c, seed ${seed}: the game goes on for ever`);
   }
 });
+
+// --- the labs with a now to choose ------------------------------------------------------------------------------------------------
+const { into, speedIn } = await import("../parts/slice.js");
+const gammaOf = (v) => 1 / Math.sqrt(1 - v * v);
+
+test("a change of frame is the textbook's, for events and for speeds", () => {
+  for (const u of [0, 0.3, -0.6, 0.95]) for (const [t, x] of [[0, 1], [3, -2], [-1, 0.5]]) {
+    const [s, y] = into(u, [t, x]);
+    near(s, gammaOf(u) * (t - u * x), 1e-12);
+    near(y, gammaOf(u) * (x - u * t), 1e-12);
+  }
+  near(speedIn(0.8, -0.6), (-0.6 - 0.8) / (1 + 0.48), 1e-12);
+  near(speedIn(0.6, 1), 1, 1e-12);
+});
+
+test("barn: with the pole the far door shuts first by the oracle's time, and the pole is where the textbook has it", () => {
+  const { frame } = at("barn", { speed: 0.8, pole: 25, ride: 1 }, 7);
+  oracle("SR-152", frame.early);
+  near(frame.barn, 9);
+  near(frame.pole, 25);
+  near(frame.u, 0.8);
+  const still = at("barn", { speed: 0.8, pole: 25, ride: 0 }, 7).frame;
+  near(still.early, 0);
+  near(still.pole, 15);
+  for (const speed of [0.3, 0.65, 0.95]) for (const ride of [0, 0.4, 1]) {
+    const it = at("barn", { speed, pole: 30, ride }, 5).frame;
+    const u = Math.tanh(ride * Math.atanh(speed));
+    near(it.barn, 15 / gammaOf(u), 1e-9);
+    near(it.pole, 30 / gammaOf((speed - u) / (1 - u * speed)), 1e-9);
+    near(it.early, gammaOf(u) * u * 15, 1e-9);
+  }
+});
+test("barn: a door that comes down on the pole does so for every rider", async () => {
+  const { build } = await import("../barn.js");
+  for (const [speed, pole] of [[0.6, 30], [0.8, 25], [0.8, 26], [0.9, 40]]) {
+    const { lines, events } = build({ speed, pole });
+    const touched = lines.tail.at(0).X[0] < events.entry[1] - 1e-9; // at the entry door's own event, whose place is no matter of frames
+    assert.equal(touched, pole / gammaOf(speed) > 15 + 1e-9);
+    assert.equal(/come down on it/.test(at("barn", { speed, pole, ride: 1 }, 3).demo.tell(at("barn", { speed, pole, ride: 1 }, 3).frame, { speed, pole, ride: 1 }).story), touched);
+  }
+});
+
+test("train: the lamp's light gets to the rear first by the oracle's time, and aboard to both ends at once", async () => {
+  const { build } = await import("../train.js");
+  const { events } = build({ what: "lamp", speed: 0.6, long: 39.4 });
+  oracle("SR-157", events.front[0] - events.rear[0]);
+  near(at("train", { what: "lamp", speed: 0.6, long: 40, ride: 1 }, 9).frame.gap, 0);
+  near(at("train", { what: "lamp", speed: 0.6, long: 40, ride: 0 }, 9).frame.gap, 1.25 * 0.6 * 40);
+});
+test("train: lightning that strikes at once for the platform strikes the front first for the train, and its clocks say so", () => {
+  for (const speed of [0.1, 0.6, 0.9]) for (const long of [20, 40]) {
+    const still = at("train", { what: "strikes", speed, long, ride: 0 }, 5).frame;
+    const aboard = at("train", { what: "strikes", speed, long, ride: 1 }, 5).frame;
+    near(still.gap, 0);
+    near(still.ahead, speed * long); // the rear clock is ahead by vL/c²
+    near(aboard.gap, -speed * long); // so when both are struck, at one time for the platform, the front reads less
+    near(aboard.ahead, 0);
+    near(aboard.train, long);
+    // Everybody has the platform's middle see both flashes at one event, and light go at c between the events.
+    for (const frame of [still, aboard]) for (const { a, b, way } of frame.light) near(frame.events[b].x - frame.events[a].x, way * (frame.events[b].s - frame.events[a].s), 1e-9);
+  }
+});
+
+test("clock: a tick on the move is the oracle's, and the lying clock agrees only if it is shorter", async () => {
+  const { tick } = await import("../clock.js");
+  oracle("SR-158", tick(0.6, false)[2].t);
+  oracle("SR-158", tick(0.6, true, 6 / 1.25)[2].t);
+  for (const v of [0, 0.1, 0.5, 0.95]) {
+    near(tick(v, false)[2].t, 12 * gammaOf(v), 1e-12);
+    near(tick(v, true, 6 / gammaOf(v))[2].t, 12 * gammaOf(v), 1e-9);
+    near(tick(v, true, 6)[2].t, 12 * gammaOf(v) ** 2, 1e-9); // Michelson and Morley's arm, had it not shrunk
+  }
+  const { frame } = at("clock", { speed: 0.6 }, 61);
+  assert.deepEqual([frame.rest.n, frame.up.n, frame.lying.n], [5, 4, 4]);
+});
+
+test("bell: ships that pull alike end as far apart as the oracle has it, and stay as they were for those left behind", async () => {
+  const { build } = await import("../bell.js");
+  const G = SR.units.G_PER_YEAR;
+  oracle("SR-156", build({ engines: "alike", speed: Math.tanh(1.5), gap: 40, pull: 1 / G, give: 0.5 }).final);
+  for (const t of [0.5, 2, 4]) near(at("bell", { engines: "alike", speed: 0.9, gap: 1, ride: 0 }, t).frame.distance, 1, 1e-9);
+  const end = at("bell", { engines: "alike", speed: 0.8, gap: 1.2, ride: 1 }, 1e9).frame;
+  near(end.distance, 1.2 / 0.6, 1e-9);
+});
+test("bell: with the front pulling less the string is never stretched, and the front clock runs ahead as the oracle has it", async () => {
+  const { build } = await import("../bell.js");
+  const it = build({ engines: "rigid", speed: 0.95, gap: 1, pull: 1 / SR.units.G_PER_YEAR, give: 0.5 });
+  assert.equal(it.snap, null);
+  for (const t of [0.2, 0.9, 2, 5, 40]) near(it.apart(t).length, 1, 1e-9);
+  oracle("SR-138", it.lines.front.tau(it.apart(Math.sinh(1)).t)); // the rear clock reads 1 at t = sinh 1
+});
+test("bell: the string breaks when the rear ship finds it drawn out by what it gives, whoever tells it", async () => {
+  const { build } = await import("../bell.js");
+  for (const give of [0.1, 0.5]) {
+    const it = build({ engines: "alike", speed: 0.9, gap: 1, pull: 1, give });
+    near(it.apart(it.snap[0]).length, 1 + give, 1e-9);
+    const [a, phi] = [SR.units.G_PER_YEAR, Math.asinh(SR.units.G_PER_YEAR * it.snap[0])];
+    // By hand: the front ship's worldline x = 1 + (cosh φ′ − 1)/a, cut by the line of now through the rear one at rapidity φ.
+    let f = phi;
+    for (let i = 0; i < 60; i++) f = Math.asinh(Math.sinh(phi) + Math.tanh(phi) * (a + Math.cosh(f) - Math.cosh(phi)));
+    if (Math.tanh(f) < 0.9) near(Math.hypot(1 + (Math.cosh(f) - Math.cosh(phi)) / a, 0) / Math.cosh(phi), 1 + give, 1e-8);
+  }
+  assert.equal(build({ engines: "alike", speed: 0.5, gap: 1, pull: 1, give: 0.5 }).snap, null, "at 0.5 c it is drawn out by 15% only");
+});
+test("bell: the words go by whether an engine has started by the rider's now, not by how fast a ship is for the rider", () => {
+  for (const ride of [0, 0.5, 1]) {
+    const it = run("bell", { ride, give: 1.5 });
+    for (let i = 0; i <= 40; i++) {
+      it.seek((it.end * i) / 40);
+      const { rearOn, frontOn } = it.frame.events;
+      assert.equal(/about to start/.test(it.demo.tell(it.frame, it.params).story), !(rearOn.done || frontOn.done), `riding ${ride}, step ${i}`);
+    }
+  }
+});
+
+// --- sky, speeds, turn, horizon ---------------------------------------------------------------------------------------------------
+test("sky: where a star is seen, how bright and how hot, are the oracle's", async () => {
+  const { seenAt } = await import("../sky.js");
+  const fast = Math.atanh(0.9);
+  oracle("SR-123", seenAt(fast, 120 * DEGREE).angle / DEGREE);
+  oracle("SR-129", 5800 * seenAt(Math.atanh(0.5), 0).D);
+  const it = run("sky", { top: 0.9 }, { seed: 4 });
+  it.seek(it.end);
+  near(it.frame.speed, 0.9, 1e-12);
+  oracle("SR-125", it.frame.bright);
+  near(Math.cos(it.frame.half), 0.9, 1e-9, "what is beside is seen at arccos v");
+  // Each star by hand: cos θ′ = (cos θ + v)/(1 + v cos θ), D = γ(1 + v cos θ).
+  const { seen, stars } = it.frame;
+  for (let k = 0; k < stars.length / 3; k += 37) {
+    near(seen[4 * k], (stars[3 * k] + 0.9) / (1 + 0.9 * stars[3 * k]), 1e-9);
+    near(seen[4 * k + 3], gammaOf(0.9) * (1 + 0.9 * stars[3 * k]), 1e-9);
+  }
+  // Half of an even sky is ahead at rest, and (1 + v)/2 of it at speed.
+  near(it.frame.ahead, 0.95, 0.03);
+});
+
+test("speeds: thrown forwards, sideways, and in either order, as the oracle has it", async () => {
+  const { thrown } = await import("../speeds.js");
+  oracle("SR-143", at("speeds", { speed: 0.8, thrown: 0.6 }, 0).frame.speed);
+  oracle("SR-144", at("speeds", { speed: 0.8, thrown: 0.6 }, 90).frame.speed);
+  oracle("SR-131", Math.abs(thrown(Math.tanh(1), Math.tanh(1), 90 * DEGREE).turn) / DEGREE);
+  oracle("SR-132", Math.abs(thrown(0.9, 0.9, 90 * DEGREE).turn) / DEGREE);
+  for (const angle of [0, 40, 130, 250]) for (const [v, w] of [[0.3, 0.9], [0.98, 0.95]]) {
+    const it = thrown(v, w, angle * DEGREE);
+    const [a, b] = [w * Math.cos(angle * DEGREE), w * Math.sin(angle * DEGREE)];
+    near(it.v[0], (v + a) / (1 + v * a), 1e-12);
+    near(it.v[1], (b * Math.sqrt(1 - v * v)) / (1 + v * a), 1e-12);
+    near(Math.hypot(...it.v), Math.hypot(...it.other), 1e-12, "one speed in either order");
+    assert.ok(Math.hypot(...it.v) < 1);
+  }
+});
+
+test("turn: four pushes and a circle leave the oracle's angles and speed, however finely they are cut", async () => {
+  const { circle, square } = await import("../turn.js");
+  const done = at("turn", { way: "square", push: 1 }, 4).frame;
+  oracle("SR-133", Math.abs(done.angle) / DEGREE);
+  oracle("SR-134", done.speed);
+  const round = at("turn", { way: "circle", speed: 0.6 }, 4).frame;
+  oracle("SR-135", Math.abs(round.angle) / DEGREE);
+  assert.ok(round.angle < 0, "against the way it goes round");
+  near(Math.abs(at("turn", { way: "circle", speed: 0.9 }, 4).frame.angle) / (2 * Math.PI), gammaOf(0.9) - 1, 1e-3);
+  const [coarse, fine] = [120, 900].map((n) => square(1, n).at(-1));
+  near(coarse.x, fine.x, 1e-4);
+  near(coarse.y, fine.y, 1e-4);
+  // After a whole round the ship has the velocity that it had, though not its axes.
+  const steps = circle(0.6);
+  near(Math.hypot(...steps.at(-1).att.w), Math.atanh(0.6), 1e-9);
+  // One push: x = (cosh φ − 1)/a.
+  near(square(1)[120].x, Math.cosh(1) - 1, 1e-4);
+});
+
+test("horizon: what gets to the ship, when, and how red, is what the hyperbola says, and past the horizon nothing does", async () => {
+  const { flight, moment } = await import("../horizon.js");
+  const unit = 1 / SR.units.G_PER_YEAR; // a pull of 1 light-year per year squared
+  const it = flight({ engine: "on", pull: unit });
+  near(it.edge, 1);
+  oracle("SR-139", moment(it, Math.asinh(3)).watched);
+  for (const f of it.flashes) {
+    if (f.sent >= 1 - 1e-9) assert.equal(f.tau, null, `sent at ${f.sent}`);
+    else {
+      near(f.tau, -Math.log(1 - f.sent), 1e-9);
+      near(f.D, 1 - f.sent, 1e-9);
+    }
+  }
+  assert.ok(it.flashes.some((f) => f.tau === null) && it.flashes.some((f) => f.tau !== null));
+  near(moment(it, 2).seen, 1 - Math.exp(-2), 1e-9);
+  // With the engine off all of them come, each as red as the last.
+  const off = flight({ engine: "off", stop: 1.5, pull: unit });
+  assert.ok(off.flashes.every((f) => f.tau !== null));
+  near(off.flashes.at(-1).D, Math.exp(-1.5), 1e-9);
+});
+
+// --- diagram, jets, muons, ring, billiards ------------------------------------------------------------------------------------------
+test("diagram: the interval is the same at every speed, and only events that light cannot join change their order", async () => {
+  const { between } = await import("../diagram.js");
+  for (const [bt, bx, kind] of [[1, 2.5, "space"], [2.5, 1, "time"], [2, -2, "light"]]) {
+    const orders = new Set();
+    for (const speed of [-0.95, -0.4, 0, 0.3, 0.95]) {
+      const { frame } = at("diagram", { swing: "no", speed, at: 0, ax: 0, bt, bx }, 0);
+      const [a, b] = frame.mine;
+      near((b[0] - a[0]) ** 2 - (b[1] - a[1]) ** 2, bt * bt - bx * bx, 1e-9);
+      assert.equal(frame.kind, kind);
+      orders.add(Math.sign(b[0] - a[0]));
+    }
+    assert.equal(orders.size > 1, kind === "space", kind);
+    const { level } = between([0, 0], [bt, bx]);
+    if (kind === "space") near(into(level, [bt, bx])[0], 0, 1e-12, "at one time");
+    if (kind === "time") near(into(level, [bt, bx])[1], 0, 1e-12, "at one place");
+  }
+});
+
+test("jets: a cloud seems to cross the sky at v sin θ/(1 − v cos θ), which is most, γv, at arccos v", async () => {
+  const { look } = await import("../jets.js");
+  for (const [v, deg] of [[0.98, 12], [0.5, 60], [0.99, 90], [0.6, 120]]) {
+    const it = look(v, deg * DEGREE);
+    near(it.across, (v * Math.sin(deg * DEGREE)) / (1 - v * Math.cos(deg * DEGREE)), 2e-6, "from ten million light-years");
+    near(it.D, 1 / (gammaOf(v) * (1 - v * Math.cos(deg * DEGREE))), 1e-9);
+  }
+  near(look(0.98, Math.acos(0.98)).across, 0.98 * gammaOf(0.98), 1e-5);
+});
+
+test("muons: the fall by both clocks and the share that lives are the textbook's, and the 400 go by it", async () => {
+  const { LIFE, fall } = await import("../muons.js");
+  const it = fall(0.998, 15);
+  near(it.time, 15 / (0.998 * 0.299792458), 1e-9);
+  near(it.gamma, gammaOf(0.998), 1e-6);
+  near(it.share, Math.exp(-it.time / gammaOf(0.998) / LIFE), 1e-6);
+  near(LIFE * 0.299792458, 0.6586, 1e-3, "660 metres");
+  let all = 0;
+  for (let seed = 1; seed <= 25; seed++) {
+    const lab = run("muons", {}, { seed });
+    lab.seek(lab.end);
+    assert.equal(lab.frame.made, 400);
+    assert.equal(lab.frame.there + lab.frame.gone, 400);
+    all += lab.frame.there;
+  }
+  const [mean, spread] = [10000 * it.share, Math.sqrt(10000 * it.share * (1 - it.share))];
+  assert.ok(Math.abs(all - mean) < 4 * spread, `${all} of 10,000, and ${mean.toFixed(0)} were to be expected`);
+});
+
+test("ring: the two pulses, the clocks and the rulers are the oracle's", async () => {
+  const { rim } = await import("../ring.js");
+  const it = rim(0.5, 1.5); // 30 m at c = 20 m/s
+  oracle("SR-159", it.late);
+  oracle("SR-160", it.late / it.gamma);
+  oracle("SR-161", it.gap);
+  oracle("SR-162", it.gap * it.gamma);
+  oracle("SR-164", it.round * 20);
+  // Set from neighbour to neighbour: by the boost of the rim's own frame, a clock dφ further on is at one time with this one a little later.
+  const [n, v] = [4000, 0.5];
+  const step = into(-v, [0, (2 * Math.PI * gammaOf(v)) / n]);
+  near((step[0] / gammaOf(v)) * n, rim(v).gap, 1e-6);
+  const { frame } = at("ring", { look: "clocks", speed: 0.5 }, 3);
+  near(frame.clocks[0] - frame.clocks.at(-1), frame.gap);
+});
+
+test("billiards: the angles and speeds are the oracle's, and nothing is lost", async () => {
+  const { hit, opening } = await import("../billiards.js");
+  // Even scattering: the line between the middles at 45° in the frame where the momenta cancel.
+  let [lo, hi] = [0, 0.95];
+  const uneven = (off) => { const { ua, ub } = hit({ speed: 0.8, off, heavy: 1 }); return Math.hypot(...ua) - Math.hypot(...ub); };
+  for (let i = 0; i < 60; i++) uneven((lo + hi) / 2) < 0 ? (lo = (lo + hi) / 2) : (hi = (lo + hi) / 2);
+  const even = hit({ speed: 0.8, off: lo, heavy: 1 });
+  oracle("SR-141", opening(even, 1).angle / DEGREE);
+  oracle("SR-142", hit({ speed: 0.8, off: 0, heavy: 0.5 }).v[1][0]); // 1 into 2 is a half into 1
+  for (const speed of [0.1, 0.8, 0.98]) for (const off of [-0.7, 0.2, 0.9]) for (const heavy of [0.25, 1, 4]) {
+    const it = hit({ speed, off, heavy });
+    const { energy, after, angle } = opening(it, heavy);
+    near(after, energy, 1e-9);
+    for (const k of [0, 1]) near(heavy * it.ua[k] + it.ub[k], heavy * it.u[k], 1e-9);
+    if (heavy === 1) assert.ok(angle < Math.PI / 2 && (speed > 0.5 || angle > 1.56));
+  }
+});

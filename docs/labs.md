@@ -9,6 +9,19 @@ logarithm of D, so twice and half are equally strong. It is a scale and not what
 
 - [Twin paradox](#twins)
 - [A die at nearly the speed of light](#flyby)
+- [The pole in the barn](#barn)
+- [Lightning and the train](#train)
+- [The light clock](#clock)
+- [Bell's spaceships](#bell)
+- [Whose now is it?](#diagram)
+- [Adding speeds](#speeds)
+- [Turned without turning](#turn)
+- [Out of light's reach](#horizon)
+- [The sky at nearly the speed of light](#sky)
+- [Faster than light, to look at](#jets)
+- [Muons that reach the ground](#muons)
+- [Light round a spinning ring](#ring)
+- [Billiards near the speed of light](#billiards)
 - [Hail a ship with light](#hail)
 - [Put a lab in your own page or slides](#use-one)
 - [How a lab is made](#make-one)
@@ -69,6 +82,273 @@ SRKit: `body.seenBatch` for where each corner's light left it and its Doppler fa
 Oracle: SR-127 (brightness squarely beside, 1/γ⁴ at 0.9 c), SR-128 (a ball's round image), SR-136 and SR-137 (a rod that comes and goes). The tests also compare every corner with the formula above.
 
 Settings: `speed`, `what` (`die`, `ball`, `row`), `ghost` (`flat`, `turned`, `none`), `paint` (`shift`, `beam`, `plain`), `follow` (`yes`, `no`), `far` in edges.
+
+<a id="barn"></a>
+
+## The pole in the barn
+
+A barn is L = 15 m long at rest, with a door at either end. A pole of 25 m comes through at v = 0.8 c. By the barn's now it is 25 √(1 − v²) = 15 m long, so there is an
+instant at which all of it is inside, and at that instant both doors shut and open again. By the pole's now it is the barn that is short, 9 m. How can both doors have been shut with 25 m of pole in 9 m of barn?
+
+They were not shut *together*. The two shuttings are events, at t = 0 and x = ∓L/2 by the barn. A frame that goes at u gives an event the time and the place
+
+    t′ = γ (t − u x),    x′ = γ (x − u t)
+
+
+so in it the far door shuts sooner than the near one by γ u L, which is 20 m of light time for u = v = 0.8 c. By the pole's now the far door opens again before the front of the pole is there, and the near door waits until its end is in.
+"All of it inside at once" is about two places at one time, and depends on the frame. "The door hits the pole" is about one place and one time, and does not: a pole that is too long for the barn by the barn's now is hit in every frame.
+
+The handle takes you from one frame to the other, by rapidity. The strip on top shows what you measure at your now, and is nothing but the cut through the diagram under it. A time and a distance have one scale there, so light would go at 45°.
+
+SRKit: `optics.boost` for the events, `Worldline.at` for the doors and the pole's ends, met with your now.
+Oracle: SR-152 (the 20 m).
+
+Settings: `ride` from 0, with the barn, to 1, with the pole, `speed`, `pole` in metres at rest, `show` (`all`, `doors`).
+
+<a id="train"></a>
+
+## Lightning and the train
+
+Einstein's own example. Lightning strikes both ends of a train, and marks the platform. The one who stands halfway between the marks sees both flashes at one time. The marks are equally far and light has one speed, so for the platform the strikes were simultaneous.
+The one in the middle of the train meets the front flash first, as anybody can see. For the train, too, the marks on its ends are equally far and light has the same speed c. So the front was struck first.
+
+By how much? The strikes are 0 apart in time and L/γ apart in distance for the platform, with L the length of the train at rest. In the train's frame that makes
+
+    γ · v · L/γ = v L
+
+
+sooner at the front: 24 m of light time for 40 m at 0.6 c. That is just what the platform finds wrong with the clocks at the ends of the train, which the train has set by a lamp in its middle: the rear one is ahead by vL.
+The other choice, the lamp, shows them being set. Aboard its light gets to both ends at once. For the platform the rear comes to meet the light, and it is there sooner by γvL.
+
+Light in the picture has its colour from its pitch in your frame against that at its source: the platform for the lightning, whose marks are there, and the train for the lamp.
+
+SRKit: as for the barn, with `Worldline.tau` for the clocks aboard.
+Oracle: SR-157 (the lamp).
+
+Settings: `ride` from 0, on the platform, to 1, on the train, `what` (`strikes`, `lamp`), `speed`, `long` in metres at rest, `clocks` (`yes`, `no`).
+
+<a id="clock"></a>
+
+## The light clock
+
+Light goes to and fro between two mirrors ℓ = 6 m apart, and each return is a tick: 2ℓ = 12 m of light time. Let the clock move at v across the line between its mirrors. In a tick of length T the light has to cover 2ℓ across and vT along, at the speed c = 1. So
+
+    T² = (2ℓ)² + v² T²,    T = 2ℓ / √(1 − v²)
+
+
+which is 15 m at 0.6 c. Nothing went into that but one speed of light for all, and that lengths across the way do not change. (If they did, two rings of one size that pass through each other could tell which of them moves.)
+
+Now lay a clock along its way, and let its length be s. The light needs s/(1 − v) to catch the front mirror and s/(1 + v) to come back to the rear one, together 2s/(1 − v²). A rider with both clocks must find them in step, or they could tell that they move. So 2s/(1 − v²) = 2ℓ/√(1 − v²), and
+
+    s = ℓ √(1 − v²)
+
+
+The lab can also show a lying clock that does not get shorter. It then falls behind, which is what Michelson and Morley looked for and did not find.
+
+SRKit: `shoot.lightDirection` for the slant of the light, `shoot.lightIntercept` for where it meets a moving mirror.
+Oracle: SR-158 (the tick at 0.6 c).
+
+Settings: `speed`, `which` (`both`, `up`, `lying`), `shrink` (`yes`, `no`).
+
+<a id="bell"></a>
+
+## Bell's spaceships
+
+Two ships at rest, L apart, start at one time with engines that pull alike. Each does the same as the other at every instant, so for those left behind they stay L apart for good. A string joins them. Does it break?
+
+It does (Dewan and Beran, 1959; Bell, 1976). A string on the move at v spans only √(1 − v²) of its length at rest, and here it has to span L still. In the ships' own frame, once both coast, the distance is
+
+    γ L
+
+
+and 2.29 L at 0.9 c. By the riders' own now the front ship started first and stopped first, by γvL, and drew ahead in between.
+
+To keep the string whole the ships must keep their distance by their own now. Ships at 1/a and 1/a + L from one event of flat space, on hyperbolas about it, do that: a line of now through that event cuts both at right angles. The front one then pulls with
+
+    a / (1 + a L)
+
+
+and its clock gains (1 + aL) for each unit of the rear one's. That is the choice "The front one pulls less".
+
+How long the string has to be is taken as the distance to the front ship by the rear one's now, and it breaks when that has grown by more than it gives. A real string has its own say on where and when, as strain runs along it more slowly than light.
+
+SRKit: a `Worldline` of rest, `seg.mk.hyp` and coasting for each ship, `optics.boost` for the nows.
+Oracle: SR-156 (how far apart they end), SR-138 (the front clock when the distance is kept).
+
+Settings: `ride` from 0, the frame where they started, to 1, the one where they end, `engines` (`alike`, `rigid`), `speed` at which they stop their engines, `gap` in light-years, `pull` in g, `give` as a share.
+
+<a id="diagram"></a>
+
+## Whose now is it?
+
+Two events, Δt apart in time and Δx in space. A frame that goes at u has Δt′ = γ (Δt − u Δx) and Δx′ = γ (Δx − u Δt). Neither stays, but
+
+    Δt′² − Δx′² = Δt² − Δx²
+
+
+does, as the terms with u cancel and γ²(1 − u²) = 1. So as you change your speed an event slides along a hyperbola.
+
+If |Δx| > |Δt| the frame at u = Δt/Δx has the two at one time, and faster ones have them the other way round. Light has no time to get from the one to the other, so nothing is upset by that.
+If |Δt| > |Δx| no u below 1 gets Δt′ to zero. The order is the same for everybody, and a clock that goes at Δx/Δt is at both and reads √(Δt² − Δx²) between them, less than any other finds.
+
+SRKit: `optics.boost` for the events and the grid.
+The tests check the interval, the order and both of those speeds. No oracle row is about this one.
+
+Settings: `speed` of your own, `swing` (`yes`, `no`) for a speed that goes to and fro, `curves` (`both`, `grid`, `none`), and the events: `at`, `ax` for time and place of A, `bt`, `bx` for B, in seconds and light-seconds.
+
+<a id="speeds"></a>
+
+## Adding speeds
+
+A ship goes at v along x and throws a ball at (a, b) by its own clocks and rulers. In a time t′ of the ship the ball gets to (a t′, b t′). Taken to the world by a boost, that event is at t = γ t′ (1 + v a), x = γ t′ (a + v), y = b t′. So the world has the ball go at
+
+    x/t = (v + a) / (1 + v a),    y/t = b √(1 − v²) / (1 + v a)
+
+
+0.6 c forwards from 0.8 c is 1.4/1.48 = 0.946 c. Sideways it is 0.36 c across and 0.8 c along, together 0.877 c.
+
+The disc has a point for every velocity, with c for its rim. All throws at one speed make a circle round the ship for the ship itself, and for the world an ellipse, flatter the nearer it is to the rim. The dashed circle is what plain addition gives.
+Along one line rapidities, artanh v, just add. The thin circles are half a unit of rapidity apart, and there are endlessly many of them inside the rim.
+
+Swap the two, so that a ship goes as the ball did and throws as the ship went. The speed comes out the same, as 1 − V² = (1 − v²)(1 − w²)/(1 + v·w)² has both alike. The direction does not, and the angle between the two is the Wigner rotation: 24.1° for two pushes of rapidity 1 at right angles.
+
+SRKit: `optics.compose`.
+Oracle: SR-143 and SR-144 (forwards and sideways), SR-131 and SR-132 (the angle between the two orders).
+
+Settings: `speed` of the ship, `thrown`, `order` (`no`, `yes`), `plain` (`yes`, `no`). The time is the angle of the throw, in degrees.
+
+<a id="turn"></a>
+
+## Turned without turning
+
+Two boosts one after the other, the second along the axes that the first left, are one boost and a rotation:
+
+    B(w₁) B(w₂) = B(w) R
+
+
+R is none for two along one line, and otherwise a turn in their plane. A ship that is pushed forwards, left, backwards and right by its own axes, a rapidity of 1 each time, has therefore not undone anything. It is left at 0.70 c, and pointing 78° to the right of where it did. Its gyroscopes never felt a turn.
+
+Pushed towards the middle all the time a ship goes round a circle. Then the small turns add up to (γ − 1) · 360° in each round, against the way it goes: a quarter turn at 0.6 c. That is Thomas precession.
+
+The path in the picture comes from the same pushes, each taken as a step of the ship's own time at the velocity in its middle. The arrow is drawn after the ship's velocity is taken off by a plain boost, which is what the angle means.
+
+SRKit: `lorentz.thrust` for each push, `lorentz.toWorld` for the way gone and for the ship's axes, `orbit.ofSpeed` for the circle.
+Oracle: SR-133 and SR-134 (angle and speed after the four pushes), SR-135 (once round at 0.6 c).
+
+Settings: `way` (`square`, `circle`), `push` as a rapidity, `speed` on the circle.
+
+<a id="horizon"></a>
+
+## Out of light's reach
+
+A ship leaves home at t = 0 and pulls at a for good. Its way is a hyperbola, with τ for its own time:
+
+    t = sinh(aτ)/a,    x = (cosh(aτ) − 1)/a
+
+
+Light that leaves home at s is at x = t − s. It meets the ship where t − x = s, that is (1 − e^(−aτ))/a = s. The left side never gets to 1/a. So a flash sent at s < 1/a comes at τ = −ln(1 − a s)/a, with its pitch at 1 − a s of what it was, and one sent at 1/a or later never comes.
+At one g, 1/a is 0.97 years. The ship sees home's clock slow down and stop there.
+
+Home sees the ship for good, however late: at t it sees the ship's clock at ln(1 + a t)/a, which has no end.
+
+Once the engine stops the ship coasts below the speed of light, every flash catches up, and there is no horizon. Whether there was one depends on what the ship would go on to do.
+
+SRKit: `Worldline.recv` for when a flash gets there, `send` for what is seen, `seg.mk.hyp` for the ship.
+Oracle: SR-139 (the ship's clock as home sees it). The tests compare every flash with the formula above.
+
+Settings: `engine` (`on`, `off`), `stop` in years aboard, `pull` in g.
+
+<a id="sky"></a>
+
+## The sky at nearly the speed of light
+
+A ship at v sees a star that stands at the angle θ from its way, for somebody at rest there, at
+
+    cos θ′ = (cos θ + v) / (1 + v cos θ)
+
+
+with the pitch of its light up by D = γ (1 + v cos θ). What is beside the ship, θ = 90°, is seen at arccos v from dead ahead: 26° at 0.9 c. Of an even sky (1 + v)/2 is in the front half.
+
+A star is a point. The ship gets D² times the light from it: D for the energy of each photon and D for how fast they come. (Something that covers a patch of sky gets another D² for the patch, which shrinks.) So stars ahead are up to (1 + v)/(1 − v) times as bright, 19 at 0.9 c, and a star like the Sun looks D times as hot.
+
+The ship speeds up at a steady pull, so its rapidity goes evenly with its own time. The dots' sizes go by the star's own light times D², with an exposure for the whole picture that goes down as D^(3/2) of the light ahead, as those stars would run together otherwise.
+
+SRKit: `optics.aberrateMany` for the stars, `optics.searchlight` for the brightness.
+Oracle: SR-123 (where a star is seen), SR-125 (D² ahead), SR-129 (how hot it looks).
+
+Settings: `top` speed, `pull` in g, `count` (`all`, `place`, `light`), `rings` (`yes`, `no`).
+
+<a id="jets"></a>
+
+## Faster than light, to look at
+
+A cloud leaves a galaxy at v, at an angle θ from the way to us. What it sends at the time t starts out nearer to us by v t cos θ. It gets here at t (1 − v cos θ), counted from the first light. In that time the cloud is seen to have gone v t sin θ across the sky. So it seems to go at
+
+    v sin θ / (1 − v cos θ)
+
+
+which is 4.9 c for 0.98 c at 12°. For a given v it is most at cos θ = v, and is then γv, which has no limit. Nothing in it goes faster than light: the cloud follows close behind its own pictures.
+
+SRKit: `Worldline.at` for the cloud, `optics.playback` for the pitch of its light.
+The tests compare the lab, which has us ten million light-years away, with the formula, which has us infinitely far. No oracle row is about this one.
+
+Settings: `speed`, `angle` in degrees.
+
+<a id="muons"></a>
+
+## Muons that reach the ground
+
+A muon at rest lives 2.197 µs on average (2.1969811(22) µs, Particle Data Group), in which light goes 659 m. Made 15 km up at 0.998 c it needs 50 µs to the ground, 23 mean lives: one in ten thousand million would get there if its clock kept time with ours.
+Its clock goes slow by γ = 15.8, and has 3.2 µs for the fall. So exp(−3.2/2.197) = 24% get through. For the muon its own life is as ever, and the air is 15/γ = 0.95 km thick.
+
+Each of the 400 muons has a life drawn from the exponential law, by its own clock.
+
+SRKit: `Worldline.tau` for the fall by the muon's clock.
+The tests compare that with the formula, and the count in 25 runs with what is to be expected. No oracle row is about this one.
+
+Settings: `speed`, `height` in kilometres, `clocks` (`slow`, `same`).
+
+<a id="ring"></a>
+
+## Light round a spinning ring
+
+A ring of radius r turns with its rim at v. A lamp on it flashes, and mirrors lead the light round the rim both ways, at c for whoever stands in the middle. The pulse that goes with the ring has the lamp running away from it, and the other has it coming:
+
+    t₊ = 2πr/(1 − v),    t₋ = 2πr/(1 + v),    t₊ − t₋ = 4πr v γ²
+
+
+That is Sagnac's delay. The lamp's own clock has it at 4πr v γ.
+
+Now set clocks round the rim, each from its neighbour with light. Neighbours are at rest with each other, nearly, and agree on a now that is tilted against the middle's: over a piece dl of the rim, γ dl by its own rulers, it is off by v γ dl on the clocks. Once round, the last clock is behind the first by
+
+    2πr v γ
+
+
+half of what the lamp finds between the pulses. Neither can be mended by more care, as there is no one now for all of a thing that turns.
+
+Rulers along the rim are shorter by γ, and rulers across are not. So 2πrγ of them fit, and the rim is more than π times as long as it is wide (Ehrenfest, 1909).
+
+SRKit: `orbit.ofSpeed` for γ and for the clocks, and the boost for the colours, which are those of the light for the middle. The lamp gets both pulses back at the pitch that it sent.
+Oracle: SR-159 and SR-160 (the delay on both clocks), SR-161 and SR-162 (the clocks once round), SR-164 (the rim by its own rulers).
+
+Settings: `look` (`light`, `clocks`, `rulers`), `speed` of the rim. The radius is one light-second.
+
+<a id="billiards"></a>
+
+## Billiards near the speed of light
+
+A ball hits an equal one at rest. Newton has p = p₁ + p₂ and p² = p₁² + p₂² for momentum and energy, which is Pythagoras: they part at 90°, unless one stops.
+At high speed the energies √(m² + p²) add up instead. Take the hit that shares the speed evenly. In the frame where the momenta cancel both balls go at w before and after, and here straight across. Back in the first frame each then goes at an angle α from the first ball's way, with
+
+    tan α = 1/γ_w,    γ_w² = (γ + 1)/2
+
+
+so 2α = 81.8° for 0.8 c, and it closes as the speed goes up. Uneven hits part at an angle between that and 90°.
+
+SRKit: `collide.contact` for the touch and what comes of it.
+Oracle: SR-141 (the angle at 0.8 c), SR-142 (straight on, one mass against two). The tests also add up energy and momentum before and after.
+
+Settings: `speed`, `off` the middle as a share of a graze, `heavy` for the first ball's mass against the other's, `old` (`yes`, `no`) for Newton's way.
 
 <a id="hail"></a>
 

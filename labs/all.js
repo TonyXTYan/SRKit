@@ -4,8 +4,21 @@
 import twins from "./twins.js";
 import flyby from "./flyby.js";
 import hail from "./hail.js";
+import barn from "./barn.js";
+import train from "./train.js";
+import bell from "./bell.js";
+import sky from "./sky.js";
+import speeds from "./speeds.js";
+import turn from "./turn.js";
+import horizon from "./horizon.js";
+import ring from "./ring.js";
+import billiards from "./billiards.js";
+import jets from "./jets.js";
+import muons from "./muons.js";
+import diagram from "./diagram.js";
+import clock from "./clock.js";
 import { know } from "./kit/known.js";
 
-export const demos = [twins, flyby, hail];
+export const demos = [twins, flyby, barn, train, clock, bell, diagram, speeds, turn, horizon, sky, jets, muons, ring, billiards, hail];
 demos.forEach(know);
 export const find = (name) => demos.find((demo) => demo.name === name);
