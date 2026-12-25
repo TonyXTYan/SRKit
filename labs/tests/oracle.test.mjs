@@ -405,6 +405,18 @@ test("horizon: what gets to the ship, when, and how red, is what the hyperbola s
   const off = flight({ engine: "off", stop: 1.5, pull: unit });
   assert.ok(off.flashes.every((f) => f.tau !== null));
   near(off.flashes.at(-1).D, Math.exp(-1.5), 1e-9);
+  // It goes off when it is set to, also where that is later than the picture goes, and the lab says so.
+  const late = { engine: "off", stop: 3, pull: 3 };
+  const far = flight(late);
+  const phi = 3 * 3 * SR.units.G_PER_YEAR;
+  assert.ok(far.reach < 3);
+  near(Math.atanh(far.ship.atTau(2.9).V[0]) / (phi * 2.9 / 3), 1, 1e-6, "it still pulls at 2.9 years aboard");
+  near(far.ship.atTau(3.5).V[0], Math.tanh(phi), 1e-9, "and has stopped by 3.5");
+  for (const f of far.flashes) assert.equal(f.tau > 3, f.sent > (1 - Math.exp(-phi)) * far.edge, `sent at ${f.sent}`);
+  const told = (params, t) => { const it = at("horizon", params, t); return it.demo.tell(it.frame, it.params).story; };
+  assert.match(told(late, 1), /goes off at 3\.0 years aboard, later than this picture goes/);
+  assert.doesNotMatch(told({ engine: "off", stop: 3, pull: 1 }, 2.9), /will never/, "it will, once the engine is off");
+  assert.match(told({ engine: "on", pull: 1 }, 2.9), /will never see it/);
 });
 
 // --- diagram, jets, muons, ring, billiards ------------------------------------------------------------------------------------------
