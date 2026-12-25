@@ -42,13 +42,13 @@ wolframscript -file oracle/cas/wolfram/run.wl
 
 ## The count
 
-`python3 oracle/cas/run.py --count lean/coverage.tsv` sets these checks beside the coverage map of the Lean proofs in [`lean/`](../../lean/README.md). On 24 Dec 2026, for SRKit's functions:
+`python3 oracle/cas/run.py --count lean/coverage.tsv` sets these checks beside the coverage map of the Lean proofs in [`lean/`](../../lean/README.md). On 25 Dec 2026, for SRKit's functions:
 
 | Lean status | all | sympy | code | sympy or code | wolfram written | wolfram run |
 |---|---|---|---|---|---|---|
-| proved | 311 | 41 | 72 | 73 | 12 | 12 |
-| part | 39 | 9 | 30 | 30 | 3 | 3 |
-| open | 5 | 5 | 5 | 5 | 1 | 1 |
+| proved | 336 | 43 | 95 | 96 | 12 | 12 |
+| part | 19 | 12 | 12 | 12 | 4 | 4 |
+| open | 0 | 0 | 0 | 0 | 0 | 0 |
 | unsuited | 10 | 0 | 2 | 2 | 0 | 0 |
 | plumbing | 310 | 3 | 8 | 9 | 0 | 0 |
 

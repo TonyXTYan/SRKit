@@ -19,7 +19,7 @@ functions that have no row yet.
 
 | proved | part | open | coverage | plumbing | unsuited |
 |---|---|---|---|---|---|
-| 307 | 35 | 5 | 88% | 305 | 8 |
+| 332 | 15 | 0 | 96% | 305 | 8 |
 
 *Proved* means that the mathematics the function computes is a theorem, not that the Rust is verified or that `f64` is accurate;
 the last column of the map says what is left out. *Part* means some of what it claims. *Unsuited* functions are fits and
@@ -68,7 +68,9 @@ relativity, not general relativity). The softened Newtonian forces keep momentum
 are the only real solution of their equations. The leapfrog in `dt = ds/U` keeps two bodies exactly on their orbit, whatever the
 step if the orbit is bound (`on_orbit`, `same_conic`); for any number of bodies, 1PN terms included, a step of `−h` undoes one
 of `h` (`leap_back`); the extrapolation removes the even powers of the substep (`extrapolate_exact`). The universal-variable
-Kepler step solves `ẍ = −μx/r³` on every branch, with one root (`propagate_solves`).
+Kepler step solves `ẍ = −μx/r³` on every branch, with one root (`propagate_solves`). `PostNewtonian.energy_1pn`: for two bodies in any frame
+the first post-Newtonian pull keeps the first post-Newtonian energy, up to `1/c⁴`. The two were typed in from different formulas, so a
+wrong coefficient in either would show.
 
 **Kepler's equation in one shot** (`KeplerOneShot.lean`; `PolyCheck.lean` and `KeplerSigns.lean` are its tools). `one_shot`: for every
 `0 ≤ e ≤ 1` and `0 < M ≤ PI`, Markley's cubic start and the one correction after it give a value within `10⁻¹⁶ E` of the only
@@ -85,8 +87,10 @@ the ISCO closed form of Kerr; Shapiro delay, clocks in a weak field, Hawking's l
 independent sources give `J Σ Jᵀ`, whichever square root of `Σ` they came through. `mul_series`, `div_series`, `map_series`: the rules
 for slopes and curvatures agree with the operations up to third order, with the remainder written out. `five_point`, `corners`,
 `corners_higher`, `corners_triple`: the finite steps are exact for a quartic. `geometrised`, `energy`, `planck`: in each system the constants it sets to 1 are 1;
-`unit_times`: so a formula right in one is right in all. `gm_free_of_g`: `GM` converts without `G`. Most functions of `jet.rs`
-count as *part*: the chain rule is proved, and the elementary functions' derivatives are SymPy's (`oracle/cas`, `UNC-2`).
+`unit_times`: so a formula right in one is right in all. `power_in_unit`, `powers_of_g`: the power of `G` or `ε₀` in every unit, so what
+their errors do to a conversion; `gm_free_of_g`: `GM` converts without `G`. `JetFunctions.lean`: for each of the 21 functions of `jet.rs`, that the
+slope and curvature the code writes are its first two derivatives. A slip there would leave every value right and only the error bar wrong.
+`mean`, `variance`: the bias `½ tr H` and the spread `√(|d|² + ½ tr H²)`, from the first four moments of a normal distribution.
 
 ## Assumed, or not covered
 
@@ -106,8 +110,9 @@ count as *part*: the chain rule is proved, and the elementary functions' derivat
 - `f64` rounding everywhere but in the integer clock, and the clock's error returns.
 - Cited, not proved: Butcher's theorem behind order conditions, the composition theorem behind Yoshida's weights, and Gragg's,
   that a symmetric step errs in even powers only.
-- Step-size control and convergence of the integrators; the first post-Newtonian energy, and that those equations are the right
-  ones; the light-delayed gravity.
+- Step-size control and convergence of the integrators; that the first post-Newtonian equations are the right ones, and three or more
+  bodies under them (SymPy, `GRA-2`); the light-delayed gravity.
+- That a normal distribution has the moments quoted (SymPy, `UNC-1`).
 - That Kerr's metric solves Einstein's equations.
 - The JavaScript and Python bindings, which wrap these functions.
 
@@ -138,3 +143,7 @@ These files were written on 23 December 2026 in `physlib_Relativity`, in
 Their history is there, up to commit `cadcb9e`, with the notes on what the proofs turned up: a search that could swing for ever, a
 Kepler solver that ran away at high eccentricity, a fast body's clock losing digits, and an arrival tick that could be early,
 all mended since.
+
+On 25 December 2026 the formulas of some ninety more functions that a theorem covers were compared with the compiled code for the first time. That turned up one fault, mended
+since: `Worldline::light_cone_coordinates`, and the rapidity on a steered burn, came from a speed that had already been rounded. Near the
+speed of light that keeps few digits: the distance was off by 4 parts in 10¹⁰ at rapidity 9 and by 3 in 10⁴ at 15.

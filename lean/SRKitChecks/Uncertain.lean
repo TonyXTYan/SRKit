@@ -2,6 +2,7 @@
 Copyright (c) 2026 Tony Yan.
 -/
 import Mathlib.Basic.Real.Basic
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Data.Matrix.Mul
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
@@ -220,6 +221,62 @@ theorem mass_in_g (hG : G ≠ 0) {s : ℝ} (hs : s ≠ 0) (L : ℝ) :
   field_simp
 
 end Systems
+
+/-! ### The powers in a factor (`Base::g2`, `eps2`) -/
+
+/-- **`power_of_g`** and **`power_of_epsilon0`**: when a constant is `s` times as large and each base unit then `s^{eᵢ/2}` times, the unit
+of a dimension is `s` to the power `½ Σ eᵢ nᵢ` times as large. -/
+theorem power_in_unit {s : ℝ} (hs : 0 < s) (e b : Fin 5 → ℝ) (n : Fin 5 → ℤ) :
+    ∏ i, (s ^ (e i / 2) * b i) ^ n i = s ^ (1 / 2 * ∑ i, e i * n i) * ∏ i, b i ^ n i := by
+  simp only [mul_zpow, Finset.prod_mul_distrib]
+  congr 1
+  rw [Finset.mul_sum, Real.rpow_sum_of_pos hs]
+  refine Finset.prod_congr rfl fun i _ => ?_
+  rw [← Real.rpow_intCast, ← Real.rpow_mul hs.le]; congr 1; ring
+
+/-- The `g2` of `geometrised` (`−2, 0, 0, −2, −1`) and of `planck` (`−1, 1, 1, −1, 0`): how each base unit goes with `G`. -/
+theorem powers_of_g {s c G ħ k κε L : ℝ} (hs : 0 < s) (hc : 0 < c) (hG : 0 < G) (hh : 0 < ħ) :
+    let m := fun G => L * c / G * c
+    let M := fun G => √(ħ * c / G)
+    let l := fun G => ħ / (M G * c)
+    (m (s * G) = s ^ (-2 / 2 : ℝ) * m G ∧ m (s * G) * c / k * c = s ^ (-2 / 2 : ℝ) * (m G * c / k * c) ∧
+      c * √(κε * m (s * G) * L) = s ^ (-1 / 2 : ℝ) * (c * √(κε * m G * L))) ∧
+    (M (s * G) = s ^ (-1 / 2 : ℝ) * M G ∧ l (s * G) = s ^ (1 / 2 : ℝ) * l G ∧ l (s * G) / c = s ^ (1 / 2 : ℝ) * (l G / c) ∧
+      M (s * G) * c / k * c = s ^ (-1 / 2 : ℝ) * (M G * c / k * c) ∧
+      c * √(κε * M (s * G) * l (s * G)) = s ^ (0 / 2 : ℝ) * (c * √(κε * M G * l G))) := by
+  intro m M l
+  have h1 : s ^ (-2 / 2 : ℝ) = 1 / s := by rw [show (-2 / 2 : ℝ) = -1 by norm_num, Real.rpow_neg_one, one_div]
+  have h2 : s ^ (-1 / 2 : ℝ) = 1 / √s := by
+    rw [show (-1 / 2 : ℝ) = -(1 / 2) by norm_num, Real.rpow_neg hs.le, ← Real.sqrt_eq_rpow, one_div]
+  have h3 : s ^ (1 / 2 : ℝ) = √s := (Real.sqrt_eq_rpow s).symm
+  have rs := Real.sqrt_pos.mpr hs
+  have a : m (s * G) = 1 / s * m G := by simp only [m]; field_simp
+  have b : M (s * G) = 1 / √s * M G := by
+    simp only [M]; rw [show ħ * c / (s * G) = 1 / s * (ħ * c / G) by field_simp, Real.sqrt_mul (by positivity), Real.sqrt_div zero_le_one,
+      Real.sqrt_one]
+  have hM : 0 < M G := Real.sqrt_pos.mpr (by positivity)
+  have d : l (s * G) = √s * l G := by simp only [l]; rw [b]; field_simp
+  have ml : M (s * G) * l (s * G) = M G * l G := by rw [b, d]; field_simp
+  rw [h1, h2, h3]
+  refine ⟨⟨a, by rw [a]; ring, ?_⟩, b, d, by rw [d]; ring, by rw [b]; ring, ?_⟩
+  · rw [a, show κε * (1 / s * m G) * L = 1 / s * (κε * m G * L) by ring, Real.sqrt_mul (by positivity), Real.sqrt_div zero_le_one,
+      Real.sqrt_one]; ring
+  · rw [zero_div, Real.rpow_zero, one_mul, mul_assoc κε, ml, ← mul_assoc]
+
+/-- The `eps2` of a charge unit is 1, and of the others 0: only `with_charge` has `ε₀` in it. -/
+theorem power_of_eps {s κ ε m l c : ℝ} (hs : 0 < s) :
+    c * √(κ * (s * ε) * m * l) = s ^ (1 / 2 : ℝ) * (c * √(κ * ε * m * l)) := by
+  rw [show κ * (s * ε) * m * l = s * (κ * ε * m * l) by ring, Real.sqrt_mul hs.le, Real.sqrt_eq_rpow s]; ring
+
+/-- `energy_power` and `length_power`: what a quantity becomes when the free unit is `s` times as large. In `energy` the bases go as
+`s, 1/s, 1/s, s, 1`, in `geometrised` as `s, s, s, s, s`. -/
+theorem free_unit {u : Units} {s : ℝ} (hs : s ≠ 0) (d : Dim) :
+    (⟨s * u.m, s⁻¹ * u.l, s⁻¹ * u.t, s * u.θ, u.q⟩ : Units).unit d = s ^ (d.m - d.l - d.t + d.θ) * u.unit d ∧
+    (⟨s * u.m, s * u.l, s * u.t, s * u.θ, s * u.q⟩ : Units).unit d = s ^ (d.m + d.l + d.t + d.θ + d.q) * u.unit d := by
+  constructor
+  · simp only [Units.unit, mul_zpow, zpow_add₀ hs, zpow_sub₀ hs, inv_zpow']
+    simp only [zpow_neg]; ring
+  · simp only [Units.unit, mul_zpow, zpow_add₀ hs]; ring
 
 /-! ### The signature (`conventions.rs`) -/
 

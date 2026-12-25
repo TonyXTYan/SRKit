@@ -360,6 +360,42 @@ def energy(G, eps, m, x, v):
     return sum(half * m[i] * dot(v[i], v[i]) for i in n) - half * sum(pair(i, j) for i in n for j in n if i != j)
 
 
+def eih(G, c, m, x, v):
+    """The Newtonian pull and Poisson and Will's equation (9.127), with its sums over three bodies as they stand (`third_body`)."""
+    N = range(len(m))
+    r = lambda a, b: norm(sub(x[a], x[b]))
+    n = lambda a, b: mul(1 / r(a, b), sub(x[a], x[b]))
+    out = acc(G, mpf(0), m, x)
+    for a in N:
+        for b in N:
+            if b == a:
+                continue
+            k, rest = G * m[b] / r(a, b) ** 2, [d for d in N if d not in (a, b)]
+            level = (-dot(v[a], v[a]) - 2 * dot(v[b], v[b]) + 4 * dot(v[a], v[b]) + mpf(3) / 2 * dot(n(a, b), v[b]) ** 2
+                     + 5 * G * m[a] / r(a, b) + 4 * G * m[b] / r(a, b)
+                     + sum(G * m[d] * (4 / r(a, d) + 1 / r(b, d) - r(a, b) / (2 * r(b, d) ** 2) * dot(n(a, b), n(b, d))) for d in rest))
+            slide = dot(n(a, b), sub(mul(4, v[a]), mul(3, v[b])))
+            term = add(mul(k * level, n(a, b)), mul(k * slide, sub(v[a], v[b])))
+            for d in rest:
+                term = add(term, mul(-mpf(7) / 2 * G * m[b] / r(a, b) * G * m[d] / r(b, d) ** 2, n(b, d)))
+            out[a] = add(out[a], mul(1 / c ** 2, term))
+    return out
+
+
+def energy1pn(G, c, m, x, v):
+    """`energy1` of two bodies, and its many-body form."""
+    N = range(len(m))
+    r = lambda a, b: norm(sub(x[a], x[b]))
+    e = energy(G, mpf(0), m, x, v) + sum(mpf(3) / 8 * m[a] * dot(v[a], v[a]) ** 2 for a in N) / c ** 2
+    for a in N:
+        for b in N:
+            if a != b:
+                n = mul(1 / r(a, b), sub(x[a], x[b]))
+                e += G * m[a] * m[b] / (2 * r(a, b) * c ** 2) * (3 * dot(v[a], v[a]) - mpf(7) / 2 * dot(v[a], v[b])
+                                                                - dot(n, v[a]) * dot(n, v[b]) / 2 + sum(G * m[d] / r(a, d) for d in N if d != a))
+    return e
+
+
 yoshidaOuter = 1 / (2 - mpf(2) ** (mpf(1) / 3))
 yoshidaInner = -mpf(2) ** (mpf(1) / 3) * yoshidaOuter
 
