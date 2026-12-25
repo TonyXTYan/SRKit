@@ -7,9 +7,13 @@ import hail from "./hail.js";
 import barn from "./barn.js";
 import train from "./train.js";
 import bell from "./bell.js";
+import sky from "./sky.js";
+import speeds from "./speeds.js";
+import turn from "./turn.js";
+import horizon from "./horizon.js";
 import clock from "./clock.js";
 import { know } from "./kit/known.js";
 
-export const demos = [twins, flyby, barn, train, clock, bell, hail];
+export const demos = [twins, flyby, barn, train, clock, bell, speeds, turn, horizon, sky, hail];
 demos.forEach(know);
 export const find = (name) => demos.find((demo) => demo.name === name);

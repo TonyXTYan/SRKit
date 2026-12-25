@@ -171,7 +171,7 @@ export function rail(c, { theme, hands, keep, w }, { x0, x1, y }, share, [left, 
   c.textAlign = "left";
   c.fillText(right, x1 + 18, y);
 }
-/** A hand for the rail that `where(state)` gives. `set(share, params)` says what a place on it means. */
+/** A hand for the rail that `where(state)` gives. `set(share, state, view)` gives the settings that a place on it means, or sees to it by itself. */
 export function railHand(where, set) {
   const near = ({ x, y, touch }, state) => {
     const { x0, x1, y: at } = where(state);
@@ -180,7 +180,8 @@ export function railHand(where, set) {
   const go = (p, state, view) => {
     const { x0, x1 } = state.keep.held;
     const share = (p.x - x0) / (x1 - x0);
-    view.set(set(share < 0.02 ? 0 : share > 0.98 ? 1 : share, state.params)); // its ends are easy to get to
+    const settings = set(share < 0.02 ? 0 : share > 0.98 ? 1 : share, state, view); // its ends are easy to get to
+    if (settings) view.set(settings);
   };
   return {
     scroll: "free",

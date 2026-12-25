@@ -329,3 +329,80 @@ test("bell: the words go by whether an engine has started by the rider's now, no
     }
   }
 });
+
+// --- sky, speeds, turn, horizon ---------------------------------------------------------------------------------------------------
+test("sky: where a star is seen, how bright and how hot, are the oracle's", async () => {
+  const { seenAt } = await import("../sky.js");
+  const fast = Math.atanh(0.9);
+  oracle("SR-123", seenAt(fast, 120 * DEGREE).angle / DEGREE);
+  oracle("SR-129", 5800 * seenAt(Math.atanh(0.5), 0).D);
+  const it = run("sky", { top: 0.9 }, { seed: 4 });
+  it.seek(it.end);
+  near(it.frame.speed, 0.9, 1e-12);
+  oracle("SR-125", it.frame.bright);
+  near(Math.cos(it.frame.half), 0.9, 1e-9, "what is beside is seen at arccos v");
+  // Each star by hand: cos θ′ = (cos θ + v)/(1 + v cos θ), D = γ(1 + v cos θ).
+  const { seen, stars } = it.frame;
+  for (let k = 0; k < stars.length / 3; k += 37) {
+    near(seen[4 * k], (stars[3 * k] + 0.9) / (1 + 0.9 * stars[3 * k]), 1e-9);
+    near(seen[4 * k + 3], gammaOf(0.9) * (1 + 0.9 * stars[3 * k]), 1e-9);
+  }
+  // Half of an even sky is ahead at rest, and (1 + v)/2 of it at speed.
+  near(it.frame.ahead, 0.95, 0.03);
+});
+
+test("speeds: thrown forwards, sideways, and in either order, as the oracle has it", async () => {
+  const { thrown } = await import("../speeds.js");
+  oracle("SR-143", at("speeds", { speed: 0.8, thrown: 0.6 }, 0).frame.speed);
+  oracle("SR-144", at("speeds", { speed: 0.8, thrown: 0.6 }, 90).frame.speed);
+  oracle("SR-131", Math.abs(thrown(Math.tanh(1), Math.tanh(1), 90 * DEGREE).turn) / DEGREE);
+  oracle("SR-132", Math.abs(thrown(0.9, 0.9, 90 * DEGREE).turn) / DEGREE);
+  for (const angle of [0, 40, 130, 250]) for (const [v, w] of [[0.3, 0.9], [0.98, 0.95]]) {
+    const it = thrown(v, w, angle * DEGREE);
+    const [a, b] = [w * Math.cos(angle * DEGREE), w * Math.sin(angle * DEGREE)];
+    near(it.v[0], (v + a) / (1 + v * a), 1e-12);
+    near(it.v[1], (b * Math.sqrt(1 - v * v)) / (1 + v * a), 1e-12);
+    near(Math.hypot(...it.v), Math.hypot(...it.other), 1e-12, "one speed in either order");
+    assert.ok(Math.hypot(...it.v) < 1);
+  }
+});
+
+test("turn: four pushes and a circle leave the oracle's angles and speed, however finely they are cut", async () => {
+  const { circle, square } = await import("../turn.js");
+  const done = at("turn", { way: "square", push: 1 }, 4).frame;
+  oracle("SR-133", Math.abs(done.angle) / DEGREE);
+  oracle("SR-134", done.speed);
+  const round = at("turn", { way: "circle", speed: 0.6 }, 4).frame;
+  oracle("SR-135", Math.abs(round.angle) / DEGREE);
+  assert.ok(round.angle < 0, "against the way it goes round");
+  near(Math.abs(at("turn", { way: "circle", speed: 0.9 }, 4).frame.angle) / (2 * Math.PI), gammaOf(0.9) - 1, 1e-3);
+  const [coarse, fine] = [120, 900].map((n) => square(1, n).at(-1));
+  near(coarse.x, fine.x, 1e-4);
+  near(coarse.y, fine.y, 1e-4);
+  // After a whole round the ship has the velocity that it had, though not its axes.
+  const steps = circle(0.6);
+  near(Math.hypot(...steps.at(-1).att.w), Math.atanh(0.6), 1e-9);
+  // One push: x = (cosh φ − 1)/a.
+  near(square(1)[120].x, Math.cosh(1) - 1, 1e-4);
+});
+
+test("horizon: what gets to the ship, when, and how red, is what the hyperbola says, and past the horizon nothing does", async () => {
+  const { flight, moment } = await import("../horizon.js");
+  const unit = 1 / SR.units.G_PER_YEAR; // a pull of 1 light-year per year squared
+  const it = flight({ engine: "on", pull: unit });
+  near(it.edge, 1);
+  oracle("SR-139", moment(it, Math.asinh(3)).watched);
+  for (const f of it.flashes) {
+    if (f.sent >= 1 - 1e-9) assert.equal(f.tau, null, `sent at ${f.sent}`);
+    else {
+      near(f.tau, -Math.log(1 - f.sent), 1e-9);
+      near(f.D, 1 - f.sent, 1e-9);
+    }
+  }
+  assert.ok(it.flashes.some((f) => f.tau === null) && it.flashes.some((f) => f.tau !== null));
+  near(moment(it, 2).seen, 1 - Math.exp(-2), 1e-9);
+  // With the engine off all of them come, each as red as the last.
+  const off = flight({ engine: "off", stop: 1.5, pull: unit });
+  assert.ok(off.flashes.every((f) => f.tau !== null));
+  near(off.flashes.at(-1).D, Math.exp(-1.5), 1e-9);
+});

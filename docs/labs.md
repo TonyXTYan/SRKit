@@ -13,6 +13,10 @@ logarithm of D, so twice and half are equally strong. It is a scale and not what
 - [Lightning and the train](#train)
 - [The light clock](#clock)
 - [Bell's spaceships](#bell)
+- [Adding speeds](#speeds)
+- [Turned without turning](#turn)
+- [Out of light's reach](#horizon)
+- [The sky at nearly the speed of light](#sky)
 - [Hail a ship with light](#hail)
 - [Put a lab in your own page or slides](#use-one)
 - [How a lab is made](#make-one)
@@ -167,6 +171,88 @@ SRKit: a `Worldline` of rest, `seg.mk.hyp` and coasting for each ship, `optics.b
 Oracle: SR-156 (how far apart they end), SR-138 (the front clock when the distance is kept).
 
 Settings: `ride` from 0, the frame where they started, to 1, the one where they end, `engines` (`alike`, `rigid`), `speed` at which they stop their engines, `gap` in light-years, `pull` in g, `give` as a share.
+
+<a id="speeds"></a>
+
+## Adding speeds
+
+A ship goes at v along x and throws a ball at (a, b) by its own clocks and rulers. In a time t′ of the ship the ball gets to (a t′, b t′). Taken to the world by a boost, that event is at t = γ t′ (1 + v a), x = γ t′ (a + v), y = b t′. So the world has the ball go at
+
+    x/t = (v + a) / (1 + v a),    y/t = b √(1 − v²) / (1 + v a)
+
+
+0.6 c forwards from 0.8 c is 1.4/1.48 = 0.946 c. Sideways it is 0.36 c across and 0.8 c along, together 0.877 c.
+
+The disc has a point for every velocity, with c for its rim. All throws at one speed make a circle round the ship for the ship itself, and for the world an ellipse, flatter the nearer it is to the rim. The dashed circle is what plain addition gives.
+Along one line rapidities, artanh v, just add. The thin circles are half a unit of rapidity apart, and there are endlessly many of them inside the rim.
+
+Swap the two, so that a ship goes as the ball did and throws as the ship went. The speed comes out the same, as 1 − V² = (1 − v²)(1 − w²)/(1 + v·w)² has both alike. The direction does not, and the angle between the two is the Wigner rotation: 24.1° for two pushes of rapidity 1 at right angles.
+
+SRKit: `optics.compose`.
+Oracle: SR-143 and SR-144 (forwards and sideways), SR-131 and SR-132 (the angle between the two orders).
+
+Settings: `speed` of the ship, `thrown`, `order` (`no`, `yes`), `plain` (`yes`, `no`). The time is the angle of the throw, in degrees.
+
+<a id="turn"></a>
+
+## Turned without turning
+
+Two boosts one after the other, the second along the axes that the first left, are one boost and a rotation:
+
+    B(w₁) B(w₂) = B(w) R
+
+
+R is none for two along one line, and otherwise a turn in their plane. A ship that is pushed forwards, left, backwards and right by its own axes, a rapidity of 1 each time, has therefore not undone anything. It is left at 0.70 c, and pointing 78° to the right of where it did. Its gyroscopes never felt a turn.
+
+Pushed towards the middle all the time a ship goes round a circle. Then the small turns add up to (γ − 1) · 360° in each round, against the way it goes: a quarter turn at 0.6 c. That is Thomas precession.
+
+The path in the picture comes from the same pushes, each taken as a step of the ship's own time at the velocity in its middle. The arrow is drawn after the ship's velocity is taken off by a plain boost, which is what the angle means.
+
+SRKit: `lorentz.thrust` for each push, `lorentz.toWorld` for the way gone and for the ship's axes, `orbit.ofSpeed` for the circle.
+Oracle: SR-133 and SR-134 (angle and speed after the four pushes), SR-135 (once round at 0.6 c).
+
+Settings: `way` (`square`, `circle`), `push` as a rapidity, `speed` on the circle.
+
+<a id="horizon"></a>
+
+## Out of light's reach
+
+A ship leaves home at t = 0 and pulls at a for good. Its way is a hyperbola, with τ for its own time:
+
+    t = sinh(aτ)/a,    x = (cosh(aτ) − 1)/a
+
+
+Light that leaves home at s is at x = t − s. It meets the ship where t − x = s, that is (1 − e^(−aτ))/a = s. The left side never gets to 1/a. So a flash sent at s < 1/a comes at τ = −ln(1 − a s)/a, with its pitch at 1 − a s of what it was, and one sent at 1/a or later never comes.
+At one g, 1/a is 0.97 years. The ship sees home's clock slow down and stop there.
+
+Home sees the ship for good, however late: at t it sees the ship's clock at ln(1 + a t)/a, which has no end.
+
+Once the engine stops the ship coasts below the speed of light, every flash catches up, and there is no horizon. Whether there was one depends on what the ship would go on to do.
+
+SRKit: `Worldline.recv` for when a flash gets there, `send` for what is seen, `seg.mk.hyp` for the ship.
+Oracle: SR-139 (the ship's clock as home sees it). The tests compare every flash with the formula above.
+
+Settings: `engine` (`on`, `off`), `stop` in years aboard, `pull` in g.
+
+<a id="sky"></a>
+
+## The sky at nearly the speed of light
+
+A ship at v sees a star that stands at the angle θ from its way, for somebody at rest there, at
+
+    cos θ′ = (cos θ + v) / (1 + v cos θ)
+
+
+with the pitch of its light up by D = γ (1 + v cos θ). What is beside the ship, θ = 90°, is seen at arccos v from dead ahead: 26° at 0.9 c. Of an even sky (1 + v)/2 is in the front half.
+
+A star is a point. The ship gets D² times the light from it: D for the energy of each photon and D for how fast they come. (Something that covers a patch of sky gets another D² for the patch, which shrinks.) So stars ahead are up to (1 + v)/(1 − v) times as bright, 19 at 0.9 c, and a star like the Sun looks D times as hot.
+
+The ship speeds up at a steady pull, so its rapidity goes evenly with its own time. The dots' sizes go by the star's own light times D², with an exposure for the whole picture that goes down as D^(3/2) of the light ahead, as those stars would run together otherwise.
+
+SRKit: `optics.aberrateMany` for the stars, `optics.searchlight` for the brightness.
+Oracle: SR-123 (where a star is seen), SR-125 (D² ahead), SR-129 (how hot it looks).
+
+Settings: `top` speed, `pull` in g, `count` (`all`, `place`, `light`), `rings` (`yes`, `no`).
 
 <a id="hail"></a>
 
