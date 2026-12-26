@@ -2,7 +2,7 @@
   "contract": "Shared UI pilot V28 (source-only, with two licensed font families)",
   "source": "shared interface review baseline, December 2026",
   "files": {
-    "catalogue.css": "324fe26fd556974d7efa1a5677b1a5b3a47679dd0cef70136f009a33ece87c7d",
+    "catalogue.css": "328e652060cc8ba604282fd41823a684a4da5ba3ef5d14dd65acde6fa2bdd5b0",
     "catalogue.mjs": "d395cd021d82b4f5de9c34eb4a528c2e49a2cbad339eb67f4773217ea1099669",
     "density.css": "06a4a591e485a819a7795030db262072cebb504088fff2f3c21be19090d8c047",
     "design.mjs": "1ee9808bfd40467c98f5b5b69c9092391e0d5f4a3487da234b71f98498944ec5",

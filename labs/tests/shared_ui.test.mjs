@@ -58,3 +58,18 @@ test('only redistributable selected font families are self-hosted',()=>{
  assert.ok(readFileSync(new URL('fonts/cmu-sans/LICENSE.txt',at),'utf8').length>200);
  assert.ok(readFileSync(new URL('fonts/lm-math/GUST-FONT-LICENSE.txt',at),'utf8').length>200);
 });
+
+test('SR catalogue intro is text-led with a compact native scientific strip and no empty hero slot',()=>{
+ const source=readFileSync(new URL('../../site/index.html',import.meta.url),'utf8');
+ const header=source.match(/<header class="top sr-intro"[\s\S]*?<\/header>/)[0];
+ assert.match(header,/data-intro-artwork="none"/);
+ assert.match(header,/<!-- labs: colours -->/);
+ assert.match(header,/<!-- shared-ui: controls -->/);
+ assert.match(header,/class="motion"/);
+ assert.doesNotMatch(header,/<(?:canvas|svg|img|video)\b/);
+ const css=readFileSync(new URL('../shared-ui/vendor/catalogue.css',import.meta.url),'utf8');
+ assert.match(css,/grid-template-areas:"title description" "controls motion" "scope scope"/);
+ assert.match(css,/@media\(max-width:700px\)/);
+ assert.match(css,/grid-template-areas:"title" "description" "controls" "motion" "scope"/);
+ assert.match(css,/min-height:0/);
+});

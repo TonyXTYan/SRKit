@@ -16,3 +16,24 @@
 [data-layout=plain] .grid .card h3{color:var(--ink);text-decoration:underline}
 @media(max-width:420px){[data-layout=plain] .grid .card{grid-template-columns:minmax(92px,32%) minmax(0,1fr)}}
 @media(pointer:coarse){.shared-ui-choices select{min-height:44px}}
+
+/* SRKit has a compact, intentionally text-led introduction. The native Doppler
+   strip remains inline in the scientific description, not a hero illustration. */
+header.top.sr-intro{
+ display:grid;grid-template-columns:max-content minmax(0,1fr);
+ grid-template-areas:"title description" "controls motion" "scope scope";
+ padding-block:18px 12px;gap:8px 24px;align-items:center;
+ min-height:0;
+}
+.sr-intro h1{grid-area:title;white-space:normal}
+.sr-intro-description{grid-area:description;max-width:74ch;overflow-wrap:break-word}
+.sr-intro .shared-ui-choices{grid-area:controls;margin:0}
+.sr-intro .shared-ui-scope{grid-area:scope;margin:0;max-width:none}
+.sr-intro .motion{grid-area:motion;justify-self:end;white-space:normal}
+.sr-intro .shift{max-width:100%;vertical-align:baseline}
+@media(max-width:700px){
+ header.top.sr-intro{grid-template-columns:minmax(0,1fr);grid-template-areas:"title" "description" "controls" "motion" "scope";gap:8px;padding-block:12px;}
+ .sr-intro .motion{justify-self:start}
+ .sr-intro .shared-ui-choices label{min-width:0;white-space:normal;flex-wrap:wrap}
+ .sr-intro .shared-ui-choices select{max-width:100%}
+}

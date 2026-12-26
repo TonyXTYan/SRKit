@@ -62,3 +62,14 @@ performance budgets, all-lab inventory, schema/graphics and claims contracts,
 semantic colours and docs/Lean companion migration remain separate work. The
 existing documentation and proof coverage are unchanged and keep their
 original scope. No hosted checks are required to inspect this review branch.
+
+## Compact SRKit introduction
+
+Unlike the other kits, SRKit's catalogue does not need a separate hero image.
+The description and native Doppler strip stay inline beside the title on wide
+screens; the controls and status stay below. At widths below 700px they stack
+in document order without an empty art slot or fixed hero height. This is an
+intentional text-led, static variant, not a missing animation. The live native
+lab-card previews remain separate and unchanged. The source test checks
+the semantic structure and breakpoint; physical Safari, 390px layout and
+large-text appearance are still review gates.
