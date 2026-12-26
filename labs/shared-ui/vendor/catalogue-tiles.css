@@ -1,20 +1,22 @@
 /* Shared native catalogue. Scientific preview nodes keep their original rendering. */
 :root[data-shared-catalogue=true] [hidden]{display:none!important}
 .native-browse{scroll-margin-top:64px;margin:12px 0 14px;padding:0 0 10px;border-bottom:1px solid var(--line,var(--edge));font:14px/1.35 var(--preview-font,system-ui,sans-serif);color:var(--ink)}
-.native-find,.native-filter-row,.native-primary,.native-browse .shared-ui-choices,.native-card-actions,.native-card-buttons{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-.native-find label,.native-filter-row label{display:inline-flex;align-items:center;gap:5px;color:var(--soft)}
+.native-find,.native-card-actions,.native-card-buttons{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.native-find label{display:inline-flex;align-items:center;gap:5px;color:var(--soft)}
 .native-find>input{flex:1 1 180px;min-width:0;max-width:450px}
-.native-browse .shared-ui-choices{margin:0;gap:8px}
+
 .native-browse :is(button,input[type=search],select),.native-view-menu button{font:inherit;min-height:29px;padding:3px 7px;border:1px solid var(--edge);border-radius:var(--corner,4px);background:var(--paper);color:var(--ink);box-sizing:border-box}
-.native-filter-row{margin-top:8px}
+.native-filter-badge{display:inline-grid;place-items:center;min-width:20px;min-height:20px;padding:0 4px;border-radius:99px;background:var(--ink);color:var(--paper);font:600 11px/1 var(--ui-font,system-ui,sans-serif)}
 .native-count{margin-left:auto;color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap}
 .native-view-menu{font:14px/1.4 var(--preview-font,system-ui,sans-serif);position:fixed;inset:auto;margin:0;width:min(390px,calc(100vw - 16px));padding:12px;border:1px solid var(--edge);background:var(--paper);color:var(--ink);overflow:auto;box-sizing:border-box;border-radius:var(--corner,4px);box-shadow:0 7px 20px #0004;overscroll-behavior:contain}
 .native-view-menu::backdrop{background:transparent}
 .native-view-menu h2{font:600 16px/1.3 var(--preview-font);margin:0 0 10px;padding:0;color:var(--ink)}
 .native-view-menu fieldset{border:0;border-top:1px solid var(--line,var(--edge));padding:6px 0 10px;margin:0;min-width:0;display:flex;gap:4px 12px;flex-wrap:wrap}
 .native-view-menu legend{font-weight:600;padding:0 6px 0 0}
+.native-view-menu .shared-ui-choices{display:block;margin:0;gap:0}
+.native-view-menu select{font:inherit;min-height:29px;padding:3px 7px;border:1px solid var(--edge);border-radius:var(--corner,4px);background:var(--paper);color:var(--ink);max-width:100%}
 .native-view-menu label{display:inline-flex;align-items:center;gap:4px;min-height:25px;white-space:nowrap;cursor:pointer}
-.native-view-menu input,.native-filter-row input{accent-color:var(--ink)}
+.native-view-menu input{accent-color:var(--ink)}
 .native-view-actions{display:flex;justify-content:space-between;gap:8px}
 .native-view-menu button,.native-browse button{cursor:pointer}
 .native-topic-bin{margin:16px 0 22px;padding:0;max-width:none;min-width:0}
@@ -58,4 +60,4 @@
 :root[data-shared-catalogue=true] .native-motion-fallback{display:none!important}
 :root[data-shared-catalogue=true] .native-card-stash,[hidden]{display:none!important}
 @media(max-width:500px){.native-find{align-items:stretch}.native-find>label{flex-basis:100%}.native-count{margin-left:0}.native-card-actions .pilot-tag{font-size:10px}:root[data-catalogue-view=list] .native-card{grid-template-columns:minmax(0,1fr)}:root[data-catalogue-view=list] .native-card-actions{margin-left:0;justify-content:space-between}}
-@media(pointer:coarse){.native-browse :is(button,input[type=search],select),.native-view-menu button,.native-view-menu label,.native-card-buttons button{min-height:44px}.native-browse input[type=search],.native-browse select{font-size:16px}.native-card-buttons button{min-width:44px}}
+@media(pointer:coarse){.native-browse :is(button,input[type=search],select),.native-view-menu button,.native-view-menu select,.native-view-menu label,.native-card-buttons button{min-height:44px}.native-browse input[type=search],.native-browse select{font-size:16px}.native-card-buttons button{min-width:44px}}

@@ -36,3 +36,6 @@ export function ungroupedNotes(items,mode,topics){
  const shown=new Set(items.map(i=>i.topic));
  return topics.filter(t=>shown.has(t.id)&&t.ungroupedDescription).map(t=>t.ungroupedDescription);
 }
+
+// The visible search and the hidden View filters contribute to one status badge.
+export const activeFilterCount=state=>Number(Boolean(state.q.trim()))+Number(state.topic!=='all')+Number(state.savedOnly);

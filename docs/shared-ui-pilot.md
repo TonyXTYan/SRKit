@@ -99,7 +99,10 @@ actual native-device rendering performance.
 ## Catalogue browsing
 
 The shared catalogue adapts native cards rather than recreating their
-simulations. Search, subject filter, saved-only view, sort/group, grid/list,
+simulations. The compact toolbar displays search, a single View button with
+active filter count, and the result count. Theme and appearance radio groups,
+topic and saved-only filters, and the remaining display options live in the
+same anchored View dialog. Search, subject filter, saved-only view, sort/group, grid/list,
 density and description visibility are independently adjustable and stored.
 Native topic anchors (including the legacy 15-lab Special Relativity section) are maintained, and the lab navigation returns to the full catalogue. A gravity correction caveat is shown even when grouping is disabled; motion is paused when a card is offscreen,
 the document is hidden or the View options dialog covers previews. A card's

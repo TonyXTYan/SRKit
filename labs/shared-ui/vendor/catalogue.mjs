@@ -1,7 +1,7 @@
-import { installCatalogue } from './catalogue-browser.mjs';
+import { installCatalogue, appearanceChoices } from './catalogue-browser.mjs';
 import { selection,save,dress,observeSystemTheme } from './design.mjs';
 
-const layout=document.getElementById('catalogueLayout'),theme=document.getElementById('catalogueTheme');
+const layout=appearanceChoices(document.getElementById('catalogueLayout'),'Theme'),theme=appearanceChoices(document.getElementById('catalogueTheme'),'Appearance');
 document.documentElement.dataset.previewFont='default';const initial=selection('home');layout.value=initial.layout;theme.value=initial.theme;
 function apply(){
  dress(layout.value,theme.value);save(layout.value,theme.value);

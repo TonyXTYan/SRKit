@@ -145,3 +145,17 @@ test('catalogue tiles retain preview, title and touch-readable description',()=>
  assert.match(browser,/aria-expanded/);assert.match(browser,/native-info-open/);
  assert.match(browser,/data-catalogue-menu|catalogueMenu/);
 });
+
+test('one compact catalogue View surface owns appearance and hidden filters',()=>{
+ const js=readFileSync(new URL('../shared-ui/vendor/catalogue-browser.mjs',import.meta.url),'utf8');
+ const toolbar=js.slice(js.indexOf('toolbar.innerHTML='),js.indexOf("const dialog=node("));
+ const popup=js.slice(js.indexOf('dialog.innerHTML='),js.indexOf('document.body.append(dialog)'));
+ assert.match(toolbar,/nativeLabSearch/);assert.match(toolbar,/nativeViewOpen/);
+ assert.match(toolbar,/native-filter-badge/);assert.match(toolbar,/native-count/);
+ assert.doesNotMatch(toolbar,/nativeTopic|nativeSavedOnly|catalogueLayout|catalogueTheme/);
+ assert.match(popup,/nativeTopic/);assert.match(popup,/nativeSavedOnly/);assert.match(popup,/dialog.insertBefore\(choices/);
+ assert.match(js,/input.type='radio'/);assert.match(js,/replaceWith\(field\)/);
+ const app=readFileSync(new URL('../shared-ui/vendor/catalogue.mjs',import.meta.url),'utf8');
+ assert.match(app,/appearanceChoices\(document.getElementById\('catalogueLayout'\),'Theme'\)/);
+ assert.match(app,/appearanceChoices\(document.getElementById\('catalogueTheme'\),'Appearance'\)/);
+});

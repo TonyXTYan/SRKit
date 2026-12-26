@@ -1,10 +1,23 @@
-import {defaults,readBrowse,writeBrowse,selectItems,groupItems,ungroupedNotes} from './catalogue-model.mjs';
+import {defaults,readBrowse,writeBrowse,selectItems,groupItems,ungroupedNotes,activeFilterCount} from './catalogue-model.mjs';
 import {catalogueAdapter as adapter} from './catalogue-adapter.mjs';
 const $=(s,root=document)=>root.querySelector(s);
 const node=(tag,cls,text)=>Object.assign(document.createElement(tag),{className:cls||'',textContent:text||''});
 const getStored=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key)||JSON.stringify(fallback))}catch{return fallback}};
 const persist=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value))}catch{}};
 const icon=(d)=>{const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');const p=document.createElementNS(svg.namespaceURI,'path');p.setAttribute('d',d);svg.append(p);return svg};
+// Upgrade the native HTML select to a real radio group, preserving one control
+// surface per choice and the existing theme adapter's value/change interface.
+export function appearanceChoices(select,legend){
+ if(!select)return null;
+ const field=node('fieldset','catalogue-appearance');field.id=select.id;
+ field.append(node('legend','',legend));
+ const options=[...select.options],initial=select.value;
+ for(const opt of options){
+  const label=node('label','',''),input=node('input','','');input.type='radio';input.name=select.id;input.value=opt.value;input.checked=opt.value===initial;label.append(input,' '+opt.textContent);field.append(label);
+ }
+ (select.closest('label')||select).replaceWith(field);
+ return {get value(){return field.querySelector('input:checked')?.value},set value(value){for(const input of field.querySelectorAll('input'))input.checked=input.value===value},set onchange(fn){field.onchange=fn}};
+}
 export function installCatalogue(){
  const root=document.documentElement;
  const nativeCards=[...document.querySelectorAll('li>a.card[href]')];
@@ -22,16 +35,16 @@ export function installCatalogue(){
  let saved=new Set(Array.isArray(storedSaved)?storedSaved.filter(v=>typeof v==='string'):[]);
  let state=readBrowse(new URLSearchParams(location.search),getStored(storeKey,{}),topicIds,matchMedia('(prefers-reduced-motion: reduce)').matches);
  const toolbar=node('div','native-browse');toolbar.id='catalogue';
- toolbar.innerHTML=`<div class="native-find"><label for="nativeLabSearch">Find a simulation</label><input id="nativeLabSearch" type="search" placeholder="Name, topic, or phenomenon" autocomplete="off"><div class="native-primary"></div><button type="button" id="nativeViewOpen" aria-haspopup="dialog" aria-expanded="false">View options</button></div><div class="native-filter-row"><label>Topic <select id="nativeTopic"><option value="all">All topics</option></select></label><label><input type="checkbox" id="nativeSavedOnly"> Saved only</label><span class="native-count" role="status" aria-live="polite"></span></div>`;
- if(choices) $('.native-primary',toolbar).append(choices);
+ toolbar.innerHTML=`<div class="native-find"><label for="nativeLabSearch">Find a simulation</label><input id="nativeLabSearch" type="search" placeholder="Name, topic, or phenomenon" autocomplete="off"><button type="button" id="nativeViewOpen" aria-haspopup="dialog" aria-expanded="false">View <span class="native-filter-badge" hidden aria-hidden="true"></span></button><span class="native-count" role="status" aria-live="polite"></span></div>`;
  const dialog=node('dialog','native-view-menu');
  dialog.setAttribute('aria-labelledby','nativeViewTitle');
- dialog.innerHTML=`<h2 id="nativeViewTitle">View options</h2><fieldset><legend>Layout</legend><label><input type="radio" name="nativeView" value="grid"> Grid</label><label><input type="radio" name="nativeView" value="list"> List</label></fieldset><fieldset><legend>Density</legend><label><input type="radio" name="nativeDensity" value="compact"> Compact</label><label><input type="radio" name="nativeDensity" value="normal"> Normal</label><label><input type="radio" name="nativeDensity" value="spacious"> Spacious</label></fieldset><fieldset><legend>Group by</legend><label><input type="radio" name="nativeGroup" value="topic"> Topic</label><label><input type="radio" name="nativeGroup" value="none"> None</label></fieldset><fieldset><legend>Sort</legend><label><input type="radio" name="nativeSort" value="recommended"> Native order</label><label><input type="radio" name="nativeSort" value="title"> A–Z</label><label><input type="radio" name="nativeSort" value="title-desc"> Z–A</label></fieldset><fieldset><legend>Previews</legend><label><input type="checkbox" id="nativeDescriptions"> Show descriptions</label><label><input type="checkbox" id="nativeMotion"> Animated previews</label></fieldset><div class="native-view-actions"><button type="button" id="nativeReset">Reset browsing</button><button type="button" id="nativeDone">Done</button></div>`;
+ dialog.innerHTML=`<h2 id="nativeViewTitle">View</h2><fieldset class="native-topic-filter"><legend>Filter</legend><label>Topic <select id="nativeTopic"><option value="all">All topics</option></select></label><label><input type="checkbox" id="nativeSavedOnly"> Saved only</label></fieldset><fieldset><legend>Layout</legend><label><input type="radio" name="nativeView" value="grid"> Grid</label><label><input type="radio" name="nativeView" value="list"> List</label></fieldset><fieldset><legend>Density</legend><label><input type="radio" name="nativeDensity" value="compact"> Compact</label><label><input type="radio" name="nativeDensity" value="normal"> Normal</label><label><input type="radio" name="nativeDensity" value="spacious"> Spacious</label></fieldset><fieldset><legend>Group by</legend><label><input type="radio" name="nativeGroup" value="topic"> Topic</label><label><input type="radio" name="nativeGroup" value="none"> None</label></fieldset><fieldset><legend>Sort</legend><label><input type="radio" name="nativeSort" value="recommended"> Native order</label><label><input type="radio" name="nativeSort" value="title"> A–Z</label><label><input type="radio" name="nativeSort" value="title-desc"> Z–A</label></fieldset><fieldset><legend>Previews</legend><label><input type="checkbox" id="nativeDescriptions"> Show descriptions</label><label><input type="checkbox" id="nativeMotion"> Animated previews</label></fieldset><div class="native-view-actions"><button type="button" id="nativeReset">Reset browsing</button><button type="button" id="nativeDone">Done</button></div>`;
+ if(choices)dialog.insertBefore(choices,dialog.querySelector('fieldset'));
  document.body.append(dialog);
  const results=node('div','native-catalogue-results');
  firstList.before(toolbar,results);
  const stash=node('div','native-card-stash');stash.hidden=true;results.after(stash);
- const status=$('.native-count',toolbar),search=$('#nativeLabSearch',toolbar),topic=$('#nativeTopic',toolbar),savedOnly=$('#nativeSavedOnly',toolbar),open=$('#nativeViewOpen',toolbar);
+ const status=$('.native-count',toolbar),search=$('#nativeLabSearch',toolbar),topic=$('#nativeTopic',dialog),savedOnly=$('#nativeSavedOnly',dialog),open=$('#nativeViewOpen',toolbar),badge=$('.native-filter-badge',toolbar);
  for(const t of topics)topic.append(new Option(t.label,t.id));
  const controls={view:'nativeView',density:'nativeDensity',group:'nativeGroup',sort:'nativeSort'};
  const descriptions=$('#nativeDescriptions',dialog),motion=$('#nativeMotion',dialog);
@@ -52,7 +65,7 @@ export function installCatalogue(){
   const badge=$('.pilot-tag',a);if(badge){actions.append(badge);if(badge.textContent.trim()==='Original interface')badge.classList.add('original-interface');}
   const buttons=node('div','native-card-buttons');actions.append(buttons);
   if(detail){const info=node('button','native-info');info.type='button';info.textContent='ⓘ';info.setAttribute('aria-label','More about '+title);info.setAttribute('aria-controls',detail.id);info.setAttribute('aria-expanded','false');info.onclick=()=>{const next=!li.classList.contains('native-info-open');li.classList.toggle('native-info-open',next);info.setAttribute('aria-expanded',String(next));};buttons.append(info)}
-  const star=node('button','native-save');star.type='button';star.append(icon('M12 2.5 15 8.7 22 9.7 17 14.5 18.2 21.5 12 18.2 5.8 21.5 7 14.5 2 9.7 9 8.7Z'));row.star=star;setSaved(row);star.onclick=()=>{saved.has(row.key)?saved.delete(row.key):saved.add(row.key);persist(savedKey,[...saved]);setSaved(row);if(state.savedOnly){render();savedOnly.focus()}};buttons.append(star);li.append(actions);return row;
+  const star=node('button','native-save');star.type='button';star.append(icon('M12 2.5 15 8.7 22 9.7 17 14.5 18.2 21.5 12 18.2 5.8 21.5 7 14.5 2 9.7 9 8.7Z'));row.star=star;setSaved(row);star.onclick=()=>{saved.has(row.key)?saved.delete(row.key):saved.add(row.key);persist(savedKey,[...saved]);setSaved(row);if(state.savedOnly){render();open.focus()}};buttons.append(star);li.append(actions);return row;
  });
  // Native pages remain complete without JS. With JS, move existing nodes (do not
  // recreate videos or scenes); nonmatching nodes remain connected in the stash.
@@ -70,6 +83,7 @@ export function installCatalogue(){
   let no= $('.native-no-match',results);
   if(!visible.length){if(!no){no=node('p','native-no-match','No matching simulations. Try another search or clear the filters.');results.append(no)}}else no?.remove();
   status.textContent=`${visible.length} of ${cards.length} simulations`;
+  const count=activeFilterCount(state);badge.hidden=count===0;badge.textContent=String(count);open.setAttribute('aria-label',count?'View, '+count+' active filter'+(count===1?'':'s'):'View');
   updateURL();motionState();
  }
  function refresh(key,value){state={...state,[key]:value};render();}
