@@ -1,4 +1,4 @@
-import {defaults,readBrowse,writeBrowse,selectItems,groupItems} from './catalogue-model.mjs';
+import {defaults,readBrowse,writeBrowse,selectItems,groupItems,ungroupedNotes} from './catalogue-model.mjs';
 import {catalogueAdapter as adapter} from './catalogue-adapter.mjs';
 const $=(s,root=document)=>root.querySelector(s);
 const node=(tag,cls,text)=>Object.assign(document.createElement(tag),{className:cls||'',textContent:text||''});
@@ -21,7 +21,7 @@ export function installCatalogue(){
  const storedSaved=getStored(savedKey,[]);
  let saved=new Set(Array.isArray(storedSaved)?storedSaved.filter(v=>typeof v==='string'):[]);
  let state=readBrowse(new URLSearchParams(location.search),getStored(storeKey,{}),topicIds,matchMedia('(prefers-reduced-motion: reduce)').matches);
- const toolbar=node('div','native-browse');
+ const toolbar=node('div','native-browse');toolbar.id='catalogue';
  toolbar.innerHTML=`<div class="native-find"><label for="nativeLabSearch">Find a simulation</label><input id="nativeLabSearch" type="search" placeholder="Name, topic, or phenomenon" autocomplete="off"><div class="native-primary"></div><button type="button" id="nativeViewOpen" aria-haspopup="dialog" aria-expanded="false">View options</button></div><div class="native-filter-row"><label>Topic <select id="nativeTopic"><option value="all">All topics</option></select></label><label><input type="checkbox" id="nativeSavedOnly"> Saved only</label><span class="native-count" role="status" aria-live="polite"></span></div>`;
  if(choices) $('.native-primary',toolbar).append(choices);
  const dialog=node('dialog','native-view-menu');
@@ -59,14 +59,14 @@ export function installCatalogue(){
  for(const list of nativeLists)list.hidden=true;
  for(const section of nativeSections)if(section&&section!==anchor)section.hidden=true;
  const binCache=new Map();
- function bin(id){if(binCache.has(id))return binCache.get(id);const box=node('section','native-topic-bin');const label=node('h3','native-topic-heading',topicById.get(id)?.label||'Simulations');const disclaimer=topicById.get(id)?.description;if(id!=='all'){box.append(label);if(disclaimer)box.append(node('p','native-topic-note',disclaimer));}const ul=node('ul','native-lab-grid '+(adapter.kit==='SRKit'?'grid':'labs')); box.append(ul);const item={box,ul};binCache.set(id,item);return item;}
+ function bin(id){if(binCache.has(id))return binCache.get(id);const box=node('section','native-topic-bin');const label=node('h3','native-topic-heading',topicById.get(id)?.label||'Simulations');const disclaimer=topicById.get(id)?.description;const notes=node('div','native-ungrouped-notes');if(id!=='all'){box.append(label);if(disclaimer)box.append(node('p','native-topic-note',disclaimer));}else box.append(notes);const ul=node('ul','native-lab-grid '+(adapter.kit==='SRKit'?'grid':'labs')); box.append(ul);const item={box,ul,notes};binCache.set(id,item);return item;}
  function render(){
   root.dataset.catalogueView=state.view;root.dataset.catalogueDensity=state.density;root.dataset.catalogueDescriptions=String(state.descriptions);
   const visible=selectItems(cards,state,saved),groups=groupItems(visible,state.group,topicIds),shown=new Set(visible);
   for(const i of cards)if(!shown.has(i)&&i.li.parentNode!==stash)stash.append(i.li);
   const keep=new Set(groups.map(g=>g.id));
   for(const [id,b] of binCache)if(!keep.has(id))b.box.remove();
-  for(const [position,g] of groups.entries()){const b=bin(g.id);for(const [n,i] of g.items.entries())if(b.ul.children[n]!==i.li)b.ul.insertBefore(i.li,b.ul.children[n]||null);if(results.children[position]!==b.box)results.insertBefore(b.box,results.children[position]||null);}
+  for(const [position,g] of groups.entries()){const b=bin(g.id);if(g.id==='all')b.notes.replaceChildren(...ungroupedNotes(visible,state.group,topics).map(n=>node('p','native-topic-note',n)));for(const [n,i] of g.items.entries())if(b.ul.children[n]!==i.li)b.ul.insertBefore(i.li,b.ul.children[n]||null);if(results.children[position]!==b.box)results.insertBefore(b.box,results.children[position]||null);}
   let no= $('.native-no-match',results);
   if(!visible.length){if(!no){no=node('p','native-no-match','No matching simulations. Try another search or clear the filters.');results.append(no)}}else no?.remove();
   status.textContent=`${visible.length} of ${cards.length} simulations`;
@@ -84,7 +84,7 @@ export function installCatalogue(){
  addEventListener('resize',()=>{if(dialog.open)place()});
  const nativeMotion=document.querySelector(adapter.motionSelector);if(nativeMotion)nativeMotion.classList.add('native-motion-fallback');
  // Existing topic anchors continue to work, including older deep links.
- function oldAnchor(){const key=adapter.anchors?.[location.hash.slice(1)];if(key){state={...state,topic:key,group:'topic'};sync();render();toolbar.scrollIntoView({block:'start'})}}
+ function oldAnchor(){if(location.hash==='#catalogue'){toolbar.scrollIntoView({block:'start'});return}const key=adapter.anchors?.[location.hash.slice(1)];if(key){state={...state,topic:key,group:'topic'};sync();render();toolbar.scrollIntoView({block:'start'})}}
  addEventListener('hashchange',oldAnchor);
  for(const link of document.querySelectorAll('a[href^="#"]'))if(adapter.anchors?.[link.getAttribute('href').slice(1)])link.addEventListener('click',e=>{e.preventDefault();const hash=link.getAttribute('href');history.pushState(history.state,'',hash);oldAnchor()});
  addEventListener('pageshow',e=>{if(!e.persisted)return;const freshSaved=getStored(savedKey,[]);saved=new Set(Array.isArray(freshSaved)?freshSaved:[]);cards.forEach(setSaved);render()});

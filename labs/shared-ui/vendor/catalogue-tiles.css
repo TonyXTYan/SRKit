@@ -1,6 +1,6 @@
 /* Shared native catalogue. Scientific preview nodes keep their original rendering. */
 :root[data-shared-catalogue=true] [hidden]{display:none!important}
-.native-browse{margin:12px 0 14px;padding:0 0 10px;border-bottom:1px solid var(--line,var(--edge));font:14px/1.35 var(--preview-font,system-ui,sans-serif);color:var(--ink)}
+.native-browse{scroll-margin-top:64px;margin:12px 0 14px;padding:0 0 10px;border-bottom:1px solid var(--line,var(--edge));font:14px/1.35 var(--preview-font,system-ui,sans-serif);color:var(--ink)}
 .native-find,.native-filter-row,.native-primary,.native-browse .shared-ui-choices,.native-card-actions,.native-card-buttons{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .native-find label,.native-filter-row label{display:inline-flex;align-items:center;gap:5px;color:var(--soft)}
 .native-find>input{flex:1 1 180px;min-width:0;max-width:450px}

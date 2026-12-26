@@ -101,7 +101,7 @@ actual native-device rendering performance.
 The shared catalogue adapts native cards rather than recreating their
 simulations. Search, subject filter, saved-only view, sort/group, grid/list,
 density and description visibility are independently adjustable and stored.
-Native topic anchors are maintained; motion is paused when a card is offscreen,
+Native topic anchors (including the legacy 15-lab Special Relativity section) are maintained, and the lab navigation returns to the full catalogue. A gravity correction caveat is shown even when grouping is disabled; motion is paused when a card is offscreen,
 the document is hidden or the View options dialog covers previews. A card's
 description remains available through its keyboard/touch-accessible info
 control. The library, calculator, clips and source documentation remain in

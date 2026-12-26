@@ -43,7 +43,7 @@ let priorPalette=null;
 function refresh(){
  current={layout:layout.value,theme:theme.value};dress(current.layout,current.theme);if(!embedded)save(current.layout,current.theme);
 
- const homeURL=new URL('../../',location.href);homeURL.searchParams.set('layout',normalizeLayout(current.layout,'home'));homeURL.searchParams.set('theme',current.theme);if(debug)homeURL.searchParams.set('debug','1');homeURL.hash='labs';home.href=homeURL.href;
+ const homeURL=new URL('../../',location.href);homeURL.searchParams.set('layout',normalizeLayout(current.layout,'home'));homeURL.searchParams.set('theme',current.theme);if(debug)homeURL.searchParams.set('debug','1');homeURL.searchParams.set('topic','all');homeURL.searchParams.set('q','');homeURL.searchParams.set('saved','0');homeURL.hash='catalogue';home.href=homeURL.href;
  const p=canvasPalette(pilot.kit,current.layout,current.theme,canvasChoice,name);root.dataset.canvasTheme=canvasThemeName(p);if(view&&priorPalette!==p){view.theme=p;priorPalette=p;}
  if(groupsControl)groupsControl.sync();
  if(labView)labView.sync();

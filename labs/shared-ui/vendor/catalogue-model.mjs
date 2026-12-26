@@ -28,3 +28,11 @@ export function groupItems(items,mode,topicOrder){
  if(mode==='none')return [{id:'all',items}];
  return topicOrder.map(id=>({id,items:items.filter(i=>i.topic===id)})).filter(g=>g.items.length);
 }
+
+// Grouping is presentation. Required scientific caveats must remain visible
+// whenever a result from that topic appears, even without its section heading.
+export function ungroupedNotes(items,mode,topics){
+ if(mode!=='none')return [];
+ const shown=new Set(items.map(i=>i.topic));
+ return topics.filter(t=>shown.has(t.id)&&t.ungroupedDescription).map(t=>t.ungroupedDescription);
+}
