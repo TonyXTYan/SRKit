@@ -95,3 +95,14 @@ control panels, verifies input object identity and count, invokes relocated
 input handlers, and checks conditional comparison visibility. These are
 source/model/DOM-fixture tests, not claims of physical browser layout or
 actual native-device rendering performance.
+
+## Catalogue browsing
+
+The shared catalogue adapts native cards rather than recreating their
+simulations. Search, subject filter, saved-only view, sort/group, grid/list,
+density and description visibility are independently adjustable and stored.
+Native topic anchors are maintained; motion is paused when a card is offscreen,
+the document is hidden or the View options dialog covers previews. A card's
+description remains available through its keyboard/touch-accessible info
+control. The library, calculator, clips and source documentation remain in
+the page.

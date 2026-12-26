@@ -1,3 +1,4 @@
+import { installCatalogue } from './catalogue-browser.mjs';
 import { selection,save,dress,observeSystemTheme } from './design.mjs';
 
 const layout=document.getElementById('catalogueLayout'),theme=document.getElementById('catalogueTheme');
@@ -17,3 +18,4 @@ function apply(){
 layout.onchange=apply;theme.onchange=apply;observeSystemTheme(()=>{if(theme.value==='system')apply()});
 addEventListener('pageshow',e=>{if(e.persisted){const v=selection('home');layout.value=v.layout;theme.value=v.theme;apply()}});
 apply();
+installCatalogue();

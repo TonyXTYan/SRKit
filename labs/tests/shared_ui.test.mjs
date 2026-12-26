@@ -139,6 +139,9 @@ test('catalogue tiles retain preview, title and touch-readable description',()=>
  assert.match(css,/@import url\("\.\/catalogue-tiles\.css"\)/);
  assert.match(tiles,/:hover,:focus-visible/);
  assert.match(tiles,/@media\(pointer:coarse\)/);
- assert.match(tiles,/position:static;order:3;opacity:1/);
- assert.match(tiles,/\.card>\.picture/);
+ assert.match(tiles,/\.native-info-open \.native-card-description\{position:static/);
+ assert.match(tiles,/\.native-card-link>\.picture/);
+ const browser=readFileSync(new URL('../shared-ui/vendor/catalogue-browser.mjs',import.meta.url),'utf8');
+ assert.match(browser,/aria-expanded/);assert.match(browser,/native-info-open/);
+ assert.match(browser,/data-catalogue-menu|catalogueMenu/);
 });
