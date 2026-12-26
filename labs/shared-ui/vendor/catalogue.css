@@ -1,0 +1,18 @@
+/* The native SRKit front page retains its live previews, calculator, clips and
+   documentation. Layout and appearance are only presentation choices. */
+:root{--serif:Optima,"Optima Nova","CMU Sans Serif",system-ui,sans-serif}
+:root[data-contrast=true]{color-scheme:dark;--paper:#000;--ink:#fff;--text:#fff;--strong:#fff;--soft:#eee;--line:#777;--well:#111;--edge:#bbb;--panel:#111}
+.shared-ui-choices{display:flex;gap:.8rem;flex-wrap:wrap;margin:.8rem 0;align-items:center}
+.shared-ui-choices label{display:flex;gap:.35rem;align-items:center;font:14px system-ui,sans-serif}
+.shared-ui-choices select{color:var(--ink);background:var(--paper);border:1px solid var(--edge);padding:5px;min-height:32px;font:inherit}
+.shared-ui-scope{font-size:.9rem;color:var(--soft)}
+.pilot-tag{display:inline-block;color:var(--soft);font:12px system-ui,sans-serif}
+[data-shared-catalogue=true] .look{display:none}
+[data-layout=plain] .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:1rem}
+[data-layout=plain] .grid .card{border-radius:0;display:grid;grid-template-columns:minmax(120px,36%) minmax(0,1fr);gap:.35rem .7rem;align-content:start;background:none;padding:.5rem;border:0;border-bottom:1px solid var(--line)}
+[data-layout=plain] .grid .card .picture{grid-column:1;grid-row:1/span 3;border-radius:0}
+[data-layout=plain] .grid .card h3,[data-layout=plain] .grid .card p,[data-layout=plain] .grid .card .pilot-tag{grid-column:2;margin:0}
+[data-layout=plain] .grid .card .pilot-tag{grid-row:1}
+[data-layout=plain] .grid .card h3{color:var(--ink);text-decoration:underline}
+@media(max-width:420px){[data-layout=plain] .grid .card{grid-template-columns:minmax(92px,32%) minmax(0,1fr)}}
+@media(pointer:coarse){.shared-ui-choices select{min-height:44px}}

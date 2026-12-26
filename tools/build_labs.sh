@@ -21,6 +21,7 @@ cp "$root/dist/srkit.js" "$out/lab/srkit-engine.js"
 [[ -e "$out/srkit.js" ]] || cp "$root/dist/srkit.js" "$out/srkit.js" # for the calculator on the front page
 cp "$root/LICENSE" "$out/lab/"
 node tools/pages.mjs "$out"
+node tools/shared_ui.mjs "$out"
 printf 'labs written to %s\n' "$out"
 if [[ -n "${serve:-}" ]]; then
   echo "open http://localhost:8000 (Ctrl-C stops it)"

@@ -8,6 +8,7 @@ SRKit is flat spacetime: special relativity from closed forms, in Rust, with Jav
 
 - **Curved spacetime belongs in [GRKit](https://github.com/TonyXTYan/GRKit).** `srkit-gravity` is a gravity patch on special relativity: never call it general relativity. `srkit-gr` has closed-form scalars only.
 - **The labs' kit is [QMKit](https://github.com/TonyXTYan/QMKit)'s.** Change those files only through `labs/tools/from_qmkit.mjs`, which records what differs.
+- **Shared UI pilot:** follow [the interface contract, scope and checks](docs/shared-ui-pilot.md); keep models, claims and graphics semantics native.
 - **General Lean results belong in [physlib_Relativity](https://github.com/TonyXTYan/physlib_Relativity).** `lean/` here is about SRKit's own algorithms, and GRKit's proofs import it.
 
 ## Physics and numbers
