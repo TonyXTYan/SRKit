@@ -1,0 +1,15 @@
+/* Shared native catalogue tile core; only the kit-specific introduction and
+   base palette belong in the respective catalogue adapters. */
+:root[data-shared-catalogue=true] :is(.grid,ul.labs):has(>li>a.card){grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:14px 18px}
+:root[data-shared-catalogue=true] :is(.grid,ul.labs)>li>a.card{display:flex;flex-direction:column;position:relative;gap:4px;padding:0 0 8px;align-items:stretch;border:0;border-radius:0;background:none;text-align:left}
+:root[data-shared-catalogue=true] :is(.grid,ul.labs)>li>a.card>.picture{order:0;flex:none;width:100%;border-radius:var(--corner)}
+:root[data-shared-catalogue=true] :is(.grid,ul.labs)>li>a.card>:is(h3,b){order:1;font:600 1.06rem/1.3 var(--preview-font);margin:3px 0 0;overflow-wrap:break-word;color:var(--ink)}
+:root[data-shared-catalogue=true] :is(.grid,ul.labs)>li>a.card>.pilot-tag{order:2;margin:0;align-self:flex-start}
+:root[data-shared-catalogue=true] :is(.grid,ul.labs)>li>a.card>:is(p,span:not(.picture,.pilot-tag)){position:absolute;z-index:8;left:0;right:0;top:100%;margin:0;padding:8px;background:var(--paper);border:1px solid var(--edge);color:var(--ink);font:14px/1.35 var(--preview-font);opacity:0;pointer-events:none}
+:root[data-shared-catalogue=true] :is(.grid,ul.labs)>li>a.card:is(:hover,:focus-visible){z-index:2}
+:root[data-shared-catalogue=true] :is(.grid,ul.labs)>li>a.card:is(:hover,:focus-visible)>:is(p,span:not(.picture,.pilot-tag)){opacity:1}
+:root[data-layout=plain][data-shared-catalogue=true] :is(.grid,ul.labs):has(>li>a.card){grid-template-columns:repeat(auto-fill,minmax(min(100%,175px),1fr));gap:10px 14px}
+:root[data-layout=plain][data-shared-catalogue=true] :is(.grid,ul.labs)>li>a.card>.picture{border-radius:0}
+:root[data-layout=plain][data-shared-catalogue=true] :is(.grid,ul.labs)>li>a.card>:is(h3,b){font-size:1rem;text-decoration:underline}
+/* Touch users cannot hover. Retain native text in that interaction mode. */
+@media(pointer:coarse){:root[data-shared-catalogue=true] :is(.grid,ul.labs)>li>a.card>:is(p,span:not(.picture,.pilot-tag)){position:static;order:3;opacity:1;padding:0;border:0;pointer-events:auto}}

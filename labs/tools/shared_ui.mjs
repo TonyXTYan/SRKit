@@ -64,7 +64,7 @@ export function writeSharedUI(out){
  const home=join(out,'index.html');
  let html=readFileSync(home,'utf8');
  html=html.replace('</head>',`<link rel="stylesheet" href="shared-ui/${asset}/typography.css"><link rel="stylesheet" href="shared-ui/${asset}/catalogue.css"><script type="module" src="shared-ui/${asset}/catalogue.mjs"></script></head>`);
- html=html.replace('<!-- shared-ui: controls -->',`<div class="shared-ui-choices"><label>Layout <select id="catalogueLayout"><option value="native">Modern</option><option value="plain">Academic</option></select></label> <label>Appearance <select id="catalogueTheme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option><option value="contrast">High contrast</option></select></label></div><p class="shared-ui-scope">Shared interface review: Twin paradox and A star that bends light use the new interface; other labs use the original layout.</p>`);
+ html=html.replace('<!-- shared-ui: controls -->',`<div class="shared-ui-choices"><label>Theme <select id="catalogueLayout"><option value="native">Modern</option><option value="plain">Academic</option></select></label> <label>Appearance <select id="catalogueTheme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option><option value="contrast">High contrast</option></select></label></div><p class="shared-ui-scope">Shared interface review: Twin paradox and A star that bends light use the new interface; other labs use the original layout.</p>`);
  for(const id of Object.keys(pilotLabs))html=html.replace(new RegExp(`(<a class="card" href="lab/${id}/">)`), '$1<span class="pilot-tag">Shared UI pilot</span>');
  writeFileSync(home,html);
 }

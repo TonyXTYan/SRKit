@@ -1,3 +1,4 @@
+@import url("./catalogue-tiles.css");
 /* The native SRKit front page retains its live previews, calculator, clips and
    documentation. Layout and appearance are only presentation choices. */
 :root{--serif:Optima,"Optima Nova","CMU Sans Serif",system-ui,sans-serif}
@@ -8,13 +9,6 @@
 .shared-ui-scope{font-size:.9rem;color:var(--soft)}
 .pilot-tag{display:inline-block;color:var(--soft);font:12px system-ui,sans-serif}
 [data-shared-catalogue=true] .look{display:none}
-[data-layout=plain] .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:1rem}
-[data-layout=plain] .grid .card{border-radius:0;display:grid;grid-template-columns:minmax(120px,36%) minmax(0,1fr);gap:.35rem .7rem;align-content:start;background:none;padding:.5rem;border:0;border-bottom:1px solid var(--line)}
-[data-layout=plain] .grid .card .picture{grid-column:1;grid-row:1/span 3;border-radius:0}
-[data-layout=plain] .grid .card h3,[data-layout=plain] .grid .card p,[data-layout=plain] .grid .card .pilot-tag{grid-column:2;margin:0}
-[data-layout=plain] .grid .card .pilot-tag{grid-row:1}
-[data-layout=plain] .grid .card h3{color:var(--ink);text-decoration:underline}
-@media(max-width:420px){[data-layout=plain] .grid .card{grid-template-columns:minmax(92px,32%) minmax(0,1fr)}}
 @media(pointer:coarse){.shared-ui-choices select{min-height:44px}}
 
 /* SRKit has a compact, intentionally text-led introduction. The native Doppler

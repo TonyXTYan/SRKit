@@ -73,3 +73,13 @@ test('SR catalogue intro is text-led with a compact native scientific strip and 
  assert.match(css,/grid-template-areas:"title" "description" "controls" "motion" "scope"/);
  assert.match(css,/min-height:0/);
 });
+
+test('catalogue tiles retain preview, title and touch-readable description',()=>{
+ const css=readFileSync(new URL('../shared-ui/vendor/catalogue.css',import.meta.url),'utf8');
+ const tiles=readFileSync(new URL('../shared-ui/vendor/catalogue-tiles.css',import.meta.url),'utf8');
+ assert.match(css,/@import url\("\.\/catalogue-tiles\.css"\)/);
+ assert.match(tiles,/:hover,:focus-visible/);
+ assert.match(tiles,/@media\(pointer:coarse\)/);
+ assert.match(tiles,/position:static;order:3;opacity:1/);
+ assert.match(tiles,/\.card>\.picture/);
+});
