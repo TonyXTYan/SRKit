@@ -97,8 +97,10 @@ try{
  view=page.place(await module.open(name),$('.demo'));
  try{const wanted=readSettings(location.href,view.demo,definition.settle);if(wanted){view.set(wanted);view.reset({seed:null});root.dataset.settingsRestored='true'}}catch(e){const n=note('Settings link could not be restored: '+e.message);n.setAttribute('role','alert');$('.pilot-intro').append(n);root.dataset.settingsRestored='false'}
  const audit=dedupeViewControl(view,$('.demo'));root.dataset.viewControlAudit=audit.status;
- const moved=embedded?[]:await installRenderingOptions({view,section:$('.demo'),menu:$('.lab-view-panel'),kit:pilot.kit,name});root.dataset.renderingOptions=moved.join(',');
- installSimulationOptions({view,section:$('.demo'),kit:pilot.kit,name});
+ const roles=document.body.dataset.renderingRoles===undefined?undefined:Object.entries(JSON.parse(document.body.dataset.renderingRoles));
+ const moved=embedded?[]:await installRenderingOptions({view,section:$('.demo'),menu:$('.lab-view-panel'),kit:pilot.kit,name,entries:roles});root.dataset.renderingOptions=moved.join(',');
+ const solverKeys=document.body.dataset.solverKeys===undefined?undefined:JSON.parse(document.body.dataset.solverKeys);
+ installSimulationOptions({view,section:$('.demo'),kit:pilot.kit,name,solverKeys});
  groupsControl=installGroupControl();
  installReadingRoles($('.demo'));
  // The independent desktop parameter scroll region also needs an explicit
@@ -112,7 +114,7 @@ try{
  refresh();
  if(!active){wasPlaying=view.playing;view.pause()}
  // Relay the native exporter, preserving all native export handlers.
- installLabExport({view,saving:$('details.saving'),actions:$('.lab-actions'),settle:definition.settle,layout,kit:pilot.kit,name,embedded,advancedAPI});
+ installLabExport({view,saving:$('details.saving'),actions:$('.lab-actions'),settle:definition.settle,layout,kit:pilot.kit,name,embedded,advancedAPI,settingsNote:document.body.dataset.settingsNote});
  installLabPopovers(document);
  if(debug&&!embedded)installDebugPanel(view,$('.preview-debug-bar'));
  $('.pilot-loading').hidden=true;root.dataset.pilotReady='true';

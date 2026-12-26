@@ -24,8 +24,8 @@ async function prepareAdvanced(advanced){
  });
  return ()=>{if(!was)advanced.open=false;advanced.hidden=hidden};
 }
-export async function installRenderingOptions({view,section,menu,kit,name}){
- const entries=roleEntries(kit,name,view.demo);if(!entries.length)return [];
+export async function installRenderingOptions({view,section,menu,kit,name,entries=roleEntries(kit,name,view.demo)}){
+ entries=entries.filter(([key])=>Object.hasOwn(view.demo.params,key)&&key!==view.demo.modes);if(!entries.length)return [];
  const doc=section.ownerDocument,advanced=section.querySelector('details.advanced');
  const advancedKeys=entries.filter(([key])=>view.demo.params[key].advanced&&!view.demo.params[key].group);
  const restore=advancedKeys.length&&advanced?await prepareAdvanced(advanced):()=>{};

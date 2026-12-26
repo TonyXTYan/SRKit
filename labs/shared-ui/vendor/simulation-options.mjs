@@ -9,10 +9,10 @@ const rowFor=(form,k)=>{
  const rows=[...new Set([...form.querySelectorAll('[data-param]')].filter(e=>e.dataset.param===k).map(e=>e.closest('fieldset.choice,label.slide,label.pick')).filter(Boolean))];
  return rows.length===1?rows[0]:null;
 };
-export function installSimulationOptions({view,section,kit,name}){
+export function installSimulationOptions({view,section,kit,name,solverKeys=solverFields(kit,name,view.demo)}){
  const details=section.querySelector('details.advanced');if(!details)return;
  details.querySelector(':scope > summary').textContent='Advanced parameters';
- const keys=solverFields(kit,name,view.demo);
+ const keys=solverKeys.filter(k=>Object.hasOwn(view.demo.params,k)&&view.demo.params[k].advanced&&!view.demo.params[k].group);
  function decorate(){
   const inside=details.querySelector(':scope > .inside');if(!inside||inside.dataset.simulationOptions)return;
   inside.dataset.simulationOptions='true';

@@ -1,6 +1,50 @@
-// The first review batch. Add a lab only after its controls, reading roles,
-// software/physics boundaries and settings export have been checked.
+// Reviewed lab presentation declarations. A model/measurement selector stays
+// with its original experiment even when the native schema marks it "look".
+// A missing/empty rendering declaration means there is nothing to relocate.
 export const pilotLabs = Object.freeze({
   twins: 'The diagram shows home time vertically and distance horizontally. The dashed simultaneity line (the ship’s now) and the light received by the ship are distinct.',
+  flyby: 'Compare the camera image with the grey outline, which is the selected measurement or rest-frame comparison.',
+  barn: 'The upper strip and the spacetime diagram show events in your chosen reference frame; a door closing and a pole end meeting it are local events.',
+  train: 'Compare the events in the spacetime diagram with the train and the clocks in your chosen reference frame.',
+  clock: 'Compare the path of light and the tick counts of stationary and moving clocks.',
+  bell: 'Compare the ships’ motion with the length required of the string in the rear ship’s instantaneous frame.',
+  diagram: 'The light lines mark causal separation; the grid and curves are drawn in the chosen reference frame.',
+  speeds: 'The disc represents velocity directions and magnitudes relative to the speed of light; the selected comparisons are not extra physical objects.',
+  turn: 'The orientation arrow compares directions after successive boosts, not an optical image of a moving object.',
+  horizon: 'The spacetime diagram compares the ship’s worldline with outgoing flashes; a flash need not meet that worldline.',
+  sky: 'The disc is an angular map of the whole sky; dots and colours represent the relative star positions and Doppler shift.',
+  jets: 'Compare the cloud’s apparent motion across the sky with its subluminal physical speed.',
+  muons: 'Compare the travel distance and lifetime for the selected clock model.',
+  ring: 'The light, clock or ruler experiment is selected as a model control, not just an appearance choice.',
+  billiards: 'Compare the outgoing paths in the selected collision experiment with the optional Newtonian comparison.',
+  bend: 'Compare the selected ray paths and reference deflection curves; the SRKit correction is not general relativity.',
   lens: 'The same star and source are shown with the selected propagation model. The image is gravitationally bent; its colours retain their original scientific meaning.',
+  radar: 'The graph compares the astronomical echo times for the selected propagation model; see the notes for the time and distance conventions.',
+  orbiter: 'The readings compare the clock rates at the selected circular orbit and surface.',
+  orbit: 'The paths compare the selected orbital model, with the optional general-relativistic reference curve.',
+  laplace: 'The trajectories follow the selected approximate gravity rule; the optional arrows indicate the pull.',
+  hail: 'The original light-signal communication game and its help setting remain part of the experiment.',
+});
+export const renderingRoles = Object.freeze({
+  twins: {show:'overlay', flashes:'overlay'},
+  flyby: {ghost:'comparison', paint:'colour', follow:'camera'},
+  barn: {show:'plot'},
+  train: {clocks:'overlay'},
+  clock: {which:'plot'},
+  diagram: {curves:'background'},
+  speeds: {order:'comparison', plain:'comparison'},
+  sky: {count:'plot', rings:'overlay'},
+  billiards: {old:'comparison'},
+  bend: {also:'comparison'},
+  lens: {behind:'background'},
+  orbit: {also:'comparison'},
+  laplace: {arrows:'overlay'},
+});
+export const explicitlyKept = Object.freeze({
+  ring: {look:'Changes the experiment from light to clocks or rulers.'},
+  lens: {show:'Selects propagation model, and is not merely rendering.', off:'Changes alignment of the source.'},
+  clock: {shrink:'Changes the model used to compare clock lengths.'},
+  radar: {law:'Changes the propagation model.'},
+  hail: {help:'Changes the difficulty and information available in the game.'},
+  orbiter: {count:'Changes which clock-rate contributions are calculated/reported.'},
 });

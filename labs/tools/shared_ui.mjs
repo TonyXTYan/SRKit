@@ -6,7 +6,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { demos } from '../all.js';
 import { lineOf } from './pages.mjs';
-import { pilotLabs } from '../shared-ui/registry.mjs';
+import { pilotLabs, renderingRoles } from '../shared-ui/registry.mjs';
 
 const source=fileURLToPath(new URL('../shared-ui/',import.meta.url));
 const vendor=join(source,'vendor');
@@ -25,7 +25,7 @@ export function pilotPage(demo,mark,asset){
 <link rel="stylesheet" href="${path}density.css">
 <link rel="stylesheet" href="${path}typography.css">
 <script type="module" src="${path}pilot.mjs"></script>
-</head><body class="pilot" data-kit="SRKit" data-demo="${safe(demo.name)}" data-native-version="${mark}">
+</head><body class="pilot" data-kit="SRKit" data-demo="${safe(demo.name)}" data-native-version="${mark}" data-rendering-roles="${safe(JSON.stringify(renderingRoles[demo.name]??{}))}"${demo.name==='hail'?' data-settings-note="Game score and progress are not included."':''}>
 <a class="skip" href="#demo">Skip to lab</a>
 <header class="head"><div class="preview-debug-bar" aria-label="Developer diagnostics" hidden><span class="debug-label">Developer diagnostics</span></div><div class="lab-toolbar" aria-label="Lab toolbar"><nav class="pilot-nav" aria-label="Lab navigation">
 <a id="pilotHome" href="../../#labs">SRKit labs</a><label>Lab <select id="pilotLab" aria-label="Lab">${options}</select></label>
@@ -64,8 +64,8 @@ export function writeSharedUI(out){
  const home=join(out,'index.html');
  let html=readFileSync(home,'utf8');
  html=html.replace('</head>',`<link rel="stylesheet" href="shared-ui/${asset}/typography.css"><link rel="stylesheet" href="shared-ui/${asset}/catalogue.css"><script type="module" src="shared-ui/${asset}/catalogue.mjs"></script></head>`);
- html=html.replace('<!-- shared-ui: controls -->',`<div class="shared-ui-choices"><label>Theme <select id="catalogueLayout"><option value="native">Modern</option><option value="plain">Academic</option></select></label> <label>Appearance <select id="catalogueTheme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option><option value="contrast">High contrast</option></select></label></div><p class="shared-ui-scope">Shared interface review: Twin paradox and A star that bends light use the new interface; other labs use the original layout.</p>`);
- for(const id of Object.keys(pilotLabs))html=html.replace(new RegExp(`(<a class="card" href="lab/${id}/">)`), '$1<span class="pilot-tag">Shared UI pilot</span>');
+ html=html.replace('<!-- shared-ui: controls -->',`<div class="shared-ui-choices"><label>Theme <select id="catalogueLayout"><option value="native">Modern</option><option value="plain">Academic</option></select></label> <label>Appearance <select id="catalogueTheme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option><option value="contrast">High contrast</option></select></label></div><p class="shared-ui-scope">Shared interface review: all ${demos.length} labs use the new interface; the original layout remains available in each lab.</p>`);
+
  writeFileSync(home,html);
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))writeSharedUI(process.argv[2]);

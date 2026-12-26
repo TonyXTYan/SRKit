@@ -8,7 +8,7 @@ export function selectExportText(result){
   range.selectNodeContents(result);selection.removeAllRanges();selection.addRange(range);return true;
  }catch{return false}
 }
-export function installLabExport({view,saving,actions,settle,layout,kit,name,embedded,advancedAPI}){
+export function installLabExport({view,saving,actions,settle,layout,kit,name,embedded,advancedAPI,settingsNote}){
  if(!saving||!actions||embedded)return null;
  const doc=actions.ownerDocument;
  const make=(tag,text,parent)=>{const el=doc.createElement(tag);if(text)el.textContent=text;parent?.append(el);return el};
@@ -17,7 +17,7 @@ export function installLabExport({view,saving,actions,settle,layout,kit,name,emb
  const panel=make('div','',details);panel.className='lab-export-panel';
  const share=make('section','',panel);share.className='lab-share-section';
  make('h3','Share settings',share);
- make('p','Copy a link with changed model parameters and page appearance. It starts a fresh run; playback time and random run state are not included.'+(name==='standard-model'?' Hand-drawn boards and level progress are not included.':''),share);
+ make('p','Copy a link with changed model parameters and page appearance. It starts a fresh run; playback time and random run state are not included.'+ (settingsNote?' '+settingsNote:name==='standard-model'?' Hand-drawn boards and level progress are not included.':''),share);
  const shareBtn=make('button','Copy settings link',share);shareBtn.type='button';
  const output=make('input','',share);output.type='text';output.readOnly=true;output.hidden=true;output.setAttribute('aria-label','Generated settings URL');
  const shareStatus=make('p','',share);shareStatus.setAttribute('role','status');

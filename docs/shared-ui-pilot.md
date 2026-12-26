@@ -1,11 +1,11 @@
 # Shared UI pilot (review only)
 
-This branch pilots the shared Physics Kits interface on **Twin paradox** and
-**A star that bends light**, generated directly from SRKit's native lab
-declarations and engine. The other twenty labs and all existing embed routes
-retain their original simulator and layout. The catalogue identifies the two
-pilots and retains its live native previews, Doppler strip, calculator,
-documentation and clips. There is no production deployment in this review.
+This review branch migrates **all 22 SRKit labs** to the shared Physics Kits
+interface, generated directly from SRKit's native lab declarations and
+engine. Every native simulator, original-layout fallback and existing embed
+route remains available. The catalogue retains the native live previews,
+Doppler strip, calculator, documentation and clips. There is no production
+deployment in this review.
 
 The public [cross-kit plan](https://github.com/TonyXTYan/tonyxtyan.github.io/blob/labs-shared/PLAN.md)
 sets the design boundaries; [graphics](https://github.com/TonyXTYan/tonyxtyan.github.io/blob/labs-shared/GRAPHICS.md)
@@ -21,14 +21,14 @@ been altered.
 ```sh
 tools/build_labs.sh --serve
 # http://localhost:8000/
-# /lab/twins/ and /lab/lens/
+# /lab/<name>/ for every one of the 22 native labs
 node --test labs/tests/shared_ui.test.mjs
 node --test labs/tests/*.test.mjs
 node labs/tools/from_qmkit.mjs --sums
 ```
 
 - The native build produces standard routes; the shared page generator wraps
-  only the registered pilot pages after native cache-version generation.
+  all the registered native lab pages after native cache-version generation.
   The original layout is available at each pilot's `original.html` during
   review. No path assumes it is hosted at the domain root.
 - Both Modern and Academic support system/light/dark/high-contrast appearance,
@@ -52,13 +52,13 @@ The shared source modules and their licences are in `labs/shared-ui/vendor/`;
 intended to remain byte-identical across participating kits; the local
 catalogue and registry are kit-specific. The native generator copies this
 source into a content-addressed build directory, never into a checked-in site.
-Register a lab in `labs/shared-ui/registry.mjs` only after checking its
+Maintain the complete inventory in `labs/shared-ui/registry.mjs` and register each new lab only after checking its
 declaration, applicable controls, reading roles, export/reset and documentation.
 Do not move physics parameters into appearance options merely because a
 renderer can update them cheaply.
 
 Follow the full plan before broader adoption: real-device browser checks,
-performance budgets, all-lab inventory, schema/graphics and claims contracts,
+performance budgets, further graphics and claims contracts,
 semantic colours and docs/Lean companion migration remain separate work. The
 existing documentation and proof coverage are unchanged and keep their
 original scope. No hosted checks are required to inspect this review branch.
@@ -73,3 +73,25 @@ intentional text-led, static variant, not a missing animation. The live native
 lab-card previews remain separate and unchanged. The source test checks
 the semantic structure and breakpoint; physical Safari, 390px layout and
 large-text appearance are still review gates.
+
+## All-lab control review
+
+The registry declares the reading guide and presentation-only controls for
+each lab. For example, the flyby camera, comparison outline and colour are
+under View; the native orbital comparison visibility is also under View
+and keeps its conditional availability. Changes to physical assumptions,
+frames, the orbital/propagation model, measured clock-rate contributions,
+or game difficulty remain in their native model controls even when a
+native `look` flag means the model does not rebuild. The diagram's event
+coordinates remain Advanced parameters. No lab declares a duplicate primary
+stage-mode selector in this version.
+
+Local tests cover all native definitions and each parameter's endpoint/choice,
+presets, conditional model selections, default-based settings text/URL round
+trips, theme/canvas policy, narrow and expanded native vector renders,
+and unchanged native page/embed template functions. The inherited test-page
+fixture also invokes the actual shared relocation adapter on all 22 native
+control panels, verifies input object identity and count, invokes relocated
+input handlers, and checks conditional comparison visibility. These are
+source/model/DOM-fixture tests, not claims of physical browser layout or
+actual native-device rendering performance.

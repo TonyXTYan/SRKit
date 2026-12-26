@@ -3,13 +3,17 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { demos } from '../all.js';
 import { settle } from '../kit/define.js';
-import { pilotLabs } from '../shared-ui/registry.mjs';
+import { pilotLabs, renderingRoles, explicitlyKept } from '../shared-ui/registry.mjs';
 import { pilotPage } from '../tools/shared_ui.mjs';
 import { canvasPalette,normalizeLayout,normalizeTheme } from '../shared-ui/vendor/design.mjs';
 import { settingsDelta,settingsURL,readSettings,parseSettingsText } from '../shared-ui/vendor/share-settings.mjs';
-import { roleEntries } from '../shared-ui/vendor/rendering-roles.mjs';
+import { dedupeViewControl } from '../shared-ui/vendor/view-controls.mjs';
+import { solverFields } from '../shared-ui/vendor/simulation-options.mjs';
+import { still } from '../kit/still.js';
+import { page, embed } from '../tools/pages.mjs';
 import { popupPlacement } from '../shared-ui/vendor/lab-popovers.mjs';
 
+test('the reviewed registry covers every native lab exactly once',()=>{assert.deepEqual(Object.keys(pilotLabs).sort(),demos.map(d=>d.name).sort());});
 for(const name of Object.keys(pilotLabs)){
  const demo=demos.find(d=>d.name===name);
  test(name+' shell preserves native route, links, model and notes',()=>{
@@ -23,8 +27,21 @@ for(const name of Object.keys(pilotLabs)){
   assert.match(page,/id="pilotLayout"/);assert.match(page,/id="pilotTheme"/);
   assert.equal((page.match(/<option value=/g)||[]).length,demos.length);
   assert.equal((page.match(/<h3>/g)||[]).length,demo.notes.length);
-  const roles=roleEntries('SRKit',name,demo);assert.ok(roles.length>0);
-  for(const [key] of roles)assert.notEqual(key,demo.modes);
+  const roles=Object.entries(renderingRoles[name]??{});
+  assert.ok(page.includes('data-rendering-roles='));
+  for(const [key,role] of roles){
+    assert.ok(Object.hasOwn(demo.params,key),key);
+    assert.notEqual(key,demo.modes);
+    assert.equal(demo.params[key].look,true,key+' is a reviewed native presentation field');
+    assert.ok(['overlay','comparison','colour','camera','plot','background'].includes(role));
+    assert.equal(Boolean(demo.params[key].advanced),false);
+  }
+  for(const key of Object.keys(explicitlyKept[name]??{})){
+    assert.ok(Object.hasOwn(demo.params,key));assert.ok(!roles.some(([k])=>k===key));
+  }
+  assert.deepEqual(dedupeViewControl({demo},null),{status:'no-primary-stage-mode',mode:null,removed:0});
+  assert.deepEqual(solverFields('SRKit',name,demo),[]);
+  assert.ok(page.includes('Original layout'));
  });
  test(name+' state export restores exact model values from defaults, not stored settings',()=>{
   const base=Object.fromEntries(Object.entries(demo.params).map(([k,p])=>[k,p.value]));
@@ -37,6 +54,48 @@ for(const name of Object.keys(pilotLabs)){
   assert.throws(()=>readSettings(url+'&state=1',demo,settle),/duplicate/);
   const key=Object.keys(demo.params)[0];assert.throws(()=>parseSettingsText(key+'=1,'+key+'=1',demo,settle),/duplicate/);
  });
+ test(name+' full schema, presets and all independent page/canvas appearances',()=>{
+  const base=Object.fromEntries(Object.entries(demo.params).map(([k,p])=>[k,p.value]));
+  const fixtures=[{},demo.thumb.params??{},...Object.values(demo.presets??{})];
+  for(const [key,p] of Object.entries(demo.params)){
+    const vals=p.kind==='range'? [p.min,p.max] : p.options.map(([value])=>value);
+    for(const value of vals)fixtures.push({[key]:value});
+  }
+  const extra={
+    diagram:[{swing:'no',at:-1,ax:2,bt:3,bx:-1}],
+    orbit:[{which:'own',size:180,ecc:.8,also:'yes'},{which:'pulsar',also:'yes',size:180}],
+    bend:[{star:'own',weight:.08},{star:'sun',weight:.08}],
+    horizon:[{engine:'off',stop:1}],
+    turn:[{way:'square',push:1.3},{way:'circle',speed:.8}],
+    flyby:[{follow:'no',ghost:'turned',paint:'plain'}],
+    hail:[{help:'yes',way:'round'}],
+  };
+  fixtures.push(...(extra[name]??[]));
+  for(const fixture of fixtures){
+    const params=settle(demo,fixture,base);
+    const delta=settingsDelta(demo,params,settle);
+    const href=settingsURL('https://example.test/lab/'+name+'/?layout=workbench&theme=contrast',delta);
+    assert.deepEqual(readSettings(href,demo,settle),params);
+    assert.deepEqual(parseSettingsText(Object.entries(params).map(([k,v])=>k+'='+v).join(', '),demo,settle).params,params);
+  }
+  for(const layout of ['plain','workbench'])for(const theme of ['system','light','dark','contrast'])for(const choice of ['kit','match','dark','light']){
+    const p=canvasPalette('SRKit',layout,theme,choice,name);
+    assert.ok(p==='dark'||p==='light'||typeof p==='object');
+    if(choice==='kit'&&theme==='light')assert.equal(p,['sky','lens'].includes(name)?'dark':'light');
+    if(choice==='match'&&theme==='light')assert.equal(p,'light');
+  }
+  // These are actual native renderer invocations, not screenshot claims.
+  for(const theme of ['light','dark',canvasPalette('SRKit','plain','contrast','match',name)]){
+    for(const [width,height] of [[170,110],[960,600]]){
+      const svg=still(demo,{params:demo.thumb.params,theme,width,height});
+      assert.match(svg,/<svg/);assert.doesNotMatch(svg.replace(/base64,[^"]*/g,''),/NaN|Infinity|undefined/);
+    }
+  }
+  // Original and embed are the unchanged native template functions, not new simulator code.
+  assert.match(page(demo),/src="\.\.\/main\.js"/);
+  assert.match(embed(demo),/src="\.\.\/\.\.\/lab\/embed\.js"/);
+ });
+
 }
 test('Academic and Modern route normalisation and scientific canvas policy',()=>{
  assert.equal(normalizeLayout('plain','lab'),'plain');assert.equal(normalizeLayout('native','lab'),'workbench');
