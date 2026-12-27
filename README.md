@@ -1,10 +1,23 @@
-# assets-only
+# SRKit media
 
-Storage only: pictures of SRKit's page and its labs, kept off the source branches so that they stay small. This branch has its own root and shares no history with them. It is never merged.
+This branch has its own root and shares no history with the source branches. Append commits here. Never merge, force-push or rewrite it. Earlier source revisions depend on the commits remaining available.
 
-Nothing here runs: it has no workflows, so a push to it starts no build and changes nothing on the live site.
+A source branch pins one commit in `assets-only.lock`. Pages copies the files in `media/` at that exact revision. Updating this branch alone runs no workflow and leaves the site unchanged. See `site/README.md` on the source branch for the update procedure.
 
-Only add commits to this branch. Don't force-push or rewrite it, so that a link to a picture at one of its commits keeps working.
+## Two clocks to SGR 1806−20
+
+- [Film](media/intro.mp4), [poster](media/intro.jpg), [full-resolution still](media/intro.png) and [PDF](media/intro.pdf).
+- [Explore](media/intro.html) uses the adjacent `intro.mp4` and switches to a live TeXCast scene on pause. [Transcript and credits](media/transcript.html).
+- [Offline film and sandbox](downloads/SRKit-Watch.html), [live sandbox](downloads/SRKit-Gravity.html) and [native deck](downloads/SRKit-Native.html). Download an HTML file and open it in a browser. These standalone copies stay outside the Pages build.
+- [TeXCast source and checks](https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/55ca5ae2cd3696a5b4b135a8884d92235f905631/intro), [catalogue terms](https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/55ca5ae2cd3696a5b4b135a8884d92235f905631/intro/GALAXY.md), [software licences](media/licences.txt) and [SHA-256 checksums](SHA256SUMS).
+
+The movie uses flat-spacetime SRKit timing. Its final optical study uses GRKit and a virtual observer 100 km from the centre of an illustrative spherical star. The physical trip ends one astronomical unit from the star.
+
+Contains information from the SIMBAD database, operated at CDS, Strasbourg, France, which is made available under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). OGLE project, University of Warsaw, [Iwanek et al. (2023), Table 1](https://doi.org/10.5281/zenodo.7472598), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Selected positions and distances were transformed and projected. The sandbox offers the derived data under **How it works**.
+
+## Three shorter clips
+
+The `media/sr-*` videos and posters show the sky at one gravity, the twin paradox and the apparent turn of a passing cube. The renderer lives in `tools/clips/` on the source branches.
 
 ## `screenshots/labs/`
 
@@ -42,4 +55,4 @@ The labs with gravity added on, as they were on 26 December 2026 at commit [`031
 | [open-orbit](screenshots/labs/open-orbit.png) | The orbit that never closes |
 | [late-gravity](screenshots/labs/late-gravity.png) | Pulled to where it was |
 
-MIT licence, as the rest of SRKit.
+The screenshots use the MIT licence.
