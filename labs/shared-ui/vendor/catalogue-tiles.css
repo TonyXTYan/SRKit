@@ -44,7 +44,8 @@
 .native-card-buttons button{background:none;border:1px solid transparent;border-radius:var(--corner,4px);color:var(--soft);font:16px/1 var(--ui-font,system-ui,sans-serif);min-height:25px;min-width:25px;padding:2px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 .native-card-buttons button:is(:hover,:focus-visible){border-color:var(--edge);color:var(--ink)}
 .native-save svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.native-save[aria-pressed=true]{color:#9a6100}
+.native-save[aria-pressed=true]{color:#9a6100;background:transparent;border-color:transparent}
+.native-save[aria-pressed=true]:is(:hover,:focus-visible){border-color:var(--edge)}
 :root[data-theme=dark] .native-save[aria-pressed=true]{color:#f8c65e}
 :root[data-contrast=true] .native-save[aria-pressed=true]{color:var(--ink)}
 .native-save[aria-pressed=true] svg{fill:currentColor}

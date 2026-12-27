@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SRKit: special relativity from closed forms</title>
+<title>SRKit · Special relativity in motion</title>
 <meta name="description" content="SRKit is a special-relativity engine in Rust, with WebAssembly and Python bindings: piecewise-analytic worldlines, exact proper time, light-cone queries, an exact integer clock, flat ΛCDM and general-relativity scalars. With the demos built on it.">
 <!-- labs: head -->
 <style>
@@ -55,48 +55,21 @@
   .foot { margin-top: 48px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; color: var(--soft); }
 </style>
 </head>
-<body>
-<header class="top sr-intro" data-intro-artwork="none">
-<h1>SRKit</h1>
-<p class="sr-intro-description">Special relativity in <!-- labs: count --> labs, <!-- labs: gravity --> of them with gravity added on, worked out in your browser while you watch. Colour is the Doppler shift
-<!-- labs: colours --> of light that reaches you, red for lower and blue for higher. White and grey are what is measured.</p>
-<!-- shared-ui: controls -->
-<button class="motion" type="button" hidden>Pause the pictures</button>
-</header>
-
-<div class="moved" id="navigator-moved">
-  <strong>Looking for the Relativistic Navigator?</strong> This address used to open it. On 15 December 2026 it
-  moved to its own repository, <a href="https://github.com/TonyXTYan/demo_SRKit_Navigator">demo_SRKit_Navigator</a>.
-  Its page is now <a href="https://tonyxtyan.github.io/demo_SRKit_Navigator/">tonyxtyan.github.io/demo_SRKit_Navigator</a>.
-</div>
-
-<div class="head">
-<nav class="kinds" aria-label="SRKit">
-<!-- labs: kinds -->
-<a href="#library">The library</a>
-<a href="#clips">Clips</a>
-<a href="#built-with">Built with it</a>
-<a class="link" href="docs/index.html">Documentation</a>
-<a class="link" href="https://github.com/TonyXTYan/SRKit">Code on GitHub</a>
-</nav>
-<!-- labs: button -->
-</div>
-
-<main>
-<!-- labs: grid -->
-<div class="library">
-
-<section id="library">
-  <h2>The library behind them</h2>
-  <p>SRKit is special relativity in 3+1 Minkowski spacetime, from closed forms: piecewise-analytic worldlines,
-  exact proper time, light-cone queries, an exact integer clock, flat ΛCDM seen from inside, and a small set of
-  general-relativity scalars. Written in Rust, with WebAssembly (JavaScript) and Python bindings, and checked
-  against an independent table of reference numbers.</p>
-  <p class="muted">Version 0.3.0. MIT licence. Not yet on crates.io, npm or PyPI.
-  The <a href="https://github.com/TonyXTYan/SRKit#readme">README</a> has the APIs, the units and the limits.</p>
-</section>
-
-<section id="try">
+<body class="kit-home"><a class="skip" href="#main">Skip to content</a>
+<!-- shared-ui: navigation -->
+<main id="main" tabindex="-1">
+<div class="home-wrap">
+  <div class="home-hero">
+    <header class="home-story">
+      <p class="home-overline">SRKit / Relativistic computation</p>
+      <h1>Special relativity,<br>in motion.</h1>
+      <p class="home-lead">An open library for computing space, time and light from closed forms. Explore <!-- labs: count --> interactive experiments, or see what a relativistic journey feels like with the calculator.</p>
+      <div class="home-actions"><a class="home-primary" data-kit-destination="showcase" href="showcase/#catalogue">Explore the showcase ↗</a><a data-kit-destination="docs" href="docs/index.html">Read the documentation</a></div>
+      <p class="home-spectral"><!-- labs: colours --> <span>Redshift&nbsp;→&nbsp;blueshift</span></p>
+      <p class="home-meta">Rust · WebAssembly · Python <span>Special relativity; <!-- labs: gravity --> labs use a gravity correction, not general relativity.</span></p>
+      <!-- shared-ui: controls -->
+    </header>
+    <section id="try">
   <h2>Try it: a ride at constant proper acceleration</h2>
   <p>These numbers are computed in your browser by SRKit's WebAssembly build (<code>SRKit.plan.line</code>):
   accelerate to the halfway point, turn round, brake to rest at the destination. Nothing here is a lookup table.</p>
@@ -123,6 +96,26 @@
   <p class="muted small" style="margin-top:8px">Check: at 1 g across 100,000 light-years SRKit gives 22.37 years aboard and
   100,001.9 at home, rows SR-03 and SR-04 of its <a href="https://github.com/TonyXTYan/SRKit/blob/main/oracle/README.md">physics oracle</a>.</p>
 </section>
+  </div>
+  <section class="home-featured" id="labs">
+    <div class="home-section-title"><div><p class="home-overline">Featured experiments</p><h2>Watch relativity happen</h2></div><button class="motion" type="button" hidden>Pause the pictures</button></div>
+    <!-- labs: featured -->
+    <p class="home-feature-links" id="catalogue"><a data-kit-destination="showcase" href="showcase/">Browse all <!-- labs: count --> experiments</a> · <a id="gravity" data-kit-destination="showcase" href="showcase/#gravity">Gravity, added on</a> · <a id="games" data-kit-destination="showcase" href="showcase/#games">Games</a></p>
+  </section>
+</div>
+<div class="library">
+
+<section id="library">
+  <h2>The library behind them</h2>
+  <p>SRKit is special relativity in 3+1 Minkowski spacetime, from closed forms: piecewise-analytic worldlines,
+  exact proper time, light-cone queries, an exact integer clock, flat ΛCDM seen from inside, and a small set of
+  general-relativity scalars. Written in Rust, with WebAssembly (JavaScript) and Python bindings, and checked
+  against an independent table of reference numbers.</p>
+  <p class="muted">Version 0.3.0. MIT licence. Not yet on crates.io, npm or PyPI.
+  The <a href="https://github.com/TonyXTYan/SRKit#readme">README</a> has the APIs, the units and the limits.</p>
+</section>
+
+
 
 <section id="does">
   <h2>What it does</h2>
@@ -188,7 +181,7 @@
     <li><b>No silent loss.</b> A time difference converts to floating point only while it fits in 2<sup>53</sup> ticks;
     past that the call returns a precision-loss error instead of a rounded number.</li>
   </ul>
-  <p class="muted small">Walk-through: <a href="docs/examples/06-exact-clocks.html">Exact time: has the signal
+  <p class="muted small">Walk-through: <a data-kit-destination="docs" href="docs/examples/06-exact-clocks.html">Exact time: has the signal
   arrived?</a> in the documentation.</p>
 </section>
 
@@ -325,6 +318,12 @@
   </ul>
   <p class="muted small">Counts as of version 0.3.0; the <a href="https://github.com/TonyXTYan/SRKit#how-it-is-checked">README</a> has the details and the limits.</p>
 </section>
+
+<div class="moved" id="navigator-moved">
+  <strong>Looking for the Relativistic Navigator?</strong> This address used to open it. On 15 December 2026 it
+  moved to its own repository, <a href="https://github.com/TonyXTYan/demo_SRKit_Navigator">demo_SRKit_Navigator</a>.
+  Its page is now <a href="https://tonyxtyan.github.io/demo_SRKit_Navigator/">tonyxtyan.github.io/demo_SRKit_Navigator</a>.
+</div>
 
 <section id="built-with">
   <h2>Built with SRKit</h2>

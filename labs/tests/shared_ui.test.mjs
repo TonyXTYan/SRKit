@@ -119,7 +119,7 @@ test('only redistributable selected font families are self-hosted',()=>{
 });
 
 test('SR catalogue intro is text-led with a compact native scientific strip and no empty hero slot',()=>{
- const source=readFileSync(new URL('../../site/index.html',import.meta.url),'utf8');
+ const source=readFileSync(new URL('../../site/showcase.html',import.meta.url),'utf8');
  const header=source.match(/<header class="top sr-intro"[\s\S]*?<\/header>/)[0];
  assert.match(header,/data-intro-artwork="none"/);
  assert.match(header,/<!-- labs: colours -->/);

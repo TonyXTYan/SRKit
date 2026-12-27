@@ -25,6 +25,7 @@ cargo run -q --locked -p srkit-edu --example rindler_chase -- 1.0323 dark   > _s
 # documentation
 if [[ "$shared_docs" == 1 ]]; then
   python3 -I tools/build_docs_shared.py _site/docs
+  python3 -I tools/site-doc-nav.py _site SRKit labs/shared-ui/vendor/site-nav.mjs
 else
   python3 -I tools/build_docs.py _site/docs
 fi
@@ -42,6 +43,7 @@ check_links() { # page, the directory its relative links start from
   done
 }
 check_links _site/index.html _site
+check_links _site/showcase/index.html _site/showcase
 for p in _site/lab/*/index.html _site/embed/*/index.html; do check_links "$p" "$(dirname "$p")"; done
 for p in _site/docs/*.html _site/docs/examples/*.html; do check_links "$p" "$(dirname "$p")"; done
 if [[ "$shared_docs" == 1 ]]; then

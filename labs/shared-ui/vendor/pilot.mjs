@@ -43,7 +43,7 @@ let priorPalette=null;
 function refresh(){
  current={layout:layout.value,theme:theme.value};dress(current.layout,current.theme);if(!embedded)save(current.layout,current.theme);
 
- const homeURL=new URL('../../',location.href);homeURL.searchParams.set('layout',normalizeLayout(current.layout,'home'));homeURL.searchParams.set('theme',current.theme);if(debug)homeURL.searchParams.set('debug','1');homeURL.searchParams.set('topic','all');homeURL.searchParams.set('q','');homeURL.searchParams.set('saved','0');homeURL.hash='catalogue';home.href=homeURL.href;
+ const homeURL=new URL('../../showcase/',location.href);homeURL.searchParams.set('layout',normalizeLayout(current.layout,'home'));homeURL.searchParams.set('theme',current.theme);if(debug)homeURL.searchParams.set('debug','1');homeURL.searchParams.set('topic','all');homeURL.searchParams.set('q','');homeURL.searchParams.set('saved','0');homeURL.hash='catalogue';home.href=homeURL.href;
  const p=canvasPalette(pilot.kit,current.layout,current.theme,canvasChoice,name);root.dataset.canvasTheme=canvasThemeName(p);if(view&&priorPalette!==p){view.theme=p;priorPalette=p;}
  if(groupsControl)groupsControl.sync();
  if(labView)labView.sync();
@@ -51,7 +51,7 @@ function refresh(){
  measure();
 }
 layout.onchange=refresh;theme.onchange=refresh;observeSystemTheme(()=>{if(theme.value==='system')refresh()});
-which.onchange=()=>{const next=new URL('../'+encodeURIComponent(which.value)+'/',location.href);next.searchParams.set('layout',current.layout);next.searchParams.set('theme',current.theme);if(debug)next.searchParams.set('debug','1');if(isSR)next.searchParams.set('canvas',canvasChoice);location.href=next.href};
+which.onchange=()=>{const next=new URL('../'+encodeURIComponent(which.value)+'/',location.href);next.searchParams.set('layout',current.layout);next.searchParams.set('theme',current.theme);if(debug)next.searchParams.set('debug','1');if(isSR)next.searchParams.set('canvas',canvasChoice);const q=new URLSearchParams(location.search);for(const [key,choices] of [['readingSize',['90','100','120','140','160']],['readingMotion',['system','reduce','full']]]){const value=q.get(key);if(choices.includes(value))next.searchParams.set(key,value)}location.href=next.href};
 function setActive(on){
  if(active===on&&view&&wasPlaying===null)return;
  active=on;if(!view)return;

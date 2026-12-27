@@ -70,3 +70,25 @@ IDs, and the endpoints of JavaScript-highlighted source line ranges must
 exist. This is a static link verification, not a browser proof of Rustdoc's
 runtime range highlighting. The generic shared preview crawler does not
 model these Rustdoc-specific fragment formats.
+
+
+### Native home, showcase and documentation (V44 review)
+
+The native homepage is the kit introduction and accelerator calculator;
+`showcase/` is the full native experiment catalogue with all previous
+browsing options. Lab and embed paths remain stable. Legacy root catalogue
+hashes and browsing query parameters move to the showcase; library, clips
+and project anchors remain on the homepage. Static links are also usable
+without JavaScript. The shared navigation reads the established kit layout,
+appearance and documentation reading preferences. The gallery's
+`motion=0/1` remains an independent preview animation option, while
+`readingMotion` carries the shared accessibility motion preference. Lab URLs
+carry validated `readingSize` and `readingMotion` for return navigation, not
+as simulator settings or exported model parameters.
+
+The opt-in native documentation build invokes `tools/site-doc-nav.py` after
+validating the canonical compiled overlay. The adapter verifies each
+original compiler HTML hash, preserves article bytes and the original
+compiler agent index, records the exact navigation projection, and updates
+the delivered manifest to identify the actual rendered bytes. Native API
+pages are not rewritten.

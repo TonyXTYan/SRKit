@@ -42,14 +42,17 @@ export function installCatalogue(){
  if(choices)dialog.insertBefore(choices,dialog.querySelector('fieldset'));
  document.body.append(dialog);
  const results=node('div','native-catalogue-results');
- firstList.before(toolbar,results);
+ const oldAnchorNode=document.getElementById("catalogue");
+ if(oldAnchorNode)oldAnchorNode.replaceWith(toolbar);else firstList.before(toolbar);
+ firstList.before(results);
  const stash=node('div','native-card-stash');stash.hidden=true;results.after(stash);
  const status=$('.native-count',toolbar),search=$('#nativeLabSearch',toolbar),topic=$('#nativeTopic',dialog),savedOnly=$('#nativeSavedOnly',dialog),open=$('#nativeViewOpen',toolbar),badge=$('.native-filter-badge',toolbar);
  for(const t of topics)topic.append(new Option(t.label,t.id));
  const controls={view:'nativeView',density:'nativeDensity',group:'nativeGroup',sort:'nativeSort'};
  const descriptions=$('#nativeDescriptions',dialog),motion=$('#nativeMotion',dialog);
  function sync(){search.value=state.q;topic.value=state.topic;savedOnly.checked=state.savedOnly;descriptions.checked=state.descriptions;motion.checked=state.motion;for(const [k,name] of Object.entries(controls))for(const i of dialog.querySelectorAll(`input[name="${name}"]`))i.checked=i.value===state[k]}
- function motionState(){const moving=state.motion&&root.dataset.catalogueMenu!=='true';root.dataset.catalogueMotion=String(moving);dispatchEvent(new CustomEvent('physics-catalogue-motion',{detail:moving}));}
+ function motionState(){const readingMotion=[root.dataset.motion,new URLSearchParams(location.search).get('readingMotion'),getStored('physics-doc-reading-v1',{}).motion,'system'].find(v=>['system','reduce','full'].includes(v));const reduce=readingMotion==='reduce'||(readingMotion==='system'&&matchMedia('(prefers-reduced-motion: reduce)').matches);const moving=state.motion&&!reduce&&root.dataset.catalogueMenu!=='true';root.dataset.catalogueMotion=String(moving);dispatchEvent(new CustomEvent('physics-catalogue-motion',{detail:moving}));}
+ document.addEventListener('physics-kit-reading-change',motionState);
  function updateURL(){const url=new URL(location.href);writeBrowse(url.searchParams,state);try{history.replaceState(history.state,'',url)}catch{} persist(storeKey,state)}
  function setSaved(i){i.star.setAttribute('aria-pressed',String(saved.has(i.key)));i.star.setAttribute('aria-label',`${saved.has(i.key)?'Remove saved experiment: ':'Save experiment: '}${i.title}`);i.star.title=saved.has(i.key)?'Remove from saved':'Save this experiment';}
  const cards=nativeCards.map((a,index)=>{
