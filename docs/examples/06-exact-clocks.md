@@ -1,13 +1,13 @@
 # 6. Exact time: has the signal arrived?
 
-A game that runs for 10¹⁰⁰ years cannot store time as a 64-bit float: at 10¹⁰⁰ years a double cannot tell one
+A game that runs for $10^{100}$ years cannot store time as a 64-bit float: at $10^{100}$ years a double cannot tell one
 year from the next. SRKit stores time as a whole number of ticks in 384 to 1,024 bits, and decides causality in
 integers.
 
 ## The question
 
 A signal leaves at tick *e* and must cross a displacement Δx. It has arrived by tick *n* exactly when
-c(*n* − *e*)·tick ≥ |Δx|, that is when (*n* − *e*)² (c·tick)² ≥ |Δx|² in integers. The first arrival is the
+$c(n-e)\cdot\mathrm{tick}\ge\lvert\Delta x\rvert$, that is when $(n-e)^2(c\cdot\mathrm{tick})^2\ge\lvert\Delta x\rvert^2$ in integers. The first arrival is the
 smallest such *n*. No rounding is involved: the comparison is between two exact squares.
 
 ```js
