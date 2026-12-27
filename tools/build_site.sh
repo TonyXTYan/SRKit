@@ -11,13 +11,14 @@ cd "$(dirname "$0")/.."
 rm -rf _site
 mkdir -p _site/figures
 cp LICENSE _site/
-cp -R site/clips _site/
+python3 -I tools/site_assets.py place "${SRKIT_ASSETS:-.}" _site
 python3 -I tools/build_js.py --copy-to _site/srkit.js
 tools/build_labs.sh _site # the front page, and the labs that it lists
 cargo run -q --locked -p srkit-edu --example twin_paradox                   > _site/figures/twins-light.svg
 cargo run -q --locked -p srkit-edu --example twin_paradox -- 4.2465 1.0323 dark > _site/figures/twins-dark.svg
 cargo run -q --locked -p srkit-edu --example rindler_chase                  > _site/figures/chase-light.svg
 cargo run -q --locked -p srkit-edu --example rindler_chase -- 1.0323 dark   > _site/figures/chase-dark.svg
+python3 -I tools/site_assets.py check _site
 # documentation
 python3 -I tools/build_docs.py _site/docs
 RUSTDOCFLAGS="-D warnings" cargo doc -q --workspace --no-deps --locked --exclude srkit-py
