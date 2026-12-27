@@ -96,7 +96,8 @@
      a huge drawing. Keep the live picture in view; long custom instruments still scroll naturally. */
   [data-layout=plain] .pilot .demo.split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(360px,.85fr);gap:12px;max-width:1500px;align-items:start}
   [data-layout=plain] .pilot .demo .stage{position:sticky;top:8px;height:clamp(360px,calc(100svh - 145px),700px)}
-  [data-layout=plain] .pilot .beside{padding:0}
+  /* A bare HTML skin still needs breathing room inside its scroll rail. */
+  [data-layout=plain] .pilot:not(.detached-panel) .demo.split>.beside{box-sizing:border-box;padding:10px 12px 16px}
   [data-layout=plain] .pilot .panel.column{grid-template-columns:1fr;gap:8px}
   [data-layout=plain] .pilot .panel.column.grouped{display:grid;height:auto;grid-template-columns:1fr}
   [data-layout=plain] .pilot .panel.column.grouped .controls{display:grid;min-height:0}

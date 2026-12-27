@@ -1,6 +1,6 @@
 """Renders the Markdown pages in docs/ (and the generated Python reference) to HTML under a site directory.
 
-Markdown goes through marked (run with npx, version pinned below); this script wraps each page in the site's
+Markdown goes through marked and Temml (run with npx, versions pinned below); this script wraps each page in the site's
 template and turns links to .md pages into links to .html pages. The Rust and JavaScript references are built
 by tools/build_site.sh.
 
@@ -15,6 +15,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MARKED = "marked@15.0.12"
+TEMML = "temml@0.11.0"
 
 TEMPLATE = """<!doctype html>
 <html lang="en">
@@ -53,11 +54,13 @@ pre { background: var(--panel); border: 1px solid var(--line); border-radius: 8p
 table { border-collapse: collapse; margin: 12px 0; display: block; overflow-x: auto; }
 th, td { text-align: left; vertical-align: top; padding: 6px 12px 6px 0; border-bottom: 1px solid var(--line); }
 th { color: var(--muted); font-weight: 600; }
+math { font-family: "Latin Modern Math", "STIX Two Math", "Cambria Math", math; }
+.display-math { overflow-x: auto; padding: 0.4em 0; }
 """
 
 
 def render(md: str) -> str:
-    out = subprocess.run(["npx", "-y", MARKED, "--gfm"], input=md, capture_output=True, text=True, check=True)
+    out = subprocess.run(["npx", "-y", "-p", MARKED, "-p", TEMML, "node", str(ROOT / "tools" / "render_docs.cjs")], input=md, capture_output=True, text=True, check=True)
     body = out.stdout
     # links between pages: page.md -> page.html (keeps any #fragment)
     return re.sub(r'href="(?!https?:)([^"#]+)\.md(#[^"]*)?"', lambda m: f'href="{m[1]}.html{m[2] or ""}"', body)

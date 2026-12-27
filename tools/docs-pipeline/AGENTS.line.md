@@ -1,0 +1,1 @@
+For documentation, keep canonical Markdown as the only authored source and follow [the documentation pipeline contract](README.md) for rendered pages, exact source identities, evidence links, and verification.

@@ -1,0 +1,341 @@
+/* Shared documentation/PhysLib appearance contract, V40. Licensed showcase CMU subsets. */
+@font-face{font-family:"CMU Serif";src:url("fonts/cmu/cmu-serif-latin-500-normal.woff2") format("woff2");font-style:normal;font-weight:400 500;font-display:swap}
+@font-face{font-family:"CMU Serif";src:url("fonts/cmu/cmu-serif-latin-500-italic.woff2") format("woff2");font-style:italic;font-weight:400 500;font-display:swap}
+@font-face{font-family:"CMU Serif";src:url("fonts/cmu/cmu-serif-latin-700-normal.woff2") format("woff2");font-style:normal;font-weight:600 700;font-display:swap}
+@font-face{font-family:"CMU Serif";src:url("fonts/cmu/cmu-serif-latin-700-italic.woff2") format("woff2");font-style:italic;font-weight:600 700;font-display:swap}
+@font-face{font-family:"CMU Sans Serif";src:url("fonts/cmu-sans/cmu-sans-serif-latin-500-normal.woff2") format("woff2");font-style:normal;font-weight:400 500;font-display:swap}
+@font-face{font-family:"CMU Sans Serif";src:url("fonts/cmu-sans/cmu-sans-serif-latin-500-italic.woff2") format("woff2");font-style:italic;font-weight:400 500;font-display:swap}
+@font-face{font-family:"CMU Sans Serif";src:url("fonts/cmu-sans/cmu-sans-serif-latin-700-normal.woff2") format("woff2");font-style:normal;font-weight:600 700;font-display:swap}
+@font-face{font-family:"CMU Sans Serif";src:url("fonts/cmu-sans/cmu-sans-serif-latin-700-italic.woff2") format("woff2");font-style:italic;font-weight:600 700;font-display:swap}
+
+/* Modern uses the exact base colours from QMKit/demo/style.css and the showcase.
+   Academic is a composed scholarly typesetting style, not browser default HTML.
+   No changes to Classic, native math, semantic controls, or navigation structure. */
+:root[data-layout=modern]{
+ --doc-reading:Optima,"Optima Nova","CMU Sans Serif",system-ui,sans-serif;
+ --doc-ui:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+ --reading:var(--doc-reading);--sans:var(--doc-reading);--prose:var(--doc-reading);--ui:var(--doc-ui);--controls:var(--doc-ui);
+ --corner:6px;
+}
+:root[data-layout=modern][data-theme=light]{
+ --doc-paper:#ffffff;--doc-ink:#1b1a21;--doc-muted:#5d5a6b;--doc-text:#35333f;--doc-line:#d4d2dc;
+ --doc-edge:#8b8798;--doc-well:#f3f2f6;--doc-code:#eceaf1;--doc-active:#e9e7ee;--doc-link:#35333f;--doc-syntax:#53457c;
+}
+:root[data-layout=modern][data-theme=dark]{
+ --doc-paper:#000000;--doc-ink:#f1eff6;--doc-muted:#a9a6b6;--doc-text:#cfccd9;--doc-line:#34323f;
+ --doc-edge:#656273;--doc-well:#0d0c11;--doc-code:#1b1a23;--doc-active:#23212b;--doc-link:#f1eff6;--doc-syntax:#d2c2fa;
+}
+:root[data-layout=academic]{
+ --doc-reading:"CMU Serif","Latin Modern Roman",Georgia,"Times New Roman",serif;
+ --doc-ui:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+ --reading:var(--doc-reading);--sans:var(--doc-reading);--prose:var(--doc-reading);--ui:var(--doc-ui);--controls:var(--doc-ui);
+ --corner:2px;
+}
+:root[data-layout=academic][data-theme=light]{
+ --doc-paper:#fdfcf9;--doc-ink:#22252a;--doc-muted:#5b5d60;--doc-text:#2b2d31;--doc-line:#d3d1ca;
+ --doc-edge:#89877f;--doc-well:#f4f2ec;--doc-code:#f0eee8;--doc-active:#e9e8e1;--doc-link:#234b78;--doc-syntax:#234b78;
+}
+:root[data-layout=academic][data-theme=dark]{
+ --doc-paper:#151619;--doc-ink:#efeee8;--doc-muted:#b9b8b2;--doc-text:#e3e1da;--doc-line:#45464a;
+ --doc-edge:#77787d;--doc-well:#1d1f23;--doc-code:#222429;--doc-active:#272b32;--doc-link:#b0c9e8;--doc-syntax:#b0c9e8;
+}
+:root:is([data-layout=academic],[data-layout=modern])[data-theme=contrast]{
+ --doc-paper:#000;--doc-ink:#fff;--doc-muted:#eee;--doc-text:#fff;--doc-line:#999;--doc-edge:#ddd;
+ --doc-well:#111;--doc-code:#090909;--doc-active:#262626;--doc-link:#b9d7ff;--doc-syntax:#b9d7ff;
+}
+:root:is([data-layout=academic],[data-layout=modern])[data-theme]{
+ --bg:var(--doc-paper);--paper:var(--doc-paper);--ink:var(--doc-ink);--text:var(--doc-ink);
+ --muted:var(--doc-muted);--soft:var(--doc-muted);--line:var(--doc-line);--rule:var(--doc-edge);--edge:var(--doc-edge);
+ --panel:var(--doc-well);--well:var(--doc-well);--rail:var(--doc-well);--code:var(--doc-code);--active:var(--doc-active);
+ --header:var(--doc-paper);--accent:var(--doc-link);--link:var(--doc-link);
+}
+html:is([data-layout=academic],[data-layout=modern]) body{font-family:var(--doc-reading);background:var(--doc-paper);color:var(--doc-ink)}
+html:is([data-layout=academic],[data-layout=modern]) :is(button,input,select,textarea,summary,legend,label,.site-header,.header-links,.sidebar,.side,.rail,.docs-search,.view-popover,.preferences,.meta,.source,.scope,.breadcrumb,.source-actions,footer){font-family:var(--doc-ui)}
+html:is([data-layout=academic],[data-layout=modern]) :is(.brand,.brand a,.site-header .brand,.head .brand){font-family:var(--doc-reading);font-weight:600;letter-spacing:normal;color:var(--doc-ink);text-decoration:none}
+html:is([data-layout=academic],[data-layout=modern]) :is(.site-header,header){background:var(--doc-paper);border-bottom:1px solid var(--doc-line)}
+html:is([data-layout=academic],[data-layout=modern]) :is(main article,main>.doc){color:var(--doc-text)}
+html:is([data-layout=academic],[data-layout=modern]) :is(main h1,main h2,main h3,.directory h1,.directory h2){font-family:var(--doc-reading);color:var(--doc-ink);letter-spacing:normal;overflow-wrap:anywhere}
+html:is([data-layout=academic],[data-layout=modern]) main a{color:var(--doc-link);text-decoration-thickness:1px;text-underline-offset:.19em}
+html:is([data-layout=academic],[data-layout=modern]) :is(pre,.code-block,.codebox){background:var(--doc-code);border:1px solid var(--doc-line)}
+html:is([data-layout=academic],[data-layout=modern]) :is(code,pre,pre code,.qualified,.mono,.declaration-link){font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+html:is([data-layout=academic],[data-layout=modern]) .keyword{color:var(--doc-syntax)}
+html:is([data-layout=academic],[data-layout=modern]) :is(.view-popover,dialog){background:var(--doc-paper);border-color:var(--doc-edge)}
+html:is([data-layout=academic],[data-layout=modern]) :is(button,input[type=search],select){border:1px solid var(--doc-edge);background:var(--doc-paper);color:var(--doc-ink);border-radius:var(--corner)}
+html:is([data-layout=academic],[data-layout=modern]) button:hover{background:var(--doc-well);border-color:var(--doc-ink)}
+html:is([data-layout=academic],[data-layout=modern]) :is(.chapter-breadcrumb,.footer-links,.source-actions,.meta,.source,.breadcrumb){font-size:.85rem;color:var(--doc-muted)}
+html:is([data-layout=academic],[data-layout=modern]) :is(.sidebar,.side,#nav){border:0;border-inline-end:1px solid var(--doc-line);border-radius:0;background:var(--doc-well)}
+html:is([data-layout=academic],[data-layout=modern]) :is(.sidebar nav a[aria-current],.side a[aria-current],#tree a[aria-current=page],#libOverview[aria-current=page]){
+ color:var(--doc-ink);background:var(--doc-active);border-inline-start:2px solid var(--doc-link);text-decoration:none;font-weight:650
+}
+html:is([data-layout=academic],[data-layout=modern]) :is(.sidebar nav a,.side a,#tree .nav-link){line-height:1.38}
+html:is([data-layout=academic],[data-layout=modern]) :is(.sidebar nav a,.side a,#tree .nav-link):hover{color:var(--doc-ink);background:var(--doc-active);text-decoration:underline}
+html:is([data-layout=academic],[data-layout=modern]) :is(.table-scroll th,.table th,article th){background:var(--doc-well);color:var(--doc-ink);font-weight:600}
+html:is([data-layout=academic],[data-layout=modern]) :is(footer,.site-footer){background:none;border-radius:0;border-top:1px solid var(--doc-line);color:var(--doc-muted)}
+html:is([data-layout=academic],[data-layout=modern]) math{font-family:"Latin Modern Math","Cambria Math",math}
+
+/* Academic: TeX-like book typography, warm-neutral paper, legible restrained
+   blue reference links, quiet rules, numbered/code roles unchanged. */
+html[data-layout=academic] :is(.site-header,.head,.bar){min-height:45px}
+html[data-layout=academic] :is(.site-header,.head,.bar) :is(.brand,.brand a){font-size:1.07rem;font-weight:700}
+html[data-layout=academic] .header-links a{color:var(--doc-link);text-decoration:underline}
+html[data-layout=academic] :is(.sidebar,.side,#nav){padding:14px 13px 22px;background:var(--doc-paper);font-size:13px}
+html[data-layout=academic] :is(.sidebar nav a,.side a,#tree .nav-link){color:var(--doc-link);padding:.26rem .45rem;text-decoration:none}
+html[data-layout=academic] :is(.sidebar nav a,.side a,#tree .nav-link):hover{text-decoration:underline}
+html[data-layout=academic] :is(.nav-disclosure>summary.nav-group,.guide-group>summary,#tree summary){font-size:.85rem;line-height:1.4;letter-spacing:normal;text-transform:none;font-weight:600;color:var(--doc-ink);padding:.35rem .15rem}
+html[data-layout=academic] :is(.sidebar .current-sections,.side .page-sections,#tree .branch-children){border-inline-start:1px solid var(--doc-line)}
+html[data-layout=academic] :is(main article,main#content){font:17px/1.58 var(--doc-reading)}
+html[data-layout=academic][data-large=true] :is(main article,main#content){font-size:20px}
+html[data-layout=academic] :is(main h1,.directory h1){font-size:clamp(1.85rem,3vw,2.35rem);font-weight:700;line-height:1.18;margin:1rem 0 .75rem}
+html[data-layout=academic] main h2{font-size:1.48rem;font-weight:700;border-top:0;border-bottom:1px solid var(--doc-line);padding:.15em 0 .22em;margin:1.5em 0 .5em;line-height:1.25}
+html[data-layout=academic] main h3{font-size:1.16rem;font-weight:700;margin:1.35em 0 .4em}
+html[data-layout=academic] :is(main article p,main#content p){margin-block:0 .9em}
+html[data-layout=academic] :is(.view-open,.view-dialog button,.docs-search button,.docs-search input,.head button,#searchForm button,#searchForm input){min-height:30px;padding:4px 8px}
+html[data-layout=academic] .view-popover{box-shadow:0 3px 12px #0002;border-radius:2px}
+html[data-layout=academic] :is(.code-block,pre,.codebox){border-radius:2px}
+html[data-layout=academic] :is(.source,.scope,.note){font-size:.8rem}
+html[data-layout=academic] .table-scroll{border-block:1px solid var(--doc-line)}
+html[data-layout=academic] .rail .section-label{font-weight:600;text-transform:none;letter-spacing:normal;font-size:.8rem}
+html[data-layout=academic] .module-list small{color:var(--doc-muted)}
+html[data-layout=academic] main#content>p:not(.qualified){max-width:86ch}
+html:is([data-layout=academic],[data-layout=modern]) :is(article th,.table-scroll th){font-family:var(--doc-reading)}
+
+/* Modern: the showcase's neutral ink, purple-grey surfaces, 6px controls,
+   compact sans chrome and its Optima/CMU headings. No extra blue dashboard. */
+html[data-layout=modern] :is(.site-header,.head,.bar){min-height:49px}
+html[data-layout=modern] :is(.site-header,.head,.bar) :is(.brand,.brand a){font-size:1.1rem;font-weight:600}
+html[data-layout=modern] :is(.header-links a,.head .brand span){color:var(--doc-muted)}
+html[data-layout=modern] :is(.sidebar,.side,#nav){background:var(--doc-well);padding:14px 13px 22px}
+html[data-layout=modern] :is(.sidebar nav a,.side a,#tree .nav-link){border-radius:4px;padding:.36rem .46rem}
+html[data-layout=modern] :is(.nav-disclosure>summary.nav-group,.guide-group>summary,#tree summary){font-size:.85rem;letter-spacing:normal;text-transform:none;color:var(--doc-muted);font-weight:600}
+html[data-layout=modern] :is(main article,main#content){font:16px/1.6 var(--doc-reading)}
+html[data-layout=modern][data-large=true] :is(main article,main#content){font-size:19px}
+html[data-layout=modern] :is(main h1,.directory h1){font-size:clamp(2rem,3.5vw,2.65rem);font-weight:500;line-height:1.14;margin:1rem 0 .75rem;letter-spacing:normal}
+html[data-layout=modern] main h2{font-size:1.48rem;font-weight:600;border-top:0;border-bottom:1px solid var(--doc-line);padding:.1em 0 .3em;margin:1.5em 0 .55em}
+html[data-layout=modern] main h3{font-size:1.16rem;font-weight:600}
+html[data-layout=modern] :is(.view-open,.view-dialog button,.docs-search button,.docs-search input,.head button,#searchForm button,#searchForm input){min-height:36px;padding:5px 9px}
+html[data-layout=modern] .view-popover{border-radius:6px;box-shadow:0 5px 16px #0003}
+html[data-layout=modern] :is(.code-block,pre,.codebox){border-radius:6px}
+
+/* Reading measure and dense rail remain appropriate to documentation. */
+@media(min-width:801px){
+ html[data-layout=academic] .docs-layout{max-width:1210px;grid-template-columns:minmax(220px,255px) minmax(0,820px);gap:clamp(22px,4vw,46px)}
+ html[data-layout=academic] .layout{max-width:1210px;grid-template-columns:minmax(215px,255px) minmax(0,1fr);gap:clamp(22px,4vw,46px)}
+ html[data-layout=modern] .docs-layout{max-width:1280px;grid-template-columns:minmax(225px,280px) minmax(0,860px);gap:clamp(22px,4vw,48px)}
+ html[data-layout=modern] .layout{max-width:1280px;grid-template-columns:minmax(225px,280px) minmax(0,1fr);gap:clamp(22px,4vw,48px)}
+ html[data-layout=academic] :is(.docs-layout article,.layout article){max-width:76ch}
+ html[data-layout=modern] :is(.docs-layout article,.layout article){max-width:78ch}
+}
+@media(max-width:800px){
+ html:is([data-layout=academic],[data-layout=modern]) :is(.sidebar,.side,#nav){border:0;border-bottom:1px solid var(--doc-line);padding:10px 12px}
+ html:is([data-layout=academic],[data-layout=modern]) :is(main h1,.directory h1){font-size:clamp(1.7rem,6vw,2rem)}
+}
+@media(pointer:coarse){
+ html:is([data-layout=academic],[data-layout=modern]) :is(button,input,select,.nav-disclosure>summary,.guide-group>summary,#tree summary){min-height:44px}
+}
+@media print{
+ html:is([data-layout=academic],[data-layout=modern]) body{background:#fff;color:#111}
+ html:is([data-layout=academic],[data-layout=modern]) :is(main article,main#content,main h1,main h2,main h3){color:#111}
+}
+
+/* Keep the existing code frame singular, including generated Lean references. */
+html:is([data-layout=academic],[data-layout=modern]) :is(.codebox pre,.code-block pre){border:0;border-radius:0}
+
+/* Code has one semantic visual language: inline tokens are differentiated,
+   exact examples and Lean statements have an independently scrollable frame. */
+:root{--doc-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+html:is([data-layout=academic],[data-layout=modern],[data-layout=classic]) :is(code,pre,pre code,pre code *){font-family:var(--doc-mono);font-variant-numeric:tabular-nums;letter-spacing:normal}
+html:is([data-layout=academic],[data-layout=modern],[data-layout=classic]) :not(pre)>code{
+ background:var(--doc-code,var(--panel));color:inherit;border:1px solid var(--doc-line,var(--line));border-radius:var(--corner,2px);
+ padding:.06em .28em;font-size:.88em;overflow-wrap:anywhere
+}
+html:is([data-layout=academic],[data-layout=modern],[data-layout=classic]) pre{
+ font-size:.88rem;line-height:1.55;max-width:100%;overflow:auto;
+ padding:13px 16px;background:var(--doc-code,var(--panel));border:1px solid var(--doc-line,var(--line));border-radius:var(--corner,2px)
+}
+html:is([data-layout=academic],[data-layout=modern],[data-layout=classic]) pre code,
+html:is([data-layout=academic],[data-layout=modern],[data-layout=classic]) pre code *{
+ font-size:inherit;background:transparent;border:0;padding:0;white-space:inherit
+}
+html:is([data-layout=academic],[data-layout=modern],[data-layout=classic]) :is(.docs-layout pre,.layout pre){white-space:pre;overflow-wrap:normal}
+html:is([data-layout=academic],[data-layout=modern],[data-layout=classic]) :is(.codebox pre,.code-block pre){border:0;border-radius:0}
+html:is([data-layout=academic],[data-layout=modern]) .sidebar .nav-disclosure>summary.nav-group{border-bottom:0}
+@media(max-width:800px){html:is([data-layout=academic],[data-layout=modern],[data-layout=classic]) pre{padding:10px 12px}}
+
+/* V41 Academic: deliberately close to Tony's literal HTML home page.
+   The only retained styling is readable typesetting, the responsive index,
+   focus/contrast, and the necessary code/math/overflow treatment. */
+:root[data-layout=academic][data-theme=light]{
+ --doc-paper:#fff;--doc-ink:#000;--doc-text:#000;--doc-muted:#555;--doc-line:#b8b8b8;
+ --doc-edge:#888;--doc-well:#fff;--doc-code:#f5f5f5;--doc-active:#fff;--doc-link:#0000ee;--doc-syntax:#0000ee;--doc-visited:#551a8b
+}
+:root[data-layout=academic][data-theme=dark]{
+ --doc-paper:#111;--doc-ink:#eee;--doc-text:#eee;--doc-muted:#bbb;--doc-line:#666;
+ --doc-edge:#888;--doc-well:#111;--doc-code:#1d1d1d;--doc-active:#111;--doc-link:#9dbfff;--doc-syntax:#9dbfff;--doc-visited:#d1a6ec
+}
+:root[data-layout=academic][data-theme=contrast]{--doc-visited:#e6c5ff}
+html[data-layout=academic] :is(.head,.bar,.kits,.sidebar,.side,#nav,.index-panel,.docs-search,.guide-group,.nav-disclosure,.chapter-branch,.page-sections,.current-sections,.chapter-list,.module-context,.chapter-range,footer,.note,.source,.scope,.try-note,.unit,.evidence){
+ background:transparent;box-shadow:none;border-radius:0
+}
+html[data-layout=academic] :is(.site-header,header){background:var(--doc-paper);border-bottom:1px solid var(--doc-line);box-shadow:none;border-radius:0}
+html[data-layout=academic] :is(.site-header .brand,.brand,.brand a,.head .brand,.bar .brand){font-family:var(--doc-reading);font-size:1.04rem;letter-spacing:normal}
+html[data-layout=academic] :is(.site-header a,.head a,.bar a,.kits a){text-decoration:underline;color:var(--doc-link)}
+html[data-layout=academic] :is(.site-header .brand a,.head .brand,.bar .brand){text-decoration:none;color:var(--doc-ink);font-weight:700}
+html[data-layout=academic] :is(.sidebar,.side,#nav){border:0;border-inline-end:1px solid var(--doc-line);padding:10px 14px 20px 0}
+html[data-layout=academic] :is(.guide-group,.nav-disclosure,#tree>.topic-branch,#tree .index-branch,.chapter-range){border:0;padding:3px 0;margin:0}
+html[data-layout=academic] :is(.nav-disclosure>summary.nav-group,.guide-group>summary,.chapter-branch>summary,#tree summary){background:none;border:0;padding:3px 0;margin:0;font-weight:600;color:var(--doc-ink);letter-spacing:normal}
+html[data-layout=academic] :is(.sidebar nav a,.side a,#tree .nav-link,#tree summary .branch-title,#navEvidence a,main a,footer a){color:var(--doc-link);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.12em;background:none;border-radius:0;padding-inline:0}
+html[data-layout=academic] :is(.sidebar nav a,.side a,#tree .nav-link,#tree summary .branch-title,#navEvidence a,main a,footer a):visited{color:var(--doc-visited,var(--doc-link))}
+html[data-layout=academic] :is(.sidebar nav a[aria-current],.side a[aria-current],#tree a[aria-current=page],#libOverview[aria-current=page],#tree summary .branch-title[aria-current=page]){
+ color:var(--doc-ink);font-weight:700;background:none;border:0;text-decoration:none;padding-inline:0
+}
+html[data-layout=academic] :is(.sidebar nav a,.side a,#tree .nav-link):hover{background:none;text-decoration:underline}
+html[data-layout=academic] :is(.sidebar .current-sections,.sidebar .chapter-list,.side .page-sections,#tree .branch-children){border:0;margin:2px 0 4px 10px;padding:0 0 0 7px}
+html[data-layout=academic] :is(.sidebar .current-sections a,.side .page-sections a){font-size:.85em;padding-block:2px}
+html[data-layout=academic] :is(main h1,.directory h1){font-size:2em;font-weight:700;line-height:1.17;margin:.65em 0 .6em}
+html[data-layout=academic] main h2{font-size:1.5em;font-weight:700;margin:1.4em 0 .5em;border:0;padding:0}
+html[data-layout=academic] main h3{font-size:1.17em;font-weight:700;margin:1.1em 0 .4em}
+html[data-layout=academic] :is(.source,.scope,.note,.try-note,.unit,.evidence){border:0;padding-inline:0}
+html[data-layout=academic] .source span{background:none;border:0;padding:0}
+html[data-layout=academic] :is(.table-scroll,.table th,article th){background:none;border-block-start:0}
+html[data-layout=academic] :is(button,input[type=search],select,.view-open,.docs-search input,.docs-search button,.header-links button){
+ appearance:auto;box-shadow:none;border-radius:2px;background:var(--doc-paper);color:var(--doc-ink);border:1px solid var(--doc-edge);
+ min-height:26px;padding:2px 6px
+}
+html[data-layout=academic] :is(.view-popover,dialog){background:var(--doc-paper);border:1px solid var(--doc-edge);border-radius:0;box-shadow:none}
+html[data-layout=academic] :is(.view-popover fieldset,dialog fieldset){border:0;padding:.25em 0 .6em}
+html[data-layout=academic] :not(pre)>code{border:0;background:var(--doc-code);padding:.04em .18em;border-radius:0}
+html[data-layout=academic] :is(pre,.code-block,.codebox){border:1px solid var(--doc-line);border-radius:0;background:var(--doc-code)}
+html[data-layout=academic] :is(.codebox pre,.code-block pre){border:0;background:transparent}
+html[data-layout=academic] :is(footer,.site-footer){border:0;border-block-start:1px solid var(--doc-line);padding-inline:0}
+@media(min-width:801px){
+ html[data-layout=academic] :is(.docs-layout,.layout){max-width:1200px;grid-template-columns:minmax(190px,235px) minmax(0,1fr);gap:28px}
+ html[data-layout=academic] :is(.docs-layout,.layout)>main{margin:0;padding:12px 0 48px;min-width:0;width:100%;max-width:none}
+ html[data-layout=academic] :is(.docs-layout,.layout) article{max-width:80ch;margin:0}
+ html[data-layout=academic] .shell{max-width:1400px;grid-template-columns:minmax(200px,245px) minmax(0,1fr)}
+}
+@media(max-width:800px){
+ html[data-layout=academic] :is(.sidebar,.side,#nav){border:0;border-bottom:1px solid var(--doc-line);padding:8px}
+}
+@media(pointer:coarse){
+ html[data-layout=academic] :is(button,input,select,.guide-group>summary,.nav-disclosure>summary,#tree summary){min-height:44px}
+}
+
+/* V41 document accessibility. The root size controls reading typography,
+   navigation and code without scaling diagrams or changing their units. */
+:root{--doc-scale:1}
+:root[data-font-size="90"]{--doc-scale:.9}
+:root[data-font-size="100"]{--doc-scale:1}
+:root[data-font-size="120"]{--doc-scale:1.2}
+:root[data-font-size="140"]{--doc-scale:1.4}
+:root[data-font-size="160"]{--doc-scale:1.6}
+html[data-font-size]{font-size:calc(16px * var(--doc-scale));--size:calc(16px * var(--doc-scale))}
+html[data-font-size] body{font-size:calc(16px * var(--doc-scale))}
+html[data-font-size][data-layout=academic] :is(main article,main#content){font-size:calc(16px * var(--doc-scale))}
+html[data-font-size][data-layout=modern] :is(main article,main#content){font-size:calc(16px * var(--doc-scale))}
+html[data-font-size][data-layout=classic] :is(main article,main#content){font-size:calc(16px * var(--doc-scale))}
+html[data-font-size] :is(.sidebar,.side,#nav){font-size:calc(13px * var(--doc-scale))}
+html[data-font-size] :is(.sidebar nav a,.side nav a,#nav .nav-link,.rail summary,#tree summary){font-size:inherit}
+html[data-font-size] :is(button,input[type=search],input[type=text],select,textarea){font-size:calc(14px * var(--doc-scale))}
+html[data-font-size] :is(.site-header,.head,.bar,.preferences,#searchForm){flex-wrap:wrap}
+html[data-font-size] :is(.site-header .header-links,.head>div,.preferences){min-width:0;flex-wrap:wrap;max-width:100%}
+html[data-font-size] :is(.source,.scope,.note,.breadcrumb,.meta,.source-actions,.footer-links){font-size:.82rem}
+html[data-font-size] :is(.view-dialog,.view-popover,dialog){max-width:calc(100vw - 16px)}
+html[data-font-size] :is(.view-dialog,.view-popover,dialog) :is(label,legend){font-size:.88rem}
+html[data-font-size] :is(.view-dialog,.view-popover,dialog) :is(fieldset){flex-wrap:wrap;max-width:100%;min-width:0}
+html[data-font-size] pre{font-size:.88rem}
+html[data-font-size] table{font-size:.92em}
+@media(min-width:801px){
+ html[data-font-size] .side{top:var(--header-height,113px);max-height:calc(100svh - var(--header-height,113px) - 10px)}
+}
+@media(max-width:800px){
+ html[data-font-size] :is(.site-header,.head,.bar){justify-content:space-between}
+ html[data-font-size] .sidebar{max-width:100%}
+}
+html[data-motion=reduce] *,html[data-motion=reduce] *::before,html[data-motion=reduce] *::after{
+ animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important
+}
+@media(prefers-reduced-motion:reduce){
+ html:not([data-motion]) *,html:not([data-motion]) *::before,html:not([data-motion]) *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+}
+
+/* Scale formal-reference secondary text and exact names as well as prose. */
+html[data-font-size] #navName{font-size:calc(17px * var(--doc-scale))}
+html[data-font-size] :is(#libOverview,.result-link,.module-context summary){font-size:calc(14px * var(--doc-scale))}
+html[data-font-size] :is(.qualified,.mono,#tree .declaration-link){font-size:calc(13px * var(--doc-scale));font-family:var(--doc-mono)}
+html[data-font-size] :is(.rail #navEvidence,.result-meta,.module-list small){font-size:calc(12px * var(--doc-scale))}
+html[data-font-size] .rail .mini{font-size:calc(11px * var(--doc-scale))}
+html[data-layout=academic] :is(.header-links a,.head a:not(.brand),.bar a:not(.brand),.kits a):visited{color:var(--doc-visited,var(--doc-link))}
+html[data-layout=academic] .module-context{border:0;padding-inline:0}
+@media print{
+ :root:is([data-layout=academic],[data-layout=modern])[data-theme]{--doc-paper:#fff;--doc-ink:#111;--doc-text:#111;--doc-muted:#444;--doc-line:#aaa;--doc-edge:#aaa;--doc-well:#fff;--doc-code:#f5f5f5;--doc-active:#fff;--doc-link:#111;--doc-syntax:#111;--doc-visited:#111}
+}
+
+/* V42 rail geometry: an intentional inset on either side of a scroll rail.
+   Keep the plain Academic hierarchy; a flat colour treatment must not flatten
+   the nesting or make keyboard focus outlines disappear into the scrollbar. */
+:root {
+ --doc-rail-inset:clamp(12px,.8rem,20px);
+ --doc-rail-academic:min(32vw,360px,max(195px,calc(235px * var(--doc-scale))));
+ --doc-rail-modern:min(32vw,360px,max(210px,calc(280px * var(--doc-scale))));
+}
+html:is([data-layout=academic],[data-layout=modern]) :is(.sidebar,.side,#nav){
+ padding-inline:var(--doc-rail-inset);min-width:0;overflow-wrap:anywhere;
+ scroll-padding-block:8px
+}
+html:is([data-layout=academic],[data-layout=modern]) :is(.sidebar,.side,#nav) :is(a,summary,input,button,select):focus-visible{
+ outline-offset:-2px
+}
+html[data-layout=academic] :is(.sidebar nav a,.side a,#tree .nav-link,#tree summary .branch-title,#navEvidence a),
+html[data-layout=academic] :is(.sidebar nav a[aria-current],.side a[aria-current],#tree a[aria-current=page],#libOverview[aria-current=page],#tree summary .branch-title[aria-current=page]){
+ padding-inline:var(--doc-link-start,.3em) .3em
+}
+html:is([data-layout=academic],[data-layout=modern]) :is(.sidebar .chapter-list,.sidebar .current-sections,.side .page-sections,#tree .branch-children){
+ margin-inline-start:.55em;padding-inline-start:.55em
+}
+html[data-font-size] :is(.sidebar .chapter-list,.sidebar .current-sections,.side .page-sections){
+ font-size:calc(12px * var(--doc-scale))
+}
+/* Academic's existing ID-containing link selector has higher specificity
+   than the h3/h4 class. Feed indentation through a variable rather than
+   relying on a lower-priority competing padding declaration. */
+html:is([data-layout=academic],[data-layout=modern]) .side .page-sections .h3{--doc-link-start:.95em}
+html:is([data-layout=academic],[data-layout=modern]) .side .page-sections .h4{--doc-link-start:1.6em}
+html[data-layout=modern] :is(.side .page-sections a,#tree .nav-link){
+ padding-inline-start:var(--doc-link-start,.46rem)
+}
+html[data-font-size] :is(.bar label,#searchForm label,.preferences label,.head .brand span,.bar .brand span){
+ font-size:calc(12px * var(--doc-scale));white-space:normal
+}
+html[data-font-size] :is(#moduleFilter,#search,#library){max-width:100%;min-width:0}
+html:is([data-layout=academic],[data-layout=modern]) body>:is(footer,.site-footer){
+ padding-inline:var(--doc-rail-inset)
+}
+/* Preserve available article width while giving larger fonts more rail space.
+   These are the actual shell transitions: compiled 800, rich 760, PhysLib 750.
+   The underlying shells can still opt into a single 800px breakpoint later. */
+@media(min-width:801px){
+ html[data-layout=academic] .docs-layout{grid-template-columns:var(--doc-rail-academic) minmax(0,1fr)}
+ html[data-layout=modern] .docs-layout{grid-template-columns:var(--doc-rail-modern) minmax(0,1fr)}
+}
+@media(min-width:761px){
+ html[data-layout=academic] .layout{grid-template-columns:var(--doc-rail-academic) minmax(0,1fr)}
+ html[data-layout=modern] .layout{grid-template-columns:var(--doc-rail-modern) minmax(0,1fr)}
+ html:is([data-layout=academic],[data-layout=modern]) .side{
+  border-inline-end:1px solid var(--doc-line);border-block-end:0;
+  top:var(--header-height,113px);max-height:calc(100svh - var(--header-height,113px) - 10px)
+ }
+}
+@media(min-width:751px){
+ html[data-layout=academic] .shell{grid-template-columns:var(--doc-rail-academic) minmax(0,1fr)}
+ html[data-layout=modern] .shell{grid-template-columns:var(--doc-rail-modern) minmax(0,1fr)}
+ html:is([data-layout=academic],[data-layout=modern]) #nav{
+  border-inline-end:1px solid var(--doc-line);border-block-end:0
+ }
+}
+/* Rich documentation has a measured sticky header and uses root scroll-padding;
+   compiled articles use their existing heading scroll-margin instead. */
+html:is([data-layout=academic],[data-layout=modern]):has(.layout .side){scroll-padding-top:calc(var(--header-height,113px) + 12px)}
+@media print{
+ html:is([data-layout=academic],[data-layout=modern]) :is(.sidebar,.side,#nav){display:none!important}
+ html:is([data-layout=academic],[data-layout=modern]) :is(.docs-layout,.layout,.shell){display:block}
+}

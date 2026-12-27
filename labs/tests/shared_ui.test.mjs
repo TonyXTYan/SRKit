@@ -159,3 +159,9 @@ test('one compact catalogue View surface owns appearance and hidden filters',()=
  assert.match(app,/appearanceChoices\(document.getElementById\('catalogueLayout'\),'Theme'\)/);
  assert.match(app,/appearanceChoices\(document.getElementById\('catalogueTheme'\),'Appearance'\)/);
 });
+
+test('Academic native lab rail keeps the V42 inset without changing a detached panel',()=>{
+ const css=readFileSync(new URL('../shared-ui/vendor/density.css',import.meta.url),'utf8');
+ assert.match(css,/\[data-layout=plain\] \.pilot:not\(\.detached-panel\) \.demo\.split>\.beside\{box-sizing:border-box;padding:10px 12px 16px\}/);
+ assert.doesNotMatch(css,/\[data-layout=plain\] \.pilot \.beside\{padding:0\}/);
+});
