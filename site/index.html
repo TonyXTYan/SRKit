@@ -15,7 +15,7 @@
 .compact-row-controls{display:flex;gap:.65rem;align-items:center;flex-wrap:wrap;margin:0}
 </style>
 </head>
-<body class="kit-home kit-home-v45" data-kit-page="home">
+<body class="kit-home kit-home-v45 kit-home-v46" data-kit-page="home">
 <a class="skip" href="#main">Skip to content</a>
 <!-- shared-ui: navigation -->
 <main class="compact-home-content" id="main" tabindex="-1">
@@ -29,20 +29,13 @@
     <figcaption><span>Lower observed frequency</span><span>Higher observed frequency</span></figcaption>
   </figure>
 </header>
-<section class="compact-row" id="labs" aria-labelledby="featured-title">
-  <div class="compact-row-heading"><h2 id="featured-title">Featured showcases</h2><div class="compact-row-controls"><button class="motion" type="button" hidden>Pause the pictures</button><a id="catalogue" data-kit-destination="showcase" href="showcase/#catalogue">All <!-- labs: count --> simulations →</a></div></div>
+<section class="compact-row paired-showcases" id="labs" aria-labelledby="featured-title">
+  <div class="compact-row-heading"><h2 id="featured-title">Featured showcases &amp; backends</h2><div class="compact-row-controls"><button class="motion" type="button" hidden>Pause the pictures</button><a id="catalogue" data-kit-destination="showcase" href="showcase/#catalogue">All <!-- labs: count --> simulations →</a></div></div>
   <!-- labs: featured -->
 </section>
-<section class="compact-row" aria-labelledby="backend-title">
-  <div class="compact-row-heading"><h2 id="backend-title">Featured backends</h2><a id="library" data-kit-destination="library" href="library/#library">All backend details →</a></div>
-  <ul class="compact-grid compact-backends">
-    <li><a data-kit-destination="docs" href="docs/rust/srkit_core/index.html"><b>Analytic worldlines</b><p>Closed-form spacetime and acceleration.</p></a><a class="compact-detail" id="try" data-kit-destination="library" href="library/#try">Try the journey calculator →</a></li>
-    <li><a data-kit-destination="docs" href="docs/conventions.html"><b>Light cones &amp; observer optics</b><p>Retarded light, aberration and Doppler shifts.</p></a></li>
-    <li><a data-kit-destination="docs" href="docs/examples/06-exact-clocks.html"><b>Exact clocks</b><p>Integer time and exact causal decisions.</p></a></li>
-  </ul>
-</section>
 <footer class="compact-footer">
-  <a data-kit-destination="library" href="library/">Full library</a>
+  <a id="library" data-kit-destination="library" href="library/#library">All backend details →</a>
+  <a id="try" data-kit-destination="library" href="library/#try">Journey calculator</a>
   <a id="clips" data-kit-destination="library" href="library/#clips">Clips &amp; diagrams</a>
   <a id="speed" data-kit-destination="library" href="library/#speed">Benchmarks</a>
   <a id="built-with" data-kit-destination="library" href="library/#built-with">Related projects</a>

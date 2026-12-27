@@ -1,24 +1,40 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {front} from '../tools/pages.mjs';
+import {front,FEATURED_PAIRS} from '../tools/pages.mjs';
 import {siteNav,pilotPage} from '../tools/shared_ui.mjs';
 import {demos} from '../all.js';
 import {legacyShowcaseURL,legacyLibraryURL} from '../shared-ui/vendor/home-routes.mjs';
 
 const template=name=>readFileSync(new URL('../../site/'+name,import.meta.url),'utf8');
-test('compact home shows only two native rows; full catalogue and library remain distinct',()=>{
+test('compact home pairs four native showcases with actual backends; full catalogue and library remain distinct',()=>{
  const home=front(template('index.html'));
  const showcase=front(template('showcase.html'),'../');
  const library=front(template('library.html'),'../');
- assert.equal((home.match(/class="card"/g)||[]).length,3);
- assert.equal((home.match(/class="compact-description"/g)||[]).length,3);
- assert.equal((home.match(/aria-describedby="featured-/g)||[]).length,3);
+ assert.deepEqual(FEATURED_PAIRS.map(p=>p.name), ['train','clock','twins','sky']);
+ assert.equal((home.match(/class="paired-item"/g)||[]).length,4);
+ assert.equal((home.match(/class="pair-media"/g)||[]).length,4);
+ assert.equal((home.match(/class="pair-links"/g)||[]).length,4);
+ assert.equal((home.match(/<a class="pair-lab-link"/g)||[]).length,4);
+ assert.equal((home.match(/data-kit-destination="lab"/g)||[]).length,4);
+ assert.doesNotMatch(home,/<a class="pair-media"/);
+ assert.match(home,/data-lab="sky" data-preview-theme="dark"><img class="observational-sky" src="lab\/stills\/sky-dark.svg"/);
+ assert.doesNotMatch(home,/sky-light\.svg/);
+ assert.doesNotMatch(showcase,/data-preview-theme=/);
+ const preview=readFileSync(new URL('../front.js',import.meta.url),'utf8');
+ assert.equal((preview.match(/card.dataset.previewTheme === "dark"/g)||[]).length,2);
+ for(const pair of FEATURED_PAIRS){
+  assert.ok(demos.some(d=>d.name===pair.name));
+  assert.ok(home.includes('data-kit-destination="lab" href="lab/'+pair.name+'/'));
+  assert.ok(home.includes('data-kit-destination="docs" href="'+pair.api[0]+'"'));
+  assert.ok(home.includes('https://github.com/TonyXTYan/SRKit/blob/d61fdfde8b04a72e0b4e622c7e81fa6505450a6b/'+pair.source[0]));
+  assert.ok(home.includes('data-lab="'+pair.name+'"'));
+ }
  assert.doesNotMatch(showcase,/class="compact-description"/);
  assert.equal((showcase.match(/class="card"/g)||[]).length,22);
  assert.equal((library.match(/class="card"/g)||[]).length,0);
- assert.equal((home.match(/class="compact-row"/g)||[]).length,2);
- assert.match(home,/class="compact-grid compact-backends"/);
+ assert.equal((home.match(/class="paired-grid"/g)||[]).length,1);
+ assert.doesNotMatch(home,/class="compact-grid compact-backends"/);
  assert.doesNotMatch(home,/SRKit\.plan\.line\(|<video|<table|id="dest"/);
  assert.match(library,/SRKit\.plan\.line\(/);
  assert.match(library,/id="dest"/);assert.match(library,/id="g"/);

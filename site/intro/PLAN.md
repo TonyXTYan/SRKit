@@ -39,3 +39,17 @@
 
 - Work in the TeXCast demo repository, separate branch/directory such as `intro/`; reuse the pinned submodules and components rather than duplicating the SRKit solver. Exact source review: demo_TeXCast_SRKit `a630cc17a9a70c606138c1fffd528e531de7df8f`, TeXCast `b253f0e6ea4f94a457e3460a4bcb55aa1086287d`; the demo already has live component tweening, step/still rendering, role colors and `showcase/numbers.js` checks. Keep a short per-intro numerical fixture and text transcript.
 - Native [TeXCast build interface](https://github.com/TonyXTYan/TeXCast/blob/b253f0e6ea4f94a457e3460a4bcb55aa1086287d/docs/BUILDING.md) supports strict fit checks, `-L` loop deck and `-A mp4` video export. Make a reviewed poster plus native HTML or recorded silent MP4; expose ordinary Play/Pause/Replay. The existing TeXCast `?motion=` preference is origin-persistent, so do **not** silently force/change it through iframe URLs. Homepage should use a dedicated local play lifecycle honoring OS reduced motion (static until explicit Play), offscreen/hidden pause, no auto-resume after user Pause. Hold a readable final still; mobile text legibility at 390px, keyboard and transcript/alt description. Preserve SVG/API provenance and asset licensing, verify event/timing accuracy and no frame/console errors with native browser tools before homepage integration. No production implementation or deployment authorized by this storyboard.
+
+## Preferred combined intro — The clock that went to Proxima (25 s)
+
+The light clock is the thread through the whole animation, joining the light-clock and interstellar journey ideas instead of switching topics.
+
+| Time | Beat |
+|---|---|
+| 0–5 s | A single amber photon bounces between two mirrors within a stationary train carriage. A short tick on each return. |
+| 5–10 s | The train now coasts past the platform at illustrative beta = 0.6. Match-cut to a platform-frame view: the ray goes diagonally between moving mirrors at c; the moving clock completes four return ticks while an identical station clock completes five. |
+| 10–15 s | The carriage outline morphs into a spaceship, carrying the same clock. The railway stretches into the spacetime-travel graphic. This is a visual scene transition, not a physical boost history; begin the Proxima trip with ship and port at rest in the same ideal frame and zero the two journey counters. |
+| 15–22 s | Fly toward Proxima Centauri (4.2465 ly) with constant proper acceleration of magnitude 1g. At the halfway distance, rotate the craft in the illustration and apply the opposite acceleration to arrive at rest. Show the onboard photon still ticking and both elapsed-time counters. The movie's timescale is illustrative. |
+| 22–25 s | Arrival: 3.542 years aboard and 5.873 years in the common endpoint frame; hold a readable final still and resolve into the SRKit wordmark. |
+
+Validate light-clock ticks at beta = 0.6 (gamma = 1.25) against the actual SRKit light-clock lab and the trip via SRKit's `plan.line` / `trip.flipBurn` with the same conventions as the native calculator. The trip assumes flat spacetime, stationary endpoints, idealized ongoing proper acceleration and instantaneous change of thrust direction at the midpoint; no engineering feasibility or absolute-time claim. Keep frame labels visible; the train-to-ship morph carries design continuity without conflating initial velocities. Silent TeXCast film/interactive scene, static poster for reduced motion and explicit play/pause/replay, with text transcript. Design only; no animation has been produced yet.

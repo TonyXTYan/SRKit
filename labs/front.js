@@ -21,7 +21,7 @@ const start = async (card) => {
     box.setAttribute("aria-hidden", "true");
     card.append(box);
     const { params, speed = 1, units = 440 } = demo.thumb;
-    const view = mount(box, demo, { params, speed, units, theme: document.documentElement.dataset.theme, hands: false, sound: false, play: shouldPlay(card), time: null });
+    const view = mount(box, demo, { params, speed, units, theme: card.dataset.previewTheme === "dark" ? "dark" : document.documentElement.dataset.theme, hands: false, sound: false, play: shouldPlay(card), time: null });
     views.set(card, view);
     follow(card);
   } catch (e) {
@@ -43,7 +43,7 @@ button.addEventListener("click",()=>setMotion(!moving));
 addEventListener('physics-catalogue-motion',e=>{if(e.detail!==moving)setMotion(e.detail)});
 addEventListener('visibilitychange',()=>setMotion(moving));
 addEventListener("qmkit-theme", ({ detail }) => { // from the button for the style: tools/look.mjs
-  for (const view of views.values()) if (view) view.theme = detail;
+  for (const [card,view] of views) if (view) view.theme = card.dataset.previewTheme === "dark" ? "dark" : detail;
 });
 show();
 button.hidden = false;

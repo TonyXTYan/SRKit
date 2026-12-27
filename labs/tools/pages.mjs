@@ -99,6 +99,28 @@ ${failed(demo.title)}
 /** A card of the grid. Its picture is a still from the build, and front.js puts the lab itself over it, small and running, while it shows. */
 const card = (d, at = "", featured = false) => `<li><a class="card" href="${at}lab/${d.name}/"${featured?` aria-label="${safe(d.title)}" aria-describedby="featured-${d.name}"`:""}><span class="picture" data-lab="${d.name}">${["dark", "light"].map((theme) => `<img class="when-${theme}" src="${at}lab/stills/${d.name}-${theme}.svg" width="480" height="300" alt="" loading="lazy" decoding="async">`).join("")}</span>
 <h3>${safe(d.title)}</h3><p${featured?` class="compact-description" id="featured-${d.name}"`:""}>${safe(lineOf(d))}</p></a></li>`;
+// The source of each pair is the actual native lab and its SRKit binding calls;
+// the pin identifies the last unchanged backend source, not a claim of formal proof.
+export const FEATURED_PAIRS = [
+  { name: "train", capability: "JavaScript sets up the flashes; SRKit boosts their events and samples analytic worldlines to compare simultaneity.",
+    api: ["docs/js/interfaces/OpticsApi.html#boost", "Lorentz boosts"], source: ["labs/parts/slice.js#L9-L40", "Worldline calls"] },
+  { name: "clock", capability: "SRKit solves moving-mirror light intersections and beam directions to compare the ticks of moving clocks.",
+    api: ["docs/js/interfaces/ShootApi.html#lightintercept", "Light intersections"], source: ["labs/clock.js#L17-L27", "Ray setup"] },
+  { name: "twins", capability: "The analytic trip planner and worldline queries compute proper time and when each twin receives the other's light.",
+    api: ["docs/js/interfaces/PlanApi.html#line", "Trip planner"], source: ["labs/twins.js#L24-L66", "Worldline queries"] },
+  { name: "sky", capability: "Batch aberration and Doppler factors transform 1,000 synthetic star directions; the display adapts their brightness for illustration.",
+    api: ["docs/js/interfaces/OpticsApi.html#aberratemany", "Batch aberration"], source: ["labs/sky.js#L24-L52", "Sky calculation"] },
+];
+const PAIR_SOURCE = "https://github.com/TonyXTYan/SRKit/blob/d61fdfde8b04a72e0b4e622c7e81fa6505450a6b/";
+function pairedCard(pair, at) {
+  const d = demos.find(d => d.name === pair.name);
+  if (!d) throw new Error("Unknown featured native lab: "+pair.name);
+  // The observational sky shares the native sky lab's dark default; the three
+  // schematics follow the page palette. Both still and live preview use it.
+  const darkSky = d.name === "sky";
+  return `<li class="paired-item"><div class="pair-media"><span class="picture" data-lab="${d.name}"${darkSky?' data-preview-theme="dark"':""}>${(darkSky?["dark"]:["dark","light"]).map(theme=>`<img class="${darkSky?"observational-sky":"when-"+theme}" src="${at}lab/stills/${d.name}-${theme}.svg" width="480" height="300" alt="" loading="lazy" decoding="async">`).join("")}</span></div>
+<div class="pair-copy"><h3><a class="pair-lab-link" data-kit-destination="lab" href="${at}lab/${d.name}/">${safe(d.title)}</a></h3><p>${safe(pair.capability)}</p><div class="pair-links"><a data-kit-destination="docs" href="${at}${pair.api[0]}">${safe(pair.api[1])}</a><a href="${PAIR_SOURCE}${pair.source[0]}">${safe(pair.source[1])} ↗</a></div></div></li>`;
+}
 /** What goes in the front page, by the marks that it has for it: `<!-- labs: grid -->` and so on. */
 export const FRONT = {
   head: (at = "") => `${dressed}\n${fonts()}\n<link rel="stylesheet" href="${at}lab/style.css">`,
@@ -110,7 +132,7 @@ export const FRONT = {
     return `<span class="shift" role="img" aria-label="A strip of colour from red through grey to blue" style="background: linear-gradient(to right, ${steps.join(", ")})"></span>`;
   },
   kinds: () => parts().map(([kind, heading, , its]) => `<a href="#${kind === "educational" ? "labs" : kind}">${safe(heading.split(",")[0])} <span>${its.length}</span></a>`).join("\n"),
-  featured: (at = "") => `<ul class="compact-grid">${["train","clock","twins"].map(name=>card(demos.find(d=>d.name===name),at,true)).join("\n")}</ul>`,
+  featured: (at = "") => `<ul class="paired-grid">${FEATURED_PAIRS.map(pair=>pairedCard(pair,at)).join("\n")}</ul>`,
   grid: (at = "") => parts().map(([kind, heading, words, its]) => `<section id="${kind === "educational" ? "labs" : kind}">
 <h2>${safe(heading)}</h2>
 <p>${safe(words)}</p>

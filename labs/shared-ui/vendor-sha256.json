@@ -1,5 +1,5 @@
 {
-  "contract": "Shared UI V45 compact native Home/Showcase/Library/Documentation review, source-only",
+  "contract": "Shared UI V46 paired showcase and backend native Home/Showcase/Library/Documentation review, source-only",
   "source": "shared interface review baseline, December 2026",
   "files": {
     "catalogue-adapter.mjs": "94887e52534413da339998c68c3be299233e12df4c89824ca286ca9cdd8ac06e",
@@ -41,6 +41,7 @@
     "lab-popovers.mjs": "b244997bcf02d413bd0e3e6a31897dd33f288d4c9aa18aeb633474d5804a3356",
     "lab-rendering-options.mjs": "3325c41d584ee115e0b920542aaff16db49ceb87432119fcd4f76183dc1987c9",
     "lab-view.mjs": "59a0c47a22086ca2ae4d60a69860d44295dec78a64b999728784590ac5edf10b",
+    "paired-home.css": "9b8fbabd687be3f4f21b590fb793a058e48513347d32c20c1af6f23450959897",
     "panel-scroll.mjs": "a3be7f13c74af972f67d3e8d04b9e28c0da4bfc4877bcfa713e81a2ab4315031",
     "pilot.mjs": "7b10832cbffe7bca046082b5bce82d378c048a43886167a8cfc5c9c4564a5797",
     "reading-roles.mjs": "ad08cc257b85902e747f9c1c0da842d2bc38021c5f258f1a91f016ffb644a5eb",
