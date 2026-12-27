@@ -97,8 +97,8 @@ ${failed(demo.title)}
 `;
 
 /** A card of the grid. Its picture is a still from the build, and front.js puts the lab itself over it, small and running, while it shows. */
-const card = (d, at = "") => `<li><a class="card" href="${at}lab/${d.name}/"><span class="picture" data-lab="${d.name}">${["dark", "light"].map((theme) => `<img class="when-${theme}" src="${at}lab/stills/${d.name}-${theme}.svg" width="480" height="300" alt="" loading="lazy" decoding="async">`).join("")}</span>
-<h3>${safe(d.title)}</h3><p>${safe(lineOf(d))}</p></a></li>`;
+const card = (d, at = "", featured = false) => `<li><a class="card" href="${at}lab/${d.name}/"${featured?` aria-label="${safe(d.title)}" aria-describedby="featured-${d.name}"`:""}><span class="picture" data-lab="${d.name}">${["dark", "light"].map((theme) => `<img class="when-${theme}" src="${at}lab/stills/${d.name}-${theme}.svg" width="480" height="300" alt="" loading="lazy" decoding="async">`).join("")}</span>
+<h3>${safe(d.title)}</h3><p${featured?` class="compact-description" id="featured-${d.name}"`:""}>${safe(lineOf(d))}</p></a></li>`;
 /** What goes in the front page, by the marks that it has for it: `<!-- labs: grid -->` and so on. */
 export const FRONT = {
   head: (at = "") => `${dressed}\n${fonts()}\n<link rel="stylesheet" href="${at}lab/style.css">`,
@@ -110,7 +110,7 @@ export const FRONT = {
     return `<span class="shift" role="img" aria-label="A strip of colour from red through grey to blue" style="background: linear-gradient(to right, ${steps.join(", ")})"></span>`;
   },
   kinds: () => parts().map(([kind, heading, , its]) => `<a href="#${kind === "educational" ? "labs" : kind}">${safe(heading.split(",")[0])} <span>${its.length}</span></a>`).join("\n"),
-  featured: (at = "") => `<ul class="grid home-feature-grid">${["twins","train","sky"].map(name=>card(demos.find(d=>d.name===name),at)).join("\n")}</ul>`,
+  featured: (at = "") => `<ul class="compact-grid">${["train","clock","twins"].map(name=>card(demos.find(d=>d.name===name),at,true)).join("\n")}</ul>`,
   grid: (at = "") => parts().map(([kind, heading, words, its]) => `<section id="${kind === "educational" ? "labs" : kind}">
 <h2>${safe(heading)}</h2>
 <p>${safe(words)}</p>
@@ -135,6 +135,7 @@ export function write(out) {
   put("lab/style.css", sheet(join(labs, "style.css")));
   put("index.html", front(readFileSync(join(labs, "../site/index.html"), "utf8")));
   put("showcase/index.html", front(readFileSync(join(labs, "../site/showcase.html"), "utf8"), "../"));
+  put("library/index.html", front(readFileSync(join(labs, "../site/library.html"), "utf8"), "../"));
   put("lab/index.html", `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8"><title>SRKit labs</title><link rel="canonical" href="../showcase/"><script>const next=new URL("../showcase/",location.href);next.search=location.search;next.hash=location.hash||"catalogue";location.replace(next);</script><meta http-equiv="refresh" content="0;url=../showcase/#catalogue"></head>
@@ -146,7 +147,7 @@ export function write(out) {
     put(`embed/${demo.name}/index.html`, ahead(embed(demo), join(out, "embed", demo.name), [`../../lab/${demo.name}.js`]));
     for (const theme of Object.keys(themes)) put(`lab/stills/${demo.name}-${theme}.svg`, still(demo, { params: demo.thumb.params, theme, width: 480, height: 300 }));
   }
-  fresh(join(out, "lab"), [join(out, "index.html"), join(out, "showcase/index.html"), ...demos.map(({ name }) => join(out, "embed", name, "index.html"))]);
+  fresh(join(out, "lab"), [join(out, "index.html"), join(out, "showcase/index.html"), join(out, "library/index.html"), ...demos.map(({ name }) => join(out, "embed", name, "index.html"))]);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

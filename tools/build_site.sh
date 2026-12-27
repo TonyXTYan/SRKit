@@ -44,6 +44,7 @@ check_links() { # page, the directory its relative links start from
 }
 check_links _site/index.html _site
 check_links _site/showcase/index.html _site/showcase
+check_links _site/library/index.html _site/library
 for p in _site/lab/*/index.html _site/embed/*/index.html; do check_links "$p" "$(dirname "$p")"; done
 for p in _site/docs/*.html _site/docs/examples/*.html; do check_links "$p" "$(dirname "$p")"; done
 if [[ "$shared_docs" == 1 ]]; then

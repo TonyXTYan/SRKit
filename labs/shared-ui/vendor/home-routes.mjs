@@ -1,5 +1,5 @@
-// Preserve every old gallery address without making the new home's library
-// deep links navigate away. The static page also has explicit fallback links.
+// Preserve old gallery addresses and detailed homepage sections after the
+// compact split. Static fallback links also exist without JavaScript.
 const hashes=new Set(['#labs','#gravity','#games','#catalogue']);
 const browse=['q','topic','saved','descriptions','sort','group','view','density'];
 export function legacyShowcaseURL(input){
@@ -15,5 +15,15 @@ export function legacyShowcaseURL(input){
   target.searchParams.delete('motion');
  }
  target.hash=source.hash||'catalogue';
+ return target;
+}
+
+const libraryHashes=new Set(['#library','#try','#does','#exact-time','#speed','#clips','#diagrams','#checked','#built-with','#use','#navigator-moved']);
+export function legacyLibraryURL(input){
+ const source=new URL(input);
+ if(!libraryHashes.has(source.hash))return null;
+ const target=new URL('./library/',source);
+ target.search=source.search;
+ target.hash=source.hash;
  return target;
 }

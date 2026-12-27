@@ -1,6 +1,6 @@
-import { legacyShowcaseURL } from './home-routes.mjs';
-const old=legacyShowcaseURL(location.href);
-if(old)location.replace(old.href);
+import { legacyShowcaseURL,legacyLibraryURL } from './home-routes.mjs';
+const redirect=()=>{if(document.body.dataset.kitPage!=='home')return;const next=legacyLibraryURL(location.href)||legacyShowcaseURL(location.href);if(next)location.replace(next.href)};
+redirect();
 let previousMotion=null;
 function followReading(){
  const root=document.documentElement;
@@ -16,4 +16,4 @@ function followReading(){
 }
 document.addEventListener('physics-kit-reading-change',followReading);
 followReading();
-addEventListener('hashchange',()=>{const next=legacyShowcaseURL(location.href);if(next)location.replace(next.href)});
+addEventListener('hashchange',redirect);

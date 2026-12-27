@@ -92,3 +92,17 @@ original compiler HTML hash, preserves article bytes and the original
 compiler agent index, records the exact navigation projection, and updates
 the delivered manifest to identify the actual rendered bytes. Native API
 pages are not rewritten.
+
+
+### Compact homepage and library (V45 review)
+
+The root shows one row of featured native showcases and one row of backend
+references. The original working accelerator calculator, library
+explanation, exact-clock notes, benchmarks, clips, figures and related
+projects live at `library/`. Legacy root detail hashes redirect there with
+their original query and fragment; old catalogue hashes still route to
+`showcase/`. Library and showcase continue sharing the existing native
+reading preferences and all simulator and embed paths remain unchanged.
+The three proposed future TeXCast intros are documented in
+`site/intro/PLAN.md` as design-only storyboards; they are not implemented
+or presented as rendered animations.
