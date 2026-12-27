@@ -1,7 +1,7 @@
 # 4. A 100 ly loop at 1 g
 
-A ship circles a point at radius *r* = 100 ly, its engine giving exactly the centripetal proper acceleration
-*a* = 1 g. What is its speed, how long is a lap on each clock, and how much does a gyroscope precess?
+A ship circles a point at radius $r=100\,\mathrm{ly}$, its engine giving exactly the centripetal proper acceleration
+$a=1\,g$. What is its speed, how long is a lap on each clock, and how much does a gyroscope precess?
 
 ## Derivation
 

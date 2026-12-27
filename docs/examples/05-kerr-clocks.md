@@ -1,7 +1,7 @@
 # 5. Clocks at the innermost stable orbit of a black hole
 
 How much slower than a distant clock does a clock on the innermost stable circular orbit (ISCO) run, for a
-black hole of spin *a*\* = 0, 0.9 and 0.998?
+black hole of spin $a^*=0,0.9$ and $0.998$?
 
 ## Derivation
 
