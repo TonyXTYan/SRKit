@@ -9,6 +9,16 @@
 <style>
   /* The labs' style sheet, lab/style.css, dresses the whole page. This is what the rest of it needs besides. */
   :root { --panel: var(--well); --muted: var(--soft); --accent: var(--ink); }
+  .top { max-width: 1500px; margin-inline: auto; grid-template-columns: 1fr min(46%, 560px); row-gap: 20px; }
+  .top h1 { margin-bottom: 12px; }
+  .top .motion { margin-top: 16px; }
+  #intro figcaption { margin-top: 10px; text-wrap: pretty; }
+  #intro b { color: var(--ink); font-weight: 500; }
+  #intro .links { display: flex; flex-wrap: wrap; gap: 0 12px; justify-content: space-between; max-width: 390px; }
+  #intro a { display: inline-flex; align-items: center; min-height: 44px; }
+  @media (max-width: 800px) {
+    .top { grid-template-columns: 1fr; }
+  }
   .shift { display: inline-block; width: 84px; height: 9px; border-radius: 5px; margin: 0 4px; vertical-align: 1px; }
   .moved { margin: 0 var(--gutter) 20px; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--corner); color: var(--soft); font-size: 15px; }
   .moved strong { color: var(--ink); font-weight: 500; }
@@ -57,10 +67,28 @@
 </head>
 <body>
 <header class="top">
+<div>
 <h1>SRKit</h1>
 <p>Special relativity in <!-- labs: count --> labs, <!-- labs: gravity --> of them with gravity added on, worked out in your browser while you watch. Colour is the Doppler shift
 <!-- labs: colours --> of light that reaches you, red for lower and blue for higher. White and grey are what is measured.</p>
 <button class="motion" type="button" hidden>Pause the pictures</button>
+</div>
+<figure id="intro">
+  <video width="1280" height="720" src="media/intro.mp4" poster="media/intro.jpg"
+         controls muted playsinline preload="none" aria-label="Two clocks to a neutron star, 34 seconds, silent"
+         aria-describedby="srCaption"></video>
+  <figcaption>
+    <div id="srCaption"><b>Two clocks to a neutron star</b> · 34 s · Silent<br>
+      The Blue ship accelerates and brakes at 1 g. The trip to SGR 1806−20 takes 19.93 years aboard and
+      28,377.54 years on Earth.</div>
+    <div class="links">
+      <a id="srLabLink" href="media/intro.html" aria-label="Explore this frame in TeXCast">Explore</a>
+      <a href="media/intro.mp4">Full film</a>
+      <a href="media/transcript.html" aria-label="Transcript and credits">Transcript</a>
+      <a href="media/intro.pdf">PDF stills</a>
+    </div>
+  </figcaption>
+</figure>
 </header>
 
 <div class="moved" id="navigator-moved">
@@ -263,7 +291,7 @@
   draws them. The source is in <a href="https://github.com/TonyXTYan/SRKit/tree/main/tools/clips"><code>tools/clips</code></a>.</p>
   <div class="clips">
     <figure>
-      <video src="clips/sr-sky-one-gravity.mp4" poster="clips/sr-sky-one-gravity.webp" width="960" height="540"
+      <video src="media/sr-sky-one-gravity.mp4" poster="media/sr-sky-one-gravity.webp" width="960" height="540"
              controls muted loop playsinline preload="none"></video>
       <figcaption><b>The sky at one gravity.</b> A ship leaves the Sun's rest frame at one gravity towards the
       Galactic centre and holds it for three years aboard (β 0.9959, γ 11.1). Aberration crowds the sky ahead:
@@ -276,7 +304,7 @@
       <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>.</figcaption>
     </figure>
     <figure>
-      <video src="clips/sr-twins-simultaneity.mp4" poster="clips/sr-twins-simultaneity.webp" width="960" height="540"
+      <video src="media/sr-twins-simultaneity.mp4" poster="media/sr-twins-simultaneity.webp" width="960" height="540"
              controls muted loop playsinline preload="none"></video>
       <figcaption><b>The twin paradox, at one gravity.</b> To Proxima Centauri and back, speeding up and slowing
       down at one gravity all the way: 7.08 years aboard, 11.75 on Earth. The green line is the ship's "now"; it
@@ -286,7 +314,7 @@
       <code>Worldline::send</code>.</figcaption>
     </figure>
     <figure>
-      <video src="clips/sr-cube-terrell.mp4" poster="clips/sr-cube-terrell.webp" width="960" height="540"
+      <video src="media/sr-cube-terrell.mp4" poster="media/sr-cube-terrell.webp" width="960" height="540"
              controls muted loop playsinline preload="none"></video>
       <figcaption><b>A cube flying past at 0.9 c.</b> Each point of each edge is drawn where its light left it, found
       by a past light-cone query from the camera. The cube is seen turned (the Terrell–Penrose effect) and
@@ -382,6 +410,23 @@ python3 -I tools/build_js.py      # dist/srkit.js, srkit.wasm, srkit.d.ts</code>
 
 </div>
 </main>
+<script>
+(() => {
+  const film = document.querySelector('#intro video');
+  const explore = document.getElementById('srLabLink');
+  // Frame zero sets up the TeXCast scene. The next frame starts its 34-second clock.
+  const pointToFrame = () => {
+    const frame = Math.floor(film.currentTime * 30 + 1e-7);
+    explore.href = 'media/intro.html?t=' + Math.max(0, Math.min(34, (frame - 1) / 30));
+  };
+  film.addEventListener('pause', pointToFrame);
+  film.addEventListener('seeked', pointToFrame);
+  explore.addEventListener('click', () => {
+    film.pause();
+    pointToFrame();
+  });
+})();
+</script>
 <script type="module" src="lab/front.js"></script>
 <script src="srkit.js"></script>
 <script>

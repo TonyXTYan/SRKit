@@ -11,7 +11,7 @@ if [[ "$out" == --serve ]]; then
   serve=1 out="$root/target/labs"
   rm -rf "$root/target/labs"
   python3 -I "$root/tools/build_js.py"
-  mkdir -p "$out" && cp -R "$root/site/clips" "$out/"
+  python3 -I "$root/tools/site_assets.py" place "${SRKIT_ASSETS:-$root}" "$out"
 fi
 mkdir -p "$out/lab/kit" "$out/lab/parts"
 out="$(cd "$out" && pwd)"
@@ -23,6 +23,7 @@ cp "$root/LICENSE" "$out/lab/"
 node tools/pages.mjs "$out"
 printf 'labs written to %s\n' "$out"
 if [[ -n "${serve:-}" ]]; then
+  python3 -I "$root/tools/site_assets.py" check "$out"
   echo "open http://localhost:8000 (Ctrl-C stops it)"
   exec python3 -m http.server 8000 -d "$out"
 fi
