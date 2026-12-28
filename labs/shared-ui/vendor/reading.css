@@ -1,0 +1,92 @@
+/* Reading surfaces in the private kit review. Keep native plot colours intact. */
+:root body, :root .kit-home[data-kit-page=home] {
+  --code-bg: #f7f7f7;
+  --code-edge: #e4e4e4;
+  --code-fg: #303030;
+  --reading-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+:root[data-theme=dark] body, :root[data-theme=dark] body[data-kit-page=home] {
+  --code-bg: #191919;
+  --code-edge: #353535;
+  --code-fg: #e2e2e2;
+}
+:root[data-contrast=true] body, :root[data-contrast=true] body[data-kit-page=home] {
+  --code-bg: Canvas;
+  --code-edge: CanvasText;
+  --code-fg: CanvasText;
+}
+:root body :is(main, article, .native-code-popover) :is(pre,code,kbd,samp) {
+  font-family: var(--reading-mono);
+}
+:root body :is(main,article,.native-code-popover) :is(pre:not(.pair-code),:not(pre)>code) {
+  background:var(--code-bg);
+  border-color:var(--code-edge);
+  color:var(--code-fg);
+}
+:root body :is(main,article,.native-code-popover) pre > code {
+  color:inherit;
+  background:transparent;
+}
+:root body[data-kit-page=home] .paired-item {align-items:center}
+:root body[data-kit-page=home] .pair-media {align-self:start}
+:root body[data-kit-page=home] .compact-footer {
+  border-top:0;
+  padding:1rem 0;
+  align-items:baseline;
+  row-gap:.6rem;
+  font: .9rem/1.5 system-ui,sans-serif;
+}
+:root body[data-kit-page=home] .compact-footer a {
+  color:inherit;
+  text-decoration:underline;
+  text-underline-offset:.2em;
+}
+:root body[data-kit-page=home] .compact-footer a:hover {color:var(--ink,CanvasText)}
+:root body[data-kit-page=home] .compact-footer a:focus-visible {
+  outline:2px solid currentColor;
+  outline-offset:3px;
+}
+.kit-site-nav a, .compact-footer a {overflow-wrap:anywhere}
+.kit-site-nav .kit-view-body label {white-space:normal}
+@media(max-width:680px) {
+  :root body[data-kit-page=home] .compact-intro-art {justify-self:center}
+  :root body[data-kit-page=home] .compact-row-heading {row-gap:.55rem}
+  :root body[data-kit-page=home] .compact-footer {display:grid;grid-template-columns:minmax(0,1fr)}
+  :root body[data-kit-page=home] .compact-footer a {width:fit-content;max-width:100%}
+  .kit-site-nav .kit-view {margin-left:auto}
+}
+@media(pointer:coarse) {
+  .compact-footer > a {display:inline-flex;align-items:center;min-height:44px}
+}
+
+/* Narrow readers must be able to scroll the table or code, not the page. */
+:root:has(body[data-kit-page=library]), :root:has(.qm-guide-index) {
+  font-size:var(--kit-text-size,100%);
+}
+body:is([data-kit-page=library],[data-kit-page=docs]) main {
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+body:is([data-kit-page=library],[data-kit-page=docs]) main :is(h1,h2,h3) {
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+body[data-kit-page=library] :is(.wide-table,pre) {
+  max-width:100%;
+  box-sizing:border-box;
+  overflow:auto;
+}
+body[data-kit-page=library] :is(.library,.library > *,section,article) {min-width:0}
+body[data-kit-page=docs] .doc-article {width:100%;box-sizing:border-box}
+.qm-guide-index {font-size:1rem}
+.qm-guide-index .kit-site-nav {padding-inline:var(--gutter)}
+.qm-guide-index .kit-view-body {background:var(--paper);border-color:var(--line)}
+:root[data-layout=plain] .qm-guide-index :is(main,.menu) {font-family:var(--serif)}
+@media(max-width:520px) {
+  :root body .kit-site-nav {gap:.25rem .65rem;padding-inline:.6rem}
+  :root body .kit-site-nav .kit-nav-name {margin-right:0}
+  :root body .kit-site-nav .kit-view {margin-left:auto}
+}
+body.catalogue-page[data-kit-page=library] {font-size:1rem}
+.qm-guide-index :is(.menu,.parts,table) {font-size:.94rem}
+.qm-guide-index :is(.next a span,footer) {font-size:.875rem}

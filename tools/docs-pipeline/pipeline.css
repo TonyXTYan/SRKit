@@ -1,0 +1,246 @@
+/* Original SRKit documentation palette and single-column reading measure.
+   Editable presentation only; the source/anchor/manifest contract is separate. */
+:root {
+  color-scheme: dark light;
+  --bg: #0d0f14; --panel: #151922; --line: #262c3a;
+  --text: #e6e4dc; --muted: #b4b4ac; --accent: #6fb0ff;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --math: "Latin Modern Math", "Cambria Math", math;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f7f6f2; --panel: #ffffff; --line: #dedcd3;
+    --text: #1a1a19; --muted: #5f5e58; --accent: #1f6fd1;
+  }
+}
+* { box-sizing: border-box; min-width: 0; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.65 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  overflow-wrap: break-word;
+}
+nav, main { max-width: 820px; margin: 0 auto; padding: 12px clamp(12px, 4vw, 20px); }
+nav { border-bottom: 1px solid var(--line); font-size: .92rem; display: flex; flex-wrap: wrap; gap: .45rem 1rem; }
+main { padding-bottom: 64px; }
+a { color: var(--accent); text-underline-offset: .2em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+h1 { font-size: 1.9rem; margin: 28px 0 8px; line-height: 1.2; }
+h2 { font-size: 1.3rem; margin: 36px 0 10px; padding-top: 10px; border-top: 1px solid var(--line); line-height: 1.3; }
+h3 { font-size: 1.05rem; margin: 24px 0 6px; }
+code, pre { font-family: var(--mono); font-size: .88em; font-variant-numeric: tabular-nums; }
+code { overflow-wrap: anywhere; }
+pre { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; overflow-x: auto; }
+pre code { white-space: pre; overflow-wrap: normal; font-size: inherit; }
+.table-scroll, .equation { overflow-x: auto; max-width: 100%; margin: 12px 0; }
+table { border-collapse: collapse; }
+th, td { text-align: left; vertical-align: top; padding: 6px 12px 6px 0; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; }
+/* Keep crate and API identifiers intact; the table itself scrolls if required. */
+.table-scroll td:first-child { min-width: 10ch; }
+.table-scroll td:first-child code { white-space: nowrap; overflow-wrap: normal; }
+math { font-family: var(--math); }
+math[display=block] { min-width: max-content; }
+img { max-width: 100%; height: auto; }
+figure { margin: 1em 0; }
+figcaption, footer { color: var(--muted); font-size: .88em; }
+footer { border-top: 1px solid var(--line); margin-top: 2em; padding-top: 10px; overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  h1 { font-size: 1.65rem; }
+  h2 { margin-top: 28px; }
+  pre { padding: 8px 10px; }
+}
+@media print {
+  :root { color-scheme: light; --bg: #fff; --panel: #f5f5f5; --text: #111; --line: #aaa; --accent: #222; --muted: #444; }
+  nav { display: none; } main { max-width: none; padding: 0; }
+}
+
+/* Documentation shell: persistent catalogue, independently scrollable reading
+   navigation, and an article measure matching the original SRKit docs. */
+.site-header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .65rem clamp(12px, 3vw, 32px); border-bottom: 1px solid var(--line); background: var(--bg); min-height: 52px; }
+.brand { font-weight: 650; font-size: 1.06rem; }
+.brand a { color: var(--text); text-decoration: none; }
+.header-links { display: flex; flex-wrap: wrap; gap: .9rem; font-size: .9rem; }
+.docs-layout { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 820px); gap: clamp(16px, 3vw, 40px); align-items: start; max-width: 1220px; margin: 0 auto; padding: 0 clamp(12px, 3vw, 32px); }
+.sidebar, .page-toc { position: sticky; top: 52px; max-height: calc(100vh - 52px); overflow-y: auto; scrollbar-width: thin; padding: 18px 10px 30px 0; font-size: .9rem; }
+.sidebar { border-right: 1px solid var(--line); padding-right: 16px; }
+.page-toc { border-left: 1px solid var(--line); padding-left: 14px; }
+.sidebar nav { max-width: none; display: block; margin: 0; padding: 0; border: 0; font: inherit; }
+.index-panel summary, .page-toc summary { font-size: .95rem; font-weight: 650; cursor: pointer; }
+.sidebar ul, .page-toc ul, .search-results { list-style: none; padding: 0; margin: .4rem 0 1rem; }
+.sidebar li, .page-toc li { margin: .15rem 0; }
+.sidebar nav a, .page-toc a, .search-results a { display: block; padding: .2rem .35rem; color: var(--text); text-decoration: none; line-height: 1.35; }
+.sidebar nav a:hover, .page-toc a:hover, .search-results a:hover { color: var(--accent); text-decoration: underline; }
+.sidebar nav a[aria-current="page"] { color: var(--accent); background: var(--panel); border-inline-start: 2px solid var(--accent); font-weight: 650; }
+.nav-group { color: var(--muted); font-size: .82rem; font-weight: 650; margin: 1.15rem 0 .2rem; text-transform: uppercase; letter-spacing: .045em; }
+.docs-search { margin: .9rem 0; }
+.docs-search label { font-size: .85rem; color: var(--muted); display: block; }
+.docs-search input { width: 100%; display: block; padding: .5rem .55rem; margin: .3rem 0 .45rem; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--text); font: inherit; }
+.docs-search button { border: 1px solid var(--line); background: var(--panel); color: var(--text); font: inherit; padding: .2rem .55rem; border-radius: 4px; cursor: pointer; }
+.search-status { margin: .4rem 0; color: var(--muted); font-size: .85rem; }
+.search-results small { display: block; padding: 0 .35rem .35rem; color: var(--muted); }
+.search-results li { border-bottom: 1px solid var(--line); }
+.page-toc .level-3, .page-toc .level-4, .page-toc .level-5, .page-toc .level-6 { margin-left: .8rem; font-size: .86rem; }
+.docs-layout main { max-width: 820px; width: 100%; margin: 0 auto; padding-inline: 0; }
+article [id] { scroll-margin-top: 72px; }
+.footer-links { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; margin: .4rem 0; }
+.revision { margin: .75rem 0 0; }
+[hidden] { display:none !important; }
+@media(max-width: 1150px) {
+ .docs-layout { grid-template-columns: minmax(195px, 245px) minmax(0,820px); }
+ .page-toc { display:none; }
+}
+@media(max-width: 800px) {
+ .site-header { position: static; flex-wrap: wrap; }
+ .docs-layout { display: flex; flex-direction: column; gap: 0; }
+ .sidebar { position: static; max-height: none; border: 0; border-bottom: 1px solid var(--line); width: 100%; overflow: visible; padding: 12px 0; }
+ .sidebar .index-panel[open] nav, .search-results { max-height: 45vh; overflow: auto; }
+ .docs-layout main { order: 2; }
+ .page-toc { display:block; position:static; max-height:none; border:0; padding:12px 0 0; order:1; width:100%; }
+ article [id] { scroll-margin-top: 12px; }
+}
+@media print { .site-header,.sidebar,.page-toc { display:none; } .docs-layout{display:block; padding:0;} }
+@media(min-width:801px) {
+ .index-panel > summary { position: sticky; top: 0; z-index: 2; background: var(--bg); padding-bottom: .4rem; }
+ .docs-search { position: sticky; top: 1.75rem; z-index: 1; background: var(--bg); padding-bottom: .4rem; }
+ .search-results { max-height: 52vh; overflow: auto; }
+}
+
+/* Shared appearance role contract: preserve Classic while offering compact
+   Academic and contemporary Modern; all retain the documentation index. */
+:root{--size:16px;--corner:4px;--ui:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--reading:Optima,"CMU Sans Serif",var(--ui)}
+:root[data-theme=light]{color-scheme:light;--bg:#fff;--panel:#f5f5f4;--line:#d9dadd;--text:#222;--muted:#575b60;--accent:#22518b}
+:root[data-theme=dark]{color-scheme:dark;--bg:#151717;--panel:#202424;--line:#454849;--text:#edeceb;--muted:#bdc0c1;--accent:#a8c9fa}
+:root[data-theme=contrast]{color-scheme:dark;--bg:#000;--panel:#111;--line:#aaa;--text:#fff;--muted:#eee;--accent:#b9dfff}
+:root[data-layout=classic][data-theme=light]{--bg:#f7f6f2;--panel:#fff;--line:#dedcd3;--text:#1a1a19;--muted:#5f5e58;--accent:#1f6fd1;--reading:var(--ui)}
+:root[data-layout=classic][data-theme=dark]{--bg:#0d0f14;--panel:#151922;--line:#262c3a;--text:#e6e4dc;--muted:#b4b4ac;--accent:#6fb0ff;--reading:var(--ui)}
+:root[data-layout=academic]{--corner:0;--reading:"CMU Serif","Latin Modern Roman",Georgia,serif}
+:root[data-layout=academic][data-theme=light]{--accent:#0000bb}
+:root[data-layout=academic][data-theme=dark]{--accent:#b9dfff}
+:root[data-large=true]{--size:19px}
+body {font-size:var(--size);font-family:var(--reading)}
+.site-header,.sidebar,.page-toc,.docs-search,.view-dialog,.footer-links,footer{font-family:var(--ui)}
+[data-large=true] .sidebar,[data-large=true] .page-toc,[data-large=true] .header-links,[data-large=true] .docs-search label,[data-large=true] .view-dialog,[data-large=true] footer {font-size:1.05rem}
+[data-large=true] .nav-group,[data-large=true] .search-status,[data-large=true] .page-toc li {font-size:.95rem}
+[data-large=true] h1{font-size:2.15rem}
+[data-layout=modern] article h1{font-size:2.2rem;letter-spacing:0;margin-top:22px}
+[data-layout=academic] article h1{font-size:1.85rem}
+[data-layout=academic] article h2{border-top:0;padding-top:0;margin-top:28px}
+[data-layout=academic] .sidebar nav a,[data-layout=academic] .page-toc a{color:var(--accent);text-decoration:underline}
+[data-layout=academic] .sidebar nav a[aria-current]{background:none;color:var(--text)}
+[data-layout=academic] pre,[data-layout=academic] .docs-search input,[data-layout=academic] .docs-search button{border-radius:0}
+button,.view-dialog input{font-family:var(--ui)}
+.header-links{align-items:center}
+.view-open,.view-dialog button{border:1px solid var(--line);border-radius:var(--corner);padding:.35rem .7rem;color:var(--text);background:var(--panel);font:inherit;cursor:pointer}
+.view-open:hover,.view-dialog button:hover{border-color:var(--accent)}
+.view-dialog{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:var(--corner);padding:1.1rem;width:min(420px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+.view-dialog::backdrop{background:#0007}
+.view-dialog h2{border:0;margin:0 0 .6rem;padding:0}
+.view-dialog fieldset{border:0;border-top:1px solid var(--line);padding:.5rem 0 .8rem;margin:.4rem 0;display:flex;flex-wrap:wrap;gap:.65rem 1rem}
+.view-dialog legend{font-weight:650;padding:0 .25rem 0 0}
+.view-dialog label{display:inline-flex;align-items:center;gap:.3rem;cursor:pointer}
+.view-dialog input{accent-color:var(--accent)}
+.view-actions{display:flex;justify-content:space-between;gap:1rem;margin-top:.5rem}
+@media(min-width:1151px){[data-layout=academic] .docs-layout{max-width:1120px;grid-template-columns:minmax(200px,265px) minmax(0,760px);gap:24px}}
+@media(max-width:800px){.view-dialog button,.view-open{min-height:38px}}
+@media(pointer:coarse){.view-dialog label,.view-dialog button,.view-open{min-height:44px}}
+@media print{.view-dialog,.view-open{display:none!important}}
+:root[data-layout=classic]{--reading:var(--ui)}
+@media(min-width:801px){
+ .sidebar,.page-toc{top:var(--header-height,52px);max-height:calc(100vh - var(--header-height,52px))}
+ article [id]{scroll-margin-top:calc(var(--header-height,52px) + 20px)}
+}
+
+/* V37: a compact anchored nonmodal menu, not a full-screen interruption. */
+.view-popover{position:fixed;inset:auto;margin:0;z-index:100;overflow:auto;overscroll-behavior:contain;max-width:calc(100vw - 16px);box-sizing:border-box;box-shadow:0 8px 28px #0002}
+.view-popover[hidden]{display:none!important}
+.view-popover::backdrop{background:transparent}
+.view-open[aria-expanded=true]{border-color:var(--accent);color:var(--accent)}
+/* Academic: intentionally plain HTML. The reading and navigation structure
+   stays identical; only palette, measure, density and typography change. */
+:root[data-layout=academic][data-theme=light]{--bg:#fff;--panel:#fff;--line:#b4b4b4;--text:#111;--muted:#444;--accent:#0000cc}
+:root[data-layout=academic][data-theme=dark]{--bg:#0e0e0e;--panel:#141414;--line:#666;--text:#eee;--muted:#c5c5c5;--accent:#adcbff}
+[data-layout=academic] .site-header{padding-block:.35rem;min-height:42px}
+[data-layout=academic] .brand{font:600 1rem var(--reading)}
+[data-layout=academic] .brand a,[data-layout=academic] .header-links a{color:var(--accent);text-decoration:underline}
+[data-layout=academic] .sidebar,[data-layout=academic] .page-toc{font-size:.84rem;padding-top:10px}
+[data-layout=academic] .nav-group{font-weight:600;text-transform:none;letter-spacing:0;border-bottom:1px solid var(--line);padding-bottom:2px;margin:.75rem 0 .15rem}
+[data-layout=academic] .sidebar nav a,[data-layout=academic] .page-toc a{padding:.12rem .1rem}
+[data-layout=academic] .sidebar nav a[aria-current]{border-inline-start:0;font-weight:bold}
+[data-layout=academic] .docs-search input,[data-layout=academic] .docs-search button,[data-layout=academic] .view-open,[data-layout=academic] .view-dialog button{border-radius:0;background:var(--bg);border-color:var(--line);padding:.2rem .4rem}
+[data-layout=academic] .view-popover{box-shadow:3px 3px 0 color-mix(in srgb,var(--line) 50%,transparent);border-radius:0}
+[data-layout=academic] article{max-width:75ch;margin:auto}
+[data-layout=academic] article h1{font-size:1.72rem;margin-top:18px}
+[data-layout=academic] article h2{font-size:1.3rem}
+[data-layout=academic] article h3{font-size:1.08rem}
+[data-layout=academic] pre{background:var(--panel);border-radius:0}
+[data-layout=academic] table{font-size:.93em}
+/* Modern: a crisp reference workspace, not generic card decoration. */
+:root[data-layout=modern][data-theme=light]{--bg:#fff;--panel:#f2f5f8;--rail:#f6f8fa;--line:#e0e5eb;--text:#17212b;--muted:#566574;--accent:#205ea5;--active:#e6effa;--header:#fcfdfe}
+:root[data-layout=modern][data-theme=dark]{--bg:#111820;--panel:#1b2631;--rail:#151f28;--line:#35414c;--text:#e7edf3;--muted:#adbbc9;--accent:#8ec4ff;--active:#20354a;--header:#141d26}
+:root[data-layout=modern][data-theme=contrast]{--rail:#000;--active:#151515;--header:#000}
+[data-layout=modern] .site-header{background:var(--header,var(--bg));padding-block:.75rem;border-bottom-color:var(--line)}
+[data-layout=modern] .brand{font-size:1.1rem;letter-spacing:-.02em}
+[data-layout=modern] .header-links{gap:1.15rem;font-size:.88rem}
+[data-layout=modern] .header-links a{color:var(--muted);text-decoration:none}
+[data-layout=modern] .header-links a:hover{color:var(--accent);text-decoration:underline}
+[data-layout=modern] .docs-layout{gap:32px}
+[data-layout=modern] .sidebar{background:var(--rail,var(--bg));border-right:0;border-radius:0 0 10px 10px;padding:14px 12px 22px}
+[data-layout=modern] .index-panel > summary,[data-layout=modern] .docs-search{background:var(--rail,var(--bg))}
+[data-layout=modern] .sidebar nav a{padding:.35rem .5rem;border-radius:5px;color:var(--muted)}
+[data-layout=modern] .sidebar nav a[aria-current]{border-inline-start:3px solid var(--accent);background:var(--active,var(--panel));color:var(--accent)}
+[data-layout=modern] .nav-group{font-size:.76rem;letter-spacing:.06em;margin:1.05rem .5rem .25rem}
+[data-layout=modern] .sidebar nav a:hover{background:var(--panel);text-decoration:none;color:var(--text)}
+[data-layout=modern] article{max-width:76ch;margin-inline:auto}
+[data-layout=modern] article h1{font-size:2.22rem;letter-spacing:-.035em;margin-top:25px}
+[data-layout=modern] article h2{font-size:1.45rem;border-top:none;border-bottom:1px solid var(--line);padding-bottom:.4rem;margin-top:2rem}
+[data-layout=modern] article h3{font-size:1.12rem}
+[data-layout=modern] .page-toc{border-left:1px solid var(--line);font-size:.84rem;color:var(--muted);padding-left:12px}
+[data-layout=modern] .page-toc a{color:var(--muted)}
+[data-layout=modern] .page-toc summary{font-size:.82rem;text-transform:uppercase;letter-spacing:.05em}
+[data-layout=modern] pre{border-radius:7px;background:var(--panel)}
+[data-layout=modern] th{background:var(--panel);padding:.45rem .6rem}
+[data-layout=modern] td{padding:.45rem .6rem}
+[data-layout=modern] .view-open,[data-layout=modern] .view-dialog button,[data-layout=modern] .docs-search button,[data-layout=modern] .docs-search input{border-radius:6px}
+[data-layout=modern] .view-popover{border-radius:9px}
+[data-layout=modern] footer{border-top:1px solid var(--line);background:var(--panel);padding:14px;margin-top:2.5rem;border-radius:6px}
+[data-large=true] .sidebar,[data-large=true] .page-toc{font-size:1.05rem}
+@media(max-width:1150px){[data-layout=modern] .docs-layout{gap:16px}}
+@media(max-width:800px){[data-layout=modern] .docs-layout{gap:0}[data-layout=modern] .sidebar{border-radius:0;padding:12px;}}
+@media print{.view-popover{display:none!important}}
+
+/* Native standards-based MathML from authored LaTeX; bundled original
+   Latin Modern Math font (GUST/LPPL) so typesetting is not OS-dependent. */
+@font-face {
+ font-family:"Latin Modern Math";
+ src:url("fonts/lm-math/latinmodern-math.otf") format("opentype");
+ font-style:normal;font-weight:400;font-display:swap;
+}
+math{font-family:"Latin Modern Math","Cambria Math",math;font-size:1.06em}
+.equation{display:block;max-width:100%;overflow-x:auto;overflow-y:visible;padding:4px 0}
+.equation math[display=block]{min-width:max-content;margin:6px auto}
+@media print{.equation{overflow:visible}}
+.math-tail{white-space:nowrap}
+
+
+/* V39: one rail, with chapter navigation and the active page's local headings.
+   Legacy chapter-index hashes remain visible and link directly to the article. */
+.sidebar .current-sections,.sidebar .chapter-list{margin:.3rem 0 .45rem .65rem;padding-left:.55rem;border-left:1px solid var(--line)}
+.sidebar .current-sections a{font-size:.86em;padding-block:.2rem}
+.sidebar .current-sections .level-3{margin-left:.45rem}
+.sidebar .current-sections .level-4,.sidebar .current-sections .level-5,.sidebar .current-sections .level-6{margin-left:.9rem}
+.sidebar nav .section-link[aria-current=location]{color:var(--accent);background:var(--panel);font-weight:600;border-inline-start:2px solid var(--accent)}
+.sidebar .chapter-branch>summary{cursor:pointer;color:var(--muted);padding:.25rem .35rem}
+.sidebar .chapter-branch>summary:hover{color:var(--accent)}
+.sidebar .chapter-list .nav-page>a{font-size:.9em}
+.chapter-breadcrumb{font: .86rem var(--ui);margin:1rem 0 0;color:var(--muted)}
+.chapter-alias{display:block;position:relative;height:0;scroll-margin-top:calc(var(--header-height,52px) + 18px)}
+article li:has(>.chapter-alias:target){outline:2px solid var(--accent);outline-offset:4px;background:var(--panel)}
+@media(max-width:800px){.sidebar .chapter-list,.sidebar .current-sections{margin-left:.5rem}.chapter-alias{scroll-margin-top:12px}}
+/* Match the teaching guides' compact hierarchical index: only the current group opens by default. */
+.sidebar .nav-disclosure{border-bottom:1px solid var(--line);padding:.35rem 0}
+.sidebar .nav-disclosure>summary.nav-group{cursor:pointer;margin:0;padding:.4rem .2rem;font-weight:650;color:var(--muted)}
+.sidebar .nav-disclosure[open]>summary.nav-group{color:var(--text)}
+.sidebar .nav-disclosure>ul{margin:.25rem 0 .5rem}
+@media(pointer:coarse){.sidebar .nav-disclosure>summary.nav-group{min-height:44px;align-content:center}}

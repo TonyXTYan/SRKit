@@ -1,0 +1,10 @@
+/* View-only facets: keep the page and card layout independent. */
+.learning-filters{display:block!important;min-width:0;max-width:100%;box-sizing:border-box;}
+.learning-hint{display:block;font-size:.8rem;font-weight:400;color:var(--soft,GrayText);margin:0 0 .4rem;line-height:1.4;white-space:normal;overflow-wrap:anywhere;}
+.learning-facet{border-bottom:1px solid var(--line,GrayText);padding:.15rem 0;}
+.learning-facet summary{cursor:pointer;max-width:100%;font:inherit;white-space:normal!important;overflow-wrap:anywhere;line-height:1.4;min-height:0!important;border:0!important;background:none!important;padding:.3rem 0!important;}
+.learning-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(9rem,100%),1fr));gap:.25rem .6rem;padding:.25rem 0 .5rem;}
+.learning-choices label{display:flex!important;align-items:flex-start!important;gap:.25rem!important;min-height:0!important;max-width:100%;min-width:0;white-space:normal!important;overflow-wrap:anywhere;}
+.learning-choices input{flex:none;margin-top:.18em!important;}
+.learning-classification{font-size:.8rem;line-height:1.4;color:var(--soft,GrayText);overflow-wrap:anywhere;margin-top:.25rem;}
+@media(any-pointer:coarse){.learning-facet summary{min-height:44px!important;display:list-item!important;align-content:center}.learning-choices label{min-height:44px!important;align-items:center!important}}

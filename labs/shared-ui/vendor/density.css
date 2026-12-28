@@ -1,0 +1,144 @@
+/* Density is a layout decision, independent of the physical model. Smaller desktop controls,
+ * normal text and focus rings, roomy touch targets. Original control DOM/events remain intact. */
+.pilot .pilot-intro{padding-block:9px 11px}
+.pilot .pilot-intro h1{font-size:clamp(1.6rem,3vw,2.25rem);line-height:1.13}
+.pilot .pilot-intro .lead{margin-top:4px}
+.pilot .pilot-intro .intro-note{margin-top:5px;line-height:1.35}
+.pilot .pilot-intro .figure-legend{margin-top:6px;padding-top:5px;line-height:1.35}
+.pilot .column .controls,.pilot .numbers,.pilot .tools{container-type:inline-size}
+.pilot .panel.column>.controls,.pilot .panel.column>.numbers,.pilot .panel.column>.tools{min-width:0}
+.pilot .groups{flex-wrap:wrap}
+.pilot .groups button{flex:1 1 auto}
+.pilot .group[hidden],.pilot .controls [hidden]{display:none!important}
+.pilot .bench .line,.pilot .bench .rows .line{flex-wrap:wrap}
+.pilot .bench .name{min-width:5ch}
+.pilot .slide output{white-space:normal;text-align:right;min-width:0}
+.pilot .slide>small{grid-column:1/-1}
+.pilot .slide .exact{min-width:0;justify-content:flex-end;flex-wrap:wrap}
+.pilot .slide .exact input{max-width:100%}
+.pilot .pilot-nav select{max-width:100%}
+.pilot .controls :focus-visible,.pilot .bench :focus-visible{outline-offset:2px}
+.pilot .controls .choice label{max-width:100%}
+@media(pointer:fine){
+  .pilot{--control-height:28px;--control-label:14px;--control-gap:6px;--control-x:7px;--slider-height:19px}
+  [data-layout=plain] .pilot{--control-height:24px;--control-label:14px;--control-gap:4px;--control-x:5px;--slider-height:17px}
+  [data-layout=workbench] .pilot,[data-layout=blueprint] .pilot{--control-height:25px;--control-gap:5px;--control-x:7px;--slider-height:18px}
+  [data-layout=editorial] .pilot{--control-height:30px;--control-gap:7px;--slider-height:21px}
+  .pilot .panel.column,.pilot .column,.pilot .controls,.pilot .column .controls,.pilot .group{gap:var(--control-gap)}
+  .pilot .controls,.pilot .group{align-content:start}
+  .pilot .group{padding:4px 4px 5px 0}
+  .pilot .groups button{min-height:var(--control-height);padding:2px 6px;font-size:var(--control-label);line-height:1.2}
+  .pilot .controls .pick{gap:3px;font-size:var(--control-label)}
+  .pilot .controls .pick select,.pilot .controls>select,.pilot .bench select,.pilot .beside select{min-height:var(--control-height);font-size:var(--control-label);padding:2px var(--control-x)}
+  .pilot .column .choice{gap:4px}
+  .pilot .column .choice legend,.pilot .column .slide,.pilot .stay{font-size:var(--control-label);line-height:1.25}
+  .pilot .column .choice:not(.looks) label > span{min-height:var(--control-height);padding:2px var(--control-x);font-size:var(--control-label);line-height:1.15}
+  .pilot .column .choice.looks span{padding:3px 2px 4px;font-size:12px;min-height:0}
+  .pilot .column .looks canvas{width:48px}
+  .pilot .column .slide input[type=range],.pilot .slide input[type=range]{height:var(--slider-height)}
+  .pilot .slide input[type=range]::-webkit-slider-thumb{width:15px;height:15px;margin-top:-6px}
+  .pilot .slide input[type=range]::-moz-range-thumb{width:15px;height:15px}
+  .pilot .slide .exact input,.pilot .stay .exact input,.pilot .bench .exact input{height:var(--control-height);font-size:var(--control-label);padding-inline:4px}
+  .pilot .stay,.pilot .stay label{min-height:var(--control-height);gap:4px}
+  .pilot .column .buttons button,.pilot .beside button,.pilot .bench button,.pilot .stage .qmkit-buttons button{min-height:var(--control-height);font-size:var(--control-label);padding:2px var(--control-x)}
+  .pilot .stage .qmkit-buttons button.qmkit-sound{width:var(--control-height);padding:0}
+  .pilot .qmkit-sound svg{width:19px;height:19px}
+  .pilot .qmkit-buttons{gap:5px}
+  .pilot .bench{gap:9px}
+  .pilot .bench .rows{gap:4px}
+  .pilot .bench .line{gap:3px 6px;margin-top:4px}
+  .pilot .bench .exact button,.pilot .bench .out-of{width:var(--control-height);padding:0}
+  .pilot .bench .force{gap:3px;padding-bottom:5px}
+  .pilot .bench .chips{gap:4px}
+  .pilot .bench .chips button{min-width:var(--control-height);padding:2px 6px;font-size:15px}
+  .pilot .bench .sheet{gap:10px}
+  .pilot .numbers{font-size:14px}
+  .pilot .numbers dl{margin-top:4px}
+  .pilot .numbers dl>div{padding:3px 0;gap:2px 10px}
+  .pilot .numbers .figure b{font-size:1.7rem}
+  .pilot .under{margin-top:8px;line-height:1.45}
+  .pilot .under p{margin-top:5px}
+  .pilot .advanced summary,.pilot .saving summary{padding-block:5px}
+  .pilot .pilot-export-adapter{margin:7px 0;padding:6px 0}
+  .pilot .pilot-export-adapter button{min-height:var(--control-height)}
+  .pilot .controls small{font-size:12px;line-height:1.2}
+  .pilot .beside{padding-block:9px 16px}
+  /* Native form widgets instead of fat pill controls in academic HTML mode. Retain inline picture choices. */
+  [data-layout=plain] .pilot .column .choice:not(.looks):not(.each) label{display:inline-flex;align-items:center;gap:3px;min-height:24px;padding:0 2px}
+  [data-layout=plain] .pilot .column .choice:not(.looks):not(.each) input{position:static;opacity:1;inset:auto;width:auto;height:auto;margin:0;accent-color:var(--ink)}
+  [data-layout=plain] .pilot .column .choice:not(.looks):not(.each) span,[data-layout=plain] .pilot .column .choice:not(.looks):not(.each) input:checked+span{display:inline;min-height:0;padding:0;border:0;background:transparent;color:var(--ink);line-height:1.15;white-space:normal}
+  [data-layout=plain] .pilot .column .choice:not(.looks):not(.each) input:focus-visible+span{outline:1px dotted var(--ink);outline-offset:2px}
+  [data-layout=plain] .pilot .column .controls{font-family:var(--academic-font)}
+  [data-layout=plain] .pilot .controls select,[data-layout=plain] .pilot .controls button,[data-layout=plain] .pilot .bench select,[data-layout=plain] .pilot .bench button{font:menu;min-height:var(--control-height);padding:1px 5px}
+  [data-layout=plain] .pilot .column .choice.looks span{font:12px/1.2 var(--academic-font)}
+  [data-layout=plain] .pilot .groups{border-bottom:1px solid var(--line);gap:2px}
+  [data-layout=plain] .pilot .groups button{border:1px solid var(--edge);background:var(--academic-button);color:var(--ink);font-weight:400}
+  [data-layout=plain] .pilot .groups button[aria-selected=true]{background:var(--paper);font-weight:bold;border-bottom:2px solid var(--ink)}
+  [data-layout=plain] .pilot .numbers .figure b{font:bold 1.4rem var(--academic-font)}
+  [data-layout=plain] .pilot .slide input[type=range]{height:17px}
+  [data-layout=plain] .pilot #demo .demo .panel.column>.controls,[data-layout=plain] .pilot #demo .demo .panel.column>.numbers{padding:7px}
+}
+@container (min-width:340px){
+  @media(pointer:fine){
+    /* One parameter per row: label, slider and value in the same visual line. */
+    .pilot .column .slide{grid-template-columns:minmax(100px,1.1fr) minmax(68px,1fr) minmax(42px,auto);align-items:center;column-gap:7px}
+    .pilot .column .slide>span:first-child{grid-column:1;grid-row:1;overflow-wrap:anywhere}
+    .pilot .column .slide>output,.pilot .column .slide>.exact{grid-column:3;grid-row:1;justify-self:end}
+    .pilot .column .slide>input[type=range]{grid-column:2;grid-row:1;width:100%;min-width:0}
+    .pilot .column .slide>small{grid-column:1/-1;grid-row:auto}
+    .pilot .column .slide:has(.exact){grid-template-columns:minmax(95px,1fr) minmax(60px,1fr) minmax(80px,auto)}
+    .pilot .column .slide .exact input{width:4.5em}
+    .pilot .column .slide .exact span{min-width:0;font-size:12px}
+  }
+}
+@media(min-width:1000px) and (pointer:fine){
+  /* Plain and densest workbench skins use the width for controls, instead of a single narrow strip alongside
+     a huge drawing. Keep the live picture in view; long custom instruments still scroll naturally. */
+  [data-layout=plain] .pilot .demo.split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(360px,.85fr);gap:12px;max-width:1500px;align-items:start}
+  [data-layout=plain] .pilot .demo .stage{position:sticky;top:8px;height:clamp(360px,calc(100svh - 145px),700px)}
+  /* A bare HTML skin still needs breathing room inside its scroll rail. */
+  [data-layout=plain] .pilot:not(.detached-panel) .demo.split>.beside{box-sizing:border-box;padding:10px 12px 16px}
+  [data-layout=plain] .pilot .panel.column{grid-template-columns:1fr;gap:8px}
+  [data-layout=plain] .pilot .panel.column.grouped{display:grid;height:auto;grid-template-columns:1fr}
+  [data-layout=plain] .pilot .panel.column.grouped .controls{display:grid;min-height:0}
+  [data-layout=plain] .pilot .panel.column.grouped .group{min-height:0;overflow:visible}
+  [data-layout=workbench] .pilot .split>.beside{width:clamp(370px,32vw,490px);padding:9px 13px}
+  [data-layout=blueprint] .pilot .demo.split{grid-template-columns:minmax(0,1.45fr) minmax(370px,1fr);gap:12px}
+  [data-layout=blueprint] .pilot .panel.column>.controls,[data-layout=blueprint] .pilot .panel.column>.numbers{padding:9px}
+  .pilot[data-complex=true] .panel.column.grouped{height:auto;min-height:0;display:grid;grid-template-columns:1fr}
+  .pilot[data-complex=true] .panel.column.grouped .controls{display:grid;min-height:0}
+  .pilot[data-complex=true] .panel.column.grouped .group{overflow:visible;min-height:0}
+  [data-layout=native] .pilot[data-complex=true]{--side:clamp(380px,33vw,480px)}
+  [data-layout=editorial] .pilot[data-complex=true] .pilot-intro{max-width:1250px}
+  [data-layout=editorial] .pilot[data-complex=true] .demo.split{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(340px,1fr);gap:18px;max-width:1250px;align-items:start}
+  [data-layout=editorial] .pilot[data-complex=true] .split>.stage{position:sticky;top:var(--head);height:clamp(390px,65svh,680px)}
+  [data-layout=editorial] .pilot[data-complex=true] .beside{padding:0}
+  [data-layout=editorial] .pilot[data-complex=true] .panel.column{grid-template-columns:1fr;gap:10px}
+  [data-layout=editorial] .pilot[data-complex=true] .under{margin:12px auto;font-size:1rem}
+}
+@media(pointer:coarse),(any-pointer:coarse){
+  .pilot .column .choice:not(.looks) label > span,.pilot .column .buttons button,.pilot .groups button,.pilot .beside select,.pilot .bench button,.pilot .choice.each legend button,.pilot .stage .qmkit-buttons button{min-height:44px!important}
+  .pilot .column .slide input[type=range],.pilot .slide .exact input,.pilot .stay .exact input{height:44px!important}
+  .pilot .beside select,.pilot .slide .exact input,.pilot .stay .exact input{font-size:16px!important}
+  .pilot .groups button{padding:4px 8px}
+  .pilot .column .controls,.pilot .column .group{gap:9px}
+}
+@media(max-width:650px){.pilot .pilot-intro h1{font-size:1.5rem}.pilot .pilot-intro .figure-legend{font-size:13px}.pilot .pilot-intro .intro-note{overflow-wrap:anywhere}.pilot .pilot-nav,.pilot .pilot-options{max-width:100%}.pilot .controls .choice.each .each-of{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}.pilot .bench .exact{flex-wrap:wrap}}
+
+/* Expanded grouped controls keep original bindings and panel state. */
+.pilot .group-controls-toggle{justify-self:start;display:inline-flex;align-items:center;gap:5px;font-size:13px}
+.pilot .groups[hidden],.pilot .group-heading-inline[hidden]{display:none!important}
+.pilot .controls .group-heading-inline{font:600 13px/1.3 var(--sans);margin:4px 0 0;padding:3px 0 0;border-top:1px solid var(--line)}
+[data-layout=plain] .pilot .controls .group-heading-inline{font:bold 15px/1.2 var(--academic-font)}
+.pilot .controls.groups-expanded .group{overflow:visible!important;min-height:0;flex:auto}
+.pilot .controls.groups-expanded{min-height:0;flex:auto}
+.pilot .panel.grouped:has(.groups-expanded){height:auto!important;min-height:0}
+[data-layout=plain] .pilot .pilot-options{margin-left:12px}
+@media(any-pointer:coarse){.pilot .group-controls-toggle{min-height:44px!important}.pilot .stage .qmkit-buttons button.qmkit-sound{width:44px!important;padding:0!important}.pilot .bench .exact button,.pilot .bench .out-of{width:44px!important;padding:0!important}.pilot .choice.each .each-of label>span{min-width:44px!important}.pilot .stay label{min-height:44px!important}}
+
+/* A single, horizontally scrollable plot mode rail on small viewports. Keep native controls reachable. */
+@media(max-width:650px){
+ .pilot .stage .qmkit-tools[data-canonical-view]:not(.qmkit-shelves){flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;pointer-events:auto;scrollbar-width:thin;gap:4px;padding:2px 3px;align-items:center}
+ .pilot .stage .qmkit-tools[data-canonical-view]:not(.qmkit-shelves)>button{flex:0 0 auto;white-space:nowrap;outline-offset:-2px}
+}
+@media(max-width:650px){[data-layout=plain] .pilot .pilot-options{margin-left:0}.pilot .pilot-options label{width:auto;max-width:100%;flex:1 1 auto}.pilot .pilot-options select{max-width:100%}}

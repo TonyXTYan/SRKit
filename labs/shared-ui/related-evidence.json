@@ -1,0 +1,386 @@
+{
+  "twins": [
+    {
+      "kit": "SRKit",
+      "title": "The light clock",
+      "href": "../clock/"
+    },
+    {
+      "kit": "SRKit",
+      "title": "Out of light's reach",
+      "href": "../horizon/"
+    },
+    {
+      "kit": "SRKit",
+      "title": "The clock in orbit",
+      "href": "../orbiter/"
+    },
+    {
+      "kit": "QMKit",
+      "title": "Reference frames",
+      "href": "https://tonyxtyan.github.io/QMKit/demo/reference-frames/"
+    }
+  ],
+  "flyby": [
+    {
+      "kit": "SRKit",
+      "title": "The pole in the barn",
+      "href": "../barn/"
+    },
+    {
+      "kit": "SRKit",
+      "title": "The sky at nearly the speed of light",
+      "href": "../sky/"
+    },
+    {
+      "kit": "SRKit",
+      "title": "Faster than light, to look at",
+      "href": "../jets/"
+    }
+  ],
+  "barn": [
+    {
+      "kit": "SRKit",
+      "title": "Lightning and the train",
+      "href": "../train/"
+    },
+    {
+      "kit": "SRKit",
+      "title": "Bell's spaceships",
+      "href": "../bell/"
+    },
+    {
+      "kit": "SRKit",
+      "title": "The light clock",
+      "href": "../clock/"
+    }
+  ],
+  "train": [
+    {
+      "kit": "SRKit",
+      "title": "Whose now is it?",
+      "href": "../diagram/"
+    },
+    {
+      "kit": "SRKit",
+      "title": "The pole in the barn",
+      "href": "../barn/"
+    },
+    {
+      "kit": "SRKit",
+      "title": "The light clock",
+      "href": "../clock/"
+    }
+  ],
+  "clock": [
+    {
+      "kit": "SRKit",
+      "title": "Twin paradox",
+      "href": "../twins/"
+    },
+    {
+      "kit": "SRKit",
+      "title": "Muons that reach the ground",
+      "href": "../muons/"
+    },
+    {
+      "kit": "SRKit",
+      "title": "Lightning and the train",
+      "href": "../train/"
+    }
+  ],
+  "bell": [
+    {
+      "kit": "SRKit",
+      "title": "The pole in the barn",
+      "href": "../barn/"
+    },
+    {
+      "kit": "SRKit",
+      "title": "Out of light's reach",
+      "href": "../horizon/"
+    },
+    {
+      "kit": "SRKit",
+      "title": "Twin paradox",
+      "href": "../twins/"
+    }
+  ],
+  "diagram": [
+    {
+      "kit": "SRKit",
+      "title": "Lightning and the train",
+      "href": "../train/"
+    },
+    {
+      "kit": "SRKit",
+      "title": "Twin paradox",
+      "href": "../twins/"
+    },
+    {
+      "kit": "QMKit",
+      "title": "A quantum field",
+      "href": "https://tonyxtyan.github.io/QMKit/demo/quantum-field/"
+    }
+  ],
+  "speeds": [
+    {
+      "kit": "SRKit",
+      "title": "Turned without turning",
+      "href": "../turn/"
+    },
+    {
+      "kit": "SRKit",
+      "title": "Faster than light, to look at",
+      "href": "../jets/"
+    },
+    {
+      "kit": "SRKit",
+      "title": "Billiards near the speed of light",
+      "href": "../billiards/"
+    }
+  ],
+  "turn": [
+    {
+      "kit": "SRKit",
+      "title": "Adding speeds",
+      "href": "../speeds/"
+    },
+    {
+      "kit": "QMKit",
+      "title": "Bloch sphere",
+      "href": "https://tonyxtyan.github.io/QMKit/demo/bloch/"
+    }
+  ],
+  "horizon": [
+    {
+      "kit": "SRKit",
+      "title": "Bell's spaceships",
+      "href": "../bell/"
+    },
+    {
+      "kit": "SRKit",
+      "title": "Twin paradox",
+      "href": "../twins/"
+    },
+    {
+      "kit": "GRKit",
+      "title": "Black hole orbits",
+      "href": "https://tonyxtyan.github.io/GRKit/lab/orbits/"
+    }
+  ],
+  "sky": [
+    {
+      "kit": "SRKit",
+      "title": "A die at nearly the speed of light",
+      "href": "../flyby/"
+    },
+    {
+      "kit": "SRKit",
+      "title": "A star that bends light",
+      "href": "../lens/"
+    },
+    {
+      "kit": "QMKit",
+      "title": "Name that star",
+      "href": "https://tonyxtyan.github.io/QMKit/demo/starlight/"
+    }
+  ],
+  "jets": [
+    {
+      "kit": "SRKit",
+      "title": "Adding speeds",
+      "href": "../speeds/"
+    },
+    {
+      "kit": "SRKit",
+      "title": "The sky at nearly the speed of light",
+      "href": "../sky/"
+    },
+    {
+      "kit": "SRKit",
+      "title": "Hail a ship with light",
+      "href": "../hail/"
+    }
+  ],
+  "muons": [
+    {
+      "kit": "SRKit",
+      "title": "The light clock",
+      "href": "../clock/"
+    },
+    {
+      "kit": "SRKit",
+      "title": "The pole in the barn",
+      "href": "../barn/"
+    },
+    {
+      "kit": "SRKit",
+      "title": "Twin paradox",
+      "href": "../twins/"
+    }
+  ],
+  "ring": [
+    {
+      "kit": "SRKit",
+      "title": "Lightning and the train",
+      "href": "../train/"
+    },
+    {
+      "kit": "SRKit",
+      "title": "The clock in orbit",
+      "href": "../orbiter/"
+    },
+    {
+      "kit": "QMKit",
+      "title": "Close the interferometer",
+      "href": "https://tonyxtyan.github.io/QMKit/demo/interferometer/"
+    },
+    {
+      "kit": "QMKit",
+      "title": "Aharonov–Bohm effect",
+      "href": "https://tonyxtyan.github.io/QMKit/demo/aharonov-bohm/"
+    }
+  ],
+  "billiards": [
+    {
+      "kit": "SRKit",
+      "title": "Adding speeds",
+      "href": "../speeds/"
+    },
+    {
+      "kit": "QMKit",
+      "title": "Quantum pool",
+      "href": "https://tonyxtyan.github.io/QMKit/demo/pool/"
+    },
+    {
+      "kit": "QMKit",
+      "title": "Noether's lab",
+      "href": "https://tonyxtyan.github.io/QMKit/demo/noether/"
+    }
+  ],
+  "bend": [
+    {
+      "kit": "SRKit",
+      "title": "A star that bends light",
+      "href": "../lens/"
+    },
+    {
+      "kit": "SRKit",
+      "title": "The late radar echo",
+      "href": "../radar/"
+    },
+    {
+      "kit": "GRKit",
+      "title": "A black hole lens",
+      "href": "https://tonyxtyan.github.io/GRKit/lab/lens/"
+    }
+  ],
+  "lens": [
+    {
+      "kit": "SRKit",
+      "title": "Starlight past a star",
+      "href": "../bend/"
+    },
+    {
+      "kit": "SRKit",
+      "title": "The sky at nearly the speed of light",
+      "href": "../sky/"
+    },
+    {
+      "kit": "GRKit",
+      "title": "A black hole lens",
+      "href": "https://tonyxtyan.github.io/GRKit/lab/lens/"
+    }
+  ],
+  "radar": [
+    {
+      "kit": "SRKit",
+      "title": "Starlight past a star",
+      "href": "../bend/"
+    },
+    {
+      "kit": "SRKit",
+      "title": "The clock in orbit",
+      "href": "../orbiter/"
+    },
+    {
+      "kit": "GRKit",
+      "title": "A black hole lens",
+      "href": "https://tonyxtyan.github.io/GRKit/lab/lens/"
+    }
+  ],
+  "orbiter": [
+    {
+      "kit": "SRKit",
+      "title": "The light clock",
+      "href": "../clock/"
+    },
+    {
+      "kit": "SRKit",
+      "title": "The late radar echo",
+      "href": "../radar/"
+    },
+    {
+      "kit": "GRKit",
+      "title": "Black hole orbits",
+      "href": "https://tonyxtyan.github.io/GRKit/lab/orbits/"
+    },
+    {
+      "kit": "QMKit",
+      "title": "Reference frames",
+      "href": "https://tonyxtyan.github.io/QMKit/demo/reference-frames/"
+    }
+  ],
+  "orbit": [
+    {
+      "kit": "SRKit",
+      "title": "Pulled to where it was",
+      "href": "../laplace/"
+    },
+    {
+      "kit": "SRKit",
+      "title": "Starlight past a star",
+      "href": "../bend/"
+    },
+    {
+      "kit": "GRKit",
+      "title": "Black hole orbits",
+      "href": "https://tonyxtyan.github.io/GRKit/lab/orbits/"
+    }
+  ],
+  "laplace": [
+    {
+      "kit": "SRKit",
+      "title": "The orbit that never closes",
+      "href": "../orbit/"
+    },
+    {
+      "kit": "GRKit",
+      "title": "Two black holes merge",
+      "href": "https://tonyxtyan.github.io/GRKit/lab/merger/"
+    },
+    {
+      "kit": "GRKit",
+      "title": "Draw a gravitational wave",
+      "href": "https://tonyxtyan.github.io/GRKit/lab/message/"
+    }
+  ],
+  "hail": [
+    {
+      "kit": "SRKit",
+      "title": "Faster than light, to look at",
+      "href": "../jets/"
+    },
+    {
+      "kit": "SRKit",
+      "title": "The late radar echo",
+      "href": "../radar/"
+    },
+    {
+      "kit": "SRKit",
+      "title": "Whose now is it?",
+      "href": "../diagram/"
+    }
+  ]
+}

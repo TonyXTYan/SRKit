@@ -1,0 +1,42 @@
+@import url("./catalogue-tiles.css");
+/* The native SRKit front page retains its live previews, calculator, clips and
+   documentation. Layout and appearance are only presentation choices. */
+:root{--serif:Optima,"Optima Nova","CMU Sans Serif",system-ui,sans-serif}
+:root[data-contrast=true]{color-scheme:dark;--paper:#000;--ink:#fff;--text:#fff;--strong:#fff;--soft:#eee;--line:#777;--well:#111;--edge:#bbb;--panel:#111}
+.shared-ui-choices{display:flex;gap:.8rem;flex-wrap:wrap;margin:.8rem 0;align-items:center}
+.shared-ui-choices label{display:flex;gap:.35rem;align-items:center;font:14px system-ui,sans-serif}
+.shared-ui-choices select{color:var(--ink);background:var(--paper);border:1px solid var(--edge);padding:5px;min-height:32px;font:inherit}
+.shared-ui-scope{font-size:.9rem;color:var(--soft)}
+.pilot-tag{display:inline-block;color:var(--soft);font:12px system-ui,sans-serif}
+[data-shared-catalogue=true] .look{display:none}
+@media(pointer:coarse){.shared-ui-choices select{min-height:44px}}
+
+/* SRKit has a compact, intentionally text-led introduction. The native Doppler
+   strip remains inline in the scientific description, not a hero illustration. */
+header.top.sr-intro{
+ display:grid;grid-template-columns:max-content minmax(0,1fr);
+ grid-template-areas:"title description" "controls motion" "scope scope";
+ padding-block:18px 12px;gap:8px 24px;align-items:center;
+ min-height:0;
+}
+.sr-intro h1{grid-area:title;white-space:normal}
+.sr-intro-description{grid-area:description;max-width:74ch;overflow-wrap:break-word}
+.sr-intro .shared-ui-choices{grid-area:controls;margin:0}
+.sr-intro .shared-ui-scope{grid-area:scope;margin:0;max-width:none}
+.sr-intro .motion{grid-area:motion;justify-self:end;white-space:normal}
+.sr-intro .shift{max-width:100%;vertical-align:baseline}
+@media(max-width:700px){
+ header.top.sr-intro{grid-template-columns:minmax(0,1fr);grid-template-areas:"title" "description" "controls" "motion" "scope";gap:8px;padding-block:12px;}
+ .sr-intro .motion{justify-self:start}
+ .sr-intro .shared-ui-choices label{min-width:0;white-space:normal;flex-wrap:wrap}
+ .sr-intro .shared-ui-choices select{max-width:100%}
+}
+
+/* Keep the native introduction's title and explanation; browsing controls move
+   next to the catalogue search. */
+:root[data-shared-catalogue=true] header.top.sr-intro{grid-template-areas:"title description" "scope scope"}
+:root[data-shared-catalogue=true] :is(.native-browse,.native-catalogue-results){max-width:1500px;margin-inline:auto;padding-inline:var(--gutter);box-sizing:border-box}
+@media(max-width:700px){:root[data-shared-catalogue=true] header.top.sr-intro{grid-template-areas:"title" "description" "scope"}}
+
+/* The native topic preface remains available before JS, but the live catalogue supplies its own headings and caveats. */
+:root[data-shared-catalogue=true] .kit-unified #labs>:is(.native-static-topic-heading,.native-static-topic-description){display:none}

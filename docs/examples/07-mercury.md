@@ -12,7 +12,11 @@ There is no metric, no horizon and no light bending; closed-form Schwarzschild a
 
 For a two-body orbit with semi-major axis *a* and eccentricity *e*, the 1PN terms turn the periapsis by
 
-Δϖ = 6π GM / (c² *a* (1 − *e*²)) per orbit (Einstein 1915),
+$$
+\Delta\varpi=\frac{6\pi GM}{c^2a(1-e^2)}
+$$
+
+per orbit (Einstein 1915),
 
 5.02 × 10⁻⁷ rad for Mercury, or 42.98″ over the 415.2 orbits in a Julian century. Here the turn is measured,
 not evaluated: integrate the Sun–Mercury pair with the EIH forces for ten orbits and compare the osculating
@@ -51,9 +55,9 @@ In Rust: `srkit_gravity::System` with `Order::OnePn`; `crates/srkit-gravity/test
 ## Gravity at the speed of light
 
 Pull each body toward the other's *retarded* position, the point the other occupied a light-travel time ago.
-In a circular binary that point lags by an angle *v*/*c* behind the true position, so the pull gains a
-component along the velocity of size (*v*/*c*) × (the Newtonian pull). Over one orbit that tangential force does
-work 2π*r* × (*v*/*c*) *F* per body, which is 4π *v*/*c* of the binding energy: the orbit unbinds. Laplace used
+In a circular binary that point lags by an angle $v/c$ behind the true position, so the pull gains a
+component along the velocity of size $(v/c)$ × (the Newtonian pull). Over one orbit that tangential force does
+work $2\pi r\times(v/c)F$ per body, which is $4\pi v/c$ of the binding energy: the orbit unbinds. Laplace used
 this argument (Mécanique céleste, 1805) to conclude that gravity must travel millions of times faster than light.
 
 ```js
@@ -78,9 +82,9 @@ stable.free();
 
 The fix, `propagation: 'extrapolated'`, is Carlip's (2000): the field points at the source's position
 extrapolated from its retarded position, velocity and acceleration. In general relativity this cancellation
-comes from the field equations; here it is imposed, and the measured residual is about 29 (*v*/*c*)⁵ of the
-binding energy per orbit, 9 × 10⁻⁶ at *v*/*c* = 0.05. A kick to one body still reaches the other only after
-*r*/*c* in both delayed modes.
+comes from the field equations; here it is imposed, and the measured residual is about $29(v/c)^5$ of the
+binding energy per orbit, 9 × 10⁻⁶ at $v/c=0.05$. A kick to one body still reaches the other only after
+$r/c$ in both delayed modes.
 
 | Row | Oracle | SRKit |
 | --- | --- | --- |

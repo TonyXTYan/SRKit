@@ -1,0 +1,32 @@
+/* Compact kit landing pages: one introduction, two rows, no duplicate catalogue. */
+.kit-home-v45{--home-content-width:1100px;--home-gap:clamp(.75rem,1.4vw,1.2rem)}
+.kit-home-v45 .kit-site-nav{max-width:var(--home-content-width);box-sizing:border-box;margin-inline:auto;padding-inline:1rem}
+.kit-home-v45 .compact-home-content{max-width:var(--home-content-width);margin-inline:auto;padding:clamp(.9rem,2.7vw,2rem) 1rem 1.4rem;box-sizing:border-box}
+.kit-home-v45 .compact-intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,min(44%,24rem));align-items:center;gap:clamp(.75rem,3vw,2.5rem);padding:0 0 1.1rem;margin:0}
+.kit-home-v45 .compact-intro h1{font:500 clamp(2rem,3.5vw,3.35rem)/1.08 Optima,"CMU Sans Serif",system-ui,sans-serif;letter-spacing:normal;margin:0 0 .4rem}
+.kit-home-v45 .compact-intro p{font-size:1rem;line-height:1.5;max-width:58ch;margin:.4rem 0;color:var(--soft,inherit)}
+.kit-home-v45 .compact-intro-art{min-width:0;max-width:24rem;width:100%;justify-self:end;margin:0}
+.kit-home-v45 .compact-intro-art :is(img,video,canvas){display:block;max-width:100%;height:auto}
+.kit-home-v45 .compact-row{margin:0;padding:1rem 0;border-top:1px solid var(--edge,var(--line,#888));min-width:0}
+.kit-home-v45 .compact-row-heading{display:flex;align-items:baseline;justify-content:space-between;gap:.3rem 1rem;flex-wrap:wrap;margin:0 0 .7rem}
+.kit-home-v45 .compact-row-heading h2{font:600 1.18rem/1.35 Optima,"CMU Sans Serif",system-ui,sans-serif;margin:0;padding:0;color:var(--strong,var(--ink))}
+.kit-home-v45 .compact-row-heading a{font:.9rem/1.4 system-ui,sans-serif;margin:0}
+.kit-home-v45 .compact-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--home-gap);list-style:none;margin:0;padding:0;min-width:0}
+.kit-home-v45 .compact-grid li{min-width:0;position:relative}
+.kit-home-v45 .compact-grid a{display:block;color:var(--ink,inherit);text-decoration:none;min-width:0}
+.kit-home-v45 .compact-grid a:hover{text-decoration:underline;text-underline-offset:.2em}
+.kit-home-v45 .compact-grid a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.kit-home-v45 .compact-grid .picture{display:block;position:relative;width:100%;aspect-ratio:8/5;overflow:hidden;border:1px solid var(--edge,var(--line,#888));border-radius:var(--corner,5px);box-sizing:border-box;margin:0}
+.kit-home-v45 .compact-grid .picture :is(img,video){position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.kit-home-v45 .compact-grid :is(b,h3){font:600 1rem/1.35 Optima,"CMU Sans Serif",system-ui,sans-serif;margin:.3rem 0 0;display:block;overflow-wrap:break-word;color:var(--strong,var(--ink))}
+.kit-home-v45 .compact-grid p,.kit-home-v45 .compact-grid .compact-detail{font-size:.88rem;line-height:1.35;margin:.2rem 0 0;color:var(--soft,inherit)}
+.kit-home-v45 .compact-backends li{border-inline-start:1px solid var(--edge,var(--line,#888));padding-inline-start:.75rem}
+.kit-home-v45 .compact-backends li:first-child{border:0;padding-inline-start:0}
+.kit-home-v45 .compact-footer{display:flex;flex-wrap:wrap;gap:.5rem 1rem;border-top:1px solid var(--edge,var(--line,#888));margin:0;padding:.8rem 0 0;font-size:.86rem;color:var(--soft,inherit)}
+:root[data-layout=plain] .kit-home-v45 .compact-intro h1{font:500 clamp(1.85rem,3vw,2.6rem)/1.1 "CMU Serif",Georgia,serif}
+:root[data-layout=plain] .kit-home-v45 .compact-row-heading h2{font:600 1.2rem/1.35 "CMU Serif",Georgia,serif}
+:root[data-layout=plain] .kit-home-v45 .compact-grid .picture{border-radius:0}
+:root[data-layout=plain] .kit-home-v45 .compact-grid a{text-decoration:underline;color:var(--kit-link,LinkText)}
+@media(max-width:680px){.kit-home-v45 .compact-intro{grid-template-columns:minmax(0,1fr);gap:.7rem}.kit-home-v45 .compact-intro-art{justify-self:start;max-width:20rem}.kit-home-v45 .compact-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.kit-home-v45 .compact-backends{grid-template-columns:minmax(0,1fr)}.kit-home-v45 .compact-backends li{border-inline-start:0;border-top:1px solid var(--edge,var(--line,#888));padding:.55rem 0}.kit-home-v45 .compact-backends li:first-child{padding-top:0}}
+@media(max-width:390px){.kit-home-v45 .compact-grid{grid-template-columns:minmax(0,1fr)}}
+@media(pointer:coarse){.kit-home-v45 :is(.compact-row-heading a,.compact-row-heading .motion,#intro .over button){display:inline-flex;min-height:44px;align-items:center;box-sizing:border-box}}

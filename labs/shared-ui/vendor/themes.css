@@ -1,0 +1,519 @@
+/* Academic HTML retains standard document typography and native controls in both colour modes. */
+:root[data-layout=plain][data-theme=light]{color-scheme:light;--paper:#ffffff;--ink:#000000;--text:#151515;--soft:#333333;--strong:#000000;--edge:#888888;--line:#aaaaaa;--well:#f4f4f4;--panel:#f4f4f4;--code:#eeeeee;--mid:#777777;--trough:#cccccc;--veil:rgba(255,255,255,.9);--academic-link:#0000ee;--academic-visited:#551a8b;--academic-button:#f0f0f0;--corner:0px}
+:root[data-layout=plain][data-theme=dark]{color-scheme:dark;--paper:#111111;--ink:#eeeeee;--text:#e4e4e4;--soft:#c2c2c2;--strong:#ffffff;--edge:#8f8f8f;--line:#4c4c4c;--well:#1c1c1c;--panel:#1c1c1c;--code:#262626;--mid:#999999;--trough:#3c3c3c;--veil:rgba(17,17,17,.9);--academic-link:#90b8ff;--academic-visited:#d7a9ff;--academic-button:#252525;--corner:0px}
+:root[data-layout=plain][data-contrast=true]{--paper:#000;--ink:#fff;--text:#fff;--soft:#eee;--edge:#bbb;--line:#777;--well:#111;--panel:#111;--academic-link:#a9d6ff;--academic-visited:#e4c7ff;--academic-button:#111}
+/* Shared skin only. Lab model, state, inputs, renderer and quantitative readings stay native. */
+:root[data-contrast=true]{color-scheme:dark;--paper:#000;--ink:#fff;--strong:#fff;--text:#fff;--soft:#eee;--line:#777;--well:#111;--edge:#bbb;--panel:#111;--veil:rgba(0,0,0,.85)}
+:root[data-layout=editorial]{color-scheme:light;--paper:#f8f6ef;--ink:#242722;--strong:#181b17;--text:#343b33;--soft:#50584e;--line:#d5d7cc;--well:#eeeee5;--edge:#7c837a;--panel:#f0eee5;--code:#e8e8dd;--mid:#8e9788;--trough:#d5d7cc;--veil:rgba(248,246,239,.83);--corner:2px}
+:root[data-layout=blueprint]{color-scheme:dark;--paper:#0e1b29;--ink:#e8f1f5;--strong:#f5fafb;--text:#dae4ea;--soft:#a1bccb;--line:#324d5f;--well:#162a3a;--edge:#62889d;--panel:#162a3a;--code:#20394a;--mid:#718e9f;--trough:#324d5f;--veil:rgba(14,27,41,.85);--corner:0px}
+[data-layout=editorial] body {font-family:Georgia,var(--academic-font);}
+[data-layout=editorial] .head{font-family:var(--sans);border-bottom:2px solid var(--ink)}
+[data-layout=editorial] #native{max-width:1040px}
+[data-layout=editorial] #native .top {display:block;padding-top:50px;padding-bottom:34px}
+[data-layout=editorial] #native .top h1{font-size:clamp(2.5rem,6vw,4.25rem);letter-spacing:-.04em}
+[data-layout=editorial] #native .top p{font-size:1.14rem;line-height:1.65}
+[data-layout=editorial] #native .preview-section>.grid{display:grid;grid-template-columns:1fr;gap:24px}
+[data-layout=editorial] #native .grid .card{display:grid;grid-template-columns:minmax(220px,1.2fr) minmax(0,.8fr);gap:0 26px;align-items:start;border-bottom:1px solid var(--line);padding:0 0 20px;height:auto}
+[data-layout=editorial] #native .grid .picture{grid-row:1 / span 3;border:1px solid var(--line)}
+[data-layout=editorial] #native .grid .card h3{font-size:clamp(1.5rem,3.2vw,2.2rem);line-height:1.1;margin-top:0;align-self:end}
+[data-layout=editorial] #native .grid .card p{font:1rem/1.6 Georgia,serif;margin-top:8px}
+[data-layout=editorial] #native .sectionhead h2{font-size:2.4rem}
+[data-layout=editorial] #native footer{font-family:var(--sans)}
+[data-layout=blueprint] .head {border-bottom:2px solid var(--edge);font-family:var(--mono)}
+[data-layout=blueprint] #native {max-width:1500px}
+[data-layout=blueprint] #native .top h1,[data-layout=blueprint] #native .sectionhead h2{font-family:var(--mono);font-size:clamp(1.75rem,3vw,2.6rem);letter-spacing:-.06em}
+[data-layout=blueprint] #native .preview-section>.grid {gap:14px;grid-template-columns:repeat(3,minmax(0,1fr))}
+[data-layout=blueprint] #native .grid .card{border:1px solid var(--edge);display:flex;flex-direction:column;padding:0 0 14px;height:auto;background:var(--well)}
+[data-layout=blueprint] #native .grid .card .picture{border-bottom:1px solid var(--edge);aspect-ratio:16/10}
+[data-layout=blueprint] #native .grid .card h3{font:600 1.05rem var(--mono);margin:12px 12px 0}
+[data-layout=blueprint] #native .grid .card p{margin:5px 12px 0}
+[data-layout=blueprint] #native .status-table{font-family:var(--mono)}
+.preview-motion{position:relative;overflow:hidden;background:var(--paper);display:block;aspect-ratio:8/5;}
+.preview-motion > img,.preview-motion > video,.preview-motion > .native-preview{width:100%;height:100%;position:absolute;inset:0;object-fit:contain;display:block}
+.preview-motion > video,.preview-motion > .native-preview{opacity:0;pointer-events:none}
+.preview-motion > .is-playing{opacity:1}
+.preview-motion > video{background:#000}
+.plain-previews{display:flex;gap:8px;flex-wrap:wrap;margin:5px 0 12px}
+.plain-previews a{width:min(240px,100%);display:block}
+[data-layout=plain] #plain .preview-motion img{margin:0}
+[data-layout=plain] #plain .preview-motion{width:100%;border:0}
+#motion{font:inherit;min-height:34px;padding:3px 9px;white-space:nowrap}
+[data-layout=plain] #motion{font:menu;min-height:0;padding:2px 5px;border-radius:0}
+#wb-switch{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#wlist button.has-thumb{display:grid;grid-template-columns:86px 1fr;gap:8px;align-items:center}
+#wlist button.has-thumb .preview-motion {width:86px;border:1px solid var(--line)}
+#wlist button.has-thumb .caption{overflow-wrap:anywhere}
+#wb-pilot-flag{font-size:13px;color:var(--soft)}
+.pilot-badge{font:12px var(--mono);color:var(--soft)}
+[data-layout=plain] .pilot-badge{font:13px Georgia,serif}
+@media(max-width:760px){[data-layout=editorial] #native .grid .card{grid-template-columns:1fr;gap:8px}[data-layout=editorial] #native .grid .picture{grid-row:auto}[data-layout=blueprint] #native .preview-section>.grid{grid-template-columns:1fr 1fr} #motion{font-size:12px}.head .choose{flex-wrap:wrap}#workbench .wb-top{align-items:flex-start}}
+@media(max-width:500px){[data-layout=blueprint] #native .preview-section>.grid{grid-template-columns:1fr}}
+
+/* Full pilot labs: layout differences, not only colours. */
+body.pilot{overflow-x:clip}
+.pilot .head{display:flex;min-height:55px;align-items:center;justify-content:space-between;gap:12px;padding:8px var(--gutter);flex-wrap:wrap;}
+.pilot .pilot-nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap;flex:1}
+.pilot .pilot-nav a{white-space:nowrap}
+.pilot .pilot-nav select,.pilot .pilot-options select{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--edge);padding:5px 8px;min-height:36px;border-radius:var(--corner)}
+.pilot .pilot-options{display:flex;align-items:center;gap:12px;flex-wrap:wrap;max-width:100%}
+.pilot .pilot-options label{font:14px var(--sans);white-space:nowrap;display:flex;gap:4px;align-items:center}
+.pilot .pilot-intro{max-width:1500px;padding:14px var(--gutter);margin:auto}
+.pilot .pilot-intro h1{font-size:clamp(1.5rem,3vw,2.2rem);white-space:normal;}
+.pilot .pilot-intro p{margin-top:4px;font-size:15px}
+.pilot .pilot-intro .intro-note{font:13px var(--mono);margin-top:6px;color:var(--soft)}
+.pilot .pilot-intro .intro-note a{color:var(--ink)}
+.pilot .notes h2{font-size:1.55rem}
+.pilot .demo{min-height:300px}
+.pilot .demo:empty{min-height:60vh}
+.pilot .split>.stage{top:55px}
+.pilot .out{display:none!important} /* no popup while theme comparison is running */
+.pilot .title h1{font-size:1.25rem}
+.pilot .pilot-notice{max-width:68ch;padding:12px var(--gutter)}
+.pilot .pilot-intro h1{display:none} .pilot .pilot-intro .lead{display:none}
+[data-layout=plain] body.pilot{background:var(--paper);color:var(--ink);font:16px/normal var(--academic-font);margin:8px;overflow-x:clip}
+[data-layout=plain] .pilot .head{position:static;padding:0;display:block;min-height:0;border-bottom:1px solid var(--edge);margin-bottom:14px}
+[data-layout=plain] .pilot .pilot-nav,[data-layout=plain] .pilot .pilot-options{display:inline-flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+[data-layout=plain] .pilot .pilot-options label{font:inherit}
+[data-layout=plain] .pilot .pilot-nav select,[data-layout=plain] .pilot .pilot-options select{font:menu;min-height:0;padding:0;border-radius:0}
+[data-layout=plain] .pilot .pilot-intro{margin:0;padding:0 0 12px;max-width:none}
+[data-layout=plain] .pilot .pilot-intro h1{display:block;font:bold 2em/normal var(--academic-font);margin:.67em 0;letter-spacing:normal}
+[data-layout=plain] .pilot .pilot-intro .lead{display:block;font:inherit;color:var(--ink)}
+[data-layout=plain] .pilot #demo{max-width:none}
+[data-layout=plain] .pilot .demo.split{display:block;max-width:1000px;margin:0}
+[data-layout=plain] .pilot .demo .stage{position:relative;top:auto;height:clamp(250px,48vw,600px);min-height:250px;border:1px inset var(--line);background:var(--paper)}
+[data-layout=plain] .pilot .beside{padding:16px 0 0}
+[data-layout=plain] .pilot .panel.column{gap:16px;display:grid;grid-template-columns:1fr 1fr}
+[data-layout=plain] .pilot .panel .title{display:none}
+[data-layout=plain] .pilot .controls,.pilot .numbers{min-width:0}
+[data-layout=plain] .pilot .panel.column > .controls,[data-layout=plain] .pilot .panel.column > .numbers{padding:12px;border:1px solid var(--line)}
+[data-layout=plain] .pilot .under{display:block;max-width:75ch;margin:20px 0}
+[data-layout=plain] .pilot .notes{border-top:1px inset var(--edge);padding:12px 0;max-width:1000px;margin:16px 0}
+[data-layout=plain] .pilot .notes .columns{display:block;max-width:75ch}
+[data-layout=plain] .pilot p{color:var(--ink);font-family:inherit}
+[data-layout=plain] .pilot h2,[data-layout=plain] .pilot h3{font-family:inherit;font-weight:bold}
+[data-layout=plain] .pilot a:link{color:var(--academic-link);text-decoration:underline}[data-layout=plain] .pilot a:visited{color:var(--academic-visited)}
+[data-layout=plain] .pilot .use{padding:0;margin:12px 0}
+[data-layout=plain] .pilot .figure b{font-family:inherit;font-weight:bold}
+[data-layout=plain] .pilot .qmkit-buttons button,[data-layout=plain] .pilot button{border-radius:0;background:var(--academic-button);color:var(--ink);border:1px solid var(--edge)}
+[data-layout=plain] .pilot input{accent-color:var(--ink)}
+[data-layout=workbench] .pilot .pilot-intro{padding-top:10px;padding-bottom:10px}
+[data-layout=workbench] .pilot .demo.split{display:flex;flex-direction:row-reverse;align-items:flex-start;min-height:calc(100svh - 115px);border-top:1px solid var(--line)}
+[data-layout=workbench] .pilot .split>.stage{flex:1;min-width:0;height:calc(100svh - 55px);position:sticky;top:55px}
+[data-layout=workbench] .pilot .split>.beside{width:clamp(300px,29vw,415px);flex:none;border-right:1px solid var(--line);background:var(--well);min-height:calc(100svh - 115px);padding:16px 18px}
+[data-layout=workbench] .pilot .panel.column{grid-template-columns:1fr}
+[data-layout=workbench] .pilot .title h1,.pilot[data-compact] .title h1{font:600 1.18rem var(--sans)}
+[data-layout=workbench] .pilot .numbers{border-top:1px solid var(--line);padding-top:12px}
+[data-layout=editorial] .pilot .pilot-intro{max-width:980px;padding:38px 24px 22px}
+[data-layout=editorial] .pilot .pilot-intro h1{display:block;font:normal clamp(2.5rem,6vw,4rem)/1 Georgia,serif;letter-spacing:-.05em}
+[data-layout=editorial] .pilot .pilot-intro .lead{display:block;font:1.18rem/1.6 Georgia,serif;max-width:65ch;margin-top:13px}
+[data-layout=editorial] .pilot .demo.split{display:block;max-width:980px;margin:auto;padding:0 24px 25px}
+[data-layout=editorial] .pilot .split>.stage{height:clamp(300px,56vw,620px);position:relative;top:auto;border:1px solid var(--line)}
+[data-layout=editorial] .pilot .beside{padding:16px 0}
+[data-layout=editorial] .pilot .panel.column{grid-template-columns:1fr 1fr;gap:18px 36px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+[data-layout=editorial] .pilot .panel .title{display:none}
+[data-layout=editorial] .pilot .under{margin:25px auto;max-width:70ch;font:1.05rem/1.8 Georgia,serif}
+[data-layout=editorial] .pilot .under p{color:var(--text);font:inherit}
+[data-layout=editorial] .pilot .notes{max-width:930px;margin:0 auto;padding:20px 24px;border-top:1px solid var(--line)}
+[data-layout=editorial] .pilot .notes .columns{display:block;max-width:70ch;margin:0 auto}
+[data-layout=editorial] .pilot .notes .columns p{color:var(--text);line-height:1.7}
+[data-layout=editorial] .pilot .use{max-width:930px;margin:0 auto;padding:12px 24px}
+[data-layout=blueprint] .pilot .pilot-intro h1{display:block;font:600 1.6rem/1.1 var(--mono);margin-top:9px}
+[data-layout=blueprint] .pilot .pilot-intro .lead{display:block}
+[data-layout=blueprint] .pilot .demo.split{display:block;max-width:1450px;margin:auto;padding:0 var(--gutter) 20px}
+[data-layout=blueprint] .pilot .split>.stage{position:relative;top:auto;height:clamp(330px,58svh,720px);border:1px solid var(--edge);min-height:250px}
+[data-layout=blueprint] .pilot .beside{padding:14px 0 0}
+[data-layout=blueprint] .pilot .panel.column{display:grid;grid-template-columns:1.1fr 1fr;gap:16px;align-items:stretch}
+[data-layout=blueprint] .pilot .panel .title{display:none}
+[data-layout=blueprint] .pilot .panel.column>.controls,[data-layout=blueprint] .pilot .panel.column>.numbers{padding:14px;border:1px solid var(--edge);background:var(--well)}
+[data-layout=blueprint] .pilot .numbers .figure b{font-family:var(--mono)}
+[data-layout=blueprint] .pilot .numbers dl{font-family:var(--mono)}
+[data-layout=blueprint] .pilot .under{max-width:1200px;margin:20px auto}
+[data-layout=blueprint] .pilot .notes h2,.pilot .pilot-badge{font-family:var(--mono)}
+@media(max-width:760px){.pilot .head{position:static}.pilot .split>.stage{top:0}[data-layout=workbench] .pilot .demo.split{flex-direction:column;align-items:stretch}[data-layout=workbench] .pilot .split>.beside{order:2;width:auto;min-height:0;border-right:0;border-top:1px solid var(--line)}[data-layout=workbench] .pilot .split>.stage{order:1;position:relative;min-height:340px;height:56svh}.pilot .pilot-options{gap:5px}[data-layout=plain] .pilot .panel.column,[data-layout=editorial] .pilot .panel.column,[data-layout=blueprint] .pilot .panel.column{grid-template-columns:1fr}.pilot .pilot-options label{flex-wrap:wrap}[data-layout=editorial] .pilot .pilot-intro{padding-top:23px}}
+[data-layout=plain] #plain a>.preview-motion{vertical-align:top}
+[data-layout=plain] #plain .plain-previews a>.preview-motion{display:block!important;width:100%!important}
+/* Fixed-palette variants do not show a misleading disabled colour selector. */
+[data-layout=editorial] label:has(#theme),[data-layout=blueprint] label:has(#theme),
+[data-layout=editorial] label:has(#pilotTheme),[data-layout=blueprint] label:has(#pilotTheme){display:none}
+.pilot .pilot-nav label{display:flex;align-items:center;gap:8px}
+:root[data-embedded=true] .pilot .head,:root[data-embedded=true] .pilot .pilot-intro{display:none}
+:root[data-embedded=true][data-layout=workbench] .pilot .demo.split{min-height:100svh}
+:root[data-embedded=true][data-layout=workbench] .pilot .split>.stage{top:0;height:100svh}
+:root[data-embedded=true][data-layout=workbench] .pilot .split>.beside{min-height:100svh}
+@media(max-width:760px){:root[data-embedded=true][data-layout=workbench] .pilot .split>.stage{height:56svh;min-height:300px}:root[data-embedded=true][data-layout=workbench] .pilot .split>.beside{min-height:0}}
+/* Refinement after critique: keep the lab identity and interpretation next to the canvas; use the real header height. */
+.pilot .pilot-intro h1{display:block;font-family:var(--serif)}
+.pilot .pilot-intro .lead{display:block}
+.pilot .pilot-intro .figure-legend{display:block;font:14px/1.5 var(--sans);max-width:100%;margin-top:9px;padding-top:7px;border-top:1px solid var(--line);color:var(--text)}
+.pilot .title h1{display:none}
+.pilot .title:has(.out){display:none}
+.pilot .pilot-loading{margin:0;padding:15px var(--gutter)}
+.pilot .pilot-export-adapter{padding:10px 0;border-top:1px solid var(--line);margin:12px 0}
+.pilot .pilot-export-note{font-size:13px;line-height:1.5;color:var(--soft)}
+.pilot .pilot-export-adapter button{margin-top:8px}
+.pilot .split>.stage{top:var(--head)}
+[data-layout=plain] .pilot .split>.stage,[data-layout=editorial] .pilot .split>.stage{top:auto}
+[data-layout=workbench] .pilot .split>.stage{top:var(--head)}
+[data-layout=blueprint] .pilot .pilot-intro{max-width:1450px}
+[data-layout=blueprint] .pilot .pilot-intro h1{font-family:var(--mono)}
+[data-layout=blueprint] .pilot .demo.split{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(310px,.9fr);gap:20px;align-items:start;padding:0 var(--gutter) 20px}
+[data-layout=blueprint] .pilot .split>.stage{position:sticky;top:var(--head);height:clamp(380px,calc(100svh - var(--head) - 145px),700px)}
+[data-layout=blueprint] .pilot .beside{padding:0}
+[data-layout=blueprint] .pilot .panel.column{display:grid;grid-template-columns:1fr;gap:12px}
+[data-layout=blueprint] .pilot .panel.column>.controls,[data-layout=blueprint] .pilot .panel.column>.numbers{padding:12px}
+[data-layout=blueprint] .pilot .under{font-family:var(--sans);font-size:14px}
+:root[data-embedded=true] .pilot .pilot-intro{display:block;padding:6px 14px;max-width:none}
+:root[data-embedded=true] .pilot .pilot-intro h1,:root[data-embedded=true] .pilot .pilot-intro .lead,:root[data-embedded=true] .pilot .pilot-intro .intro-note{display:none}
+:root[data-embedded=true] .pilot .pilot-intro .figure-legend{margin:0;padding:0;border:0;font-size:13px}
+:root[data-embedded=true][data-layout=workbench] .pilot .split>.stage{height:calc(100svh - 45px);top:0}
+:root[data-embedded=true][data-layout=workbench] .pilot .split>.beside{min-height:calc(100svh - 45px)}
+@media(max-width:1000px){.pilot .head{position:static}.pilot .split>.stage{position:relative;top:0}[data-layout=blueprint] .pilot .demo.split{display:block}[data-layout=blueprint] .pilot .split>.stage{position:relative;top:0;height:clamp(280px,52vh,520px)}[data-layout=blueprint] .pilot .beside{padding-top:12px}[data-layout=blueprint] .pilot .panel.column{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.pilot .head{padding:8px 12px}.pilot .pilot-nav,.pilot .pilot-options{flex-wrap:wrap;width:100%}.pilot .pilot-nav label{width:100%;white-space:normal}.pilot .pilot-nav select{flex:1;min-width:0;width:100%}.pilot .pilot-options label{min-width:0}.pilot .pilot-options select{max-width:100%;white-space:normal}.pilot .pilot-intro{padding:10px 14px}.pilot .pilot-intro .figure-legend{font-size:13px}.pilot .demo .stage{min-height:260px}[data-layout=blueprint] .pilot .panel.column{grid-template-columns:1fr}[data-layout=workbench] .pilot .split>.stage{height:48svh;position:relative;top:0}[data-layout=editorial] .pilot .demo.split{padding:0 12px 15px}[data-layout=editorial] .pilot .pilot-intro{padding:20px 12px 10px}[data-layout=plain] .pilot .pilot-nav,[data-layout=plain] .pilot .pilot-options{display:flex;width:100%}.pilot .controls input[type=range]{max-width:100%}}
+@media(pointer:coarse){.pilot .pilot-nav select,.pilot .pilot-options select,.pilot .pilot-export-adapter button{min-height:44px!important;font-size:16px!important}}
+
+/* Canvas-local tokens apply to the scientific drawing and its overlay buttons, not the page/sidebar. */
+[data-canvas-theme=dark] .pilot .stage,[data-canvas-theme=contrast] .pilot .stage{color-scheme:dark;--paper:#000;--ink:#f1eff6;--strong:#fff;--text:#cfccd9;--soft:#a9a6b6;--edge:#5d5a6b;--line:#34323f;--well:#0d0c11;--veil:rgba(0,0,0,.8);--academic-button:#202020}
+[data-canvas-theme=light] .pilot .stage{color-scheme:light;--paper:#fff;--ink:#1b1a21;--strong:#000;--text:#35333f;--soft:#5d5a6b;--edge:#8b8798;--line:#d4d2dc;--well:#f3f2f6;--veil:rgba(255,255,255,.85);--academic-button:#f0f0f0}
+[data-canvas-theme=contrast] .pilot .stage{--ink:#fff;--soft:#eee;--edge:#aaa;--line:#888;--academic-button:#111}
+.pilot .stage .qmkit-buttons{color:var(--ink)}
+.pilot .stage .qmkit-buttons button{color:var(--ink);border-color:var(--edge)}
+.pilot .stage .qmkit-buttons button[aria-pressed=true],.pilot .stage .qmkit-buttons button.qmkit-main{color:var(--paper);background:var(--ink);border-color:var(--ink)}
+
+/* The two real themes and page appearance belong in a lab's View options. */
+.pilot .lab-view-options{position:relative;display:block;flex:0 0 auto;max-width:100%}
+.pilot .lab-view-options summary{display:list-item;cursor:pointer;font:14px/1.4 var(--sans);color:var(--ink);background:var(--paper);border:1px solid var(--edge);border-radius:var(--corner);padding:7px 10px;min-height:36px;box-sizing:border-box;white-space:nowrap}
+.pilot .lab-view-options[open] summary{border-color:var(--ink)}
+.pilot .lab-view-panel{position:absolute;right:0;top:calc(100% + 4px);width:min(340px,calc(100vw - 24px));max-height:65svh;overflow:auto;z-index:20;box-sizing:border-box;padding:12px;background:var(--paper);color:var(--ink);border:1px solid var(--edge);border-radius:var(--corner);box-shadow:0 5px 16px #0003}
+.pilot .lab-view-options:not([open]) .lab-view-panel{display:none}
+.pilot .lab-view-panel fieldset{border:0;border-top:1px solid var(--line);padding:6px 0 10px;margin:0;min-width:0}
+.pilot .lab-view-panel legend{font:600 14px var(--sans);padding-right:6px;color:var(--ink)}
+.pilot .lab-view-choices{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.pilot .lab-view-choices label{cursor:pointer;display:inline-flex;align-items:center;font:14px var(--sans);min-height:30px;white-space:nowrap}
+.pilot .lab-view-choices input{accent-color:var(--ink);margin:0}
+.pilot .lab-view-panel>label{margin:5px 0 12px}
+.pilot .lab-view-panel #closeLabView{display:block;margin-left:auto}
+[data-layout=plain] .pilot .lab-view-options{display:inline-block}
+[data-layout=plain] .pilot .lab-view-options summary{font:menu;min-height:26px;padding:2px 6px;border-radius:0}
+[data-layout=plain] .pilot .lab-view-panel{right:auto;left:0;border-radius:0;box-shadow:3px 3px 0 #0002}
+[data-layout=plain] .pilot .lab-view-panel legend{font:bold 1em var(--academic-font)}
+[data-layout=plain] .pilot .lab-view-choices label{font:inherit;min-height:24px}
+@media(max-width:650px){.pilot .lab-view-options,.pilot .lab-view-options .lab-view-panel{width:min(340px,calc(100vw - 24px))}.pilot .lab-view-panel{left:0;right:auto}}
+@media(any-pointer:coarse){.pilot .lab-view-options summary,.pilot .lab-view-choices label,.pilot .lab-view-panel button{min-height:44px!important}}
+/* At intermediate tablet widths, anchor the menu on its own row, so a
+   left-aligned Academic menu or wrapped Modern header cannot clip it. */
+@media(max-width:850px){
+ .pilot .lab-view-options,[data-layout=plain] .pilot .lab-view-options{display:block;flex:1 1 100%;width:100%;max-width:100%}
+ .pilot .lab-view-options summary{width:max-content;max-width:100%}
+ .pilot .lab-view-panel,[data-layout=plain] .pilot .lab-view-panel{left:0;right:auto}
+}
+
+/* One movable controls and readings panel. The live stage remains mounted.
+   Preserve theme defaults, allow explicit orientation and collapse on small screens. */
+.pilot .restore-parameters{min-height:32px;font:14px var(--sans);white-space:nowrap}
+.pilot .lab-panel-status:empty{display:none}
+.pilot .lab-panel-status{font-size:13px;margin:5px 0;color:var(--soft)}
+.pilot .panel-hint{font-size:12px;line-height:1.35;margin:5px 0;color:var(--soft)}
+.pilot .lab-view-panel fieldset>button{margin-top:6px}
+:root[data-panel=hidden] .pilot .demo.split>.beside{display:none!important}
+:root:is([data-panel=hidden],[data-panel=popout]) .pilot .demo.split{display:block!important;max-width:none}
+:root:is([data-panel=hidden],[data-panel=popout]) .pilot .split>.stage{position:relative;top:auto;width:100%;height:clamp(300px,calc(100svh - var(--head) - 150px),900px)}
+:root[data-panel=popout] .pilot .split>.away{display:none}
+@media(min-width:1000px) {
+ :root[data-panel=left] .pilot .demo.split,:root[data-panel=right] .pilot .demo.split{display:flex;align-items:flex-start;max-width:none;gap:12px}
+ :root[data-panel=left] .pilot .demo.split{flex-direction:row-reverse}
+ :root[data-panel=right] .pilot .demo.split{flex-direction:row}
+ :root:is([data-panel=left],[data-panel=right]) .pilot .split>.stage{flex:1;min-width:0;width:auto}
+ :root:is([data-panel=left],[data-panel=right]) .pilot .split>.beside{flex:none;width:clamp(330px,32vw,490px);min-width:0;border-right:0;border-left:0}
+ :root[data-panel=left] .pilot .split>.beside{border-right:1px solid var(--line)}
+ :root[data-panel=right] .pilot .split>.beside{border-left:1px solid var(--line)}
+}
+@media(max-width:999px) {
+ :root:is([data-panel=left],[data-panel=right]) .pilot .demo.split{display:flex;flex-direction:column;align-items:stretch}
+ :root:is([data-panel=left],[data-panel=right]) .pilot .split>.stage{order:0;position:relative;top:0;flex:auto;width:auto}
+ :root:is([data-panel=left],[data-panel=right]) .pilot .split>.beside{order:1;width:auto;min-height:0;border:0}
+}
+body.pilot.detached-panel{margin:0;background:var(--paper);min-width:0;overflow-x:hidden}
+.pilot.detached-panel .detached-toolbar{position:sticky;top:0;z-index:10;background:var(--paper);color:var(--ink);padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
+.pilot.detached-panel .beside{width:auto;padding:12px 14px;min-height:0}
+.pilot.detached-panel .panel.column{display:grid;grid-template-columns:minmax(0,1fr);height:auto;gap:10px}
+.pilot.detached-panel .panel.column .group{overflow:visible}
+:root[data-large-text=true] .pilot{--control-label:var(--lab-control-size,17px);--control-height:36px;--slider-height:28px}
+:root[data-large-text=true] .pilot :is(.controls,.numbers,.under,.notes,.lab-view-panel){font-size:var(--lab-control-size,17px);line-height:1.5}
+:root[data-large-text=true] .pilot :is(.controls button,.controls select,.controls label,.controls .slide,.controls .choice span,.controls .choice legend,.controls small,.numbers dl,.bench button,.bench select,.bench input,.lab-view-panel label,.lab-view-panel legend,.lab-view-panel button){font-size:var(--lab-control-size,17px)!important}
+:root[data-large-text=true] .pilot :is(.controls button,.controls select,.controls .choice label,.controls .exact input,.controls input[type=range],.bench button,.bench select){min-height:36px!important}
+:root[data-large-text=true] .pilot .numbers .figure b{font-size:2rem}
+@media(prefers-reduced-motion:reduce){.pilot .head *,.pilot .lab-view-panel *,.pilot .controls *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+/* The prototype-only strip is distinct from the real lab toolbar. Removing
+   it in a production build leaves navigation and View options intact. */
+.pilot .head,[data-layout=plain] .pilot .head{display:block;padding:0;gap:0}
+.pilot .preview-debug-bar{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-height:28px;padding:3px var(--gutter);background:var(--well);border-bottom:1px dashed var(--line);box-sizing:border-box}
+.pilot .preview-debug-bar .debug-label{font-size:11px;color:var(--soft);white-space:nowrap;text-transform:uppercase;letter-spacing:.04em}
+.pilot .preview-debug-bar .font-debug{margin:0;font-size:12px}
+.pilot .preview-debug-bar .font-debug select{font-size:12px;min-height:24px}
+.pilot .lab-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:8px var(--gutter);background:var(--paper);min-height:42px;box-sizing:border-box}
+.pilot .lab-toolbar .pilot-nav{flex:1;min-width:0;margin:0}
+.pilot .lab-toolbar .pilot-options{margin:0}
+[data-layout=plain] .pilot .preview-debug-bar{padding:3px 0}
+[data-layout=plain] .pilot .lab-toolbar{padding:6px 0}
+@media(max-width:850px){.pilot .lab-toolbar .lab-view-options{flex:0 0 auto;width:auto}.pilot .lab-toolbar .lab-view-panel{right:0;left:auto}}
+@media(max-width:650px){.pilot .lab-toolbar{padding:8px 12px;gap:6px}.pilot .preview-debug-bar{padding:3px 12px;justify-content:flex-start;flex-wrap:wrap}.pilot .lab-toolbar .pilot-nav{flex:1 1 100%;width:100%}.pilot .lab-toolbar .lab-view-panel{left:0;right:auto}.pilot .lab-toolbar .lab-view-options{flex:0 1 auto;max-width:100%}}
+@media(min-width:651px){:root .pilot .lab-toolbar .lab-view-panel{right:0;left:auto}}
+
+/* Lab tools sit immediately above the stage, distinct from preview controls. */
+.pilot .figure-toolbar{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-top:8px;border-top:1px solid var(--line);padding-top:8px;position:relative;z-index:3}
+.pilot .figure-toolbar .figure-legend{flex:1;min-width:0;margin:0;padding:0;border:0}
+.pilot .lab-actions{display:flex;flex:0 0 auto;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;max-width:100%;font-family:var(--ui-font)}
+.pilot .lab-actions .lab-view-options,.pilot .lab-actions .lab-export-options{display:block;position:relative;flex:0 0 auto;margin:0;width:auto;border:0}
+.pilot .lab-actions .lab-view-options summary,.pilot .lab-actions .lab-export-options summary{display:list-item;font:14px/1.4 var(--ui-font);border:1px solid var(--edge);border-radius:var(--corner);background:var(--paper);color:var(--ink);min-height:32px;box-sizing:border-box;cursor:pointer;padding:5px 8px;white-space:nowrap}
+.pilot .lab-actions .lab-view-panel,.pilot .lab-export-panel{position:absolute;right:0;left:auto;top:calc(100% + 4px);z-index:30;background:var(--paper);color:var(--ink);border:1px solid var(--edge);border-radius:var(--corner);box-shadow:0 5px 16px #0003;max-height:68svh;overflow:auto;box-sizing:border-box}
+.pilot .lab-export-panel{width:min(530px,calc(100vw - 24px));padding:12px}
+.pilot .lab-export-options:not([open])>.lab-export-panel{display:none}
+.pilot .lab-export-panel section{border-bottom:1px solid var(--line);padding:0 0 10px;margin-bottom:10px}
+.pilot .lab-export-panel section h3,.pilot .advanced .inside h3{font:600 14px/1.4 var(--ui-font);margin:0 0 6px;color:var(--ink)}
+.pilot .lab-export-panel :is(p,small){font:13px/1.5 var(--ui-font);color:var(--soft);margin:5px 0}
+.pilot .lab-export-panel [role=status]:empty{display:none}
+.pilot .lab-export-panel .saving>summary{border:0;border-bottom:1px solid var(--line);padding:7px 0;min-height:0;font-weight:600}
+.pilot .lab-export-panel .saving .inside{padding:7px 0;grid-template-columns:minmax(0,1fr);gap:10px}
+.pilot .lab-export-panel .lab-share-section input{width:100%;box-sizing:border-box;margin-top:6px;background:var(--well);color:var(--ink);border:1px solid var(--edge);padding:5px;font:12px/1.4 var(--numeric)}
+.pilot .lab-export-panel .export-done{margin:8px 0 0 auto;display:block}
+.pilot .lab-export-panel button{min-height:32px;padding:5px 9px}
+:root[data-embedded=true] .pilot .lab-actions{display:none}
+@media(max-width:800px){.pilot .figure-toolbar{flex-direction:column;gap:8px}.pilot .lab-actions{align-self:flex-end}}
+@media(max-width:550px){
+ .pilot .lab-actions{align-self:stretch;justify-content:flex-end;position:relative}
+ .pilot .lab-actions .lab-view-options,.pilot .lab-actions .lab-export-options{position:static}
+ .pilot .lab-actions .lab-view-panel,.pilot .lab-export-panel{right:0;left:auto;width:min(100%,calc(100vw - 24px))}
+}
+@media(any-pointer:coarse){.pilot .lab-actions summary,.pilot .lab-export-panel button{min-height:44px!important}}
+/* Advanced and Export use the same semantic control skin, not the old
+   full-page settings grid. Preserve native events/inputs and code fonts. */
+.pilot .advanced .inside{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:6px 0 12px}
+.pilot .advanced .inside>div{min-width:0;max-width:100%;padding:0 0 10px;border-bottom:1px solid var(--line)}
+.pilot .advanced .inside :is(.controls,.field,.readings,.buttons),.pilot .lab-export-panel .inside :is(.controls,.field,.buttons){font-family:var(--ui-font);min-width:0}
+.pilot .advanced .inside :is(textarea,pre),.pilot .lab-export-panel .inside :is(textarea,pre){font-family:var(--numeric);box-sizing:border-box;max-width:100%}
+.pilot .advanced .inside :is(.readings td,input[type=number]),.pilot .lab-export-panel .inside :is(output,input[type=number]){font-family:var(--numeric);font-variant-numeric:tabular-nums}
+.pilot .advanced .inside .field input{min-width:0;max-width:55%}
+.pilot .advanced .inside .readings{table-layout:fixed;overflow-wrap:anywhere}
+.pilot .advanced .inside .readings th{width:45%;overflow-wrap:anywhere}
+.pilot .advanced .inside .buttons,.pilot .lab-export-panel .inside .buttons{display:flex;flex-wrap:wrap;gap:6px}
+.pilot .advanced .inside :is(.controls,.group),.pilot .lab-export-panel .inside .controls{gap:6px;align-content:start}
+.pilot .advanced .inside :is(.controls .pick,.controls .slide,.controls .choice legend,.field),.pilot .lab-export-panel .inside :is(.controls .pick,.controls .slide,.controls .choice legend,.field){font-size:14px;line-height:1.35;color:var(--soft)}
+.pilot .advanced .inside :is(button,select),.pilot .lab-export-panel .inside :is(button,select){min-height:32px;font-size:14px;max-width:100%;padding:3px 8px}
+.pilot .advanced .inside .choice span,.pilot .lab-export-panel .inside .choice span{min-height:32px;font-size:14px;padding:3px 8px;white-space:normal;line-height:1.25;text-align:center}
+[data-layout=plain] .pilot :is(.advanced,.saving) .choice:not(.looks):not(.each) label{display:inline-flex;align-items:center;gap:4px;min-height:24px;padding:0}
+[data-layout=plain] .pilot :is(.advanced,.saving) .choice:not(.looks):not(.each) input{position:static;opacity:1;inset:auto;width:auto;height:auto;margin:0;accent-color:var(--ink)}
+[data-layout=plain] .pilot :is(.advanced,.saving) .choice:not(.looks):not(.each) span,[data-layout=plain] .pilot :is(.advanced,.saving) .choice:not(.looks):not(.each) input:checked+span{display:inline;min-height:0;padding:0;border:0;background:transparent;color:var(--ink);line-height:1.25;text-align:start}
+[data-layout=plain] .pilot :is(.advanced,.saving) .choice:not(.looks):not(.each) input:focus-visible+span{outline:1px dotted var(--ink);outline-offset:2px}
+[data-layout=plain] .pilot :is(.advanced,.saving) :is(button,select,input,textarea,pre){border-radius:0}
+:root[data-large-text=true] .pilot :is(.advanced .inside,.lab-export-panel) :is(button,select,label,legend,summary,output,input,textarea,.choice span,.readings td,.readings th){font-size:var(--lab-control-size,17px)!important}
+@media(any-pointer:coarse){.pilot :is(.advanced,.saving) :is(button,select,.choice label){min-height:44px!important}}
+
+/* View/Export popovers are independent viewport surfaces. No flow, scroll
+   extent, plot sizing or controls reflow when a menu is dismissed. */
+.pilot .lab-actions :is(.lab-view-panel,.lab-export-panel).floating-lab-panel{
+ position:fixed;inset:auto;margin:0;contain:layout paint style;isolation:isolate;
+ z-index:50;overscroll-behavior:contain;overflow:auto;box-sizing:border-box;
+ transition:none;animation:none;transform:translateZ(0);
+}
+.pilot .lab-actions :is(.lab-view-panel,.lab-export-panel).floating-lab-panel::backdrop{background:transparent;pointer-events:none}
+
+@media(min-width:1000px) and (min-height:600px){
+ :root:not([data-embedded=true]):is([data-layout=workbench],[data-layout=plain]) .pilot .demo.split>.stage{height:var(--stage-fit,600px);min-height:320px}
+}
+/* Narrative readings should occupy a full line; numeric values alone are
+   right-aligned fixed-width instruments. Native values are not modified. */
+.pilot .numbers dl>div[data-reading-role=prose]{grid-column:1/-1;display:block}
+.pilot .numbers dl>div[data-reading-role=prose] dt{margin-bottom:2px}
+.pilot .numbers dl>div[data-reading-role=prose] dd{text-align:left;overflow-wrap:anywhere;white-space:normal;line-height:1.45}
+.pilot[data-demo=merger] .demo>.stage{display:flex;flex-direction:column}
+.pilot[data-demo=merger] .demo>.stage>.qmkit-picture{flex:1 1 0;min-height:0;height:auto}
+.pilot .merger-scope-note{flex:0 0 auto;margin:0;padding:5px 8px;border-top:1px solid var(--line);background:var(--paper);color:var(--ink);font:12px/1.35 var(--ui-font)}
+.pilot .merger-scope-note{width:100%;max-width:none;box-sizing:border-box}
+
+/* Lab-specific native rendering controls, not a second form. */
+.pilot .lab-view-panel .rendering-controls{display:grid;gap:8px;padding:0;min-width:0}
+.pilot .lab-view-panel .rendering-controls .choice{margin:0;min-width:0;border:0;padding:0;gap:4px}
+.pilot .lab-view-panel .rendering-controls .choice legend{font-size:13px;font-weight:500;color:var(--soft);padding:0;margin:0 0 3px}
+.pilot .lab-view-panel .rendering-controls .choice label{white-space:normal;min-height:28px;flex:0 1 auto}
+.pilot .lab-view-panel .rendering-controls .choice span{font-size:13px;min-height:28px;line-height:1.2;padding:3px 6px;white-space:normal}
+.pilot .lab-view-panel .rendering-controls .slide{font-size:13px;margin:0;gap:2px}
+.pilot .lab-view-panel .rendering-controls .slide input[type=range]{height:22px}
+.pilot .lab-view-panel .rendering-controls select{width:100%;min-height:30px;max-width:100%}
+.pilot .lab-view-panel .rendering-controls small,.pilot .lab-view-panel .rendering-empty{font-size:12px;line-height:1.35;color:var(--soft)}
+[data-layout=plain] .pilot .lab-view-panel .rendering-controls .choice:not(.looks):not(.each) label{display:inline-flex;align-items:center;gap:4px}
+[data-layout=plain] .pilot .lab-view-panel .rendering-controls .choice:not(.looks):not(.each) input{position:static;opacity:1;inset:auto;width:auto;height:auto;margin:0;accent-color:var(--ink)}
+[data-layout=plain] .pilot .lab-view-panel .rendering-controls .choice:not(.looks):not(.each) :is(span,input:checked+span){display:inline;min-height:0;padding:0;border:0;background:transparent;color:var(--ink);line-height:1.25;text-align:start}
+[data-layout=plain] .pilot .lab-view-panel .rendering-controls .choice:not(.looks):not(.each) input:focus-visible+span{outline:1px dotted var(--ink);outline-offset:2px}
+@media(any-pointer:coarse){.pilot .lab-view-panel .rendering-controls .choice label,.pilot .lab-view-panel .rendering-controls select,.pilot .lab-view-panel .rendering-controls .slide input[type=range]{min-height:44px!important}}
+
+/* Native slider rows in the popup must not inherit the inline-flex header
+   label styling. Labels and long values wrap separately; the slider has its
+   own full-width line. */
+.pilot .lab-view-panel .rendering-controls label.slide{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);align-items:start;gap:3px 8px;white-space:normal;min-width:0}
+.pilot .lab-view-panel .rendering-controls .slide>span:first-child{grid-column:1;grid-row:1;white-space:normal;overflow-wrap:break-word}
+.pilot .lab-view-panel .rendering-controls .slide>output,.pilot .lab-view-panel .rendering-controls .slide>.exact{grid-column:2;grid-row:1;justify-self:stretch;min-width:0;max-width:100%;text-align:right;white-space:normal;overflow-wrap:break-word}
+.pilot .lab-view-panel .rendering-controls .slide>input[type=range]{grid-column:1/-1;grid-row:2;width:100%;min-width:0}
+.pilot .lab-view-panel .rendering-controls .slide>small{grid-column:1/-1;grid-row:3}
+.pilot .lab-view-panel .rendering-controls .slide>.exact input{max-width:100%}
+.pilot .lab-view-panel .rendering-controls .choice label{align-items:center}
+.pilot .lab-view-panel .rendering-controls .choice label span{overflow-wrap:normal}
+.pilot .advanced .solver-options{display:grid;gap:7px;min-width:0;border:0;border-top:1px solid var(--line);padding:8px 0 0;margin:4px 0 0}
+.pilot .advanced .solver-options>legend{font:600 14px/1.35 var(--ui-font);padding:0 6px 0 0;color:var(--ink)}
+.pilot .lab-export-panel .lab-code-export>summary{border:0;border-bottom:1px solid var(--line);padding:7px 0;font-weight:600}
+.pilot .lab-export-panel .lab-code-body{display:grid;gap:6px;padding:8px 0}
+.pilot .lab-code-body textarea,.pilot .lab-code-body pre{font:13px/1.4 var(--numeric);box-sizing:border-box;max-width:100%;width:100%;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--edge);background:var(--well);color:var(--ink);padding:7px}
+.pilot .lab-code-body .code-actions{display:flex;gap:5px;flex-wrap:wrap}
+.pilot .lab-debug-details>summary{padding:3px 7px;border:1px solid var(--edge);min-height:24px;font:12px var(--ui-font)}
+.pilot .lab-debug-details[open]{flex-basis:100%;padding-top:4px;border-top:1px dashed var(--line)}
+.pilot .lab-debug-readings{display:block;font:12px/1.4 var(--numeric);margin:6px 0;color:var(--soft)}
+
+/* Debug chrome never occupies space when disabled, including before JS loads. */
+.preview-debug-bar[hidden],.site-actions[hidden]{display:none!important}
+
+/* Native dynamic disclosures and external-calculator export use the same
+   constrained portal as other exports. Hidden conditional rows stay hidden. */
+.pilot :is(.lab-view-panel,.lab-export-panel) [hidden]{display:none!important}
+.pilot .lab-export-panel .calculators{width:100%;min-width:0;margin:0 0 8px;box-sizing:border-box;font-family:var(--ui-font)}
+.pilot .lab-export-panel .calculators>summary{border:0;border-bottom:1px solid var(--line);padding:7px 0;font-weight:600}
+.pilot .lab-export-panel .calculators .rows{display:grid;gap:7px;padding:8px 0;min-width:0}
+.pilot .lab-export-panel .calculators .line{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pilot .lab-export-panel .calculators textarea{width:100%;max-width:100%;min-width:0;box-sizing:border-box;padding:6px;border:1px solid var(--edge);background:var(--well);color:var(--ink);font:12px/1.4 var(--numeric)}
+/* Categorized stage views are a two-level navigation, not a flat button
+   strip. Keep the native renderer's measured header clearance intact.
+   Applies to any verified native shelf, in both themes and any panel dock. */
+.pilot .stage .qmkit-tools[data-mode-shelves=true]{
+ display:grid;grid-template-columns:minmax(0,1fr);gap:4px;
+ align-items:start;top:8px;bottom:auto;left:8px;right:8px;min-width:0;max-width:100%;
+ background:var(--paper);pointer-events:none
+}
+.pilot .stage .qmkit-tools[data-mode-shelves=true]>.qmkit-shelf{
+ display:flex;width:100%;max-width:100%;min-width:0;align-items:center;
+ gap:5px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;
+ box-sizing:border-box;pointer-events:auto;padding:2px 3px
+}
+.pilot .stage .qmkit-tools[data-mode-shelves=true]>.qmkit-shelf>button{
+ flex:0 0 auto;white-space:nowrap;font:500 var(--control-label,14px)/1.25 var(--ui-font);
+ min-height:var(--control-height,28px);padding:3px 10px;
+ border:1px solid var(--edge);border-radius:var(--corner);box-sizing:border-box;
+ background:var(--paper);color:var(--ink)
+}
+.pilot .stage .qmkit-tools[data-mode-shelves=true]>.qmkit-shelf:not(.qmkit-inner)>button[aria-pressed=true]{
+ background:var(--ink);border-color:var(--ink);color:var(--paper);font-weight:500
+}
+.pilot .stage .qmkit-tools[data-mode-shelves=true]>.qmkit-inner{
+ border-bottom:1px solid var(--line);padding-top:0;padding-bottom:0;
+}
+.pilot .stage .qmkit-tools[data-mode-shelves=true]>.qmkit-inner>button{
+ background:transparent;border:0;border-bottom:2px solid transparent;border-radius:0;
+ color:var(--soft);padding:3px 10px 4px;font-weight:500
+}
+.pilot .stage .qmkit-tools[data-mode-shelves=true]>.qmkit-inner>button[aria-pressed=true]{
+ background:transparent;color:var(--ink);border-bottom-color:var(--ink);font-weight:500
+}
+.pilot .stage .qmkit-tools[data-mode-shelves=true]>.qmkit-inner>button:not([aria-pressed=true]):hover{
+ color:var(--ink);border-bottom-color:var(--edge)
+}
+.pilot .stage .qmkit-tools[data-mode-shelves=true]>.qmkit-shelf>button:focus-visible{outline:2px solid var(--ink);outline-offset:-3px}
+.pilot .stage .qmkit-tools[data-mode-shelves=true]>.qmkit-shelf>button[hidden]{display:none!important}
+@media(any-pointer:coarse){
+ .pilot .stage .qmkit-tools[data-mode-shelves=true]>.qmkit-shelf>button{min-height:44px!important}
+}
+@media(max-width:650px){
+ .pilot[data-demo=standard-model] .demo.split>.stage{height:clamp(420px,70svh,650px);min-height:420px}
+}
+
+/* Desktop workspace: scroll the controls rather than dragging the live
+   figure/top toolbar out of view when Advanced parameters grows. Keep a
+   regular document flow for narrow/touch layouts, embedded and popout labs. */
+@media(min-width:1000px) and (min-height:600px) and (pointer:fine){
+ :root:not([data-embedded=true]):is([data-layout=workbench],[data-layout=plain]) .pilot .pilot-intro :is(.lead,.intro-note){max-width:none}
+ :root:not([data-embedded=true]):is([data-panel=auto],[data-panel=left],[data-panel=right]):is([data-layout=workbench],[data-layout=plain]) .pilot .demo.split{min-height:0}
+ :root:not([data-embedded=true]):is([data-panel=auto],[data-panel=left],[data-panel=right]):is([data-layout=workbench],[data-layout=plain]) .pilot .demo.split>.beside{
+  min-height:0;height:var(--stage-fit,600px);max-height:var(--stage-fit,600px);box-sizing:border-box;
+  overflow:auto;overscroll-behavior-y:contain;scrollbar-gutter:stable;
+  scroll-padding-block:12px;
+ }
+ .pilot .demo.split>.beside:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+}
+
+/* Export text and selection targets remain comfortably operable on touch,
+   with the same numeric typography as the rest of the workbench. */
+.pilot .lab-export-panel .lab-share-section input{font-size:14px;min-height:32px}
+@media(any-pointer:coarse){
+ .pilot .lab-export-panel :is(input[type=text],textarea,select){font-size:16px!important;min-height:44px!important}
+}
+
+/* Standalone workbenches and their detached controls. Canvas coordinates
+   and the native in-plot button rows keep their existing sizing. */
+:root[data-large-text][data-font-size]{font-size:var(--kit-text-size,100%)}
+:root[data-font-size] body.pilot{
+ --lab-control-size:max(17px,.875rem);
+ font-size:1rem;
+ overflow-wrap:anywhere;
+}
+:root[data-font-size] .pilot :is(.pilot-intro .lead,.under,.notes,.use){font-size:1rem}
+:root[data-font-size] .pilot :is(.pilot-intro .figure-legend,.panel-hint,.controls small,.lab-export-panel p){font-size:.825rem}
+:root[data-font-size] .pilot .lab-view-choices label{gap:.25em}
+:root[data-font-size] .pilot [data-kit-reading] fieldset{min-inline-size:0}
+:root[data-font-size] .pilot .lab-view-panel :is(label,button,select){max-width:100%;white-space:normal}
+:root[data-font-size] .pilot .lab-actions :is(.lab-view-options,.lab-export-options)>summary{font-size:.875rem}
+:root[data-large-text=true] .pilot :is(.controls,.lab-view-panel,.advanced,.lab-export-panel,.numbers,.beside) :is(legend,button,summary,output,select,.exact input,.choice span,.slide,.figure small){
+ font-size:var(--lab-control-size)!important;
+ line-height:1.3;
+}
+:root[data-large-text=true] .pilot :is(.lab-view-panel,.lab-export-panel,.beside) :is(label,button,.choice span){white-space:normal;max-width:100%}
+:root[data-large-text=true] .pilot .beside :is(.slide,.choice,.numbers,.advanced,.inside,.controls){min-width:0}
+:root[data-large-text=true] .pilot .beside .slide{column-gap:.6em}
+:root[data-large-text=true] .pilot .beside .exact input{min-height:1.6em}
+@media(max-width:650px){
+ :root[data-large-text=true] .pilot .beside .slide>:is(output,.exact){grid-column:1/-1}
+ :root[data-large-text=true] .pilot .pilot-intro h1{font-size:1.45rem}
+}
+:root[data-motion=reduce] .pilot :is(.head,.lab-actions,.beside,.notes,.detached-toolbar) *{
+ transition:none!important;animation:none!important;scroll-behavior:auto!important
+}
+:root[data-font-size] .pilot .pilot-nav label{min-width:0;max-width:100%;white-space:nowrap;overflow-wrap:normal}
+:root[data-font-size] .pilot .pilot-nav select{min-width:0;flex:1}
+:root[data-font-size] .pilot .lab-export-panel summary{white-space:normal;overflow-wrap:anywhere}
+:root[data-large-text=true] .pilot .lab-export-panel :is(h3,summary,button){font-size:var(--lab-control-size)}
+@media(max-width:760px){
+ /* A flex basis of zero leaves percentage-height native canvases at their
+    intrinsic 2:1 size in a column. Keep the space reserved for the graph. */
+ :root[data-large-text=true] .pilot .demo.split>.stage{flex:none;min-height:340px}
+ :root[data-large-text=true] .pilot[data-demo=twins] .stage .qmkit-buttons{bottom:6px}
+}
+@media(max-width:340px){
+ /* Keep the native star label beside its handle in the narrow Academic plot. */
+ :root[data-large-text=true][data-layout=plain] .pilot[data-demo=twins] .demo.split>.stage{
+  margin-inline:-7px;min-height:330px;height:330px;
+ }
+}
+
+/* Enlarged text must not fight a long numeric reading for the label's column.
+   Keep the native DOM, labels and slider associations; lay the label over a
+   slider/value row. Exact-value editors still use their original handlers. */
+:root[data-large-text=true] .pilot :is(.beside,.lab-view-panel,.lab-export-panel,.detached-panel) label.slide,
+:root[data-large-text=true] body.pilot.detached-panel label.slide {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);grid-template-rows:auto auto;
+  align-items:center;gap:.25rem .5rem;
+}
+:root[data-large-text=true] .pilot :is(.beside,.lab-view-panel,.lab-export-panel) .slide>span:first-child,
+:root[data-large-text=true] body.pilot.detached-panel .slide>span:first-child {
+  grid-row:1;grid-column:1/-1;white-space:normal;overflow-wrap:normal;word-break:normal;
+}
+:root[data-large-text=true] .pilot :is(.beside,.lab-view-panel,.lab-export-panel) .slide>input[type=range],
+:root[data-large-text=true] body.pilot.detached-panel .slide>input[type=range] {
+  grid-row:2;grid-column:1;min-width:0;width:100%;
+}
+:root[data-large-text=true] .pilot :is(.beside,.lab-view-panel,.lab-export-panel) .slide>:is(output,.exact),
+:root[data-large-text=true] body.pilot.detached-panel .slide>:is(output,.exact) {
+  grid-row:2;grid-column:2;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;
+}
+:root[data-large-text=true] .pilot .slide>.exact input {max-width:100%;min-width:0}
+:root[data-large-text=true] .pilot .slide>small {grid-column:1/-1;grid-row:3}
+@media(max-width:360px) {
+  :root[data-large-text=true] .pilot :is(.beside,.lab-view-panel,.lab-export-panel) .slide>input[type=range] {grid-column:1/-1}
+  :root[data-large-text=true] .pilot :is(.beside,.lab-view-panel,.lab-export-panel) .slide>:is(output,.exact) {grid-row:3;grid-column:1/-1;justify-self:end}
+  :root[data-large-text=true] .pilot .slide>small {grid-row:4}
+}

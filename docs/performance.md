@@ -72,7 +72,7 @@ Measured per item, one core of a 2.3 GHz Xeon (native / WebAssembly):
 
 ![Time per pass against the number of stars, log-log: one call each grows from about 1 µs at 10 stars to 129 ms at a million; the batched f32 SIMD path in WebAssembly stays about 100 times below it, at 1.1 ms for a million; the GPU kernel stays near 1.5 µs up to 10⁵ stars and takes 35 µs for a million](img/perf/aberration-scaling.svg)
 
-Both take `1 − v²` as `1/γ²` rather than from `v`, and both read the point's clock as `(t − t₀)/γ − v·ξ`, so they hold
+Both take $1-v^2$ as $1/\gamma^2$ rather than from `v`, and both read the point's clock as $(t-t_0)/\gamma-v\cdot\xi$, so they hold
 to rounding at any speed (`tests/fast_body.rs` in `srkit-core`: 400 cases against 80-digit arithmetic, up to rapidity
 30 for an inertial body).
 
