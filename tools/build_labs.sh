@@ -6,12 +6,13 @@
 #                                     The front page's diagrams and documentation are left out: tools/build_site.sh has all
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+python3 -I "$root/tools/verify_shared_ui.py"
 out="${1:?usage: tools/build_labs.sh OUT, or --serve}"
 if [[ "$out" == --serve ]]; then
   serve=1 out="$root/target/labs"
   rm -rf "$root/target/labs"
   python3 -I "$root/tools/build_js.py"
-  mkdir -p "$out" && cp -R "$root/site/clips" "$out/"
+  python3 -I "$root/tools/site_assets.py" place "${SRKIT_ASSETS:-$root}" "$out"
 fi
 mkdir -p "$out/lab/kit" "$out/lab/parts"
 out="$(cd "$out" && pwd)"
@@ -24,6 +25,7 @@ node tools/pages.mjs "$out"
 node tools/shared_ui.mjs "$out"
 printf 'labs written to %s\n' "$out"
 if [[ -n "${serve:-}" ]]; then
+  python3 -I "$root/tools/site_assets.py" check "$out"
   echo "open http://localhost:8000 (Ctrl-C stops it)"
   exec python3 -m http.server 8000 -d "$out"
 fi

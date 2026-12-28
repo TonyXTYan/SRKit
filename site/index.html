@@ -6,16 +6,14 @@
 <title>SRKit · Special relativity in motion</title>
 <meta name="description" content="SRKit computes special relativity from closed forms, with native browser laboratories and Rust, JavaScript and Python APIs.">
 <!-- labs: head -->
+<!-- labs: libraryStyle -->
 <style>
 [data-theme="dark"] .when-light,[data-theme="light"] .when-dark{display:none}
 .picture .live{position:absolute;inset:0}
-.sr-spectrum .shift{display:block;width:100%;height:.7rem;border-radius:.35rem}
-.sr-spectrum figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.4rem;font-size:.82rem;margin:.4rem 0;color:var(--soft)}
-.sr-spectrum figcaption span{white-space:normal}
-.compact-row-controls{display:flex;gap:.65rem;align-items:center;flex-wrap:wrap;margin:0}
+.shift {display:inline-block;width:84px;height:9px;border-radius:5px;margin:0 4px;vertical-align:1px}
 </style>
 </head>
-<body class="kit-home kit-home-v45 kit-home-v46" data-kit-page="home">
+<body class="kit-home kit-home-v45 kit-unified" data-kit-page="showcase" data-kit-unified="SRKit">
 <a class="skip" href="#main">Skip to content</a>
 <!-- shared-ui: navigation -->
 <main class="compact-home-content" id="main" tabindex="-1">
@@ -24,31 +22,30 @@
     <h1>SRKit</h1>
     <p>Special relativity from closed forms, with <!-- labs: count --> native simulations and Rust, WebAssembly and Python APIs.</p>
   </div>
-  <figure class="compact-intro-art sr-spectrum">
-    <!-- labs: colours -->
-    <figcaption><span>Lower observed frequency</span><span>Higher observed frequency</span></figcaption>
+  <figure class="compact-intro-art" data-live-intro="tail" data-intro-advancing-tail aria-label="Two light clocks, a 1 g journey and a bound orbit">
+    <div class="intro-stage">
+      <img class="intro-poster" src="media/intro-live.jpg" width="1280" height="720" alt="Two light clocks and a 1 g journey">
+      <iframe data-src="media/intro-live.html" tabindex="-1" aria-hidden="true" title="Two light clocks, a 1 g journey and a bound orbit — live TeXCast scene"></iframe>
+      <div class="intro-actions">
+        <button type="button" data-intro-toggle hidden>Play</button>
+        <button type="button" data-intro-replay hidden aria-label="Replay introduction from the beginning">Replay</button>
+        <a data-intro-explore data-intro-sandbox href="media/intro-live.html" aria-label="Open live sandbox at this stage" title="Open live sandbox at this stage">Sandbox</a>
+      </div>
+    </div>
+    <figcaption class="intro-caption">Blue’s 1 g voyage takes 19.93 years aboard and 28,377.54 years on Earth. At 1 AU, a local Schwarzschild model takes over for a bound orbit past a neutron star. <span data-intro-status class="intro-status" aria-live="off">Loading live scene</span> · <a href="https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/f491c276cfb9051e903fa409fbaace440cb7e765/intro">Model and source</a>.</figcaption>
   </figure>
 </header>
-<section class="compact-row paired-showcases" id="labs" aria-labelledby="featured-title">
-  <div class="compact-row-heading"><h2 id="featured-title">Featured showcases &amp; backends</h2><div class="compact-row-controls"><button class="motion" type="button" hidden>Pause the pictures</button><a id="catalogue" data-kit-destination="showcase" href="showcase/#catalogue">All <!-- labs: count --> simulations →</a></div></div>
-  <!-- labs: featured -->
+<section class="unified-catalogue" aria-labelledby="catalogue-title">
+<h2 id="catalogue-title">Simulations</h2>
+<div class="sr-intro">
+<p class="sr-intro-description">Special relativity in <!-- labs: count --> labs, <!-- labs: gravity --> of them with a gravity correction (not general relativity), worked out in your browser while you watch. Colour is the Doppler shift <!-- labs: colours --> of light that reaches you, red for lower and blue for higher. White and grey are what is measured.</p>
+<!-- shared-ui: controls -->
+<button class="motion" type="button" hidden>Pause the pictures</button>
+</div>
+<div id="catalogue"></div>
+<!-- labs: grid -->
 </section>
-<footer class="compact-footer">
-  <a id="library" data-kit-destination="library" href="library/#library">All backend details →</a>
-  <a id="try" data-kit-destination="library" href="library/#try">Journey calculator</a>
-  <a id="clips" data-kit-destination="library" href="library/#clips">Clips &amp; diagrams</a>
-  <a id="speed" data-kit-destination="library" href="library/#speed">Benchmarks</a>
-  <a id="built-with" data-kit-destination="library" href="library/#built-with">Related projects</a>
-  <span>SRKit by Tony Yan · MIT licence.</span>
-</footer>
-<noscript>
-  <nav aria-label="Legacy section destinations"><p>More destinations:</p>
-    <a id="gravity" href="showcase/#gravity">Gravity, added on</a> · <a id="games" href="showcase/#games">Games</a> ·
-    <a id="does" href="library/#does">What it does</a> · <a id="exact-time" href="library/#exact-time">Exact time</a> ·
-    <a id="diagrams" href="library/#diagrams">Diagrams</a> · <a id="checked" href="library/#checked">Verification</a> ·
-    <a id="navigator-moved" href="library/#navigator-moved">Navigator</a> · <a id="use" href="library/#use">Use it</a>
-  </nav>
-</noscript>
+<!-- labs: library -->
 </main>
 <script type="module" src="lab/front.js"></script>
 </body>

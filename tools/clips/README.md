@@ -1,6 +1,6 @@
 # The clips on the landing page
 
-`site/clips/` holds three short clips of special relativity, made here. `srkit-clips` (Rust, `src/main.rs`)
+[`media/` on the pinned assets-only branch](../../site/README.md) holds three short clips of special relativity, made here. `srkit-clips` (Rust, `src/main.rs`)
 computes every number and every position the clips show with `srkit-core`; `render.py` only draws them and writes
 the frames to ffmpeg. This crate is kept out of the workspace, so CI does not build it.
 

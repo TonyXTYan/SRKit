@@ -1,0 +1,156 @@
+{
+  "twins": {
+    "code": "SR.plan.line({ t: 0, tau: 0, X: O },\n  [d, 0, 0], a, cap)",
+    "language": "JavaScript",
+    "source": "https://github.com/TonyXTYan/SRKit/blob/cf5f17bf69ea5d7f83f508d5b213444b08fb1a8c/labs/twins.js#L31-L34",
+    "documentation": "docs/js/interfaces/PlanApi.html#line",
+    "description": "Plan a relativistic rest-to-rest journey. O is the origin, d the destination, a the proper acceleration and cap the rapidity limit. The returned segments and endpoint are used to plan the return leg and compare proper times."
+  },
+  "flyby": {
+    "code": "SR.body.seenBatch(body, flat, T, eye)",
+    "language": "JavaScript",
+    "source": "https://github.com/TonyXTYan/SRKit/blob/cf5f17bf69ea5d7f83f508d5b213444b08fb1a8c/labs/parts/solid.js#L71-L81",
+    "documentation": "docs/js/interfaces/BodyApi.html#seenbatch",
+    "description": "Reconstruct the light reaching a camera. body is the inertial body model; flat contains rest-frame point offsets; T and eye specify the camera event. The output contains retarded positions and emission times."
+  },
+  "barn": {
+    "code": "SR.Worldline.from([SR.seg.mk.lin(t - far, t + far,\n  [x - far * V, 0, 0], [V, 0, 0])], t, tau)",
+    "language": "JavaScript",
+    "source": "https://github.com/TonyXTYan/SRKit/blob/cf5f17bf69ea5d7f83f508d5b213444b08fb1a8c/labs/parts/slice.js#L40-L40",
+    "documentation": "docs/labs/barn.html#the-pole-in-the-barn",
+    "description": "A 25 metre pole in a 15 metre barn, with both doors shut. Ride with either one. Straight worldline helper for the doors and moving pole endpoints; an ideal inertial model."
+  },
+  "train": {
+    "code": "SR.optics.boost(\n  [Math.atanh(u), 0, 0], t, [x, 0, 0])",
+    "language": "JavaScript",
+    "source": "https://github.com/TonyXTYan/SRKit/blob/cf5f17bf69ea5d7f83f508d5b213444b08fb1a8c/labs/parts/slice.js#L9-L12",
+    "documentation": "docs/js/interfaces/OpticsApi.html#boost",
+    "description": "Transform one lightning event into another reference frame. Here u = v/c; t and x identify the same spacetime event in natural units. The call returns the transformed time and position. The lab compares the timing of emission events separately from that of received light."
+  },
+  "clock": {
+    "code": "SR.shoot.lightIntercept(\n  0, O, 0, [length, 0, 0], V)",
+    "language": "JavaScript",
+    "source": "https://github.com/TonyXTYan/SRKit/blob/cf5f17bf69ea5d7f83f508d5b213444b08fb1a8c/labs/clock.js#L17-L22",
+    "documentation": "docs/js/interfaces/ShootApi.html#lightintercept",
+    "description": "Find where light catches a moving mirror. O is the origin, V the mirror velocity, and length the initial separation in the selected frame. The lab uses a second intersection for the return pulse. The transverse-clock mode instead uses transformed ray directions."
+  },
+  "bell": {
+    "code": "const { X, V } = rear.line.at(t);\nconst [s, x] = into(V[0], [t, X[0]]);",
+    "language": "JavaScript",
+    "source": "https://github.com/TonyXTYan/SRKit/blob/cf5f17bf69ea5d7f83f508d5b213444b08fb1a8c/labs/bell.js#L30-L31",
+    "documentation": "docs/labs/bell.html#bells-spaceships",
+    "description": "Two ships set off together and pull alike, with a string between them. It breaks. Read the rear craft position and velocity, then transform the event into its local simultaneity slice. Prescribed trajectories and an illustrative string-break criterion."
+  },
+  "diagram": {
+    "code": "SR.optics.boost(\n  [Math.atanh(u), 0, 0], t, [x, 0, 0])",
+    "language": "JavaScript",
+    "source": "https://github.com/TonyXTYan/SRKit/blob/cf5f17bf69ea5d7f83f508d5b213444b08fb1a8c/labs/parts/slice.js#L11-L12",
+    "documentation": "docs/labs/diagram.html#whose-now-is-it",
+    "description": "Drag two events about, and find out who may say which came first. Shared inertial-frame transformation used by the one-dimensional spacetime diagram."
+  },
+  "speeds": {
+    "code": "SR.optics.compose(ship, own)",
+    "language": "JavaScript",
+    "source": "https://github.com/TonyXTYan/SRKit/blob/cf5f17bf69ea5d7f83f508d5b213444b08fb1a8c/labs/speeds.js#L17-L17",
+    "documentation": "docs/labs/speeds.html#adding-speeds",
+    "description": "0.8 c and 0.6 c make 0.946 c. Every speed there is fits on this disc. Compose the ball’s velocity in the ship frame with the ship velocity; the lab also compares the reverse order."
+  },
+  "turn": {
+    "code": "SR.lorentz.thrust(att,\n  way.map((v) => v * d))",
+    "language": "JavaScript",
+    "source": "https://github.com/TonyXTYan/SRKit/blob/cf5f17bf69ea5d7f83f508d5b213444b08fb1a8c/labs/turn.js#L30-L30",
+    "documentation": "docs/labs/turn.html#turned-without-turning",
+    "description": "Four pushes, forwards, left, back and right, and the ship points another way. Incremental proper-rapidity boosts along ship axes demonstrate Thomas/Wigner rotation; the displayed path uses finite steps."
+  },
+  "horizon": {
+    "code": "ship.recv(sent, O)",
+    "language": "JavaScript",
+    "source": "https://github.com/TonyXTYan/SRKit/blob/cf5f17bf69ea5d7f83f508d5b213444b08fb1a8c/labs/horizon.js#L31-L31",
+    "documentation": "docs/labs/horizon.html#out-of-lights-reach",
+    "description": "Keep the engine on, and home's light from next year will never catch you. Find when a flash reaches an accelerating worldline, with the never-received case handled by the lab. An acceleration horizon, not a black hole."
+  },
+  "sky": {
+    "code": "SR.optics.aberrateMany(\n  [phi, 0, 0], this.stars)",
+    "language": "JavaScript",
+    "source": "https://github.com/TonyXTYan/SRKit/blob/cf5f17bf69ea5d7f83f508d5b213444b08fb1a8c/labs/sky.js#L44-L46",
+    "documentation": "docs/js/interfaces/OpticsApi.html#aberratemany",
+    "description": "Transform 1,000 synthetic star directions and Doppler factors. phi is rapidity; this.stars contains packed synthetic direction vectors. The library returns directions and Doppler factors; brightness is illustrative. The observational preview stays dark in either page theme."
+  },
+  "jets": {
+    "code": "SR.optics.playback(\n  [0, 0, 0], [0, -1, 0], V)",
+    "language": "JavaScript",
+    "source": "https://github.com/TonyXTYan/SRKit/blob/cf5f17bf69ea5d7f83f508d5b213444b08fb1a8c/labs/jets.js#L25-L25",
+    "documentation": "docs/labs/jets.html#faster-than-light-to-look-at",
+    "description": "This cloud crosses the sky at five times the speed of light. Nothing in it does. Doppler/playback factor of a moving emitter; apparent transverse speed uses light-arrival times, not actual faster-than-light motion."
+  },
+  "muons": {
+    "code": "const line = straight([0, 0], speed, 0, 1e4);\nconst tau = line.tau(t * C) / C;",
+    "language": "JavaScript",
+    "source": "https://github.com/TonyXTYan/SRKit/blob/cf5f17bf69ea5d7f83f508d5b213444b08fb1a8c/labs/muons.js#L17-L18",
+    "documentation": "docs/labs/muons.html#muons-that-reach-the-ground",
+    "description": "They live long enough to fall 660 metres. They fall 15 kilometres. Use a constant-speed muon’s proper time for its survival probability. A fixed-speed idealization, not a cosmic-ray shower simulation."
+  },
+  "ring": {
+    "code": "SR.orbit.ofSpeed(r, Math.max(v, 1e-9))",
+    "language": "JavaScript",
+    "source": "https://github.com/TonyXTYan/SRKit/blob/cf5f17bf69ea5d7f83f508d5b213444b08fb1a8c/labs/ring.js#L18-L18",
+    "documentation": "docs/labs/ring.html#light-round-a-spinning-ring",
+    "description": "Light goes both ways round at one speed. It doesn't get back at one time. Compute circular-motion quantities including period, Sagnac time difference and Thomas rotation; the lab calculates light-return times."
+  },
+  "billiards": {
+    "code": "SR.collide.contact(a, b)",
+    "language": "JavaScript",
+    "source": "https://github.com/TonyXTYan/SRKit/blob/cf5f17bf69ea5d7f83f508d5b213444b08fb1a8c/labs/billiards.js#L20-L20",
+    "documentation": "docs/labs/billiards.html#billiards-near-the-speed-of-light",
+    "description": "Two equal balls part at a right angle. Not when they are this fast. Elastic relativistic contact between idealized balls, with Newtonian motion for comparison."
+  },
+  "bend": {
+    "code": "const it = { b, touch, patch: bend(b),\n  newton: bend(b, 0), exact: exact.bend(b), first: 4 / b };",
+    "language": "JavaScript",
+    "source": "https://github.com/TonyXTYan/SRKit/blob/cf5f17bf69ea5d7f83f508d5b213444b08fb1a8c/labs/bend.js#L76-L76",
+    "documentation": "docs/labs/bend.html#starlight-past-a-star",
+    "description": "It is turned twice as far as Newton's pull would turn it. Compare flat-space first-post-Newtonian light deflection, Newtonian result and a separate Schwarzschild reference; not full GR integration."
+  },
+  "lens": {
+    "code": "SR.optics.aberrate([phi, 0, 0],\n  [Math.cos(angle), Math.sin(angle), 0])",
+    "language": "JavaScript",
+    "source": "https://github.com/TonyXTYan/SRKit/blob/cf5f17bf69ea5d7f83f508d5b213444b08fb1a8c/labs/lens.js#L57-L57",
+    "documentation": "docs/labs/lens.html#a-star-that-bends-light",
+    "description": "A galaxy goes behind a heavy star, and is seen all round it. Transform the observer’s sky angle and Doppler factor. A separate 1PN ray table and Schwarzschild comparison handle bending, not a full GR renderer."
+  },
+  "radar": {
+    "code": "const more = 2 * exact.delay(r1, r2, round) * MICRO;",
+    "language": "JavaScript",
+    "source": "https://github.com/TonyXTYan/SRKit/blob/cf5f17bf69ea5d7f83f508d5b213444b08fb1a8c/labs/radar.js#L37-L37",
+    "documentation": "docs/labs/radar.html#the-late-radar-echo",
+    "description": "A planet goes behind the Sun, and its echo is late by 200 millionths of a second. Solar-system Shapiro round-trip light-time delay compared with a standalone JS Schwarzschild reference, not a full spacetime model."
+  },
+  "orbiter": {
+    "code": "[1 / SR.gr.circularOrbitDtDtau(mass, r),\n  SR.gr.staticDtauDt(mass, R)]",
+    "language": "JavaScript",
+    "source": "https://github.com/TonyXTYan/SRKit/blob/cf5f17bf69ea5d7f83f508d5b213444b08fb1a8c/labs/orbiter.js#L35-L35",
+    "documentation": "docs/labs/orbiter.html#the-clock-in-orbit",
+    "description": "Its speed slows it, its height hurries it. Navigation needs both. Analytic Schwarzschild circular-orbit and static surface clock-rate formulas for an idealized central mass; contrasted with weak-field effects."
+  },
+  "orbit": {
+    "code": "sim.advance(t - sim.t, { tol: 1e-11 })",
+    "language": "JavaScript",
+    "source": "https://github.com/TonyXTYan/SRKit/blob/cf5f17bf69ea5d7f83f508d5b213444b08fb1a8c/labs/orbit.js#L99-L106",
+    "documentation": "docs/js/classes/Nbody.html#advance",
+    "description": "Advance a two-body orbit with adaptive flat-space 1PN steps. sim is the configured SR.gravity.Nbody with order 1 for first post-Newtonian corrections; t is the next sample time. This is not a full GR solver. Applicable test-particle cases use a separate Schwarzschild quadrature for comparison."
+  },
+  "laplace": {
+    "code": "new SR.gravity.Nbody(\n  { g: 1, c, propagation: pull })",
+    "language": "JavaScript",
+    "source": "https://github.com/TonyXTYan/SRKit/blob/cf5f17bf69ea5d7f83f508d5b213444b08fb1a8c/labs/laplace.js#L20-L20",
+    "documentation": "docs/labs/laplace.html#pulled-to-where-it-was",
+    "description": "If gravity pointed to where things were, every orbit would fly apart. Newtonian instantaneous attraction versus a deliberately naïve delayed-force model, neither a full GR solver."
+  },
+  "hail": {
+    "code": "SR.optics.playback(\n  O, X.map((v) => v / far), V)",
+    "language": "JavaScript",
+    "source": "https://github.com/TonyXTYan/SRKit/blob/cf5f17bf69ea5d7f83f508d5b213444b08fb1a8c/labs/hail.js#L70-L70",
+    "documentation": "docs/labs/hail.html#hail-a-ship-with-light",
+    "description": "You see where it was. Send your light to where it will be. Educational light-signal game; apparent clock playback and Doppler shift from relative motion."
+  }
+}

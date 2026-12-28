@@ -237,9 +237,9 @@ body.pilot.detached-panel{margin:0;background:var(--paper);min-width:0;overflow-
 .pilot.detached-panel .beside{width:auto;padding:12px 14px;min-height:0}
 .pilot.detached-panel .panel.column{display:grid;grid-template-columns:minmax(0,1fr);height:auto;gap:10px}
 .pilot.detached-panel .panel.column .group{overflow:visible}
-:root[data-large-text=true] .pilot{--control-label:17px;--control-height:36px;--slider-height:28px}
-:root[data-large-text=true] .pilot :is(.controls,.numbers,.under,.notes,.lab-view-panel){font-size:17px;line-height:1.5}
-:root[data-large-text=true] .pilot :is(.controls button,.controls select,.controls label,.controls .slide,.controls .choice span,.controls .choice legend,.controls small,.numbers dl,.bench button,.bench select,.bench input,.lab-view-panel label,.lab-view-panel legend,.lab-view-panel button){font-size:17px!important}
+:root[data-large-text=true] .pilot{--control-label:var(--lab-control-size,17px);--control-height:36px;--slider-height:28px}
+:root[data-large-text=true] .pilot :is(.controls,.numbers,.under,.notes,.lab-view-panel){font-size:var(--lab-control-size,17px);line-height:1.5}
+:root[data-large-text=true] .pilot :is(.controls button,.controls select,.controls label,.controls .slide,.controls .choice span,.controls .choice legend,.controls small,.numbers dl,.bench button,.bench select,.bench input,.lab-view-panel label,.lab-view-panel legend,.lab-view-panel button){font-size:var(--lab-control-size,17px)!important}
 :root[data-large-text=true] .pilot :is(.controls button,.controls select,.controls .choice label,.controls .exact input,.controls input[type=range],.bench button,.bench select){min-height:36px!important}
 :root[data-large-text=true] .pilot .numbers .figure b{font-size:2rem}
 @media(prefers-reduced-motion:reduce){.pilot .head *,.pilot .lab-view-panel *,.pilot .controls *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
@@ -306,7 +306,7 @@ body.pilot.detached-panel{margin:0;background:var(--paper);min-width:0;overflow-
 [data-layout=plain] .pilot :is(.advanced,.saving) .choice:not(.looks):not(.each) span,[data-layout=plain] .pilot :is(.advanced,.saving) .choice:not(.looks):not(.each) input:checked+span{display:inline;min-height:0;padding:0;border:0;background:transparent;color:var(--ink);line-height:1.25;text-align:start}
 [data-layout=plain] .pilot :is(.advanced,.saving) .choice:not(.looks):not(.each) input:focus-visible+span{outline:1px dotted var(--ink);outline-offset:2px}
 [data-layout=plain] .pilot :is(.advanced,.saving) :is(button,select,input,textarea,pre){border-radius:0}
-:root[data-large-text=true] .pilot :is(.advanced .inside,.lab-export-panel) :is(button,select,label,legend,summary,output,input,textarea,.choice span,.readings td,.readings th){font-size:17px!important}
+:root[data-large-text=true] .pilot :is(.advanced .inside,.lab-export-panel) :is(button,select,label,legend,summary,output,input,textarea,.choice span,.readings td,.readings th){font-size:var(--lab-control-size,17px)!important}
 @media(any-pointer:coarse){.pilot :is(.advanced,.saving) :is(button,select,.choice label){min-height:44px!important}}
 
 /* View/Export popovers are independent viewport surfaces. No flow, scroll
@@ -442,4 +442,78 @@ body.pilot.detached-panel{margin:0;background:var(--paper);min-width:0;overflow-
 .pilot .lab-export-panel .lab-share-section input{font-size:14px;min-height:32px}
 @media(any-pointer:coarse){
  .pilot .lab-export-panel :is(input[type=text],textarea,select){font-size:16px!important;min-height:44px!important}
+}
+
+/* Standalone workbenches and their detached controls. Canvas coordinates
+   and the native in-plot button rows keep their existing sizing. */
+:root[data-large-text][data-font-size]{font-size:var(--kit-text-size,100%)}
+:root[data-font-size] body.pilot{
+ --lab-control-size:max(17px,.875rem);
+ font-size:1rem;
+ overflow-wrap:anywhere;
+}
+:root[data-font-size] .pilot :is(.pilot-intro .lead,.under,.notes,.use){font-size:1rem}
+:root[data-font-size] .pilot :is(.pilot-intro .figure-legend,.panel-hint,.controls small,.lab-export-panel p){font-size:.825rem}
+:root[data-font-size] .pilot .lab-view-choices label{gap:.25em}
+:root[data-font-size] .pilot [data-kit-reading] fieldset{min-inline-size:0}
+:root[data-font-size] .pilot .lab-view-panel :is(label,button,select){max-width:100%;white-space:normal}
+:root[data-font-size] .pilot .lab-actions :is(.lab-view-options,.lab-export-options)>summary{font-size:.875rem}
+:root[data-large-text=true] .pilot :is(.controls,.lab-view-panel,.advanced,.lab-export-panel,.numbers,.beside) :is(legend,button,summary,output,select,.exact input,.choice span,.slide,.figure small){
+ font-size:var(--lab-control-size)!important;
+ line-height:1.3;
+}
+:root[data-large-text=true] .pilot :is(.lab-view-panel,.lab-export-panel,.beside) :is(label,button,.choice span){white-space:normal;max-width:100%}
+:root[data-large-text=true] .pilot .beside :is(.slide,.choice,.numbers,.advanced,.inside,.controls){min-width:0}
+:root[data-large-text=true] .pilot .beside .slide{column-gap:.6em}
+:root[data-large-text=true] .pilot .beside .exact input{min-height:1.6em}
+@media(max-width:650px){
+ :root[data-large-text=true] .pilot .beside .slide>:is(output,.exact){grid-column:1/-1}
+ :root[data-large-text=true] .pilot .pilot-intro h1{font-size:1.45rem}
+}
+:root[data-motion=reduce] .pilot :is(.head,.lab-actions,.beside,.notes,.detached-toolbar) *{
+ transition:none!important;animation:none!important;scroll-behavior:auto!important
+}
+:root[data-font-size] .pilot .pilot-nav label{min-width:0;max-width:100%;white-space:nowrap;overflow-wrap:normal}
+:root[data-font-size] .pilot .pilot-nav select{min-width:0;flex:1}
+:root[data-font-size] .pilot .lab-export-panel summary{white-space:normal;overflow-wrap:anywhere}
+:root[data-large-text=true] .pilot .lab-export-panel :is(h3,summary,button){font-size:var(--lab-control-size)}
+@media(max-width:760px){
+ /* A flex basis of zero leaves percentage-height native canvases at their
+    intrinsic 2:1 size in a column. Keep the space reserved for the graph. */
+ :root[data-large-text=true] .pilot .demo.split>.stage{flex:none;min-height:340px}
+ :root[data-large-text=true] .pilot[data-demo=twins] .stage .qmkit-buttons{bottom:6px}
+}
+@media(max-width:340px){
+ /* Keep the native star label beside its handle in the narrow Academic plot. */
+ :root[data-large-text=true][data-layout=plain] .pilot[data-demo=twins] .demo.split>.stage{
+  margin-inline:-7px;min-height:330px;height:330px;
+ }
+}
+
+/* Enlarged text must not fight a long numeric reading for the label's column.
+   Keep the native DOM, labels and slider associations; lay the label over a
+   slider/value row. Exact-value editors still use their original handlers. */
+:root[data-large-text=true] .pilot :is(.beside,.lab-view-panel,.lab-export-panel,.detached-panel) label.slide,
+:root[data-large-text=true] body.pilot.detached-panel label.slide {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);grid-template-rows:auto auto;
+  align-items:center;gap:.25rem .5rem;
+}
+:root[data-large-text=true] .pilot :is(.beside,.lab-view-panel,.lab-export-panel) .slide>span:first-child,
+:root[data-large-text=true] body.pilot.detached-panel .slide>span:first-child {
+  grid-row:1;grid-column:1/-1;white-space:normal;overflow-wrap:normal;word-break:normal;
+}
+:root[data-large-text=true] .pilot :is(.beside,.lab-view-panel,.lab-export-panel) .slide>input[type=range],
+:root[data-large-text=true] body.pilot.detached-panel .slide>input[type=range] {
+  grid-row:2;grid-column:1;min-width:0;width:100%;
+}
+:root[data-large-text=true] .pilot :is(.beside,.lab-view-panel,.lab-export-panel) .slide>:is(output,.exact),
+:root[data-large-text=true] body.pilot.detached-panel .slide>:is(output,.exact) {
+  grid-row:2;grid-column:2;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;
+}
+:root[data-large-text=true] .pilot .slide>.exact input {max-width:100%;min-width:0}
+:root[data-large-text=true] .pilot .slide>small {grid-column:1/-1;grid-row:3}
+@media(max-width:360px) {
+  :root[data-large-text=true] .pilot :is(.beside,.lab-view-panel,.lab-export-panel) .slide>input[type=range] {grid-column:1/-1}
+  :root[data-large-text=true] .pilot :is(.beside,.lab-view-panel,.lab-export-panel) .slide>:is(output,.exact) {grid-row:3;grid-column:1/-1;justify-self:end}
+  :root[data-large-text=true] .pilot .slide>small {grid-row:4}
 }

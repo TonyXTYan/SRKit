@@ -1,3 +1,4 @@
+import {installLabReading,refreshKitLinks} from './site-nav.mjs';
 import {selection,save,canvasPalette,canvasThemeName,canvasSelection,dress,radioGroup,normalizeLayout,appearanceThemes,observeSystemTheme,debugEnabled} from './design.mjs';
 import {dedupeViewControl} from './view-controls.mjs';
 import {installLabView} from './lab-view.mjs';
@@ -16,6 +17,20 @@ const moduleURL=path=>new URL(path+pilot.version,nativeBase).href;
 const layout=radioGroup($('#pilotLayout')),theme=radioGroup($('#pilotTheme')),which=$('#pilotLab'),home=$('#pilotHome');
 const embedded=new URLSearchParams(location.search).get('embed')==='1';
 if(embedded)root.dataset.embedded='true';
+// Explicit navigation to the unchanged native layout uses its legacy two-colour key.
+// Keep modifiers, keyboard activation and middle-click navigation native.
+function syncOriginalAppearance(event){
+ if((event.type==='click'&&event.button!==0)||(event.type==='auxclick'&&event.button!==1))return;
+ const link=event.target?.closest?.('a[href]');
+ if(!link)return;
+ const target=new URL(link.href,location.href),original=new URL('original.html',location.href);
+ if(target.origin!==original.origin||target.pathname!==original.pathname)return;
+ try{localStorage.setItem('qmkit-theme',root.dataset.theme==='light'?'light':'dark')}catch{}
+}
+if(!embedded){
+ document.addEventListener('click',syncOriginalAppearance,true);
+ document.addEventListener('auxclick',syncOriginalAppearance,true);
+}
 root.dataset.previewFont='default';
 const debug=debugEnabled(location.search);$('.preview-debug-bar').hidden=!debug||embedded;
 let current=selection('lab'),view=null,active=true,wasPlaying=null,groupsControl=null,groupsOverride=null,labView=null;
@@ -43,11 +58,12 @@ let priorPalette=null;
 function refresh(){
  current={layout:layout.value,theme:theme.value};dress(current.layout,current.theme);if(!embedded)save(current.layout,current.theme);
 
- const homeURL=new URL('../../showcase/',location.href);homeURL.searchParams.set('layout',normalizeLayout(current.layout,'home'));homeURL.searchParams.set('theme',current.theme);if(debug)homeURL.searchParams.set('debug','1');homeURL.searchParams.set('topic','all');homeURL.searchParams.set('q','');homeURL.searchParams.set('saved','0');homeURL.hash='catalogue';home.href=homeURL.href;
+ const homeURL=new URL('../../',location.href);homeURL.searchParams.set('layout',normalizeLayout(current.layout,'home'));homeURL.searchParams.set('theme',current.theme);if(debug)homeURL.searchParams.set('debug','1');homeURL.searchParams.set('topic','all');homeURL.searchParams.set('q','');homeURL.searchParams.set('saved','0');homeURL.hash='catalogue';home.href=homeURL.href;
  const p=canvasPalette(pilot.kit,current.layout,current.theme,canvasChoice,name);root.dataset.canvasTheme=canvasThemeName(p);if(view&&priorPalette!==p){view.theme=p;priorPalette=p;}
  if(groupsControl)groupsControl.sync();
  if(labView)labView.sync();
  const url=new URL(location.href);url.searchParams.set('layout',current.layout);url.searchParams.set('theme',current.theme);if(isSR)url.searchParams.set('canvas',canvasChoice);history.replaceState(null,'',url);
+ if(!embedded)refreshKitLinks();
  measure();
 }
 layout.onchange=refresh;theme.onchange=refresh;observeSystemTheme(()=>{if(theme.value==='system')refresh()});
@@ -95,6 +111,17 @@ function installGroupControl(){
 try{
  const [module,page,definition,advancedAPI]=await Promise.all([import(moduleURL('open.js')),import(moduleURL('page.js')),import(moduleURL('kit/define.js')),import(moduleURL('kit/advanced.js'))]);
  view=page.place(await module.open(name),$('.demo'));
+ let menus;
+ if(!embedded)installLabReading($('#pilotTheme').nextElementSibling,(size,motion)=>{
+  // Stop autoplay before the first asynchronous rendering setup. Once paused,
+  // a deliberate Play survives changes to size, layout, theme and panel.
+  const previous=root.dataset.motion;
+  if(motion==='reduce'&&previous!=='reduce')view.pause();
+  if(!previous&&motion==='full'&&!view.playing)view.play();
+  root.dataset.fontSize=size;root.dataset.motion=motion;
+  root.style.setProperty('--kit-text-size',size+'%');
+  labView?.sync();measure();menus?.schedule();
+ });
  try{const wanted=readSettings(location.href,view.demo,definition.settle);if(wanted){view.set(wanted);view.reset({seed:null});root.dataset.settingsRestored='true'}}catch(e){const n=note('Settings link could not be restored: '+e.message);n.setAttribute('role','alert');$('.pilot-intro').append(n);root.dataset.settingsRestored='false'}
  const audit=dedupeViewControl(view,$('.demo'));root.dataset.viewControlAudit=audit.status;
  const roles=document.body.dataset.renderingRoles===undefined?undefined:Object.entries(JSON.parse(document.body.dataset.renderingRoles));
@@ -115,7 +142,7 @@ try{
  if(!active){wasPlaying=view.playing;view.pause()}
  // Relay the native exporter, preserving all native export handlers.
  installLabExport({view,saving:$('details.saving'),actions:$('.lab-actions'),settle:definition.settle,layout,kit:pilot.kit,name,embedded,advancedAPI,settingsNote:document.body.dataset.settingsNote});
- installLabPopovers(document);
+ menus=installLabPopovers(document);
  if(debug&&!embedded)installDebugPanel(view,$('.preview-debug-bar'));
  $('.pilot-loading').hidden=true;root.dataset.pilotReady='true';
  if(embedded)parent.postMessage({type:'physics-ready'},location.origin)

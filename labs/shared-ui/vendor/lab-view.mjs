@@ -8,10 +8,10 @@ export function storedView(key,fallback,valid,embedded=false){
 export function installLabView({root,section,menu,before,view,embedded=false}){
  const doc=root.ownerDocument,side=section.querySelector(':scope > .beside'),native=side?.querySelector('.out');
  if(!side||!native)return null;
- const panelKey='panel',accessKey='largeText';
+ const panelKey='panel';
  let position=storedView(panelKey,'auto',v=>panelChoices.some(([id])=>id===v),embedded);
  let lastDock=position==='hidden'?storedView('dock','auto',v=>['auto','left','right'].includes(v),embedded):position;
- let largeText=storedView(accessKey,'0',v=>['0','1'].includes(v),embedded)==='1';
+ const largeText=()=>Number(root.dataset.fontSize)>=120;
  let popup=null,toolbar=null,returnFromPopup=null,wasDetached=false,priorGeometry='';
  const make=(tag,text,parent)=>{const e=doc.createElement(tag);if(text)e.textContent=text;parent?.append(e);return e};
  const field=make('fieldset','',null),legend=make('legend','Parameters and readings',field),row=make('div','',field);row.className='lab-view-choices';
@@ -24,23 +24,19 @@ export function installLabView({root,section,menu,before,view,embedded=false}){
  const pop=make('button','Pop out into new window',field);pop.type='button';pop.disabled=embedded;
  const message=make('p','',field);message.className='lab-panel-status';message.setAttribute('role','status');
  menu.insertBefore(field,before);
- const access=make('fieldset','',null);make('legend','Accessibility',access);
- const label=make('label','',access),check=make('input','',label);check.type='checkbox';check.checked=largeText;label.append(' Larger text and controls');
- check.onchange=()=>{largeText=check.checked;apply();persist()};
- const hint=make('small','High contrast is under Appearance. Reduced-motion system preferences are respected for interface transitions.',access);hint.className='panel-hint';
- menu.insertBefore(access,before);
  const restore=make('button','Show parameters',null);restore.type='button';restore.className='restore-parameters';restore.hidden=true;
  doc.querySelector('.lab-actions').append(restore);
  restore.onclick=()=>{if(popup)native.click();position=lastDock;apply();persist()};
  function persist(){
   if(embedded)return;
-  try{localStorage.setItem('physics-ui-lab-'+panelKey,position);localStorage.setItem('physics-ui-lab-'+accessKey,largeText?'1':'0');localStorage.setItem('physics-ui-lab-dock',lastDock)}catch{}
-  const u=new URL(location.href);u.searchParams.set(panelKey,position);u.searchParams.set(accessKey,largeText?'1':'0');if(position==='hidden')u.searchParams.set('dock',lastDock);else u.searchParams.delete('dock');history.replaceState(null,'',u)
+  try{localStorage.setItem('physics-ui-lab-'+panelKey,position);localStorage.setItem('physics-ui-lab-dock',lastDock)}catch{}
+  const u=new URL(location.href);u.searchParams.set(panelKey,position);if(position==='hidden')u.searchParams.set('dock',lastDock);else u.searchParams.delete('dock');history.replaceState(null,'',u)
  }
  function copyAppearance(){
   if(!popup||popup.closed)return;
   const r=popup.document.documentElement;
-  for(const key of ['layout','theme','contrast','previewFont','largeText']){if(root.dataset[key]===undefined)delete r.dataset[key];else r.dataset[key]=root.dataset[key]}
+  r.style.setProperty('--kit-text-size',root.style.getPropertyValue('--kit-text-size'));
+  for(const key of ['layout','theme','contrast','previewFont','largeText','fontSize','motion']){if(root.dataset[key]===undefined)delete r.dataset[key];else r.dataset[key]=root.dataset[key]}
  }
  function detect(){
   const attached=side.ownerDocument===doc;
@@ -62,8 +58,8 @@ export function installLabView({root,section,menu,before,view,embedded=false}){
   apply();
  }
  function apply(){
-  const mode=popup?'popout':position,geometry=mode+'|'+largeText;
-  if(root.dataset.panel!==mode)root.dataset.panel=mode;if(root.dataset.largeText!==String(largeText))root.dataset.largeText=String(largeText);
+  const mode=popup?'popout':position,geometry=mode+'|'+root.dataset.fontSize;
+  if(root.dataset.panel!==mode)root.dataset.panel=mode;if(root.dataset.largeText!==String(largeText()))root.dataset.largeText=String(largeText());
   side.hidden=!popup&&position==='hidden';
   for(const [id,input] of choices)input.checked=!popup&&id===position;
   pop.textContent=popup?'Return panel to lab':'Pop out into new window';
@@ -86,5 +82,5 @@ export function installLabView({root,section,menu,before,view,embedded=false}){
  };
  const observer=new MutationObserver(()=>detect());observer.observe(section,{childList:true,attributes:true,attributeFilter:['class']});
  apply();persist();
- return {sync:apply,position:()=>position,largeText:()=>largeText};
+ return {sync:apply,position:()=>position,largeText};
 }

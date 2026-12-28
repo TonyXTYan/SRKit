@@ -21,7 +21,8 @@ export function settingsDelta(demo,params,settle){
 const viewValues=Object.freeze({
  layout:['native','workbench','plain'],theme:['system','light','dark','contrast'],
  canvas:['kit','match','dark','light'],panel:['auto','left','right','hidden'],
- dock:['auto','left','right'],largeText:['0','1']
+ dock:['auto','left','right'],largeText:['0','1'],
+ readingSize:['90','100','120','140','160'],readingMotion:['system','reduce','full']
 });
 export function settingsURL(href,delta){
  const u=new URL(href),prior=new URLSearchParams(u.search);

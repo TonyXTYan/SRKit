@@ -10,12 +10,14 @@ import { pilotLabs, renderingRoles } from '../shared-ui/registry.mjs';
 
 const source=fileURLToPath(new URL('../shared-ui/',import.meta.url));
 const vendor=join(source,'vendor');
+const related=JSON.parse(readFileSync(join(source,'related-evidence.json'),'utf8'));
+const relatedNav=name=>{const entries=related[name];if(!entries?.length)throw Error('Missing native related links for '+name);return `<nav class="related-labs" aria-label="Related labs"><h2>Related labs</h2><ul>${entries.map(e=>`<li><a data-kit-destination="lab" href="${safe(e.href)}"><span>${safe(e.title)}</span><span class="related-kit">${safe(e.kit)}</span></a></li>`).join('')}</ul></nav>`;};
 const safe=text=>String(text).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
 const navChoices=(name,label,opts)=>`<fieldset><legend>${label}</legend>${opts.map(([v,t])=>`<label><input type="radio" name="${name}" value="${v}"> ${t}</label>`).join('')}</fieldset>`;
 export function siteNav(at,page) {
- const item=(role,href,label)=>`<a data-kit-destination="${role}" href="${at}${href}"${page===role?' aria-current="page"':(page==='lab'&&role==='showcase'||page==='library'&&role==='home')?' aria-current="location"':''}>${label}</a>`;
- const view=['home','library'].includes(page)?`<details class="kit-view" data-kit-view><summary>View</summary><div class="kit-view-body">${navChoices('layout','Theme',[['native','Modern'],['plain','Academic']])}${navChoices('theme','Appearance',[['system','System'],['light','Light'],['dark','Dark'],['contrast','High contrast']])}${navChoices('size','Text size',['90','100','120','140','160'].map(n=>[n,n+'%']))}${navChoices('motion','Motion',[['system','System'],['reduce','Reduce'],['full','Full']])}<button type="button" data-kit-view-done>Done</button></div></details>`:'';
- return `<nav class="kit-site-nav" aria-label="Kit navigation"><a class="kit-nav-name" href="${at}" data-kit-destination="home">SRKit</a>${item('home','','Home')}${item('showcase','showcase/','Showcase')}${item('docs','docs/index.html','Documentation')}<a href="https://github.com/TonyXTYan/SRKit">GitHub</a>${view}</nav>`;
+ const onHome=page==='showcase';
+ const anchor=(id,label,cls='')=>`<a${page==='lab'&&id==='catalogue'?' id="pilotHome"':''}${cls?' class="'+cls+'"':''}${onHome?'':' data-kit-destination="showcase"'} href="${onHome?'':at}#${id}">${label}</a>`;
+ return `<nav class="kit-site-nav" aria-label="Kit navigation">${anchor('main','SRKit','kit-nav-name')}${anchor('catalogue','Simulations')}${anchor('library','Library')}<a data-kit-destination="docs" href="${at}docs/index.html">Documentation</a><a href="https://github.com/TonyXTYan/SRKit">GitHub</a></nav>`;
 }
 const choices=(id,legend,values)=>`<fieldset id="${id}"><legend>${legend}</legend><div class="lab-view-choices">${values.map(([value,label])=>`<label><input type="radio" name="${id}" value="${value}"> ${label}</label>`).join('')}</div></fieldset>`;
 export function pilotPage(demo,mark,asset){
@@ -32,12 +34,13 @@ export function pilotPage(demo,mark,asset){
 <link rel="stylesheet" href="${path}typography.css">
 <link rel="stylesheet" href="${path}site-nav.css">
 <link rel="stylesheet" href="${path}home.css">
+<link rel="stylesheet" href="${path}related-labs.css">
 <script type="module" src="${path}site-nav.mjs"></script>
 <script type="module" src="${path}pilot.mjs"></script>
 </head><body class="pilot" data-kit-page="lab" data-kit="SRKit" data-demo="${safe(demo.name)}" data-native-version="${mark}" data-rendering-roles="${safe(JSON.stringify(renderingRoles[demo.name]??{}))}"${demo.name==='hail'?' data-settings-note="Game score and progress are not included."':''}>
 <a class="skip" href="#demo">Skip to lab</a>
 <header class="head">${siteNav("../../","lab")}<div class="preview-debug-bar" aria-label="Developer diagnostics" hidden><span class="debug-label">Developer diagnostics</span></div><div class="lab-toolbar" aria-label="Lab toolbar"><nav class="pilot-nav" aria-label="Lab navigation">
-<a id="pilotHome" data-kit-destination="showcase" href="../../showcase/#catalogue">All experiments</a><label>Lab <select id="pilotLab" aria-label="Lab">${options}</select></label>
+<label>Lab <select id="pilotLab" aria-label="Lab">${options}</select></label>
 </nav></div></header>
 <div class="pilot-intro"><h1>${safe(demo.title)}</h1><p class="lead">${safe(lineOf(demo))}</p>
 <div class="figure-toolbar"><p class="figure-legend"><strong>Reading the figure:</strong> ${safe(pilotLabs[demo.name])}</p>
@@ -52,6 +55,7 @@ ${choices('pilotTheme','Appearance',[['system','System'],['light','Light'],['dar
 <section class="notes"><h2>What is computed, and what is drawn</h2><div class="columns">
 ${demo.notes.map(([title,text])=>`<div><h3>${safe(title)}</h3><p>${safe(text)}</p></div>`).join('\n')}
 </div></section></main>
+${relatedNav(demo.name)}
 <noscript><p>${safe(demo.title)}: ${safe(lineOf(demo))} It is worked out in your browser, so it needs JavaScript.</p></noscript>
 </body></html>\n`;
 }
@@ -70,19 +74,22 @@ export function writeSharedUI(out){
   writeFileSync(join(where,'original.html'),original.replace('<head>','<head>\n<meta name="robots" content="noindex">'));
   writeFileSync(join(where,'index.html'),pilotPage(demo,mark,asset));
  }
- for(const page of ['home','showcase','library']){
-  const at=page==='home'?'./':'../';
-  const file=join(out,page==='home'?'index.html':page+'/index.html');
-  let html=readFileSync(file,'utf8');
-  const path=at+'shared-ui/'+asset+'/';
-  const prepaint='<script>(()=>{const q=new URLSearchParams(location.search),root=document.documentElement;let t="system",l="native";try{t=localStorage.getItem("physics-ui-theme")||t;l=localStorage.getItem("physics-ui-layout")||l}catch{};const requested=q.get("theme");if(["system","light","dark","contrast"].includes(requested))t=requested;if(!["system","light","dark","contrast"].includes(t))t="system";root.dataset.layout=(q.get("layout")||l)==="plain"?"plain":"native";root.dataset.theme=t==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):t==="light"?"light":"dark";root.dataset.contrast=String(t==="contrast")})()</script>';
-  html=html.replace('</head>',`${prepaint}<link rel="stylesheet" href="${path}typography.css"><link rel="stylesheet" href="${path}site-nav.css"><link rel="stylesheet" href="${path}home.css">${page==='showcase'?'<link rel="stylesheet" href="'+path+'catalogue.css">':''}${page==='home'?'<link rel="stylesheet" href="'+path+'compact-home.css"><link rel="stylesheet" href="'+path+'paired-home.css">':''}${page!=='showcase'?'<script type="module" src="'+path+'site-nav.mjs"></script><script type="module" src="'+path+'home.mjs"></script>':'<script type="module" src="'+path+'catalogue.mjs"></script><script type="module" src="'+path+'site-nav.mjs"></script>'}</head>`);
-  html=html.replace(`<body class="kit-${page}"`,`<body class="kit-${page}" data-kit-page="${page}"`);
-  html=html.replace('<!-- shared-ui: navigation -->',siteNav(at,page));
-  html=html.replace('<!-- shared-ui: controls -->',page==='showcase'?`<div class="shared-ui-choices"><label>Theme <select id="catalogueLayout"><option value="native">Modern</option><option value="plain">Academic</option></select></label> <label>Appearance <select id="catalogueTheme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option><option value="contrast">High contrast</option></select></label></div><p class="shared-ui-scope">All ${demos.length} experiments; the original layout remains available in each lab.</p>`:'');
-  // Static native links retain the destination-specific theme when opened in a new tab.
-  html=html.replace(/<a class="card" href=/g,'<a class="card" data-kit-destination="lab" href=');
-  writeFileSync(file,html);
- }
+ const file=join(out,'index.html');
+ let html=readFileSync(file,'utf8');
+ const path='./shared-ui/'+asset+'/';
+ const prepaint=`<script>(()=>{const u=new URL(location.href),q=u.searchParams,root=document.documentElement;
+ if(['system','reduce','full'].includes(q.get('motion'))){if(!q.has('readingMotion'))q.set('readingMotion',q.get('motion'));q.delete('motion')}
+ let t="system",l="native",saved={};try{t=localStorage.getItem("physics-ui-theme")||t;l=localStorage.getItem("physics-ui-layout")||l;saved=JSON.parse(localStorage.getItem("physics-ui-browse-SRKit")||"{}")||{}}catch{};const requested=q.get("theme");if(["system","light","dark","contrast"].includes(requested))t=requested;if(!["system","light","dark","contrast"].includes(t))t="system";root.dataset.layout=["plain","academic"].includes(q.get("layout")||l)?"plain":"native";root.dataset.theme=t==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):t==="light"?"light":"dark";root.dataset.contrast=String(t==="contrast");
+ if(!q.has("view")&&!["grid","list"].includes(saved.view))q.set("view","list");
+ if(!q.has("density")&&!["compact","normal","spacious"].includes(saved.density))q.set("density","compact");
+ if(u.href!==location.href)history.replaceState(history.state,"",u);
+ })()</script>`;
+ const styles=['typography.css','site-nav.css','home.css','catalogue.css','compact-home.css','paired-home.css','reading.css','live-intro.css','showcase-info.css','unified-kit.css'];
+ const scripts=['catalogue-v50.mjs','site-nav.mjs','live-intro.mjs','unified-kit.mjs'];
+ html=html.replace('</head>',prepaint+styles.map(n=>`<link rel="stylesheet" href="${path}${n}">`).join('')+scripts.map(n=>`<script type="module" src="${path}${n}"></script>`).join('')+'</head>');
+ html=html.replace('data-kit-unified="SRKit"',`data-kit-unified="SRKit" data-native-version="${mark}"`);
+ html=html.replace('<!-- shared-ui: navigation -->',siteNav('./','showcase'));
+ html=html.replace('<!-- shared-ui: controls -->',`<div class="shared-ui-choices"><label>Theme <select id="catalogueLayout"><option value="native">Modern</option><option value="plain">Academic</option></select></label> <label>Appearance <select id="catalogueTheme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option><option value="contrast">High contrast</option></select></label></div><p class="shared-ui-scope">All ${demos.length} experiments; the original layout remains available in each lab.</p>`);
+ writeFileSync(file,html);
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))writeSharedUI(process.argv[2]);

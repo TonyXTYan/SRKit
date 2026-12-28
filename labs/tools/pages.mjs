@@ -49,7 +49,7 @@ ${fonts()}
 <a class="skip" href="#demo">Skip to the lab</a>
 <div class="head">
 <nav class="tabs" aria-label="Labs">
-<a class="all" href="../../showcase/#catalogue">All labs</a>
+<a class="all" href="../../#catalogue">All labs</a>
 ${parts().flatMap(([, , , its]) => its).map((d) => `<a href="../${d.name}/"${d === demo ? ' aria-current="page"' : ""}>${safe(d.tab ?? d.title)}</a>`).join("\n")}
 </nav>
 ${button}
@@ -97,8 +97,28 @@ ${failed(demo.title)}
 `;
 
 /** A card of the grid. Its picture is a still from the build, and front.js puts the lab itself over it, small and running, while it shows. */
-const card = (d, at = "", featured = false) => `<li><a class="card" href="${at}lab/${d.name}/"${featured?` aria-label="${safe(d.title)}" aria-describedby="featured-${d.name}"`:""}><span class="picture" data-lab="${d.name}">${["dark", "light"].map((theme) => `<img class="when-${theme}" src="${at}lab/stills/${d.name}-${theme}.svg" width="480" height="300" alt="" loading="lazy" decoding="async">`).join("")}</span>
-<h3>${safe(d.title)}</h3><p${featured?` class="compact-description" id="featured-${d.name}"`:""}>${safe(lineOf(d))}</p></a></li>`;
+// Evidence was independently checked against unchanged SRKit authored code at
+// cf5f17b. Keep the immutable source link and canonical documentation routes.
+const evidence=JSON.parse(readFileSync(join(labs,'shared-ui/card-evidence.json'),'utf8'));
+const librarySource=()=>readFileSync(join(labs,'../site/library.html'),'utf8');
+const card = (d, at = "") => {
+ const e=evidence[d.name]; if(!e)throw Error("No reviewed card evidence for "+d.name);
+ const darkSky=d.name==="sky";
+ return `<li><a class="card" data-kit-destination="lab" href="${at}lab/${d.name}/" data-example="${safe(e.code)}" data-example-language="${safe(e.language)}" data-example-source="${safe(e.source)}" data-example-doc="${at}${safe(e.documentation)}"><span class="picture" data-lab="${d.name}"${darkSky?' data-preview-theme="dark"':''}>${(darkSky?['dark']:['dark','light']).map(theme=>`<img class="${darkSky?'observational-sky':'when-'+theme}" src="${at}lab/stills/${d.name}-${theme}.svg" width="480" height="300" alt="" loading="lazy" decoding="async">`).join("")}</span>
+<h3>${safe(d.title)}</h3><p>${safe(e.description)}</p></a><div class="unified-code"><pre><code>${safe(e.code)}</code></pre><div class="unified-code-links" role="group" aria-label="Code references"><a href="${safe(e.source)}">Source</a><a data-kit-destination="docs" href="${at}${safe(e.documentation)}">Model / evidence</a></div></div></li>`;
+};
+function libraryBody(){
+ const raw=librarySource();
+ const main=raw.match(/<main id="main" tabindex="-1">([\s\S]*?)<\/main>/)?.[1];
+ if(!main)throw Error("Native library source structure changed");
+ // Compose current authored source, not a copied generated page. The content
+ // remains verbatim apart from same-document links and root-relative assets.
+ let content=main.replace(/<header class="library-intro">[\s\S]*?<\/header>/,"");
+ content=content.replace(/((?:href|src|poster)=")\.\.\//g,'$1');
+ content=content.replace(/<section id="clips">([\s\S]*?)<\/section>/,'<details id="library-films" class="unified-library-films"><summary>Research clips and diagrams</summary><section id="clips">$1</section></details>');
+ return content;
+}
+function aliasPage(fragment){return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SRKit · Simulations and library</title><link rel="canonical" href="../#${fragment}"><script>const next=new URL("../",location.href);next.search=location.search;next.hash=location.hash||"${fragment}";location.replace(next);</script></head><body><p>Continue to <a href="../#${fragment}">SRKit</a>.</p></body></html>\n`;}
 // The source of each pair is the actual native lab and its SRKit binding calls;
 // the pin identifies the last unchanged backend source, not a claim of formal proof.
 export const FEATURED_PAIRS = [
@@ -123,6 +143,8 @@ function pairedCard(pair, at) {
 }
 /** What goes in the front page, by the marks that it has for it: `<!-- labs: grid -->` and so on. */
 export const FRONT = {
+  libraryStyle:()=>librarySource().match(/<style>[\s\S]*?<\/style>/)?.[0]??'',
+  library:()=>libraryBody(),
   head: (at = "") => `${dressed}\n${fonts()}\n<link rel="stylesheet" href="${at}lab/style.css">`,
   count: () => String(demos.length),
   gravity: () => String(demos.filter((d) => d.about === "gravity").length),
@@ -134,8 +156,8 @@ export const FRONT = {
   kinds: () => parts().map(([kind, heading, , its]) => `<a href="#${kind === "educational" ? "labs" : kind}">${safe(heading.split(",")[0])} <span>${its.length}</span></a>`).join("\n"),
   featured: (at = "") => `<ul class="paired-grid">${FEATURED_PAIRS.map(pair=>pairedCard(pair,at)).join("\n")}</ul>`,
   grid: (at = "") => parts().map(([kind, heading, words, its]) => `<section id="${kind === "educational" ? "labs" : kind}">
-<h2>${safe(heading)}</h2>
-<p>${safe(words)}</p>
+<h2 class="native-static-topic-heading">${safe(heading)}</h2>
+<p class="native-static-topic-description">${safe(words)}</p>
 <ul class="grid">
 ${its.map(d=>card(d,at)).join("\n")}
 </ul>
@@ -156,12 +178,16 @@ export function write(out) {
   };
   put("lab/style.css", sheet(join(labs, "style.css")));
   put("index.html", front(readFileSync(join(labs, "../site/index.html"), "utf8")));
-  put("showcase/index.html", front(readFileSync(join(labs, "../site/showcase.html"), "utf8"), "../"));
-  put("library/index.html", front(readFileSync(join(labs, "../site/library.html"), "utf8"), "../"));
+  const calculator=librarySource().match(/<script>\s*(\(function \(\) \{[\s\S]*?\}\)\(\);)\s*<\/script>/)?.[1];
+  if(!calculator)throw Error("Native calculator source missing");
+  put("unified-calculator.js",calculator+"\n");
+
+  put("showcase/index.html", aliasPage("catalogue"));
+  put("library/index.html", aliasPage("library"));
   put("lab/index.html", `<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><title>SRKit labs</title><link rel="canonical" href="../showcase/"><script>const next=new URL("../showcase/",location.href);next.search=location.search;next.hash=location.hash||"catalogue";location.replace(next);</script><meta http-equiv="refresh" content="0;url=../showcase/#catalogue"></head>
-<body><p>The labs are on <a href="../showcase/#catalogue">the showcase</a>.</p></body>
+<head><meta charset="utf-8"><title>SRKit labs</title><link rel="canonical" href="../"><script>const next=new URL("../",location.href);next.search=location.search;next.hash=location.hash||"catalogue";location.replace(next);</script><meta http-equiv="refresh" content="0;url=../#catalogue"></head>
+<body><p>The labs are on <a href="../#catalogue">the showcase</a>.</p></body>
 </html>
 `);
   for (const demo of demos) {

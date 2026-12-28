@@ -1,0 +1,32 @@
+{
+  "consumer_adapters": [
+    "catalogue-browser-v50.mjs",
+    "catalogue-recency.mjs",
+    "learning-taxonomy.mjs",
+    "share-settings.mjs"
+  ],
+  "files": {
+    "catalogue-info-v50.mjs": "41d6768441002945e87f1ffa9f83295574dff00c62a25202b3f9c7a3bb605de0",
+    "catalogue-model-v76.mjs": "4a7a066ed883436c977d475aeed199957057a21b54af9fbf3af3258f1e828099",
+    "catalogue-model.mjs": "b335ed45d43795410c84e7fa0c4c810d7d4d9387ae69b25a04da97aaf0c35551",
+    "catalogue-recency.css": "b18420246eb6cfd09ad6a413d33f8f6ad4fadc1ee5059507b376402e95065db9",
+    "catalogue-tiles.css": "a6860ffedd5c655f12fb68eb187c35be7f8c68edd44e3f19c57ce70ce5fbd36a",
+    "catalogue-v50.mjs": "4a24b94c280cec1abfd17d1872bd90e5ff28ad0c846b7501756cc126c64d4fe7",
+    "density.css": "7c9df11afba76459646286a945cb5cac5d726822bc986f1aac63452ba6b7bd3f",
+    "design.mjs": "1ee9808bfd40467c98f5b5b69c9092391e0d5f4a3487da234b71f98498944ec5",
+    "lab-debug.mjs": "eecb817585871abd03247d540f80fab36579acc61dabcb030002f20ca85c51fc",
+    "lab-export.mjs": "d0326cd6181b0eec2a7b925f26c25419861b9835dc07593535320b6599ad6ba6",
+    "lab-popovers.mjs": "b244997bcf02d413bd0e3e6a31897dd33f288d4c9aa18aeb633474d5804a3356",
+    "lab-rendering-options.mjs": "3325c41d584ee115e0b920542aaff16db49ceb87432119fcd4f76183dc1987c9",
+    "learning-taxonomy.css": "edd95eee1e5189f6b45ae34cc0228a5255acff66eaa52a9c5c78429692c5c6bd",
+    "panel-scroll.mjs": "a3be7f13c74af972f67d3e8d04b9e28c0da4bfc4877bcfa713e81a2ab4315031",
+    "reading-roles.mjs": "ad08cc257b85902e747f9c1c0da842d2bc38021c5f258f1a91f016ffb644a5eb",
+    "rendering-roles.mjs": "6bb2ffa5f33e0a36d984a1345d2e853b6072f7199e60a3e3eec798e26174afc2",
+    "simulation-options.mjs": "640a7047ece92781dff2f2b9ced8281bf335cde78626ff17960d7b4e1b2c1079",
+    "site-nav.css": "24ca0ee8072007b6ea482068ed71f5f0dd2df46bb67b913013d2f2b01f1637fe",
+    "view-controls.mjs": "11548c15832e6e6b4a34c50c710891b30730ae60dde626734af386a5b3d21977"
+  },
+  "release": "presentation-core-v1",
+  "schema": 1,
+  "scope": "Byte-identical presentation modules. Kit-owned data and adapters, physical engines, rendering and documentation generators are intentionally outside this package."
+}

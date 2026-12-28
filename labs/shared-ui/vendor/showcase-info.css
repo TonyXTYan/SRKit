@@ -1,0 +1,34 @@
+/* One opaque popup attached to the viewport, using the current catalogue
+   theme. Native descriptions remain in the accessible card and search
+   index; enabling full descriptions requires no second popup. */
+.native-info-popover{
+ position:fixed;z-index:1000;box-sizing:border-box;
+ width:min(23rem,calc(100vw - 16px));overflow:auto;overscroll-behavior:contain;
+ padding:.75rem .85rem;background:var(--paper,Canvas);color:var(--ink,CanvasText);
+ border:1px solid var(--edge,GrayText);border-radius:var(--corner,4px);
+ box-shadow:0 3px 12px #0003;font: .92rem/1.45 var(--ui-font,system-ui,sans-serif);
+}
+.native-info-popover strong{display:block;font-weight:650;margin:0 0 .25rem;overflow-wrap:anywhere}
+.native-info-popover p{color:var(--ink,CanvasText);font:inherit;margin:0!important;padding:0!important;text-indent:0;max-width:none;overflow-wrap:anywhere}
+.native-info-popover[hidden]{display:none!important}
+:root[data-layout=plain] .native-info-popover{border-radius:0;box-shadow:2px 3px 0 color-mix(in srgb,currentColor 20%,transparent)}
+:root[data-catalogue-descriptions=true] .native-card-buttons .native-info{display:none}
+/* V50: the details popup is now interactive and includes the actual code.
+   It is a nonmodal dialog, not a text-only tooltip. */
+.native-code-popover{width:min(26rem,calc(100vw - 16px));padding:.7rem}
+.native-code-popover .native-info-header{display:flex;align-items:start;justify-content:space-between;gap:.5rem}
+.native-code-popover .native-info-header strong{font:650 1rem/1.3 var(--ui-font,system-ui,sans-serif);margin:.1rem 0 .35rem}
+.native-code-popover .native-info-close{flex:none;box-sizing:border-box;border:1px solid var(--edge,GrayText);background:var(--paper,Canvas);color:var(--ink,CanvasText);border-radius:var(--corner,4px);min-width:28px;min-height:28px;font:1.25rem/1 system-ui,sans-serif;cursor:pointer;padding:.15rem .25rem}
+.native-code-popover .native-info-code{
+ box-sizing:border-box;display:block;min-width:0;max-width:100%;margin:.55rem 0 .45rem;padding:.45rem .5rem;
+ border:1px solid var(--line,var(--edge,GrayText));border-radius:var(--corner,4px);
+ background:var(--well,Canvas);color:var(--ink,CanvasText);
+ white-space:pre-wrap;overflow-wrap:anywhere;font: .8rem/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+.native-code-popover .native-info-code code{font:inherit;background:none;color:inherit;padding:0;white-space:inherit;overflow-wrap:inherit;border:0}
+.native-code-popover .native-info-links{display:flex;gap:.8rem;flex-wrap:wrap;align-items:center}
+.native-code-popover .native-info-links a{display:inline-flex;align-items:center;color:var(--kit-link,LinkText);text-decoration:underline;text-underline-offset:.15em;padding:.16rem 0;min-height:25px}
+.native-code-popover :is(a,button):focus-visible{outline:2px solid currentColor;outline-offset:3px}
+:root[data-catalogue-descriptions=true] .native-card-buttons .native-info{display:inline-flex}
+:root[data-layout=plain] .native-code-popover .native-info-code,:root[data-layout=plain] .native-code-popover .native-info-close{border-radius:0}
+@media(pointer:coarse),(max-width:520px){.native-code-popover .native-info-close{min-width:44px;min-height:44px}.native-code-popover .native-info-links a{min-height:44px}}

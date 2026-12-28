@@ -5,23 +5,24 @@
 # and a sitemap.xml of the public pages.
 # Nothing built is committed. Needs cargo, python3 and node with npx (marked and TypeDoc are fetched, pinned).
 #
-#     tools/build_site.sh                 # existing native documentation
-#     tools/build_site.sh --shared-docs   # opt-in shared documentation (needs Pandoc + lxml)
+#     tools/build_site.sh                 # canonical shared documentation (Pandoc + lxml)
+#     tools/build_site.sh --shared-docs   # equivalent compatibility switch
 set -euo pipefail
-shared_docs=0
-if [[ "${1:-}" == --shared-docs ]]; then shared_docs=1; shift; fi
+shared_docs=1
+if [[ "${1:-}" == --shared-docs ]]; then shift; fi
 if [[ $# != 0 ]]; then echo "usage: tools/build_site.sh [--shared-docs]" >&2; exit 2; fi
 cd "$(dirname "$0")/.."
 rm -rf _site
 mkdir -p _site/figures
 cp LICENSE _site/
-cp -R site/clips _site/
+python3 -I tools/site_assets.py place "${SRKIT_ASSETS:-.}" _site
 python3 -I tools/build_js.py --copy-to _site/srkit.js
 tools/build_labs.sh _site # the front page, and the labs that it lists
 cargo run -q --locked -p srkit-edu --example twin_paradox                   > _site/figures/twins-light.svg
 cargo run -q --locked -p srkit-edu --example twin_paradox -- 4.2465 1.0323 dark > _site/figures/twins-dark.svg
 cargo run -q --locked -p srkit-edu --example rindler_chase                  > _site/figures/chase-light.svg
 cargo run -q --locked -p srkit-edu --example rindler_chase -- 1.0323 dark   > _site/figures/chase-dark.svg
+python3 -I tools/site_assets.py check _site
 # documentation
 if [[ "$shared_docs" == 1 ]]; then
   python3 -I tools/build_docs_shared.py _site/docs

@@ -33,7 +33,7 @@ function withPrefs(anchor,p){
  const layout=role==='docs'?(p.docLayout|| (p.layout==='plain'?'academic':'modern')):role==='lab'?(p.layout==='plain'?'plain':'workbench'):p.layout;
  url.searchParams.set('layout',layout);
  url.searchParams.set('theme',p.theme);
- // The lab carries reading preferences for later navigation without applying them to the simulation.
+ // Reading preferences stay separate from model parameters and the catalogue's animation switch.
  url.searchParams.set(role==='lab'?'readingSize':'size',p.size);
  url.searchParams.set(role==='showcase'||role==='lab'?'readingMotion':'motion',p.motion);
  anchor.href=url.href;
@@ -61,8 +61,7 @@ function showcaseApply(p){
  refresh(p);
  document.dispatchEvent(new CustomEvent('physics-kit-reading-change',{detail:{...p,resolvedMotion:root.dataset.motion}}));
 }
-function showcaseControls(){
- const actions=document.querySelector('.native-view-actions');
+function readingControls(actions,change){
  if(!actions||document.querySelector('[data-kit-reading]'))return;
  const wrapper=document.createElement('div');wrapper.dataset.kitReading='';
  for(const [key,legend] of [['size','Text size'],['motion','Motion preference']]){
@@ -74,8 +73,56 @@ function showcaseControls(){
   wrapper.append(f);
  }
  actions.before(wrapper);
- wrapper.addEventListener('change',e=>{const key=e.target.dataset.preference,value=e.target.value;if(!allowed(key,value))return;const next={...prefs(),[key]:value};persist(next,key);const u=new URL(location.href);u.searchParams.set(key==='motion'?'readingMotion':key,value);history.replaceState(history.state,'',u);showcaseApply(next)});
+ wrapper.addEventListener('change',e=>{
+  const {preference:key}=e.target.dataset,value=e.target.value;
+  if(allowed(key,value))change(key,value);
+ });
+ return wrapper;
 }
+function showcaseControls(){
+ readingControls(document.querySelector('.native-view-actions'),(key,value)=>{
+  const next={...prefs(),[key]:value};persist(next,key);
+  const u=new URL(location.href);u.searchParams.set(key==='motion'?'readingMotion':key,value);
+  history.replaceState(history.state,'',u);showcaseApply(next);
+ });
+}
+// Labs have a separate query vocabulary. A unique explicit size wins over
+// legacy binary links. Explicit choices are portable even with storage blocked.
+export function installLabReading(before,apply){
+ const q=query(),d=docStore(),media=matchMedia('(prefers-reduced-motion: reduce)');
+ const single=k=>q.getAll(k).length===1?q.get(k):null;
+ const legacy=v=>v==='1'?'120':v==='0'?'100':null;
+ let size=[single('readingSize'),legacy(single('largeText')),legacy(single('large')),d.size,legacy(storage('physics-ui-lab-largeText')),'100'].find(v=>allowed('size',v));
+ let motion=[single('readingMotion'),d.motion,'system'].find(v=>allowed('motion',v));
+ const controls=readingControls(before,(key,value)=>{
+  if(key==='size')size=value;else motion=value;
+  try{
+   const old=docStore();
+   localStorage.setItem(readingStore,JSON.stringify({...old,[key]:value}));
+   if(key==='size')localStorage.setItem('physics-ui-lab-largeText',Number(size)>=120?'1':'0');
+  }catch{}
+  sync();
+ });
+ for(const field of controls.querySelectorAll('fieldset')){
+  const row=document.createElement('div');row.className='lab-view-choices';
+  row.append(...field.querySelectorAll('label'));field.append(row);
+ }
+ const hint=document.createElement('p');hint.className='panel-hint';
+ hint.textContent='Reduce pauses automatic playback. You can still press Play.';controls.append(hint);
+ function sync(){
+  const u=new URL(location.href);
+  u.searchParams.set('readingSize',size);u.searchParams.set('readingMotion',motion);
+  u.searchParams.set('largeText',Number(size)>=120?'1':'0');
+  history.replaceState(history.state,'',u);
+  for(const input of controls.querySelectorAll('input'))input.checked=input.value===(input.dataset.preference==='size'?size:motion);
+  const resolved=motion==='system'?(media.matches?'reduce':'full'):motion;
+  apply(size,resolved);
+  refresh();
+ }
+ media.addEventListener?.('change',()=>{if(motion==='system')sync()});
+ sync();
+}
+export {refresh as refreshKitLinks};
 function init(){
  const panel=document.querySelector('[data-kit-view]');
  let p=prefs();

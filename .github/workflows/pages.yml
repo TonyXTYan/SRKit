@@ -8,6 +8,9 @@ on:
   push:
     paths:
       - 'site/**'
+      - 'assets-only.lock'
+      - 'tools/site_assets.py'
+      - 'tools/test_site_assets.py'
       - 'labs/**'
       - 'docs/**'
       - 'crates/**'
@@ -15,9 +18,15 @@ on:
       - 'tools/build_js.py'
       - 'tools/build_site.sh'
       - 'tools/build_labs.sh'
+      - 'tools/verify_shared_ui.py'
+      - 'labs-shared.lock'
       - 'tools/sitemap.py'
       - 'tools/previews_manifest.py'
       - 'tools/build_docs.py'
+      - 'tools/build_docs_shared.py'
+      - 'tools/docs-pipeline/**'
+      - 'tools/site-doc-nav.py'
+      - 'tools/shared_native_site.py'
       - 'tools/pyi_to_md.py'
       - 'Cargo.lock'
       - '.github/workflows/pages.yml'
@@ -37,12 +46,36 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: Read the pinned assets-only commit
+        id: assets
+        run: |
+          commit=$(python3 -I tools/site_assets.py lock)
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+      - name: Check out the pinned media
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.assets.outputs.commit }}
+          path: .assets-only
+          persist-credentials: false
+          sparse-checkout: media
+      - name: Check the media loader
+        run: python3 -I tools/test_site_assets.py
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Install the pinned toolchain
         run: rustup show
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install shared documentation compiler dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pandoc
+          python3 -m pip install -r tools/docs-pipeline/requirements.txt
       - name: Build the site
+        env:
+          SRKIT_ASSETS: .assets-only
         run: tools/build_site.sh
       - uses: actions/upload-pages-artifact@v3
         with:

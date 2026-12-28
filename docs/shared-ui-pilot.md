@@ -1,11 +1,10 @@
-# Shared UI pilot (review only)
+# Native shared interface
 
-This review branch migrates **all 22 SRKit labs** to the shared Physics Kits
+The native integration migrates **all 22 SRKit labs** to the shared Physics Kits
 interface, generated directly from SRKit's native lab declarations and
 engine. Every native simulator, original-layout fallback and existing embed
 route remains available. The catalogue retains the native live previews,
-Doppler strip, calculator, documentation and clips. There is no production
-deployment in this review.
+Doppler strip, calculator, documentation and clips. Deployment is separate from the native source and requires release review.
 
 The public [cross-kit plan](https://github.com/TonyXTYan/tonyxtyan.github.io/blob/labs-shared/PLAN.md)
 sets the design boundaries; [graphics](https://github.com/TonyXTYan/tonyxtyan.github.io/blob/labs-shared/GRAPHICS.md)

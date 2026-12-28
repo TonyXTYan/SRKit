@@ -51,12 +51,12 @@ def integrate(root: Path, kit: str, module: Path) -> int:
             raise ValueError(f"{path}: expected two native showcase links, got {count_old}")
         nav = (
             f'<a data-native-route="true" data-kit-destination="home" href="{up}index.html">Home</a>'
-            f'<a data-native-route="true" data-kit-destination="showcase" href="{up}showcase/">Showcase</a>'
+            f'<a data-native-route="true" data-kit-destination="showcase" href="{up}#catalogue">Simulations</a>'
             f'<a data-native-route="true" data-kit-destination="docs" aria-current="page" href="{local}index.html">Documentation</a>'
         )
         text = old.sub(nav, text, count=1)
         footer = (f'<a data-native-route="true" data-kit-destination="home" href="{up}index.html">{kit} home</a>'
-                  f'<a data-native-route="true" data-kit-destination="showcase" href="{up}showcase/">{kit} showcase</a>')
+                  f'<a data-native-route="true" data-kit-destination="showcase" href="{up}#catalogue">{kit} simulations</a>')
         text = old.sub(footer, text, count=1)
         text = text.replace('<div class="header-links">','<div class="header-links" role="navigation" aria-label="Kit navigation">',1)
         text = text.replace('<body ', '<body data-kit-page="docs" ', 1)
