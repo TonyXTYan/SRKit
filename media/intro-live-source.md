@@ -1,0 +1,3 @@
+# SRKit live introduction
+
+Offline TeXCast interactive scene from the immutable [demo source](https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/f491c276cfb9051e903fa409fbaace440cb7e765/intro), runtime commit 085deb6bea9df337fe5a6ed270f3c945d9ab13b3. The exact generated HTML includes every script named by intro.tex and the interactive lab.js; the accompanying still remains the reviewed poster. The earlier intro.mp4 and old watch assets are retained at their existing URLs but do not show the current bound-orbit ending. This live scene does not require video or external network requests. See the pinned source and neighbouring license/transcript files.
