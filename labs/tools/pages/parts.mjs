@@ -138,8 +138,9 @@ ${look}
 </div>`;
 }
 
-/** The labs of a kit in the areas of physics that they belong to. `card(name)` is the kit's own card for one of its labs, and `words` a sentence over a list that is too short for areas. */
-export const list = ({ kit, names, card, words = "" }) => `<div class="labs" id="labs" data-show="medium">
+/** The labs of a kit in the areas of physics that they belong to. `card(name)` is the kit's own card for one of its labs, `words` a sentence over a list that is too short for areas,
+ *  and `labels` what the kit alone knows of its labs, by name: a course that a link asks for, as in ?filter=course_QM1, and that no menu has. */
+export const list = ({ kit, names, card, words = "", labels = {} }) => `<div class="labs" id="labs" data-show="medium">
 <p class="found" role="status" hidden></p>
 ${(names.length < FEW ? [["Labs", names, words]] : byArea(kit, names).map(([area, its]) => [area, its, areas[kit]?.[area]])).map(([title, its, line]) => `<section id="${title === "Labs" ? "all-labs" : slug(title)}" data-group>
 <h2>${safe(title)}</h2>
@@ -147,7 +148,7 @@ ${line ? `<p>${safe(line)}</p>` : ""}
 <ul class="grid">
 ${its.map((name) => {
     const it = about(kit, name);
-    return `<li data-name="${name}" data-area="${slug(it.area)}" data-level="${slug(it.level)}" data-tags="${it.tags.join(" ")}">${card(name)}</li>`;
+    return `<li data-name="${name}" data-area="${slug(it.area)}" data-level="${slug(it.level)}" data-tags="${[...it.tags, ...(labels[name] ?? [])].join(" ").toLowerCase()}">${card(name)}</li>`;
   }).join("\n")}
 </ul>
 </section>`).join("\n")}

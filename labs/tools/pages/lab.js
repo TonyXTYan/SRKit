@@ -5,6 +5,7 @@
   const told = document.querySelector(".labbar .told");
   const section = document.querySelector(".demo");
   let settings = () => "";
+  let why = () => ""; // the words for a state that no link can hold, a drawing by hand say
   let quiet = 0;
   const say = (words) => {
     told.textContent = words;
@@ -27,6 +28,7 @@
     } catch { say("This browser keeps its bars"); }
   };
   link.addEventListener("click", async () => {
+    if (why()) return say(why());
     const query = [settings(), isBare() ? "panel=off" : ""].filter(Boolean).join("&");
     const url = `${location.origin}${location.pathname}${query ? `?${query}` : ""}`;
     try {
@@ -34,6 +36,7 @@
       say("Link copied");
     } catch {
       history.replaceState(history.state, "", url);
+      dispatchEvent(new Event("lab-linked")); // so that the page takes it away again once a setting changes
       say("The link is in the address bar");
     }
   });
@@ -52,6 +55,7 @@
   });
   addEventListener("lab-ready", ({ detail }) => {
     settings = detail.link;
+    why = detail.why ?? why;
     link.hidden = side.hidden = false;
     full.hidden = !document.fullscreenEnabled;
     if (new URLSearchParams(location.search).get("panel") === "off") bare(true);

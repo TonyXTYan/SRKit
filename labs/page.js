@@ -79,12 +79,13 @@ export function place(demo, section) {
   // Whatever changed them: a control, a preset, or something of the demo's own.
   let kept = view.params;
   let link = given;
+  addEventListener("lab-linked", () => (link = true)); // the bar has put a link in the address, where it could not copy it
   view.on("frame", () => {
     if (view.params === kept) return;
     store.write(name, (kept = view.params));
     if (link) history.replaceState(history.state, "", location.pathname); // or a reload would bring back what the link had
     link = false;
   });
-  dispatchEvent(new CustomEvent("lab-ready", { detail: { link: () => asLink(view) } })); // for the bar over the lab: tools/pages/lab.js
+  dispatchEvent(new CustomEvent("lab-ready", { detail: { link: () => asLink(view), why: () => demo.unlinked?.(view.params) ?? "" } })); // for the bar over the lab: tools/pages/lab.js
   return view;
 }

@@ -29,7 +29,7 @@ gives the lab's settings as they stand in an address. A lab that `labs.json` doe
 ## The address of a front page
 
 `?filter=` takes areas, levels and tags with commas between them, as in `?filter=game,first-course`. Two areas or two levels mean either, and two tags mean both. `?q=` searches, `?group=` is
-`level`, `kind` or `name`, and by area without it. `?show=` is `list`, `small` or `large`, and medium without it. A tag that no menu offers works in an address all the same.
+`level`, `kind` or `name`, and by area without it. `?show=` is `list`, `small` or `large`, and medium without it. A tag that no menu offers works in an address all the same: a kit gives `list` the labels of its own courses in `labels`.
 
 ## Checks
 

@@ -12,7 +12,8 @@
     const { q, area, level, tag, group } = form.elements;
     const menus = [area, level, tag];
     const KEEP = "labs-list";
-    const kept = (() => { try { return JSON.parse(localStorage.getItem(KEEP)) ?? {}; } catch { return {}; } })();
+    const sent = ["q", "filter", "group", "show"].some((it) => given.has(it)); // a view that somebody sent looks as it did for them
+    const kept = sent ? {} : (() => { try { return JSON.parse(localStorage.getItem(KEEP)) ?? {}; } catch { return {}; } })();
     const has = (menu, value) => [...menu.options].some((it) => it.value === value);
     const searched = new Map(all.map((it) => [it, `${it.textContent} ${it.dataset.name} ${it.dataset.area} ${it.dataset.level} ${it.dataset.tags}`.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")]));
 
@@ -54,9 +55,10 @@
     /** Another order than the page's own: a part for each level or kind, or one for all. A few that were found stand together, with no headings. */
     const arranged = () => {
       if (stands === "few") return [["", all]];
-      if (group.value === "level") return Object.entries(words.levels).map(([value, title]) => [title, all.filter((it) => it.dataset.level === value)]);
+      const rest = (its) => [...its, ["More labs", all.filter((it) => !its.some(([, some]) => some.includes(it)))]]; // what has no level or kind yet
+      if (group.value === "level") return rest(Object.entries(words.levels).map(([value, title]) => [title, all.filter((it) => it.dataset.level === value)]));
       const first = ["webxr", "game", "sandbox", "research", "utility", "educational"]; // a lab with several stands under what sets it apart
-      if (group.value === "kind") return Object.entries(words.tags).map(([value, title]) => [title, all.filter((it) => first.find((t) => it.dataset.tags.split(" ").includes(t)) === value)]);
+      if (group.value === "kind") return rest(Object.entries(words.tags).map(([value, title]) => [title, all.filter((it) => first.find((t) => it.dataset.tags.split(" ").includes(t)) === value)]));
       return [["All labs", [...all].sort((a, b) => a.querySelector("h3").textContent.localeCompare(b.querySelector("h3").textContent))]];
     };
     let stands = "area";

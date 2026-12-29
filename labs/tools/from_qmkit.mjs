@@ -51,13 +51,20 @@ export const asLink = (view) => pairs(view).map(([k, v]) => \`\${k}=\${encodeURI
     row.scrollLeft = here.offsetLeft - (row.clientWidth - here.offsetWidth) / 2;
   }
 `, `  let link = given;
+  addEventListener("lab-linked", () => (link = true)); // the bar has put a link in the address, where it could not copy it
   view.on("frame", () => {
     if (view.params === kept) return;
     store.write(name, (kept = view.params));
     if (link) history.replaceState(history.state, "", location.pathname); // or a reload would bring back what the link had
     link = false;
   });
-  dispatchEvent(new CustomEvent("lab-ready", { detail: { link: () => asLink(view) } })); // for the bar over the lab: tools/pages/lab.js
+  dispatchEvent(new CustomEvent("lab-ready", { detail: { link: () => asLink(view), why: () => demo.unlinked?.(view.params) ?? "" } })); // for the bar over the lab: tools/pages/lab.js
+`],
+  ],
+  given: [
+    ["const DEGREE = Math.PI / 180;\n", 'const DEGREE = Math.PI / 180;\nconst TURNS = ["yaw", "pitch"];\n'],
+    ["String(v) === String(params[name]))) continue;\n", `String(v) === String(params[name]))) continue;
+    if (TURNS.includes(name) && demo.params[name] && !demo.params[name].options) continue; // it turns its picture by settings of its own
 `],
   ],
   stand: [
@@ -85,6 +92,7 @@ const CHANGES = {
   "kit/saving.js": [['import { SPEEDS, form, part } from "./advanced.js";\n', `import { SPEEDS, form, part } from "./advanced.js";\n${name("./brand.js")}`], ["`qmkit-${demo.name}", "`${NAME}-${demo.name}", "all"]],
   "page.js": [...LINK.page, ['import { movable } from "./apart.js";\n', `import { movable } from "./apart.js";\n${name("./kit/brand.js")}`], ["`qmkit-${name}`", "`${NAME}-${name}`", "all"]], // both sites share one store
   "embed.js": [['import { advanced } from "./kit/advanced.js";\n', `import { advanced } from "./kit/advanced.js";\n${name("./kit/brand.js")}`], ["`QMKit, ${demo.name}", "`${NAME}, ${demo.name}"]],
+  "kit/given.js": LINK.given,
   "tests/page.mjs": LINK.stand,
   // Another folder.
   "tools/look.mjs": [['"../demos/kit/', '"../kit/', "all"]],

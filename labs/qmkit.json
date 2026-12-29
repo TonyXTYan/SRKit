@@ -50,8 +50,8 @@
   },
   "kit/given.js": {
    "from": "demos/kit/given.js",
-   "changed": false,
-   "sha256": "76ba3c5c1b22b8e78ba78db20246b8a94c7be06308b29eb84645770009201321"
+   "changed": true,
+   "sha256": "d961c57a3e90b880ae645190e4758890fddcd4e0cd984c5374e8df64c6c0491f"
   },
   "kit/known.js": {
    "from": "demos/kit/known.js",
@@ -156,7 +156,7 @@
   "page.js": {
    "from": "demos/page.js",
    "changed": true,
-   "sha256": "3eefdbaa5ec7653765cbcbd806ea09b22312679f0c0c3a735f3701ab859d1082"
+   "sha256": "e7e7c31ba2adb6247829cae7a2ae9522aa70cf3c9ea48f2beffd84365eafc0e9"
   },
   "main.js": {
    "from": "demos/main.js",
