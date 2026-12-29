@@ -18,7 +18,7 @@ The bindings pick **years and light-years**. Then:
 | proper acceleration | ly/yr² = c per year | 1 g is `units.G_PER_YEAR` = 1.0323 |
 | angle | radian | |
 
-1 g in these units is $g\cdot(1\,\mathrm{yr})/c=9.80665\times31{,}557{,}600/299{,}792{,}458$ = **1.0323**. So a ship at 1 g gains one
+1 g in these units is $`g\cdot(1\,\mathrm{yr})/c=9.80665\times31{,}557{,}600/299{,}792{,}458`$ = **1.0323**. So a ship at 1 g gains one
 unit of rapidity in a little under a year.
 
 The Rust core takes any time unit through `units::Units` (`SECONDS`, `YEARS`, `METRES`, or `Units::new`). The exact clocks in

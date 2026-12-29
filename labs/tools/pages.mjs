@@ -10,56 +10,53 @@ import { demos } from "../all.js";
 import { STORY } from "../kit/define.js";
 import { still } from "../kit/still.js";
 import { themes } from "../kit/style.js";
-import { shift } from "../parts/doppler.js";
 import { ahead } from "./ahead.mjs";
 import { fresh } from "./fresh.mjs";
-import { asked, button, dressed, fonts, sheet } from "./look.mjs";
+import { asked, fonts, sheet } from "./look.mjs";
+import { abstract, bar, barScript, checks, css as shared, dress, dressed, finder, foot, intro, introScript, list, listScript, look, proved, readMore, related } from "./pages/parts.mjs";
+import { take } from "./pages/assets.mjs";
+import { changes } from "./pages/dates.mjs";
+import { proofs } from "./proofs.mjs";
 
 const labs = fileURLToPath(new URL("..", import.meta.url));
 const safe = (text) => String(text).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 export const lineOf = (demo) => demo.line || demo.words.find((w) => w !== STORY) || demo.title;
 
-/** The parts of the grid: `about` of a lab or else its `kind`, then the heading and the sentence over it. */
-export const KINDS = {
-  educational: ["Labs", "Change a speed, drag a star, and watch what clocks, rulers and light do about it."],
-  gravity: ["Gravity, added on", "A correction on top of special relativity, not general relativity: space stays flat, and gravity is a force with its first terms in 1/c². Each lab says how far that can be trusted, nearly all with the exact answer beside it."],
-  games: ["Games", "Light is slow in here. Play against that."],
-  research: ["Research", ""],
-  utilities: ["Utilities", ""],
-};
-export const parts = (all = demos) => Object.entries(KINDS).map(([kind, [heading, words]]) => [kind, heading, words, all.filter((d) => (d.about ?? d.kind) === kind)]).filter(([, , , its]) => its.length);
+const names = demos.map((d) => d.name);
+const find = (name) => demos.find((d) => d.name === name);
+const CODE = ["https://github.com/TonyXTYan/SRKit", "Code"];
 
 const FAILED = `onerror="document.querySelector('.failed').hidden = false"`;
 const failed = (title) => `<p class="use failed" role="alert" hidden>${safe(title)} did not load. It needs WebAssembly. Reload the page to try again.</p>`;
 
+/** Where to read more about a lab: its part of the documentation, and what Lean has proved. */
+export const reading = (demo) => ({
+  docs: { to: `../../docs/labs.html#${demo.name}`, words: demo.title },
+  lean: proved(new URL("../../lean/SRKitChecks/", import.meta.url), "https://github.com/TonyXTYan/SRKit/blob/main/lean/SRKitChecks/", proofs[demo.name]),
+  links: [["../../docs/labs.html#use-one", "Put this lab in your own page or slides"]],
+});
+
 /** The page of one lab. Everything but its picture and panel is here already, so main.js only has to start it. */
 export const page = (demo) => `<!DOCTYPE html>
-<html lang="en">
+<html lang="en" ${dress("SRKit")}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${safe(demo.title)} · SRKit labs</title>
 <meta name="description" content="${safe(lineOf(demo))}">
-${dressed}
+${dressed()}
 ${fonts()}
 <link rel="stylesheet" href="../style.css">
 </head>
 <body data-demo="${demo.name}">
 
 <a class="skip" href="#demo">Skip to the lab</a>
-<div class="head">
-<nav class="tabs" aria-label="Labs">
-<a class="all" href="../../#labs">All labs</a>
-${parts().flatMap(([, , , its]) => its).map((d) => `<a href="../${d.name}/"${d === demo ? ' aria-current="page"' : ""}>${safe(d.tab ?? d.title)}</a>`).join("\n")}
-</nav>
-${button}
-</div>
+${bar({ kit: "SRKit", home: "../../", read: reading(demo), look })}
 
 <main id="demo" tabindex="-1">
 <section class="demo"></section>
 ${failed(demo.title)}
-<p class="use">Read how it works in the documentation: <a href="../../docs/labs.html#${demo.name}">${safe(demo.title)}</a><br>
-<a href="../../docs/labs.html#use-one">Put this lab in your own page or slides</a></p>
+${readMore(reading(demo))}
 <section class="notes">
 <h2>What is computed, and what is drawn</h2>
 <div class="columns">
@@ -67,8 +64,11 @@ ${demo.notes.map(([title, text]) => `<div><h3>${safe(title)}</h3><p>${safe(text)
 </div>
 </section>
 </main>
+${related({ kit: "SRKit", name: demo.name, card: (name) => card(find(name), "../../") })}
+${foot({ kit: "SRKit", links: [["../../docs/index.html", "Documentation"], CODE] })}
 <noscript><p class="top">${safe(demo.title)}: ${safe(lineOf(demo))} It is worked out in your browser, so it needs JavaScript.</p></noscript>
 
+${barScript()}
 <script type="module" src="../main.js" ${FAILED}></script>
 </body>
 </html>
@@ -97,27 +97,27 @@ ${failed(demo.title)}
 `;
 
 /** A card of the grid. Its picture is a still from the build, and front.js puts the lab itself over it, small and running, while it shows. */
-const card = (d) => `<li><a class="card" href="lab/${d.name}/"><span class="picture" data-lab="${d.name}">${["dark", "light"].map((theme) => `<img class="when-${theme}" src="lab/stills/${d.name}-${theme}.svg" width="480" height="300" alt="" loading="lazy" decoding="async">`).join("")}</span>
-<h3>${safe(d.title)}</h3><p>${safe(lineOf(d))}</p></a></li>`;
+const card = (d, up = "") => `<a class="card" href="${up}lab/${d.name}/"><span class="picture" data-lab="${d.name}">${["dark", "light"].map((theme) => `<img class="when-${theme}" src="${up}lab/stills/${d.name}-${theme}.svg" width="480" height="300" alt="" loading="lazy" decoding="async">`).join("")}</span>
+<h3>${safe(d.title)}</h3><p>${safe(lineOf(d))}</p></a>`;
+/** When each lab was last changed, by the history of its own file. */
+const dates = changes({ root: join(labs, ".."), files: Object.fromEntries(names.map((name) => [name, [`labs/${name}.js`]])) });
 /** What goes in the front page, by the marks that it has for it: `<!-- labs: grid -->` and so on. */
 export const FRONT = {
-  head: () => `${dressed}\n${fonts()}\n<link rel="stylesheet" href="lab/style.css">`,
-  count: () => String(demos.length),
-  gravity: () => String(demos.filter((d) => d.about === "gravity").length),
-  button: () => button,
-  colours: () => {
-    const steps = Array.from({ length: 9 }, (_, i) => `${shift(2 ** (i / 2 - 2), themes.dark)}`);
-    return `<span class="shift" role="img" aria-label="A strip of colour from red through grey to blue" style="background: linear-gradient(to right, ${steps.join(", ")})"></span>`;
-  },
-  kinds: () => parts().map(([kind, heading, , its]) => `<a href="#${kind === "educational" ? "labs" : kind}">${safe(heading.split(",")[0])} <span>${its.length}</span></a>`).join("\n"),
-  grid: () => parts().map(([kind, heading, words, its]) => `<section id="${kind === "educational" ? "labs" : kind}">
-<h2>${safe(heading)}</h2>
-<p>${safe(words)}</p>
-<ul class="grid">
-${its.map(card).join("\n")}
-</ul>
-</section>`).join("\n"),
+  head: () => `${dressed()}\n${fonts()}\n<link rel="stylesheet" href="lab/style.css">`,
+  abstract: () => safe(abstract("SRKit", demos.length)),
+  checks: () => checks("SRKit"),
+  finder: () => finder({ kit: "SRKit", names, links: [["#library", "The library"], ["docs/index.html", "Documentation"]], look, dates }),
+  intro: () => intro({
+    film: "media/intro-960.mp4", still: "media/intro-960.webp", more: { to: "media/intro.html", words: "Play with it", at: true },
+    label: "Two clocks to a neutron star, 34 seconds, without sound. Two ships carry light clocks past each other. One then speeds up and slows down at one g on its way to SGR 1806−20, while the clocks of the Earth, the ship and the other ship are compared.",
+  }),
+  grid: () => list({ kit: "SRKit", names, card: (name) => card(find(name)), dates }),
+  foot: () => `${listScript()}\n${introScript()}\n${foot({ kit: "SRKit", links: [["#library", "The library"], ["docs/index.html", "Documentation"], CODE] })}`,
 };
+/** What the front page takes from the branch assets-only: the film beside the name, with a small copy of it for the page, and what its transcript leads to.
+ *  The three clips further down keep the addresses that they have always had, in clips/. */
+export const FILMS = ["intro-960.mp4", "intro-960.webp", "intro.html", "intro.mp4", "intro.pdf", "intro.png", "transcript.html", "licences.txt"].map((name) => [`media/${name}`])
+  .concat(["sr-sky-one-gravity", "sr-twins-simultaneity", "sr-cube-terrell"].flatMap((name) => ["mp4", "webp"].map((end) => [`media/${name}.${end}`, `clips/${name}.${end}`])));
 export function front(html) {
   const text = html.replace(/<!-- labs: (\w+) -->/g, (_, what) => {
     if (!FRONT[what]) throw new Error(`site/index.html asks for "${what}", which labs/tools/pages.mjs does not have`);
@@ -131,8 +131,9 @@ export function write(out) {
     mkdirSync(dirname(join(out, file)), { recursive: true });
     writeFileSync(join(out, file), text);
   };
-  put("lab/style.css", sheet(join(labs, "style.css")));
+  put("lab/style.css", `${sheet(join(labs, "style.css"))}\n${shared()}`);
   put("index.html", front(readFileSync(join(labs, "../site/index.html"), "utf8")));
+  take({ root: join(labs, ".."), files: FILMS, out });
   put("lab/index.html", `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8"><title>SRKit labs</title><link rel="canonical" href="../#labs"><meta http-equiv="refresh" content="0;url=../#labs"></head>

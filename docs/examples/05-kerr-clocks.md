@@ -7,9 +7,9 @@ black hole of spin $a^*=0,0.9$ and $0.998$?
 
 For a prograde circular equatorial orbit of radius r in the Kerr metric ($G=c=M=1$),
 
-$$
+```math
 \frac{dt}{d\tau}=\frac{r^{3/2}+a}{r^{3/4}\sqrt{r^{3/2}-3r^{1/2}+2a}}
-$$
+```
 
 (Bardeen, Press and Teukolsky 1972), evaluated at the ISCO radius $r(a)$: 6, 2.321 and 1.237 for the three spins.
 At $a=0$ the ISCO is at $r=6$ and $dt/d\tau=\sqrt2$. As $a\to1$ the prograde ISCO falls towards the horizon and

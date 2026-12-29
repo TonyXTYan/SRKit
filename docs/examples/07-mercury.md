@@ -12,9 +12,9 @@ There is no metric, no horizon and no light bending; closed-form Schwarzschild a
 
 For a two-body orbit with semi-major axis *a* and eccentricity *e*, the 1PN terms turn the periapsis by
 
-$$
+```math
 \Delta\varpi=\frac{6\pi GM}{c^2a(1-e^2)}
-$$
+```
 
 per orbit (Einstein 1915),
 

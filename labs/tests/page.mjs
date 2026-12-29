@@ -3,7 +3,7 @@
 
 import assert from "node:assert/strict";
 
-const VOID = ["meta", "link", "input", "br"];
+const VOID = ["meta", "link", "input", "br", "img"];
 class Style {
   setProperty(name, value) { this[name] = value; }
   get cssText() { return JSON.stringify(this); }
@@ -183,7 +183,9 @@ set("devicePixelRatio", 1);
 set("matchMedia", (query) => ({ matches: query.includes("reduced-motion") && process.env.QMKIT_STILL === "1" }));
 set("sessionStorage", { kept: {}, getItem(k) { return this.kept[k] ?? null; }, setItem(k, v) { this.kept[k] = v; } });
 set("addEventListener", (type, f) => (heard[type] ??= []).push(f));
-set("location", { hash: process.env.QMKIT_OPEN_AT ?? "", replace(hash) { go(hash, false); } });
+set("dispatchEvent", (e) => (heard[e.type] ?? []).forEach((f) => f(e)));
+set("history", { state: null, replaceState(_, __, to) { [location.pathname, location.search = ""] = to.split(/(?=\?)/); } });
+set("location", { pathname: "/", search: "", hash: process.env.QMKIT_OPEN_AT ?? "", replace(hash) { go(hash, false); } });
 set("scrollY", 0);
 set("scrollTo", (x, y) => (globalThis.scrollY = y));
 set("Worker", undefined);

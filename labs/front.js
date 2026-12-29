@@ -7,7 +7,8 @@ import { open } from "./open.js";
 const button = document.querySelector(".motion");
 const cards = [...document.querySelectorAll("[data-lab]")];
 const views = new Map();
-let moving = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+const less = matchMedia("(prefers-reduced-motion: reduce)");
+let moving = !less.matches;
 
 const start = async (card) => {
   if (views.has(card)) return;
@@ -31,7 +32,7 @@ const watch = new IntersectionObserver((entries) => {
 for (const card of cards) watch.observe(card);
 
 const show = () => { button.textContent = moving ? "Pause the pictures" : "Play the pictures"; };
-button.addEventListener("click", () => {
+const turn = () => {
   moving = !moving;
   for (const view of views.values()) {
     if (!view) continue;
@@ -44,7 +45,9 @@ button.addEventListener("click", () => {
     watch.observe(card);
   }
   show();
-});
+};
+button.addEventListener("click", turn);
+less.addEventListener("change", () => { if (less.matches && moving) turn(); });
 addEventListener("qmkit-theme", ({ detail }) => { // from the button for the style: tools/look.mjs
   for (const view of views.values()) if (view) view.theme = detail;
 });

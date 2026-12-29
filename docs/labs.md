@@ -44,9 +44,9 @@ dt of home's time in $d\tau=dt\sqrt{1-v^2}$ of its own, so the ship's clock gain
 The ship can say just as well that home moves, so why is it not home that ends up younger? Follow the ship's own reckoning. At position x and
 time t, going out at v, the events that it calls simultaneous lie on a line of slope v in the diagram, which meets home at
 
-$$
+```math
 t_{\mathrm{now}}=t-vx
-$$
+```
 
 
 On the way out home's clock therefore does run slow by the ship's now, at $\sqrt{1-v^2}$ of the ship's own. On the way back the same holds, with −v for v.
@@ -70,9 +70,9 @@ Settings: `way` (`sharp`, `burn`), `distance` in light-years, `speed`, `pull` in
 At one instant of the camera's frame a die that goes past at v is $\sqrt{1-v^2}$ as long as at rest. That is what a row of helpers with synchronised clocks would find.
 A camera is not such a row. It takes in light that *arrives* together, and light from a point at X that arrives at T left at the t that solves
 
-$$
+```math
 T-t=\lvert X(t)\rvert
-$$
+```
 
 
 When the die is squarely beside a distant camera, light from the far edge of its back left earlier by the edge's length ℓ, when the die was further back by $v\ell$. So the back
@@ -81,9 +81,9 @@ shows, $v\ell$ wide, beside the near side, which is $\ell\sqrt{1-v^2}$ wide. Tho
 That is no accident of this place. The rays that reach the camera are, in the die's own frame, just rays that left it in another direction. For a die that is small or far away, the camera sees the
 picture that a camera at rest with the die would see from there (Terrell and Penrose, 1959). In the die's frame a ray at angle θ to its way leaves at
 
-$$
+```math
 \cos\theta'=\frac{\cos\theta-v}{1-v\cos\theta}
-$$
+```
 
 
 and $\theta'-\theta$ is the turn that the lab shows. A map of directions like this takes circles to circles, which is why a ball keeps a round outline at any speed.
@@ -100,14 +100,14 @@ Settings: `speed`, `what` (`die`, `ball`, `row`), `ghost` (`flat`, `turned`, `no
 
 ## The pole in the barn
 
-A barn is $L=15\,\mathrm m$ long at rest, with a door at either end. A pole of 25 m comes through at $v=0.8c$. By the barn's now it is $25\sqrt{1-v^2}=15\,\mathrm m$ long, so there is an
+A barn is $`L=15\,\mathrm m`$ long at rest, with a door at either end. A pole of 25 m comes through at $v=0.8c$. By the barn's now it is $`25\sqrt{1-v^2}=15\,\mathrm m`$ long, so there is an
 instant at which all of it is inside, and at that instant both doors shut and open again. By the pole's now it is the barn that is short, 9 m. How can both doors have been shut with 25 m of pole in 9 m of barn?
 
 They were not shut *together*. The two shuttings are events, at $t=0$ and $x=\mp L/2$ by the barn. A frame that goes at u gives an event the time and the place
 
-$$
+```math
 t'=\gamma(t-ux),\qquad x'=\gamma(x-ut)
-$$
+```
 
 
 so in it the far door shuts sooner than the near one by $\gamma uL$, which is 20 m of light time for $u=v=0.8c$. By the pole's now the far door opens again before the front of the pole is there, and the near door waits until its end is in.
@@ -129,9 +129,9 @@ The one in the middle of the train meets the front flash first, as anybody can s
 
 By how much? The strikes are 0 apart in time and $L/\gamma$ apart in distance for the platform, with L the length of the train at rest. In the train's frame that makes
 
-$$
+```math
 \gamma\cdot v\cdot\frac{L}{\gamma}=vL
-$$
+```
 
 
 sooner at the front: 24 m of light time for 40 m at 0.6 c. That is just what the platform finds wrong with the clocks at the ends of the train, which the train has set by a lamp in its middle: the rear one is ahead by $vL$.
@@ -148,20 +148,20 @@ Settings: `ride` from 0, on the platform, to 1, on the train, `what` (`strikes`,
 
 ## The light clock
 
-Light goes to and fro between two mirrors $\ell=6\,\mathrm m$ apart, and each return is a tick: $2\ell=12\,\mathrm m$ of light time. Let the clock move at v across the line between its mirrors. In a tick of length T the light has to cover 2ℓ across and vT along, at the speed $c=1$. So
+Light goes to and fro between two mirrors $`\ell=6\,\mathrm m`$ apart, and each return is a tick: $`2\ell=12\,\mathrm m`$ of light time. Let the clock move at v across the line between its mirrors. In a tick of length T the light has to cover 2ℓ across and vT along, at the speed $c=1$. So
 
-$$
+```math
 T^2=(2\ell)^2+v^2T^2,\qquad T=\frac{2\ell}{\sqrt{1-v^2}}
-$$
+```
 
 
 which is 15 m at 0.6 c. Nothing went into that but one speed of light for all, and that lengths across the way do not change. (If they did, two rings of one size that pass through each other could tell which of them moves.)
 
 Now lay a clock along its way, and let its length be s. The light needs $s/(1-v)$ to catch the front mirror and $s/(1+v)$ to come back to the rear one, together $2s/(1-v^2)$. A rider with both clocks must find them in step, or they could tell that they move. So $\frac{2s}{1-v^2}=\frac{2\ell}{\sqrt{1-v^2}}$, and
 
-$$
+```math
 s=\ell\sqrt{1-v^2}
-$$
+```
 
 
 The lab can also show a lying clock that does not get shorter. It then falls behind, which is what Michelson and Morley looked for and did not find.
@@ -179,18 +179,18 @@ Two ships at rest, L apart, start at one time with engines that pull alike. Each
 
 It does (Dewan and Beran, 1959; Bell, 1976). A string on the move at v spans only $\sqrt{1-v^2}$ of its length at rest, and here it has to span L still. In the ships' own frame, once both coast, the distance is
 
-$$
+```math
 \gamma L
-$$
+```
 
 
 and 2.29 L at 0.9 c. By the riders' own now the front ship started first and stopped first, by $\gamma v L$, and drew ahead in between.
 
 To keep the string whole the ships must keep their distance by their own now. Ships at $1/a$ and $1/a+L$ from one event of flat space, on hyperbolas about it, do that: a line of now through that event cuts both at right angles. The front one then pulls with
 
-$$
+```math
 \frac{a}{1+aL}
-$$
+```
 
 
 and its clock gains $(1+aL)$ for each unit of the rear one's. That is the choice "The front one pulls less".
@@ -208,9 +208,9 @@ Settings: `ride` from 0, the frame where they started, to 1, the one where they 
 
 Two events, Δt apart in time and Δx in space. A frame that goes at u has $\Delta t'=\gamma(\Delta t-u\Delta x)$ and $\Delta x'=\gamma(\Delta x-u\Delta t)$. Neither stays, but
 
-$$
+```math
 (\Delta t')^2-(\Delta x')^2=(\Delta t)^2-(\Delta x)^2
-$$
+```
 
 
 does, as the terms with u cancel and $\gamma^2(1-u^2)=1$. So as you change your speed an event slides along a hyperbola.
@@ -229,9 +229,9 @@ Settings: `speed` of your own, `swing` (`yes`, `no`) for a speed that goes to an
 
 A ship goes at v along x and throws a ball at (a, b) by its own clocks and rulers. In a time t′ of the ship the ball gets to (a t′, b t′). Taken to the world by a boost, that event is at $t=\gamma t'(1+va)$, $x=\gamma t'(a+v)$, $y=bt'$. So the world has the ball go at
 
-$$
+```math
 \frac{x}{t}=\frac{v+a}{1+va},\qquad \frac{y}{t}=\frac{b\sqrt{1-v^2}}{1+va}
-$$
+```
 
 
 0.6 c forwards from 0.8 c is $1.4/1.48=0.946c$. Sideways it is 0.36 c across and 0.8 c along, together 0.877 c.
@@ -252,9 +252,9 @@ Settings: `speed` of the ship, `thrown`, `order` (`no`, `yes`), `plain` (`yes`, 
 
 Two boosts one after the other, the second along the axes that the first left, are one boost and a rotation:
 
-$$
+```math
 B(w_1)B(w_2)=B(w)R
-$$
+```
 
 
 R is none for two along one line, and otherwise a turn in their plane. A ship that is pushed forwards, left, backwards and right by its own axes, a rapidity of 1 each time, has therefore not undone anything. It is left at 0.70 c, and pointing 78° to the right of where it did. Its gyroscopes never felt a turn.
@@ -274,9 +274,9 @@ Settings: `way` (`square`, `circle`), `push` as a rapidity, `speed` on the circl
 
 A ship leaves home at $t=0$ and pulls at a for good. Its way is a hyperbola, with τ for its own time:
 
-$$
+```math
 t=\frac{\sinh(a\tau)}{a},\qquad x=\frac{\cosh(a\tau)-1}{a}
-$$
+```
 
 
 Light that leaves home at s is at $x=t-s$. It meets the ship where $t-x=s$, that is $(1-e^{-a\tau})/a=s$. The left side never gets to $1/a$. So a flash sent at $s<1/a$ comes at $\tau=-\ln(1-as)/a$, with its pitch at $1-as$ of what it was, and one sent at $1/a$ or later never comes.
@@ -297,9 +297,9 @@ Settings: `engine` (`on`, `off`), `stop` in years aboard, `pull` in g.
 
 A ship at v sees a star that stands at the angle θ from its way, for somebody at rest there, at
 
-$$
+```math
 \cos\theta'=\frac{\cos\theta+v}{1+v\cos\theta}
-$$
+```
 
 
 with the pitch of its light up by $D=\gamma(1+v\cos\theta)$. What is beside the ship, $\theta=90^\circ$, is seen at $\arccos v$ from dead ahead: 26° at 0.9 c. Of an even sky $(1+v)/2$ is in the front half.
@@ -319,9 +319,9 @@ Settings: `top` speed, `pull` in g, `count` (`all`, `place`, `light`), `rings` (
 
 A cloud leaves a galaxy at v, at an angle θ from the way to us. What it sends at the time t starts out nearer to us by $vt\cos\theta$. It gets here at $t(1-v\cos\theta)$, counted from the first light. In that time the cloud is seen to have gone $vt\sin\theta$ across the sky. So it seems to go at
 
-$$
+```math
 \frac{v\sin\theta}{1-v\cos\theta}
-$$
+```
 
 
 which is 4.9 c for 0.98 c at 12°. For a given v it is most at $\cos\theta=v$, and is then $\gamma v$, which has no limit. Nothing in it goes faster than light: the cloud follows close behind its own pictures.
@@ -336,7 +336,7 @@ Settings: `speed`, `angle` in degrees.
 ## Muons that reach the ground
 
 A muon at rest lives 2.197 µs on average (2.1969811(22) µs, Particle Data Group), in which light goes 659 m. Made 15 km up at 0.998 c it needs 50 µs to the ground, 23 mean lives: one in ten thousand million would get there if its clock kept time with ours.
-Its clock goes slow by $\gamma=15.8$, and has 3.2 µs for the fall. So $\exp(-3.2/2.197)=24\%$ get through. For the muon its own life is as ever, and the air is $15/\gamma=0.95\,\mathrm{km}$ thick.
+Its clock goes slow by $\gamma=15.8$, and has 3.2 µs for the fall. So $`\exp(-3.2/2.197)=24\%`$ get through. For the muon its own life is as ever, and the air is $`15/\gamma=0.95\,\mathrm{km}`$ thick.
 
 Each of the 400 muons has a life drawn from the exponential law, by its own clock.
 
@@ -351,18 +351,18 @@ Settings: `speed`, `height` in kilometres, `clocks` (`slow`, `same`).
 
 A ring of radius r turns with its rim at v. A lamp on it flashes, and mirrors lead the light round the rim both ways, at c for whoever stands in the middle. The pulse that goes with the ring has the lamp running away from it, and the other has it coming:
 
-$$
+```math
 t_+=\frac{2\pi r}{1-v},\qquad t_-=\frac{2\pi r}{1+v},\qquad t_+-t_-=4\pi rv\gamma^2
-$$
+```
 
 
 That is Sagnac's delay. The lamp's own clock has it at $4\pi rv\gamma$.
 
 Now set clocks round the rim, each from its neighbour with light. Neighbours are at rest with each other, nearly, and agree on a now that is tilted against the middle's: over a piece dl of the rim, γ dl by its own rulers, it is off by v γ dl on the clocks. Once round, the last clock is behind the first by
 
-$$
+```math
 2\pi rv\gamma
-$$
+```
 
 
 half of what the lamp finds between the pulses. Neither can be mended by more care, as there is no one now for all of a thing that turns.
@@ -381,9 +381,9 @@ Settings: `look` (`light`, `clocks`, `rulers`), `speed` of the rim. The radius i
 A ball hits an equal one at rest. Newton has $p=p_1+p_2$ and $p^2=p_1^2+p_2^2$ for momentum and energy, which is Pythagoras: they part at 90°, unless one stops.
 At high speed the energies $\sqrt{m^2+p^2}$ add up instead. Take the hit that shares the speed evenly. In the frame where the momenta cancel both balls go at w before and after, and here straight across. Back in the first frame each then goes at an angle α from the first ball's way, with
 
-$$
+```math
 \tan\alpha=\frac{1}{\gamma_w},\qquad \gamma_w^2=\frac{\gamma+1}{2}
-$$
+```
 
 
 so $2\alpha=81.8^\circ$ for 0.8 c, and it closes as the speed goes up. Uneven hits part at an angle between that and 90°.
@@ -401,18 +401,18 @@ The next six labs have gravity in them, and special relativity has none. What SR
 what goes by with Newton's force and the first terms after it in $1/c^2$ (the first post-Newtonian order, from the equations of Einstein, Infeld and Hoffmann). There is no metric and no horizon. With
 $\Phi=GM/(rc^2)$ and $c=1$, a light body near a mass at rest goes by
 
-$$
+```math
 \frac{dv}{dt}=\nabla\Phi(1-4\Phi+v^2)-4(v\cdot\nabla\Phi)v
-$$
+```
 
 That is made for slow bodies, and most of it is small for them. But drop $-4\Phi$ and it is what general relativity gives for *any* speed at first order in Φ, in harmonic coordinates. So a body of no mass that is sent off
 at c is a ray of light, as long as Φ is small, and that is how the labs get light: `gravity.Nbody` with `order: 1`, a mass, and a second body of mass 0 at the speed of light.
 
 What does the pull do to its speed? Multiply by v, and the angle drops out: $d(v^2)/d\Phi=2(1-4\Phi-3v^2)$. For light that goes at 1 far away, that is
 
-$$
+```math
 v^2=\frac59-\frac{4\Phi}{3}+\frac49e^{-6\Phi}=1-4\Phi+8\Phi^2-\ldots
-$$
+```
 
 so light slows down to about $1-2\Phi$ near a mass, whichever way it goes. The labs start their rays at that speed. (What `Nbody.seen` says is another matter: light goes straight past the bodies there.)
 
@@ -422,11 +422,11 @@ that they are from.
 
 | | off by 1% | off by 5% | off by more |
 |---|---|---|---|
-| light that aims at b | $b=14\,GM/c^2$ | 10 $GM/c^2$ | 25% at 7. None gets away below 5.2, which the correction doesn't know |
+| light that aims at b | $`b=14\,GM/c^2`$ | 10 $GM/c^2$ | 25% at 7. None gets away below 5.2, which the correction doesn't know |
 | light at the edge of a star | $GM/(Rc^2)=0.085$ | 0.13 | 11% at 0.17, about a neutron star |
 | the ring round a star | only from within 5 radii of the heaviest | | 0.2% at most from 12 radii on, as its light keeps well away from the star. 1.6% at the worst setting |
 | light's delay | never here | | 0.1% at 10 $GM/c^2$ |
-| the turn of an orbit | $a(1-e^2)=240\,GM/c^2$ | 55 $GM/c^2$ | 11% at 30 |
+| the turn of an orbit | $`a(1-e^2)=240\,GM/c^2`$ | 55 $GM/c^2$ | 11% at 30 |
 
 Each lab says in its panel how far it is off at its settings, and writes it across the picture from 5% on. A dashed line is general relativity in all of them.
 
@@ -436,15 +436,15 @@ Each lab says in its panel how far it is off at its settings, and writes it acro
 
 Along a straight line at distance b the pull across it is $\Phi/r\cdot b/r=GMb/r^3$ ($c=1$), and for light $1+v^2=2$ times that. Added up along the line it gives the angle
 
-$$
+```math
 \alpha=2\int\frac{GMb\,dx}{(b^2+x^2)^{3/2}}=\frac{4GM}{b}
-$$
+```
 
 Newton's pull alone has the 1 and not the $v^2$, and so half of it: Soldner had that in 1801, and Einstein in 1911. At the edge of the Sun it is 1.75 seconds of arc, against 0.87. The line is a bit bent already where the pull is strongest, and that and the terms in $\Phi^2$ give more:
 
-$$
+```math
 \alpha=4\left(\frac{GM}{b}\right)+4\pi\left(\frac{GM}{b}\right)^2+\ldots
-$$
+```
 
 where general relativity has $15\pi/4$ in place of $4\pi$
 
@@ -465,9 +465,9 @@ Settings: `star` (`sun`, `dwarf`, `neutron`, `own`), `weight` as $GM/(Rc^2)$, `p
 
 You are at a distance D from a star, and look at an angle θ from its middle. The ray that gets to you there came in at $b=D\theta$ and has been turned by $4GM/b$ on its way. So it comes from the angle
 
-$$
+```math
 \beta=\theta-\frac{4GM}{D\theta}
-$$
+```
 
 from the star, on a sky that is very far behind it. Every place β is seen at two angles θ, one on each side of the star. The place right behind it, $\beta=0$, is seen all round at once, on a ring of radius $\theta=\sqrt{4GM/D}$. It shows if that is more
 than the star's own R/D, so from $D=R^2/(4GM)$ on.
@@ -491,9 +491,9 @@ Settings: `show` (`patch`, `split`, `exact`, `none`), `weight` as $GM/(Rc^2)$, `
 
 Light near the Sun goes at $1-2\Phi$, so over a way from r₁ on one side to r₂ on the other that passes at b it is late by
 
-$$
+```math
 \int 2\Phi\,dx=2GM\ln\left(\frac{4r_1r_2}{b^2}\right)
-$$
+```
 
 and an echo by twice that: 214 µs for Venus when the beam goes by at 1.6 of the Sun's radii. That is 64 km there and back. The beam is also bent, but that makes its way longer only at the next order. Special relativity alone has no delay.
 
@@ -511,9 +511,9 @@ Settings: `planet` (`mercury`, `venus`, `mars`, `saturn`), `miss` in radii of th
 
 A clock that moves at v runs at $1/\gamma$, which is about $1-v^2/2$: special relativity. Gravity adds that one at rest at r runs at $1-\Phi(r)$. On a circle $v^2=GM/r$. So against a clock on the ground at R the one in orbit gains, of each unit of time,
 
-$$
+```math
 \frac{GM}{R}-\frac{GM}{r}-\frac{GM}{2r}=\frac{GM}{R}-\frac32\frac{GM}{r}
-$$
+```
 
 Low down that is a loss and high up a gain, and it is zero at $r=1.5R$, whatever the body. A satellite for navigation, 26,560 km from the middle of the Earth, loses 7.2 µs a day by its speed and gains 45.7 by its height.
 Light goes 11.5 km in the 38.5 µs that are left.
@@ -531,9 +531,9 @@ Settings: `world` (`earth`, `dwarf`, `neutron`), `out` in radii from the middle,
 
 An ellipse closes because, for a pull that goes exactly as $1/r^2$, the distance swings in and out once in exactly one turn. The correction spoils that a little, and the closest place moves on each lap by
 
-$$
+```math
 \Delta\phi=\frac{6\pi GM}{a(1-e^2)}
-$$
+```
 
 to first order. For Mercury that is 0.1035″ a lap, and 42.98″ over the 415 laps of a century. The lab measures the angle on the run: from the closest place, at the speed that takes it out to $a(1+e)$, to where the distance stops growing, twice.
 

@@ -7,9 +7,9 @@ How bright and how blue is a star dead ahead, and how slowly does a clock straig
 For a source at rest-frame angle θ from the direction of motion, the Doppler factor is
 $D=\gamma(1+\beta\cos\theta)$. Writing $\beta=\tanh\phi$ and $\gamma=\cosh\phi$, and using $\cos\theta=\cos^2(\theta/2)-\sin^2(\theta/2)$,
 
-$$
+```math
 D=e^\phi\cos^2(\theta/2)+e^{-\phi}\sin^2(\theta/2)
-$$
+```
 
 
 Dead ahead ($\theta=0$) this is $e^\phi=\gamma(1+\beta)$; straight astern ($\theta=\pi$) it is $e^{-\phi}$. SRKit computes the second form,
