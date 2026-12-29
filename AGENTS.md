@@ -10,6 +10,8 @@ SRKit is flat spacetime: special relativity from closed forms, in Rust, with Jav
 - **The labs' kit is [QMKit](https://github.com/TonyXTYan/QMKit)'s.** Change those files only through `labs/tools/from_qmkit.mjs`, which records what differs.
 - **General Lean results belong in [physlib_Relativity](https://github.com/TonyXTYan/physlib_Relativity).** `lean/` here is about SRKit's own algorithms, and GRKit's proofs import it.
 
+- **Big files belong on the branch [`assets-only`](https://github.com/TonyXTYan/SRKit/tree/assets-only),** never on `main` or `claude/dev`: films, pictures, screenshots and the results of long runs. It has a root of its own, and `assets-only.lock` names the commit of it that the site takes ([the steps](site/README.md#to-change-one)). Put the results of a run in `<topic>/<run>/` there, with a report, checksums and how to reproduce them, and link to them from here. Code and the reference values that tests read stay with the source. Only ever add commits to that branch: never merge or rewrite it.
+
 ## Physics and numbers
 
 - Back every number with a derivation or a check. Mark a claim that was argued but not tested as inferred.
