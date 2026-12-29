@@ -18,4 +18,5 @@ Index of active memory files. One line per file. What was done when, with its pu
 - [Closed forms first](results/2026-12-23-closed-forms-first.md): which method each root uses, and lessons on searches (23 Dec 2026, settled).
 - [Proofs and second routes](results/2026-12-23-proofs-and-second-routes.md): Lean, SymPy, and Wolfram as an option only (23 Dec 2026, settled).
 - [AI workspace](results/2026-12-26-ai-workspace.md): where agents keep decisions and notes, and why the rules stand in `AGENTS.md` (26 Dec 2026, settled).
+- [Site media](results/2026-12-28-site-media.md): the films are on `assets-only`, and `assets-only.lock` names one commit of it (28 Dec 2026, settled).
 - [Labs](results/2026-12-26-labs.md): how the live labs are put together, and what nobody has tried (26 Dec 2026, settled).

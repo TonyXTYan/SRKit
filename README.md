@@ -1,6 +1,8 @@
 # SRKit
 
-Special relativity in 3+1 Minkowski spacetime from closed forms: piecewise-analytic worldlines, exact proper time, light-cone queries, an exact integer clock, flat ΛCDM seen from inside, and a small set of general-relativity scalars. Rust, with JavaScript (WebAssembly) and Python bindings.
+SRKit works out journeys, clocks and signals near the speed of light, from exact formulas. It says how much a traveller ages, what each observer measures and sees, and whether a signal arrives in time, even in an expanding universe. Gravity can be added as a correction.
+
+Inside, it is special relativity in 3+1 Minkowski spacetime from closed forms: piecewise-analytic worldlines, exact proper time, light-cone queries, an exact integer clock, flat ΛCDM seen from inside, and a small set of general-relativity scalars. Rust, with JavaScript (WebAssembly) and Python bindings.
 
 It is the engine for *The Special Relativity Game* and stands alone: nothing here depends on the game. The game's repository carries this one as a submodule. The Relativistic Navigator, a single-page explorer of relativistic travel that runs on the engine, was in `navigator/` here until 15 December 2026; it now has its own repository, [`TonyXTYan/demo_SRKit_Navigator`](https://github.com/TonyXTYan/demo_SRKit_Navigator), with its history, and pins a commit of this one.
 
@@ -18,7 +20,7 @@ Comments and READMEs cite the game's design record in places: question IDs such 
 | *The Special Relativity Game* | An idle game from a space start-up in the 2000s to the heat death of the universe; SRKit is its engine | Not public yet |
 | A 2D relativity puzzle sandbox | Levels won by events every frame agrees on | Planned; name not settled |
 
-The project site, [tonyxtyan.github.io/SRKit](https://tonyxtyan.github.io/SRKit/), is built from [`site/`](site/index.html) and [`labs/`](labs) by `tools/build_site.sh` and published from `main` by `.github/workflows/pages.yml`: a grid of live labs that run this engine's WebAssembly build, a calculator, and the `srkit-edu` diagrams. Until 15 December 2026 that address served the Navigator.
+The project site, [tonyxtyan.github.io/SRKit](https://tonyxtyan.github.io/SRKit/), is built from [`site/`](site/index.html) and [`labs/`](labs) by `tools/build_site.sh` and published from `main` by `.github/workflows/pages.yml`: a grid of live labs that run this engine's WebAssembly build, a calculator, and the `srkit-edu` diagrams. Its films are on the branch [`assets-only`](https://github.com/TonyXTYan/SRKit/tree/assets-only), which shares no history with the source, and `assets-only.lock` names the commit of it that the build takes ([how to change one](site/README.md)). Until 15 December 2026 that address served the Navigator.
 
 ## Labs
 
