@@ -630,6 +630,22 @@ def binaries(n):
             *(q for x, v in zip(xs, vs) for q in near(sub(x, X), 5) + near(sub(v, V), 1))], 1e-10)
 
 
+@group
+def eih_cache(_):
+    """Isolate the correction. A large neighbour can dominate the cache even when excluded."""
+    with mp.workdps(70):
+        for n in [2, 3, 4, 8, 16]:
+            for leading in [1, 2**54]:
+                masses = [mpf(leading)] + [mpf(i % 3 + 1) for i in range(1, n)]
+                x = [[mpf(i), mpf(i*i % 5), mpf(i % 2)] for i in range(n)]
+                v = [[mpf(i)/32, mpf(0), mpf(-1)/8] for i in range(n)]
+                direct = M.eih_corrections(mpf(1), masses, x, v)
+                # Absolute component errors relative to each body's vector
+                # scale, including vanishing components at a symmetry.
+                want = [pair for row in direct for pair in near(row, max(mpf(1), norm(row)))]
+                ask("eih_corrections", [1, n, *(q for b in zip(masses, x, v) for q in b)], want, 1e-12)
+
+
 def main():
     only = sys.argv[1:]
     for name, f in GROUPS.items():

@@ -396,6 +396,14 @@ pub fn call(name: &str, a: &mut Args, o: &mut Out) -> bool {
             let (t2, x2) = p.to_global(t, x);
             o.n(t1).v(x1).n(t2).v(x2);
         }
+        "eih_corrections" => {
+            let (g, b) = (a.n(), a.bodies());
+            let mut out = vec![Vec3::ZERO; b.len()];
+            nbody::eih_corrections(g, &b, &mut out);
+            for value in out {
+                o.v(value);
+            }
+        }
         "totals" => {
             let (g, c, b) = (a.n(), a.n(), a.bodies());
             let p = Params::newtonian(g, c).with_1pn();

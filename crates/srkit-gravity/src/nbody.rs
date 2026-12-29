@@ -243,10 +243,50 @@ pub fn eih_corrections(g: f64, bodies: &[Body], out: &mut [Vec3]) {
 /// `c` to `xb`.
 #[inline(always)]
 fn pair_terms(g: f64, xb: Vec3, c: Body) -> (f64, Vec3) {
+    #[cfg(test)]
+    work::CALLS.with(|n| n.set(n.get() + 1));
     let d = xb - c.x;
     let r = d.norm();
     let gm = g * c.m / r;
     (gm, d * (gm / (r * r)))
+}
+
+#[cfg(test)]
+mod work {
+    extern crate std;
+    use super::*;
+    use core::cell::Cell;
+
+    std::thread_local! {
+        pub(super) static CALLS: Cell<usize> = const { Cell::new(0) };
+    }
+
+    #[test]
+    fn pair_calls() {
+        for n in [0_usize, 1, 2, 3, 4, 8, 16, 32, 64, 128] {
+            let bodies: Vec<_> = (0..n)
+                .map(|i| Body::new(1.0, Vec3::new(i as f64, 0.0, 0.0), Vec3::ZERO))
+                .collect();
+            let mut out = alloc::vec![Vec3::ZERO; n];
+            CALLS.with(|count| count.set(0));
+            eih_corrections(1.0, &bodies, &mut out);
+            let calls = CALLS.with(Cell::get);
+            assert_eq!(calls, 3 * n * n.saturating_sub(1));
+        }
+    }
+
+    #[test]
+    fn excluded_pair_can_hide_a_small_term() {
+        // Unit distance, so every pair term here is exact. At 2^54 the
+        // spacing is four. The addition loses one, even though subtracting
+        // the recomputed large term is exact (EIH.exclusion_error).
+        let large = Body::new((1_u64 << 54) as f64, Vec3::new(1.0, 0.0, 0.0), Vec3::ZERO);
+        let small = Body::new(1.0, Vec3::new(-1.0, 0.0, 0.0), Vec3::ZERO);
+        let potential = |b| pair_terms(1.0, Vec3::ZERO, b).0;
+        let cached = potential(large) + potential(small);
+        assert_eq!(cached - potential(large), 0.0);
+        assert_eq!(potential(small), 1.0);
+    }
 }
 
 /// Bodies evolving together in the global frame.
