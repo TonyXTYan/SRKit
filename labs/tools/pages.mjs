@@ -14,7 +14,8 @@ import { shift } from "../parts/doppler.js";
 import { ahead } from "./ahead.mjs";
 import { fresh } from "./fresh.mjs";
 import { asked, button, dressed, fonts, sheet } from "./look.mjs";
-import { bar, barScript, css as shared, dress, finder, foot, list, listScript, related } from "./pages/parts.mjs";
+import { bar, barScript, css as shared, dress, finder, foot, list, listScript, proved, readMore, related } from "./pages/parts.mjs";
+import { proofs } from "./proofs.mjs";
 
 const labs = fileURLToPath(new URL("..", import.meta.url));
 const safe = (text) => String(text).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -26,6 +27,13 @@ const CODE = ["https://github.com/TonyXTYan/SRKit", "Code"];
 
 const FAILED = `onerror="document.querySelector('.failed').hidden = false"`;
 const failed = (title) => `<p class="use failed" role="alert" hidden>${safe(title)} did not load. It needs WebAssembly. Reload the page to try again.</p>`;
+
+/** Where to read more about a lab: its part of the documentation, and what Lean has proved. */
+export const reading = (demo) => ({
+  docs: { to: `../../docs/labs.html#${demo.name}`, words: demo.title },
+  lean: proved(new URL("../../lean/SRKitChecks/", import.meta.url), "https://github.com/TonyXTYan/SRKit/blob/main/lean/SRKitChecks/", proofs[demo.name]),
+  links: [["../../docs/labs.html#use-one", "Put this lab in your own page or slides"]],
+});
 
 /** The page of one lab. Everything but its picture and panel is here already, so main.js only has to start it. */
 export const page = (demo) => `<!DOCTYPE html>
@@ -42,13 +50,12 @@ ${fonts()}
 <body data-demo="${demo.name}">
 
 <a class="skip" href="#demo">Skip to the lab</a>
-${bar({ kit: "SRKit", home: "../../", look: button })}
+${bar({ kit: "SRKit", home: "../../", read: reading(demo), look: button })}
 
 <main id="demo" tabindex="-1">
 <section class="demo"></section>
 ${failed(demo.title)}
-<p class="use">Read how it works in the documentation: <a href="../../docs/labs.html#${demo.name}">${safe(demo.title)}</a><br>
-<a href="../../docs/labs.html#use-one">Put this lab in your own page or slides</a></p>
+${readMore(reading(demo))}
 <section class="notes">
 <h2>What is computed, and what is drawn</h2>
 <div class="columns">

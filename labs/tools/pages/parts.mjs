@@ -38,10 +38,36 @@ export const dress = (kit) => `data-kit="${kit}"`;
 const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const tool = (what, words, d, more = "") => `<button class="tool ${what}" type="button" aria-label="${words}" title="${words}"${more} hidden>${icon(d)}</button>`;
 
-/** The bar over a lab: one way back, to all labs of the kit, and what a visitor can do with the page. `look` is the kit's button for dark and light. */
-export const bar = ({ kit, home, look = "" }) => `<div class="head labbar">
-<a class="all" href="${home}">${icon("M15 5l-7 7 7 7")}<span>All ${safe(kit)} labs</span></a>
+/** Theorems as links. `its` are `[file, theorem, words]`, `dir` is the folder that has the files and `at` its address. A page is built from the commit that it links to,
+ *  so a link goes to the theorem's own line, and a theorem that isn't there any more stops the build. */
+export const proved = (dir, at, its = []) => its.map(([name, theorem, words]) => {
+  const lines = readFileSync(new URL(`${name}.lean`, dir), "utf8").split("\n");
+  let n = lines.findIndex((line) => new RegExp(`^(?:@\\[.*\\] )?(?:theorem|lemma) (?:[\\w.]*\\.)?${theorem}(?![\\w'.])`).test(line));
+  if (n < 0) throw new Error(`${name}.lean has no theorem ${theorem}`);
+  if (/-\/\s*$/.test(lines[n - 1])) while (n > 0 && !lines[n].startsWith("/-")) n -= 1; // from what it says in words
+  return { to: `${at}${name}.lean#L${n + 1}`, words };
+});
+const PAGE = "M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"; // a page: a book is what the guide of a workbench has
+/** The two ways to read more, in the bar of a lab. `docs` is `{ to, words, near }`: the part of the documentation about this lab, or with `near` the closest one.
+ *  `lean` is what proved() gives. A lab that has no theorem has no link to one. */
+export const reads = ({ docs, lean = [] } = {}) => [
+  docs && `<a class="read" href="${docs.to}" title="${safe(`Documentation${docs.near ? ", the closest part" : ""}: ${docs.words}`)}">${icon(PAGE)}<span>Documentation</span></a>`,
+  lean.length && `<a class="read lean" href="${lean[0].to}" title="${safe(`Proved in Lean: ${lean[0].words}`)}"><span>Lean</span></a>`,
+].filter(Boolean).join("\n");
+/** The same in words, on every lab's page under the lab. `links` are the kit's own: `[address, words]`. */
+export const readMore = ({ docs, lean = [], links = [] } = {}) => `<section class="read-more" aria-label="Read more">
+<dl>
+${docs ? `<dt>Documentation</dt><dd><a href="${docs.to}">${safe(docs.words)}</a>${docs.near ? " is the closest part. None is about this lab alone." : ""}</dd>` : ""}
+${lean.length ? `<dt>Proved in Lean</dt><dd>${lean.map(({ to, words }) => `<a href="${to}">${safe(words[0].toUpperCase() + words.slice(1))}</a>`).join("<br>\n")}<br>\n<small>A proof is about the formulas, in exact arithmetic. That the program follows them is tested.</small></dd>` : ""}
+${links.length ? `<dt>Use it</dt><dd>${links.map(([to, words]) => `<a href="${to}">${safe(words)}</a>`).join("<br>\n")}</dd>` : ""}
+</dl>
+</section>`;
+
+/** The bar over a lab: one way back, to all labs of the kit, and what a visitor can do with the page. `read` is for reads(), and `look` is the kit's button for dark and light. */
+export const bar = ({ kit, home, read, look = "" }) => `<div class="head labbar">
+<a class="all" href="${home}" aria-label="All ${safe(kit)} labs">${icon("M15 5l-7 7 7 7")}<span><i>All </i>${safe(kit)}<i> labs</i></span></a>
 <span class="told" role="status"></span>
+${reads(read)}
 ${tool("link", "Copy a link to the lab as it stands", "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1")}
 ${tool("side", "Hide the settings (S)", "M4 5h16v14H4zM15 5v14", ' aria-pressed="false"')}
 ${tool("full", "Full screen (F)", "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5", ' aria-pressed="false"')}
@@ -80,7 +106,7 @@ ${links.length ? `<p>${links.map(([to, words]) => `<a href="${to}">${safe(words)
 </footer>`;
 
 /** The bottom of a lab's page that has a style sheet of its own: related labs and the row of kits. belowCss() is its sheet, and nothing else of css() is needed there. */
-export const below = ({ kit, name, card, links }) => `<div class="below" ${dress(kit)}>\n${related({ kit, name, card })}\n${foot({ kit, links })}\n</div>`;
+export const below = ({ kit, name, card, links, read }) => `<div class="below" ${dress(kit)}>\n${read ? `${readMore(read)}\n` : ""}${related({ kit, name, card })}\n${foot({ kit, links })}\n</div>`;
 export const belowCss = () => `${file("pages.css").split("/* --- the bar")[0].split("*/")[1].replace(/^\.top.*$/m, "").trim()}\n${file("below.css")}`;
 
 /** For the head of a page that hasn't tools/look.mjs: dark or light as it was chosen last, before anything is drawn, and the button for it. `keys` are the names it is kept under. */
@@ -102,9 +128,20 @@ export const dressed = (...keys) => `<meta name="theme-color" content="#000000">
 </script>`;
 export const look = `<button class="look" type="button" aria-label="Switch between dark and light" title="Switch between dark and light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></svg></button>`;
 
-const options = (all, first) => `<option value="">${first}</option>${all.map(([value, words, n]) => `<option value="${value}">${safe(words)} (${n})</option>`).join("")}`;
-const SIZES = [["list", "A list", "M4 6h16M4 12h16M4 18h16"], ["small", "Small pictures", "M4 4h4v4H4zM10 4h4v4h-4zM16 4h4v4h-4zM4 10h4v4H4zM10 10h4v4h-4zM16 10h4v4h-4zM4 16h4v4H4zM10 16h4v4h-4zM16 16h4v4h-4z"],
-  ["medium", "Medium pictures", "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"], ["large", "Large pictures", "M4 5h16v14H4z"]];
+/**
+ * One button, and a panel with every choice there is, each a button to press: no menu in a menu. `rows` are `{ name, words, all: [[value, words, n]] }`, of which a visitor may press
+ * several or none, and with `one` a single one, which is `one` to begin with. popup.js opens and closes it, and `words` is what is on the button.
+ */
+export const popup = ({ rows, words = "Filters" }) => `<button class="open" type="button" aria-expanded="false" aria-controls="filters">${icon("M4 7h16M7 12h10M10 17h4")}<span>${safe(words).replace(/( and view)$/, `<span class="wide">$1</span>`)}</span><b hidden></b></button>
+<div class="filters" id="filters" role="group" aria-label="${safe(words)}" hidden>
+${rows.map(({ name, words: title, all, one }) => `<fieldset><legend>${safe(title)}</legend><div>
+${all.map(([value, label, n]) => `<label><input type="${one ? "radio" : "checkbox"}" name="${name}" value="${value}"${one === value ? " checked" : ""}><span>${safe(label)}${n ? ` <small>${n}</small>` : ""}</span></label>`).join("\n")}
+</div></fieldset>`).join("\n")}
+<div class="done"><button class="clear" type="button">Clear filters</button><button class="shut" type="button">Done</button></div>
+</div>`;
+/** Goes before the page's own script for its list. */
+export const popupScript = () => script("popup.js");
+const SIZES = [["list", "List"], ["small", "Small"], ["medium", "Medium"], ["large", "Large"]];
 /** Labs fewer than this stand together under one heading, and need no search. */
 const FEW = 10;
 const byArea = (kit, names) => {
@@ -124,14 +161,13 @@ export function finder({ kit, names, links = [], look = "" }) {
   return `<div class="head">
 ${few ? "" : `<form class="find" role="search" hidden>
 <input type="search" name="q" placeholder="Find a lab" aria-label="Find a lab" autocomplete="off" spellcheck="false">
-<button class="open" type="button" aria-expanded="false">Filters</button>
-<div class="filters">
-<select name="area" aria-label="Area of physics">${options(byArea(kit, names).map(([area, its]) => [slug(area), area, its.length]), "All areas")}</select>
-<select name="level" aria-label="Level">${options(levels, "Any level")}</select>
-<select name="tag" aria-label="Kind of lab">${options(tags, "Every kind")}</select>
-<select name="group" aria-label="How the list is arranged"><option value="area">By area</option><option value="level">By level</option><option value="kind">By kind</option><option value="name">A to Z</option></select>
-<span class="sizes" role="group" aria-label="How the labs are shown">${SIZES.map(([size, words, d]) => `<button type="button" value="${size}" aria-pressed="${size === "medium"}" aria-label="${words}" title="${words}">${icon(d)}</button>`).join("")}</span>
-</div>
+${popup({ words: "Filters and view", rows: [
+    { name: "area", words: "Area", all: byArea(kit, names).map(([area, its]) => [slug(area), area, its.length]) },
+    { name: "level", words: "Level", all: levels },
+    { name: "tag", words: "Kind", all: tags },
+    { name: "group", words: "Arrange", one: "area", all: [["area", "By area"], ["level", "By level"], ["kind", "By kind"], ["name", "A to Z"]] },
+    { name: "show", words: "Pictures", one: "medium", all: SIZES },
+  ] })}
 </form>`}
 <nav class="kinds" aria-label="${safe(kit)}">${links.map(([to, words]) => `<a class="link" href="${to}">${safe(words)}</a>`).join("\n")}</nav>
 ${look}
@@ -148,10 +184,10 @@ ${line ? `<p>${safe(line)}</p>` : ""}
 <ul class="grid">
 ${its.map((name) => {
     const it = about(kit, name);
-    return `<li data-name="${name}" data-area="${slug(it.area)}" data-level="${slug(it.level)}" data-tags="${[...it.tags, ...(labels[name] ?? [])].join(" ").toLowerCase()}">${card(name)}</li>`;
+    return `<li data-name="${name}" data-area="${slug(it.area)}" data-level="${slug(it.level)}" data-tags="${it.tags.join(" ")}"${labels[name]?.length ? ` data-labels="${labels[name].join(" ").toLowerCase()}"` : ""}>${card(name)}</li>`;
   }).join("\n")}
 </ul>
 </section>`).join("\n")}
 </div>`;
 /** Goes at the end of a front page. */
-export const listScript = () => `<script>window.labWords = ${JSON.stringify({ tags: TAGS, levels: Object.fromEntries(LEVELS.map((it) => [slug(it), LEVEL_WORDS[it]])) })};</script>\n${script("front.js")}`;
+export const listScript = () => `<script>window.labWords = ${JSON.stringify({ tags: TAGS, levels: Object.fromEntries(LEVELS.map((it) => [slug(it), LEVEL_WORDS[it]])) })};</script>\n${popupScript()}\n${script("front.js")}`;

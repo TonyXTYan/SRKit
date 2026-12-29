@@ -1,0 +1,25 @@
+// What Lean has proved about each lab: `[file in lean/SRKitChecks, theorem, what it says]`. pages.mjs links to it from the page of the lab, and stops if a theorem is not there.
+// The words say what is proved, about the formulas. lean/coverage.tsv has all of it, with what is left out. A lab that no theorem fits has no line here.
+export const proofs = {
+  twins: [["Motion", "trip_state_deriv", "the closed form for a ship that burns, coasts and brakes, against its own clock"]],
+  clock: [["Boost", "boost_mink", "a boost keeps the interval between two events, so light goes at c in both frames"]],
+  muons: [["Boost", "gammaOfSpeed_eq", "the γ by which a moving clock runs slow, from its speed"]],
+  barn: [["Boost", "boost_mink", "a boost keeps the interval between two events"]],
+  train: [["Boost", "null_boost", "a boost stretches one light direction, shrinks the other, and keeps their product"]],
+  diagram: [["Boost", "boost_mink", "a boost keeps the interval between two events"]],
+  bell: [["Motion", "hyperbolic_deriv", "time and distance under a constant pull, against the ship's own clock"]],
+  speeds: [["Boost", "composeVelocities_eq", "the formula for one velocity on top of another"], ["Boost", "boost_velocity", "nothing gets past c that way"]],
+  turn: [["Spinors", "wigner_eq", "two boosts in a row are one boost and a turn, by the angle that the lab shows"]],
+  billiards: [["Boost", "elastic_total", "a hit keeps energy and momentum exactly, whatever the line between the balls"]],
+  flyby: [["Sight", "seen_inertial", "each point of the die is seen at one place on its way, and that is the one"]],
+  sky: [["LightDirections", "aberrateAngle_eq", "where a star is seen from the ship, and how its light is shifted"]],
+  jets: [["LightDirections", "emission_rate", "how fast the film of a moving cloud seems to run"]],
+  hail: [["LightCone", "seen_lead", "by how much to aim ahead of where the ship is seen"], ["LightCone", "lightIntercept_iff", "light sent now meets a ship on a straight way at exactly one time"]],
+  horizon: [["Observers", "canSignal_iff", "exactly which flashes ever reach a ship that keeps its engine on"]],
+  ring: [["Observers", "sagnac", "by how much clocks set one after the other round a turning rim fail to close"]],
+  bend: [["Views", "deflection_angle", "the first-order angle is 4GM/(c²b), twice Newton's"]],
+  lens: [["Statics", "einstein_angle", "the size of the ring for a source right behind the star, in the weak field"]],
+  radar: [["Statics", "shapiro_between", "how late the echo is, in the weak field"]],
+  orbiter: [["Statics", "rate_offsets", "how much height and speed change a clock, to first order"]],
+  orbit: [["PostNewtonian", "energy_1pn", "the first corrections to Newton's pull keep their energy, up to the terms that they leave out"]],
+};

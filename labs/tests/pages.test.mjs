@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { demos } from "../all.js";
-import { front, page } from "../tools/pages.mjs";
+import { front, page, reading } from "../tools/pages.mjs";
 import { known } from "../tools/pages/parts.mjs";
 import { changed } from "../tools/pages/take.mjs";
 
@@ -17,10 +17,21 @@ test("every lab has its area, level and tags, and nothing is listed that isn't t
 test("a lab's page has one way back, and its related labs at the bottom", () => {
   for (const demo of demos) {
     const html = page(demo);
-    assert.match(html, /<a class="all" href="\.\.\/\.\.\/">/);
+    assert.match(html, /<a class="all" href="\.\.\/\.\.\/"[ >]/);
     assert.doesNotMatch(html, /class="tabs"/);
     assert.ok(html.indexOf('class="related"') > html.indexOf("</main>"), demo.name);
     assert.doesNotMatch(html, /undefined|\[object/, demo.name);
+  }
+});
+
+test("every lab leads to its part of the documentation, and to what Lean has proved about it where there is something", () => {
+  const docs = readFileSync(new URL("../../docs/labs.md", import.meta.url), "utf8");
+  for (const demo of demos) {
+    const [bar] = /<div class="head labbar">.*?<\/div>/s.exec(page(demo));
+    assert.ok(bar.includes(`class="read" href="../../docs/labs.html#${demo.name}"`) && docs.includes(`<a id="${demo.name}"></a>`), demo.name);
+    const { lean } = reading(demo);
+    assert.equal(bar.includes('class="read lean"'), lean.length > 0, demo.name);
+    for (const { to } of lean) assert.match(to, /^https:\/\/github\.com\/TonyXTYan\/SRKit\/blob\/main\/lean\/SRKitChecks\/\w+\.lean#L\d+$/);
   }
 });
 

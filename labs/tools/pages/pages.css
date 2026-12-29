@@ -19,6 +19,20 @@
 @media (hover: hover) { .labbar .all:hover { color: var(--accent); } }
 .labbar .all svg { width: 20px; height: 20px; }
 .labbar svg { flex: none; fill: none; stroke: currentcolor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.labbar .all i { font-style: normal; }
+.read { display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 10px; color: var(--soft); font-size: 15px; text-decoration: none; white-space: nowrap; }
+.read:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 0.25em; }
+.read svg { display: none; width: 20px; height: 20px; }
+@media (max-width: 760px) {
+  /* All of the row has to fit a phone: the links to read more become small, and the way back says only the kit. */
+  .labbar .all i, .labbar .read:not(.lean) span { display: none; }
+  .labbar .read svg { display: block; }
+  .labbar .read { justify-content: center; min-width: 40px; padding: 0 6px; }
+}
+@media (max-width: 420px) {
+  .labbar .tool, .labbar .look { width: 40px; min-width: 40px; }
+  .labbar .all { padding-right: 4px; }
+}
 .labbar .told { overflow: hidden; color: var(--soft); font-size: 14px; white-space: nowrap; text-overflow: ellipsis; }
 .labbar .tool { display: grid; place-items: center; flex: none; width: 44px; min-height: 44px; padding: 0; color: var(--soft); background: none; border: 0; }
 .labbar .tool[hidden] { display: none; }
@@ -27,6 +41,13 @@
 .labbar .tool[aria-pressed="true"] { color: var(--accent); background: none; }
 .labbar .look { padding: 0; width: 44px; min-height: 44px; }
 .labbar :focus-visible, .find :focus-visible { outline-offset: -3px; }
+/* Where to read more, under a lab. */
+.read-more { max-width: 1500px; margin: 0 auto; padding: 24px var(--gutter) 4px; font-size: 16px; }
+.read-more dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 28px; margin: 0; }
+.read-more dt { color: var(--soft); }
+.read-more dd { margin: 0; max-width: 78ch; text-align: left; }
+.read-more small { color: var(--soft); font-size: 14px; }
+@media (max-width: 640px) { .read-more dl { grid-template-columns: minmax(0, 1fr); gap: 2px; } .read-more dd { margin-bottom: 12px; } }
 /* Its settings hidden, a lab's picture has the whole window under the bar. */
 .split.bare { display: block; }
 .split.bare > .stage { height: calc(100svh - var(--head)); border-bottom: 0; }
@@ -35,39 +56,48 @@
 /* --- a front page: search and filters --- */
 .find { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 0 6px var(--gutter); }
 .find[hidden] { display: none; }
-.find input, .find select { min-height: 36px; font: inherit; font-size: 15px; color: var(--ink); background: var(--well); border: 1px solid var(--line); border-radius: var(--corner); }
-.find input { flex: 1 1 200px; max-width: 340px; padding: 0 12px; -webkit-appearance: none; appearance: none; }
+.find input[type="search"] { flex: 1 1 200px; max-width: 340px; min-height: 36px; padding: 0 12px; font: inherit; font-size: 15px; color: var(--ink); background: var(--well); border: 1px solid var(--line); border-radius: var(--corner); -webkit-appearance: none; appearance: none; }
 .find input::placeholder { color: var(--soft); opacity: 1; }
-.find select { flex: 0 1 auto; width: auto; max-width: 168px; padding: 0 6px; text-overflow: ellipsis; }
-.find :is(input, select):hover { border-color: var(--soft); }
-.find select:has(option:checked:not([value=""], [value="area"])) { border-color: var(--accent); }
-.filters { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.sizes { display: flex; }
-.sizes button { display: grid; place-items: center; width: 34px; min-height: 34px; padding: 0; color: var(--soft); background: none; border: 0; }
-.sizes svg { width: 18px; height: 18px; fill: none; stroke: currentcolor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
-.sizes button:hover { color: var(--ink); }
-.sizes button[aria-pressed="true"] { color: var(--accent); background: none; }
-.find .open { display: none; min-height: 36px; padding: 0 12px; background: none; }
+.find :is(input[type="search"], .open):hover { border-color: var(--soft); }
+.find .open { display: flex; align-items: center; gap: 8px; flex: none; min-height: 36px; padding: 0 12px; font-size: 15px; background: none; border: 1px solid var(--line); white-space: nowrap; }
+.find .open svg { width: 18px; height: 18px; fill: none; stroke: currentcolor; stroke-width: 1.7; stroke-linecap: round; }
 .find .open.on { border-color: var(--accent); }
+.find .open b { min-width: 20px; padding: 0 5px; font-size: 13px; font-weight: 600; line-height: 20px; text-align: center; color: var(--paper); background: var(--accent); border-radius: 10px; }
+.find .open b[hidden] { display: none; }
 .head .find ~ .kinds { flex: 0 0 auto; padding-left: 20px; }
-@media (max-width: 1099.98px) {
-  .head:has(.find) { flex-wrap: wrap; }
-  .find { flex-wrap: wrap; }
-  .find input { max-width: none; }
-  .find .open { display: block; }
-  .filters { flex: 1 0 100%; flex-wrap: wrap; }
-  .find:not(:has(.open[aria-expanded="true"])) .filters { display: none; }
-}
+/* The panel with the filters, over the page. */
+.filters { position: absolute; top: calc(100% + 1px); left: var(--gutter); z-index: 3; width: min(700px, 100% - 2 * var(--gutter)); max-height: var(--room, 70vh); overflow-y: auto; padding: 14px 18px 0; background: var(--paper); border: 1px solid var(--edge); border-radius: var(--corner); box-shadow: 0 12px 32px rgb(0 0 0 / 0.35); }
+.filters[hidden] { display: none; }
+.filters fieldset { display: grid; grid-template-columns: 76px minmax(0, 1fr); margin: 0 0 12px; padding: 0; border: 0; }
+.filters legend { float: left; padding: 6px 0 0; color: var(--soft); font-size: 14px; }
+.filters fieldset > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.filters label { position: relative; }
+.filters label input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.filters label span { display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 11px; font-size: 14px; border: 1px solid var(--line); border-radius: 16px; }
+.filters label small { color: var(--soft); font-size: 12px; font-variant-numeric: tabular-nums; }
+.filters label:hover span { border-color: var(--soft); }
+.filters :checked + span { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+.filters :checked + span small { color: inherit; }
+.filters :focus-visible + span { outline: 2px solid var(--strong, var(--ink)); outline-offset: 2px; }
+.filters .done { position: sticky; bottom: 0; display: flex; justify-content: space-between; gap: 12px; margin: 0 -18px; padding: 10px 18px; background: var(--paper); border-top: 1px solid var(--line); }
+.filters .done button { min-height: 36px; padding: 0 14px; font-size: 15px; }
+.filters .clear { background: none; border-color: transparent; padding-left: 0 !important; text-decoration: underline; text-underline-offset: 0.25em; }
+.filters .clear:disabled { visibility: hidden; }
 @media (max-width: 640px) {
   .find { padding-right: 4px; }
-  .find input { flex-basis: 120px; }
+  .find input[type="search"] { flex-basis: 110px; max-width: none; }
   .head .find ~ .kinds { display: none; } /* the same links are at the bottom */
-  .filters { display: grid; grid-template-columns: 1fr 1fr; padding-bottom: 4px; }
-  .find select { max-width: none; width: 100%; }
+  .find .open .wide { display: none; }
+  .filters { left: 0; right: 0; width: auto; padding: 10px var(--gutter) 0; border-width: 0 0 1px; border-radius: 0; }
+  .filters fieldset { grid-template-columns: minmax(0, 1fr); margin-bottom: 10px; }
+  .filters legend { padding: 0 0 4px; }
+  .filters fieldset > div { gap: 6px 5px; }
+  .filters .done { margin: 0 calc(-1 * var(--gutter)); padding: 8px var(--gutter); }
 }
 @media (pointer: coarse) {
-  .find input, .find select, .find .open { min-height: 44px; font-size: 16px; }
-  .sizes button { width: 44px; min-height: 44px; }
+  .find input[type="search"], .find .open { min-height: 44px; font-size: 16px; }
+  .filters label span { min-height: 38px; border-radius: 19px; }
+  .filters .done button { min-height: 44px; }
 }
 
 /* --- the list of labs --- */
@@ -75,7 +105,7 @@
 .labs section { padding: 36px 0 20px; }
 .labs section:first-of-type { padding-top: 28px; }
 .found { display: flex; align-items: center; gap: 12px; max-width: 1500px; margin: 0 auto; padding: 18px var(--gutter) 0; }
-.found button { min-height: 34px; padding: 0 12px; }
+.found button { flex: none; min-height: 34px; padding: 0 12px; }
 .labs section > h2, .labs section > p { max-width: 1500px; margin-inline: auto; padding: 0 var(--gutter); }
 .labs section > p { margin-top: 0.5em; }
 .labs[data-show="small"] .grid { grid-template-columns: repeat(auto-fill, minmax(min(46%, 180px), 1fr)); gap: 22px 18px; }

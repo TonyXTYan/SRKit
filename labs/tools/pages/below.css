@@ -3,10 +3,29 @@
 a.all-labs { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; color: inherit; text-decoration: none; white-space: nowrap; }
 a.all-labs:hover { color: var(--strong, var(--ink)); text-decoration: underline; text-underline-offset: 0.2em; }
 
+/* The same two links to read more as in the bar of every other kit. */
+a.all-labs ~ a.read { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 8px; color: var(--soft, inherit); font-size: 15px; text-decoration: none; white-space: nowrap; }
+a.all-labs ~ a.read:hover { color: var(--ink, inherit); text-decoration: underline; text-underline-offset: 0.2em; }
+a.all-labs ~ a.read svg { display: none; width: 20px; height: 20px; fill: none; stroke: currentcolor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 760px) {
+  a.all-labs ~ a.read:not(.lean) span { display: none; }
+  a.all-labs ~ a.read svg { display: block; }
+  a.all-labs ~ a.read { justify-content: center; min-width: 40px; padding: 0 4px; }
+}
+@media (max-width: 480px) {
+  a.all-labs > svg, a.all-labs ~ strong { display: none; } /* the name of the kit too, where there is no room for it */
+}
+
 .below { clear: both; margin-top: 24px; border-top: 1px solid var(--line); color: var(--ink); font: 16px/1.5 var(--sans); }
 .below :is(h2, h3, p, ul, li, nav, footer, section) { margin: 0; padding: 0; border: 0; background: none; font-size: inherit; }
 .below a { color: inherit; }
 .below .related, .below .kits { display: block; color: var(--ink); max-width: 1500px; margin: 0 auto; padding: 28px clamp(16px, 4vw, 48px) 32px; }
+.below .read-more { padding: 24px clamp(16px, 4vw, 48px) 0; max-width: 1500px; margin: 0 auto; }
+.below .read-more dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 28px; margin: 0; padding: 0; max-width: 1404px; }
+.below .read-more dt { margin: 0; color: var(--soft); font-weight: 400; }
+.below .read-more dd { margin: 0; text-align: left; max-width: 78ch; }
+.below .read-more a { text-decoration: underline; text-underline-offset: 0.25em; }
+.below .read-more small { color: var(--soft); font-size: 14px; }
 .below h2 { font: 500 1.5rem/1.25 var(--serif); }
 .below ul { list-style: none; }
 .below .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(44%, 210px), 1fr)); gap: 22px clamp(14px, 2vw, 28px); max-width: none; margin-top: 18px; padding: 0; }
@@ -27,6 +46,8 @@ a.all-labs:hover { color: var(--strong, var(--ink)); text-decoration: underline;
 .below .kits p { gap: 6px 24px; margin-top: 14px; color: var(--soft); }
 .below :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 @media (max-width: 640px) {
+  .below .read-more dl { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .below .read-more dd { margin-bottom: 12px; }
   .below .kits ul { display: grid; width: 100%; gap: 0; }
   .below .kits li { display: flex; justify-content: space-between; border-top: 1px solid var(--line); }
   .below .kits li > * { padding: 10px 0; }
