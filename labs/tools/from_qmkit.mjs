@@ -24,6 +24,51 @@ const FILES = [
   ["tools/look.mjs", "tools/look.mjs"], ["tools/ahead.mjs", "tools/ahead.mjs"], ["tools/fresh.mjs", "tools/fresh.mjs"],
   ["tests/js/page.mjs", "tests/page.mjs"],
 ];
+/**
+ * What a page needs for the bar over a lab: a link to the lab as it stands, one way back in place of the row of tabs, and the word that the lab is there.
+ * QMKit has the same on its branch claude/shared-pages-2026-12-29. Once COMMIT is one that has it, all of LINK goes.
+ */
+const LINK = {
+  advanced: ["/** A frame for a page elsewhere", `/** What \`view\` shows as the part of an address after the ?, for the page of the lab itself: demos/page.js reads it. */
+export const asLink = (view) => pairs(view).map(([k, v]) => \`\${k}=\${encodeURIComponent(v)}\`).join("&");
+/** A frame for a page elsewhere`],
+  page: [
+    ['import { mount } from "./kit/mount.js";\n', 'import { asLink } from "./kit/advanced.js";\nimport { read } from "./kit/given.js";\nimport { mount } from "./kit/mount.js";\n'],
+    [`  try {
+    view = mount(stage, demo, { ...options, params: before });`, `  // A link to a lab as somebody set it up wins over what this tab has kept. The style stays the reader's own.
+  const { theme, sound, params, ...linked } = read(demo, globalThis.location?.search ?? "").options;
+  const given = Object.keys(params).length > 0 || Object.keys(linked).length > 0;
+  try {
+    view = mount(stage, demo, { ...options, ...linked, params: given ? params : before });`],
+    [`  view.on("frame", () => {
+    if (view.params !== kept) store.write(name, (kept = view.params));
+  });
+
+  // The row of demos scrolls sideways where it does not fit. Bring this one to its middle.
+  const here = document.querySelector('.tabs [aria-current="page"]');
+  if (here) {
+    const row = here.parentElement;
+    row.scrollLeft = here.offsetLeft - (row.clientWidth - here.offsetWidth) / 2;
+  }
+`, `  let link = given;
+  view.on("frame", () => {
+    if (view.params === kept) return;
+    store.write(name, (kept = view.params));
+    if (link) history.replaceState(history.state, "", location.pathname); // or a reload would bring back what the link had
+    link = false;
+  });
+  dispatchEvent(new CustomEvent("lab-ready", { detail: { link: () => asLink(view) } })); // for the bar over the lab: tools/pages/lab.js
+`],
+  ],
+  stand: [
+    ['const VOID = ["meta", "link", "input", "br"];', 'const VOID = ["meta", "link", "input", "br", "img"];'],
+    ['set("addEventListener", (type, f) => (heard[type] ??= []).push(f));\n', `set("addEventListener", (type, f) => (heard[type] ??= []).push(f));
+set("dispatchEvent", (e) => (heard[e.type] ?? []).forEach((f) => f(e)));
+set("history", { state: null, replaceState(_, __, to) { [location.pathname, location.search = ""] = to.split(/(?=\\?)/); } });
+`],
+    ['set("location", { hash:', 'set("location", { pathname: "/", search: "", hash:'],
+  ],
+};
 const name = (path) => `import { NAME } from "${path}";\n`;
 /** `[[what QMKit has, what stands here instead], …]` for each file that is not taken as it is. Each has to be there exactly once, or `all`. */
 const CHANGES = {
@@ -34,11 +79,13 @@ const CHANGES = {
     ['    button(copies, "Copy for a TeXCast slide", copy(asSlide));\n', ""], // there is no script for slides yet
     [" With a seed of your own, Automatic is the same on every device: JavaScript and the usual grid.", ""], // there is one backend, and no grid
     ["{ js: \"JavaScript\",", "{ js: \"SRKit\","], // what works a lab out
+    LINK.advanced,
   ],
   "kit/film.js": [['import { settle } from "./define.js";\n', `import { settle } from "./define.js";\n${name("./brand.js")}`], ["`qmkit-${demo.name}", "`${NAME}-${demo.name}", "all"]],
   "kit/saving.js": [['import { SPEEDS, form, part } from "./advanced.js";\n', `import { SPEEDS, form, part } from "./advanced.js";\n${name("./brand.js")}`], ["`qmkit-${demo.name}", "`${NAME}-${demo.name}", "all"]],
-  "page.js": [['import { movable } from "./apart.js";\n', `import { movable } from "./apart.js";\n${name("./kit/brand.js")}`], ["`qmkit-${name}`", "`${NAME}-${name}`", "all"]], // both sites share one store
+  "page.js": [...LINK.page, ['import { movable } from "./apart.js";\n', `import { movable } from "./apart.js";\n${name("./kit/brand.js")}`], ["`qmkit-${name}`", "`${NAME}-${name}`", "all"]], // both sites share one store
   "embed.js": [['import { advanced } from "./kit/advanced.js";\n', `import { advanced } from "./kit/advanced.js";\n${name("./kit/brand.js")}`], ["`QMKit, ${demo.name}", "`${NAME}, ${demo.name}"]],
+  "tests/page.mjs": LINK.stand,
   // Another folder.
   "tools/look.mjs": [['"../demos/kit/', '"../kit/', "all"]],
 };

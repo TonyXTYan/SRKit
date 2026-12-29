@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-kit="SRKit">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,7 +8,7 @@
 <!-- labs: head -->
 <style>
   /* The labs' style sheet, lab/style.css, dresses the whole page. This is what the rest of it needs besides. */
-  :root { --panel: var(--well); --muted: var(--soft); --accent: var(--ink); }
+  :root { --panel: var(--well); --muted: var(--soft); }
   .shift { display: inline-block; width: 84px; height: 9px; border-radius: 5px; margin: 0 4px; vertical-align: 1px; }
   .moved { margin: 0 var(--gutter) 20px; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--corner); color: var(--soft); font-size: 15px; }
   .moved strong { color: var(--ink); font-weight: 500; }
@@ -50,7 +50,6 @@
   figure video { display: block; width: 100%; height: auto; border-radius: var(--corner); border: 1px solid var(--line); background: #000000; }
   .clips { display: grid; gap: 26px; margin-top: 16px; }
   figcaption { font-size: 14px; color: var(--soft); margin-top: 6px; }
-  [data-theme="dark"] .when-light, [data-theme="light"] .when-dark { display: none; }
   .picture .live { position: absolute; inset: 0; }
   .foot { margin-top: 48px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; color: var(--soft); }
 </style>
@@ -64,22 +63,10 @@
 </header>
 
 <div class="moved" id="navigator-moved">
-  <strong>Looking for the Relativistic Navigator?</strong> This address used to open it. On 15 December 2026 it
-  moved to its own repository, <a href="https://github.com/TonyXTYan/demo_SRKit_Navigator">demo_SRKit_Navigator</a>.
-  Its page is now <a href="https://tonyxtyan.github.io/demo_SRKit_Navigator/">tonyxtyan.github.io/demo_SRKit_Navigator</a>.
+  <strong>Looking for the Relativistic Navigator?</strong> It has <a href="https://tonyxtyan.github.io/demo_SRKit_Navigator/">a page of its own</a> now.
 </div>
 
-<div class="head">
-<nav class="kinds" aria-label="SRKit">
-<!-- labs: kinds -->
-<a href="#library">The library</a>
-<a href="#clips">Clips</a>
-<a href="#built-with">Built with it</a>
-<a class="link" href="docs/index.html">Documentation</a>
-<a class="link" href="https://github.com/TonyXTYan/SRKit">Code on GitHub</a>
-</nav>
-<!-- labs: button -->
-</div>
+<!-- labs: finder -->
 
 <main>
 <!-- labs: grid -->
@@ -382,6 +369,7 @@ python3 -I tools/build_js.py      # dist/srkit.js, srkit.wasm, srkit.d.ts</code>
 
 </div>
 </main>
+<!-- labs: foot -->
 <script type="module" src="lab/front.js"></script>
 <script src="srkit.js"></script>
 <script>

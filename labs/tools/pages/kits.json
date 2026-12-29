@@ -1,0 +1,7 @@
+[
+ {"name": "QMKit", "subject": "Quantum mechanics", "line": "Wavefunctions, measurement, qubits, light and cold atoms, solved in your browser while you watch.", "site": "https://tonyxtyan.github.io/QMKit/", "code": "https://github.com/TonyXTYan/QMKit", "lab": "demo/*/"},
+ {"name": "SRKit", "subject": "Special relativity", "line": "Clocks, rulers and light near the speed of light, from closed forms.", "site": "https://tonyxtyan.github.io/SRKit/", "code": "https://github.com/TonyXTYan/SRKit", "lab": "lab/*/"},
+ {"name": "GRKit", "subject": "General relativity", "line": "Black holes, their orbits and their light, and the waves of a merger.", "site": "https://tonyxtyan.github.io/GRKit/", "code": "https://github.com/TonyXTYan/GRKit", "lab": "lab/*/"},
+ {"name": "EMKit", "subject": "Electromagnetism", "line": "Magnetic resonance, antennas, radar, and materials that steer a wave.", "site": "https://tonyxtyan.github.io/EMKit/", "code": "https://github.com/TonyXTYan/EMKit", "lab": "lab/*/"},
+ {"name": "ThermoKit", "subject": "Heat and statistics", "line": "Gases, engines and jets, and the statistics behind them.", "site": "https://tonyxtyan.github.io/ThermoKit/", "code": "https://github.com/TonyXTYan/ThermoKit", "lab": "#*"}
+]

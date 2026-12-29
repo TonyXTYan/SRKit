@@ -41,6 +41,8 @@ const pairs = (view) => [
   ...kept(view), ...(view.playing ? [] : [["time", tidy(view.t)]]), ["seed", view.seed], ...pictured(view),
   ...seen(view).map(([k, v]) => [k, k === "above" ? v : Math.round(v / DEGREE)]),
 ];
+/** What `view` shows as the part of an address after the ?, for the page of the lab itself: demos/page.js reads it. */
+export const asLink = (view) => pairs(view).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&");
 /** A frame for a page elsewhere that shows what `view` shows: see docs/embed.md. */
 export function asFrame(view) {
   const all = [...pairs(view), ...styled(view), ...(view.probing === null ? [] : [["stay", "on"], ["controls", "on"]])];
