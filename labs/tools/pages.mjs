@@ -12,9 +12,10 @@ import { still } from "../kit/still.js";
 import { themes } from "../kit/style.js";
 import { ahead } from "./ahead.mjs";
 import { fresh } from "./fresh.mjs";
-import { asked, button, dressed, fonts, sheet } from "./look.mjs";
-import { abstract, bar, barScript, checks, css as shared, dress, finder, foot, intro, introScript, list, listScript, proved, readMore, related } from "./pages/parts.mjs";
+import { asked, button, fonts, sheet } from "./look.mjs";
+import { abstract, bar, barScript, checks, css as shared, dress, dressed, dressedLab, finder, foot, intro, introScript, list, listScript, proved, readMore, related } from "./pages/parts.mjs";
 import { take } from "./pages/assets.mjs";
+import { changes } from "./pages/dates.mjs";
 import { proofs } from "./proofs.mjs";
 
 const labs = fileURLToPath(new URL("..", import.meta.url));
@@ -43,7 +44,7 @@ export const page = (demo) => `<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${safe(demo.title)} · SRKit labs</title>
 <meta name="description" content="${safe(lineOf(demo))}">
-${dressed}
+${dressedLab()}
 ${fonts()}
 <link rel="stylesheet" href="../style.css">
 </head>
@@ -98,21 +99,25 @@ ${failed(demo.title)}
 /** A card of the grid. Its picture is a still from the build, and front.js puts the lab itself over it, small and running, while it shows. */
 const card = (d, up = "") => `<a class="card" href="${up}lab/${d.name}/"><span class="picture" data-lab="${d.name}">${["dark", "light"].map((theme) => `<img class="when-${theme}" src="${up}lab/stills/${d.name}-${theme}.svg" width="480" height="300" alt="" loading="lazy" decoding="async">`).join("")}</span>
 <h3>${safe(d.title)}</h3><p>${safe(lineOf(d))}</p></a>`;
+/** When each lab was last changed, by the history of its own file. */
+const dates = changes({ root: join(labs, ".."), files: Object.fromEntries(names.map((name) => [name, [`labs/${name}.js`]])) });
 /** What goes in the front page, by the marks that it has for it: `<!-- labs: grid -->` and so on. */
 export const FRONT = {
-  head: () => `${dressed}\n${fonts()}\n<link rel="stylesheet" href="lab/style.css">`,
+  head: () => `${dressed()}\n${fonts()}\n<link rel="stylesheet" href="lab/style.css">`,
   abstract: () => safe(abstract("SRKit", demos.length)),
   checks: () => checks("SRKit"),
-  finder: () => finder({ kit: "SRKit", names, links: [["#library", "The library"], ["docs/index.html", "Documentation"]], look: button }),
+  finder: () => finder({ kit: "SRKit", names, links: [["#library", "The library"], ["docs/index.html", "Documentation"]], look: button, dates }),
   intro: () => intro({
     film: "media/intro-960.mp4", still: "media/intro-960.webp", more: { to: "media/intro.html", words: "Play with it", at: true },
     label: "Two clocks to a neutron star, 34 seconds, without sound. Two ships carry light clocks past each other. One then speeds up and slows down at one g on its way to SGR 1806−20, while the clocks of the Earth, the ship and the other ship are compared.",
   }),
-  grid: () => list({ kit: "SRKit", names, card: (name) => card(find(name)) }),
+  grid: () => list({ kit: "SRKit", names, card: (name) => card(find(name)), dates }),
   foot: () => `${listScript()}\n${introScript()}\n${foot({ kit: "SRKit", links: [["#library", "The library"], ["docs/index.html", "Documentation"], CODE] })}`,
 };
-/** What the front page takes from the branch assets-only: the film beside the name, with a small copy of it for the page, and what its transcript leads to. */
-const FILMS = ["intro-960.mp4", "intro-960.webp", "intro.html", "intro.mp4", "intro.pdf", "intro.png", "transcript.html", "licences.txt"].map((name) => [`media/${name}`]);
+/** What the front page takes from the branch assets-only: the film beside the name, with a small copy of it for the page, and what its transcript leads to.
+ *  The three clips further down keep the addresses that they have always had, in clips/. */
+export const FILMS = ["intro-960.mp4", "intro-960.webp", "intro.html", "intro.mp4", "intro.pdf", "intro.png", "transcript.html", "licences.txt"].map((name) => [`media/${name}`])
+  .concat(["sr-sky-one-gravity", "sr-twins-simultaneity", "sr-cube-terrell"].flatMap((name) => ["mp4", "webp"].map((end) => [`media/${name}.${end}`, `clips/${name}.${end}`])));
 export function front(html) {
   const text = html.replace(/<!-- labs: (\w+) -->/g, (_, what) => {
     if (!FRONT[what]) throw new Error(`site/index.html asks for "${what}", which labs/tools/pages.mjs does not have`);

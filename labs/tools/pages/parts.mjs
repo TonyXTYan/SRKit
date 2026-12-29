@@ -89,6 +89,7 @@ ${reads(read)}
 ${tool("link", "Copy a link to the lab as it stands", "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1")}
 ${tool("side", "Hide the settings (S)", "M4 5h16v14H4zM15 5v14", ' aria-pressed="false"')}
 ${tool("full", "Full screen (F)", "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5", ' aria-pressed="false"')}
+${styleButton}
 ${look}
 </div>`;
 /** Goes at the end of a lab's page. The page's own script says when its lab is there: page.js in each kit. */
@@ -125,26 +126,126 @@ ${links.length ? `<p>${links.map(([to, words]) => `<a href="${to}">${safe(words)
 
 /** The bottom of a lab's page that has a style sheet of its own: related labs and the row of kits. belowCss() is its sheet, and nothing else of css() is needed there. */
 export const below = ({ kit, name, card, links, read }) => `<div class="below" ${dress(kit)}>\n${read ? `${readMore(read)}\n` : ""}${related({ kit, name, card })}\n${foot({ kit, links })}\n</div>`;
-export const belowCss = () => `${file("pages.css").split("/* --- the bar")[0].split("*/")[1].replace(/^\.top.*$/m, "").trim()}\n${file("below.css")}`;
+export const belowCss = () => `${file("pages.css").split("/* --- the bar")[0].split("*/")[1].replace(/^\.top.*$/m, "").trim()}\n${file("below.css")}\n${bare("academic-lab.css")}`;
+/** For the head of such a page, before its own scripts, in a script: Modern or Academic as on the other pages. A lab that has the two as layouts of its own keeps that choice under `name`
+ *  in the browser's storage, and "plain" there is Academic. A change in the lab goes to the other pages. */
+export function share(name) {
+  const [root, LOOK] = [document.documentElement, "physics-kits-look"];
+  try {
+    const chosen = localStorage.getItem(LOOK), asked = /[?&]look=(modern|academic)/.exec(location.search)?.[1];
+    const layout = (look) => (look === "academic" ? "plain" : "workbench");
+    if (chosen && name === "thermokit.view") {
+      const view = new URLSearchParams(localStorage.getItem(name) ?? "");
+      view.set("layout", layout(chosen));
+      localStorage.setItem(name, String(view));
+    } else if (chosen) localStorage.setItem(name, layout(chosen));
+    if (asked && !/[?&]layout=/.test(location.search)) history.replaceState(history.state, "", `${location.search}&layout=${layout(asked)}${location.hash}`);
+    root.dataset.look = asked ?? chosen ?? "modern";
+    const now = () => (root.dataset.layout ? (root.dataset.layout === "plain" ? "academic" : "modern") : root.dataset.look);
+    new MutationObserver(() => { if (root.dataset.look !== now()) root.dataset.look = now(); }).observe(root, { attributeFilter: ["data-layout"] });
+    let was;
+    addEventListener("load", () => { was = now(); });
+    addEventListener("pagehide", () => { if (was && now() !== was) localStorage.setItem(LOOK, now()); });
+  } catch { root.dataset.look ??= "modern"; }
+}
 
-/** For the head of a page that hasn't tools/look.mjs: dark or light as it was chosen last, before anything is drawn, and the button for it. `keys` are the names it is kept under. */
-export const dressed = (...keys) => `<meta name="theme-color" content="#000000">
+const bare = (name) => file(name).replace(/\/\*[\s\S]*?\*\//g, "").replace(/\n+/g, "\n").trim();
+const wearing = (lab, keys) => `<meta name="theme-color" content="#000000">
+<style data-academic media="not all">
+${bare(lab ? "academic-lab.css" : "academic.css")}
+</style>
 <script>
 {
-  const [root, keys] = [document.documentElement, ${JSON.stringify(keys)}];
-  const wear = (name) => {
-    root.dataset.theme = name === "light" ? "light" : "dark";
-    document.querySelector('meta[name="theme-color"]').content = name === "light" ? "#ffffff" : "#000000";
+  const [root, keys, lab] = [document.documentElement, ${JSON.stringify(keys.length ? keys : ["qmkit-theme"])}, ${lab}];
+  const device = globalThis.matchMedia?.("(prefers-color-scheme: light)");
+  const LOOK = "physics-kits-look";
+  const chosen = {}; // here, for a browser that keeps nothing
+  const kept = (key) => {
+    try { return localStorage.getItem(key); } catch { return null; }
   };
-  try { wear(localStorage.getItem(keys[0])); } catch { wear("dark"); }
-  addEventListener("click", ({ target }) => {
-    if (!target.closest?.(".look")) return;
-    wear(root.dataset.theme === "light" ? "dark" : "light");
-    try { for (const key of keys) localStorage.setItem(key, root.dataset.theme); } catch { /* it lasts for this page */ }
+  const keep = (names, value) => {
+    for (const key of names) {
+      chosen[key] = value;
+      try { localStorage.setItem(key, value); } catch { /* it lasts for this page */ }
+    }
+  };
+  const first = (known, ...all) => all.find((name) => known.includes(name));
+
+  // Dark or light, as the device says until the visitor chooses.
+  const wear = () => {
+    const was = root.dataset.theme;
+    const now = first(["dark", "light"], kept(keys[0]), chosen[keys[0]], device?.matches ? "light" : "dark");
+    if (was === now) return;
+    root.dataset.theme = now;
+    document.querySelector('meta[name="theme-color"]').content = now === "light" ? "#ffffff" : "#000000";
+    if (was) dispatchEvent(new CustomEvent("qmkit-theme", { detail: now }));
+  };
+  // Modern or Academic. An address may say which, as in ?look=academic, and that is for this page alone.
+  const LOOKS = ["modern", "academic"];
+  let asked = /[?&]look=([a-z]+)/.exec(globalThis.location?.search)?.[1];
+  const dress = () => {
+    const academic = root.dataset.look === "academic";
+    for (const it of document.querySelectorAll('link[rel="stylesheet"], style')) {
+      const its = "academic" in it.dataset;
+      if (its ? academic : lab || !academic) it.removeAttribute("media");
+      else it.media = "not all";
+    }
+    for (const it of document.querySelectorAll('input[name="look"]')) it.checked = it.value === root.dataset.look;
+    for (const it of document.querySelectorAll("button.style")) {
+      it.textContent = academic ? "Modern" : "Academic";
+      it.title = academic ? "Show the pages in the modern style" : "Show the pages in a plain style";
+    }
+  };
+  const style = () => {
+    const was = root.dataset.look;
+    root.dataset.look = first(LOOKS, asked, kept(LOOK), chosen[LOOK], "modern");
+    if (was === root.dataset.look) return;
+    dress();
+    if (was) dispatchEvent(new CustomEvent("physics-kits-look", { detail: root.dataset.look }));
+  };
+  const pick = (name) => {
+    keep([LOOK], name);
+    if (asked) {
+      const url = new URL(location.href);
+      url.searchParams.delete("look");
+      history.replaceState(history.state, "", url);
+      asked = null;
+    }
+    style();
+  };
+  wear();
+  style();
+  // The other style sheets are further down in the head. Each is on or off before anything is drawn.
+  if (globalThis.MutationObserver) {
+    const more = new MutationObserver(dress);
+    more.observe(document.head, { childList: true });
+    addEventListener("DOMContentLoaded", () => { more.disconnect(); dress(); });
+  }
+  document.addEventListener("click", ({ target }) => {
+    if (target.closest?.(".look")) {
+      keep(keys, root.dataset.theme === "light" ? "dark" : "light");
+      wear();
+    } else if (target.closest?.("button.style")) pick(root.dataset.look === "academic" ? "modern" : "academic");
   });
+  document.addEventListener("change", ({ target }) => target.name === "look" && LOOKS.includes(target.value) && pick(target.value));
+  // Either may change meanwhile: on the device, in another tab, or before the visitor comes back to this page.
+  const see = () => { wear(); style(); };
+  device?.addEventListener?.("change", wear);
+  addEventListener("storage", see);
+  addEventListener("pageshow", ({ persisted }) => persisted && see());
 }
 </script>`;
+/**
+ * For the head of every page, before its style sheets. Dark or light is what the visitor chose last on any page of any kit, and the device's until then, and the button `look` changes it.
+ * Modern or Academic is chosen in the panel of a list, or with `styleButton`. All of it stands before anything is drawn, so that no page flashes. `keys` are the names that dark or light
+ * is kept under, and the first one counts. Pictures hear of a change by the events qmkit-theme and physics-kits-look.
+ */
+export const dressed = (...keys) => wearing(false, keys);
+/** The same for the page of a lab, whose own style sheet stays on in both: see academic-lab.css. */
+export const dressedLab = (...keys) => wearing(true, keys);
+
 export const look = `<button class="look" type="button" aria-label="Switch between dark and light" title="Switch between dark and light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></svg></button>`;
+export const styleButton = `<button class="style" type="button" title="Show the pages in a plain style">Academic</button>`;
 
 /**
  * One button, and a panel with every choice there is, each a button to press: no menu in a menu. `rows` are `{ name, words, all: [[value, words, n]] }`, of which a visitor may press
@@ -179,9 +280,9 @@ const byArea = (kit, names) => {
 
 /**
  * The row that stays at the top of a kit's front page: search, filters and how the labs are shown. A kit with few labs has only its links there.
- * `names` are its labs, `links` go at the right, and `look` is its button for dark and light.
+ * `names` are its labs, `links` go at the right, and `look` is its button for dark and light. With `dates`, from dates.mjs, the labs can also stand by when they were last changed.
  */
-export function finder({ kit, names, links = [], look = "" }) {
+export function finder({ kit, names, links = [], look = "", dates = {} }) {
   const count = (test) => names.filter((name) => test(about(kit, name))).length;
   const levels = LEVELS.map((level) => [slug(level), LEVEL_WORDS[level], count((it) => it.level === level)]).filter(([, , n]) => n);
   const tags = Object.entries(TAGS).map(([tag, words]) => [tag, words, count((it) => it.tags.includes(tag))]).filter(([, , n]) => n);
@@ -193,18 +294,20 @@ ${popup({ words: "Filters and view", rows: [
     { name: "area", words: "Area", all: byArea(kit, names).map(([area, its]) => [slug(area), area, its.length]) },
     { name: "level", words: "Level", all: levels },
     { name: "tag", words: "Kind", all: tags },
-    { name: "group", words: "Arrange", one: "area", all: [["area", "By area"], ["level", "By level"], ["kind", "By kind"], ["name", "A to Z"]] },
+    { name: "group", words: "Arrange", one: "area", all: [["area", "By area"], ["level", "By level"], ["kind", "By kind"], ["name", "A to Z"], ...(names.some((name) => dates[name]) ? [["updated", "Last updated"]] : [])] },
     { name: "show", words: "Pictures", one: "medium", all: SIZES },
+    { name: "look", words: "Style", one: "modern", all: [["modern", "Modern"], ["academic", "Academic"]] },
   ] })}
 </form>`}
 <nav class="kinds" aria-label="${safe(kit)}">${links.map(([to, words]) => `<a class="link" href="${to}">${safe(words)}</a>`).join("\n")}</nav>
-${look}
+${few ? `${styleButton}\n` : ""}${look}
 </div>`;
 }
 
+const day = (date) => new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 /** The labs of a kit in the areas of physics that they belong to. `card(name)` is the kit's own card for one of its labs, `words` a sentence over a list that is too short for areas,
- *  and `labels` what the kit alone knows of its labs, by name: a course that a link asks for, as in ?filter=course_QM1, and that no menu has. */
-export const list = ({ kit, names, card, words = "", labels = {} }) => `<div class="labs" id="labs" data-show="medium">
+ *  and `labels` what the kit alone knows of its labs, by name: a course that a link asks for, as in ?filter=course_QM1, and that no menu has. `dates` is what dates.mjs says of when each was last changed. */
+export const list = ({ kit, names, card, words = "", labels = {}, dates = {} }) => `<div class="labs" id="labs" data-show="medium">
 <p class="found" role="status" hidden></p>
 ${(names.length < FEW ? [["Labs", names, words]] : byArea(kit, names).map(([area, its]) => [area, its, areas[kit]?.[area]])).map(([title, its, line]) => `<section id="${title === "Labs" ? "all-labs" : slug(title)}" data-group>
 <h2>${safe(title)}</h2>
@@ -212,7 +315,7 @@ ${line || !its.length ? `<p>${safe(line || "The first labs are on the way.")}</p
 ${its.length ? `<ul class="grid">
 ${its.map((name) => {
     const it = about(kit, name);
-    return `<li data-name="${name}" data-area="${slug(it.area)}" data-level="${slug(it.level)}" data-tags="${it.tags.join(" ")}"${labels[name]?.length ? ` data-labels="${labels[name].join(" ").toLowerCase()}"` : ""}>${card(name)}</li>`;
+    return `<li data-name="${name}" data-area="${slug(it.area)}" data-level="${slug(it.level)}" data-tags="${it.tags.join(" ")}"${labels[name]?.length ? ` data-labels="${labels[name].join(" ").toLowerCase()}"` : ""}${dates[name] ? ` data-when="${dates[name]}"` : ""}>${card(name)}${dates[name] ? `<time class="when" datetime="${dates[name].slice(0, 10)}">Changed ${day(dates[name])}</time>` : ""}</li>`;
   }).join("\n")}
 </ul>` : ""}
 </section>`).join("\n")}

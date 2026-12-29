@@ -11,7 +11,7 @@ if [[ "$out" == --serve ]]; then
   serve=1 out="$root/target/labs"
   rm -rf "$root/target/labs"
   python3 -I "$root/tools/build_js.py"
-  mkdir -p "$out" && cp -R "$root/site/clips" "$out/"
+  mkdir -p "$out"
 fi
 mkdir -p "$out/lab/kit" "$out/lab/parts"
 out="$(cd "$out" && pwd)"

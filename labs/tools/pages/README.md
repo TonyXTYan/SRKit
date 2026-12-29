@@ -13,6 +13,10 @@ page for each lab, and nothing dresses it up again after it has loaded.
 | `below.css` | Related labs and the row of kits under a lab whose page has a style sheet of its own |
 | `base.css` | The page itself, for a site that hasn't QMKit's sheet |
 | `site.mjs` | Builds the whole site of a kit that has no builder of its own, from its folder `labs/` |
+| `docs.mjs` | The documentation of a kit in the same look: a kit makes the text of its pages, and this puts the bar, the list of pages and the row of kits round it. `docs.css` and `docs.js` are its style and its script |
+| `dates.mjs` | When each lab was last changed, from the history of its own files in git, for the order "Last updated". It has no dates without the whole history, so the Pages workflow fetches it, without the files: `fetch-depth: 0` and `filter: blob:none` |
+| `academic.css` | All the style that a page has in Academic |
+| `academic-lab.css` | The same for the page of a lab, whose own sheet stays on |
 | `front.js` | Search, filters, order and size of the pictures, all of it in the address |
 | `lab.js` | The buttons of the bar: a link to the lab as it stands, hiding the settings, full screen |
 | `kits.json` | The kits: what each can do, how to get at it, and in `checks` the numbers of what Lean, SymPy and the Wolfram Language check, each with the page that shows it. A number is only what has run or is committed. `take.mjs` refuses more theorems than the kit's `lean/` has |
@@ -29,10 +33,22 @@ node take.mjs --check           # in the kit's own checks
 A page has `data-kit="QMKit"` on `<html>`, and `pages.css` after the kit's sheet. Its lab sends `lab-ready` to the window once it is there, with `link()` in `detail`, which
 gives the lab's settings as they stand in an address. A lab that `labs.json` doesn't have still gets its page and its card, under "More labs".
 
+## Dark or light
+
+`dressed()` goes in the head of every page: a page is dark or light as the visitor's device says, until the visitor presses the button, and that choice holds on every page of every kit. A lab in a frame on
+another page goes by its address alone: dark, unless that has `?theme=light`.
+
+## Modern or Academic
+
+Modern is all the other sheets here. Academic is a page as the browser itself shows it, with its serif type and blue links, as plain as
+[the list of proofs](https://tonyxtyan.github.io/physlib_Extensions/): `dressed()` turns every other sheet of the page off, and `academic.css` has only what the page can't do without. So the parts
+have to read well with no style at all. A lab keeps its sheet, for its picture and controls, and `dressedLab()` gives it the type, colours and links. EMKit's and ThermoKit's workbenches take part by
+`share()`. The choice is in the panel of a list, or `styleButton` where there is no panel, and holds on every kit. `?look=academic` in an address holds for that page alone.
+
 ## The address of a front page
 
 `?filter=` takes areas, levels and tags with commas between them, as in `?filter=game,first-course`. Two areas or two levels mean either, and two tags mean both. `?q=` searches, `?group=` is
-`level`, `kind` or `name`, and by area without it. `?show=` is `list`, `small` or `large`, and medium without it. A tag that no menu offers works in an address all the same: a kit gives `list` the labels of its own courses in `labels`. The page then says that the link shows a chosen set, with a button for all labs, and the search doesn't find a label.
+`level`, `kind`, `name` or `updated`, and by area without it. `?show=` is `list`, `small` or `large`, and medium without it. A tag that no menu offers works in an address all the same: a kit gives `list` the labels of its own courses in `labels`. The page then says that the link shows a chosen set, with a button for all labs, and the search doesn't find a label.
 
 ## Checks
 

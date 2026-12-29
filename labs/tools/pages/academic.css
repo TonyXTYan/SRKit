@@ -1,0 +1,44 @@
+/* Academic: a page as the browser itself shows it, as on Tony's own list of proofs, with its serif type, blue links that turn purple, and headings and lists as they come.
+   No other style sheet of the page counts then: dressed() in parts.mjs puts these rules in every page and turns the others off. So what is here is only what the page can't do without. */
+:root { color-scheme: light; background: #ffffff; }
+:root[data-theme="dark"] { color-scheme: dark; background: #000000; }
+[hidden], .when-light:where([data-theme="dark"] *), .when-dark:where([data-theme="light"] *) { display: none !important; }
+body { font-family: serif; overflow-wrap: break-word; }
+img, video, canvas { max-width: min(100%, 640px); height: auto; }
+.skip:not(:focus) { position: absolute; left: -999px; }
+/* A button that has only a drawing says what it is for. */
+svg:not(main svg), .motion, #intro { display: none; }
+button.look::after { content: attr(title); }
+.checks b::after { content: " "; }
+.checks a { color: inherit; text-decoration: none; }
+.checks a b { color: LinkText; text-decoration: underline; }
+.head, .kinds { margin: 1em 0; }
+.kinds a, .to, .all { margin-right: 1em; }
+.all i { font-style: normal; }
+.filters .row { margin: 0.5em 0; }
+.filters .which { font-weight: bold; }
+.filters .its { display: inline; }
+.filters label { margin-left: 0.6em; white-space: nowrap; }
+.filters .open b, .find .open b { margin-left: 0.3em; }
+.find input[type="search"] { font: inherit; }
+/* A lab is its name, a link, and under it what it is about. */
+.grid { list-style: none; margin: 0; padding: 0; }
+.grid li { margin-bottom: 0.8em; }
+.picture { display: none; }
+.card { color: inherit; text-decoration: none; }
+.card h3 { margin: 0; font-size: 1em; color: LinkText; text-decoration: underline; }
+.card:visited h3 { color: VisitedText; }
+.card p, .grid .when { display: block; margin: 0 0 0 40px; }
+.labs:not([data-by="updated"]) .when { display: none; }
+.elsewhere { margin: 1em 0; }
+footer { margin-top: 2em; padding-top: 0.5em; border-top: 1px solid; }
+/* The documentation. */
+.page nav h2 { font-size: 1em; margin: 1em 0 0; }
+.page nav ul { margin: 0; }
+.next > * { display: block; }
+table { border-collapse: collapse; }
+th, td { padding: 4px 8px; border: 1px solid; text-align: left; vertical-align: top; }
+.table, pre, .maths { overflow-x: auto; }
+pre button { margin-left: 1em; }
+main .drawn { max-width: 100%; height: auto; }
+iframe { width: 100%; min-height: 480px; border: 1px solid; }

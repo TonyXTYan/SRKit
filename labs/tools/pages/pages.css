@@ -87,6 +87,11 @@
 }
 @media (pointer: coarse) { #intro .over :is(button, a) { min-height: 44px; } }
 
+/* The button for the other style of the page, Academic or Modern. */
+button.style { flex: none; min-height: 32px; margin: 0 4px; padding: 0 10px; font: 14px/1 var(--sans, sans-serif); color: var(--soft); background: none; border: 1px solid var(--line); border-radius: var(--corner, 6px); align-self: center; }
+button.style:hover { color: var(--ink); border-color: var(--soft); }
+@media (max-width: 700px) { .labbar:not(.docbar) button.style { display: none; } } /* no room there, and any other page of the kit has it */
+
 /* --- a front page: search and filters --- */
 .find { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 0 6px var(--gutter); }
 .find[hidden] { display: none; }
@@ -162,6 +167,9 @@
   .labs[data-show="medium"] .card h3 { font-size: 1.05rem; margin-top: 8px; }
   .labs[data-show="medium"] .card p { display: none; }
 }
+.when { display: none; }
+.labs[data-by="updated"] .card { height: auto; }
+.labs[data-by="updated"] .when { display: block; margin-top: 4px; font-size: 14px; color: var(--soft); }
 .card .for { font-family: var(--sans); font-size: 13px; color: var(--soft); }
 
 /* --- the bottom of a page: related labs, and the other kits --- */

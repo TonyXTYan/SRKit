@@ -1,10 +1,10 @@
 // The pages as labs/tools/pages.mjs writes them, and the parts that every kit shares: labs/tools/pages/.
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { demos } from "../all.js";
-import { front, page, reading } from "../tools/pages.mjs";
+import { FILMS, front, page, reading } from "../tools/pages.mjs";
 import { known } from "../tools/pages/parts.mjs";
 import { changed } from "../tools/pages/take.mjs";
 
@@ -40,4 +40,13 @@ test("the front page has every lab once, and nothing left to fill in", () => {
   for (const { name } of demos) assert.equal(html.split(`href="lab/${name}/"`).length, 2, name);
   assert.doesNotMatch(html, /<!-- labs:/);
   assert.match(html, /<section id="gravity"/, "an address that was there before");
+});
+
+test("the films of the front page come from one commit of assets-only, and none is in the source", () => {
+  const html = readFileSync(new URL("../../site/index.html", import.meta.url), "utf8");
+  const made = new Set(FILMS.map(([from, to = from]) => to));
+  for (const [, file] of html.matchAll(/(?:src|poster|href)="((?:clips|media)\/[^"?]+)"/g)) assert.ok(made.has(file), file);
+  assert.equal([...made].filter((file) => file.startsWith("clips/")).length, 6, "the three clips keep their addresses");
+  assert.match(readFileSync(new URL("../../assets-only.lock", import.meta.url), "utf8"), /^[0-9a-f]{40}\n?$/);
+  assert.equal(existsSync(new URL("../../site/clips", import.meta.url)), false);
 });

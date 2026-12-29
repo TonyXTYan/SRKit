@@ -15,7 +15,7 @@
     const sent = ["q", "filter", "group", "show"].some((it) => given.has(it)); // a view that somebody sent looks as it did for them
     const kept = sent ? {} : (() => { try { return JSON.parse(localStorage.getItem(KEEP)) ?? {}; } catch { return {}; } })();
     const flat = (text) => text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-    const searched = new Map(all.map((it) => [it, flat(`${it.textContent} ${it.dataset.name} ${it.dataset.area} ${it.dataset.level} ${it.dataset.tags}`)]));
+    const searched = new Map(all.map((it) => [it, flat(`${it.querySelector("a")?.textContent} ${it.dataset.name} ${it.dataset.area} ${it.dataset.level} ${it.dataset.tags}`)]));
 
     let more = []; // what an address asks for that the panel doesn't have: a lab's name, or a label that only a link has
     const ask = (terms) => {
@@ -52,6 +52,7 @@
       if (group.value === "level") return rest(Object.entries(words.levels).map(([value, title]) => [title, all.filter((it) => it.dataset.level === value)]));
       const first = ["webxr", "game", "sandbox", "research", "utility", "educational"]; // a lab with several stands under what sets it apart
       if (group.value === "kind") return rest(Object.entries(words.tags).map(([value, title]) => [title, all.filter((it) => first.find((t) => it.dataset.tags.split(" ").includes(t)) === value)]));
+      if (group.value === "updated") return [["Last updated", [...all].sort((a, b) => (b.dataset.when ?? "").localeCompare(a.dataset.when ?? ""))]];
       return [["All labs", [...all].sort((a, b) => a.querySelector("h3").textContent.localeCompare(b.querySelector("h3").textContent))]];
     };
     let stands = "area";
@@ -83,6 +84,7 @@
       for (const it of all) n += !(it.hidden = !fits(it));
       arrange(narrowed && n < 13);
       list.dataset.show = show.value;
+      list.dataset.by = group.value; // the dates show with the order that goes by them
       for (const section of stands === "area" ? home.keys() : parts.children) section.hidden = !section.querySelector("[data-name]:not([hidden])");
       found.hidden = !narrowed;
       if (narrowed) {
@@ -106,7 +108,7 @@
       try { localStorage.setItem(KEEP, JSON.stringify({ group: group.value, show: show.value })); } catch { /* no storage here, so it lasts for this page */ }
     };
     form.addEventListener("submit", (e) => e.preventDefault());
-    form.addEventListener("input", changed);
+    form.addEventListener("input", ({ target }) => target.name !== "look" && changed()); // the style of the page is no part of the list, and dressed() sees to it
     form.addEventListener("cleared", () => { more = []; changed(); });
     form.hidden = false;
     draw();

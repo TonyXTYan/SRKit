@@ -17,7 +17,8 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { about, abstract, bar, barScript, base, checks, css, dress, dressed, finder, fonts, foot, intro, introScript, kits, known, list, listScript, look, proved, readMore, related } from "./parts.mjs";
+import { changes } from "./dates.mjs";
+import { about, abstract, bar, barScript, base, checks, css, dress, dressed, dressedLab, finder, fonts, foot, intro, introScript, kits, known, list, listScript, look, proved, readMore, related } from "./parts.mjs";
 
 const safe = (text) => String(text).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -49,14 +50,14 @@ const STYLE = `
 .stage :is(canvas, svg) { display: block; width: 100%; }
 @media (max-width: 760px) { .demo { grid-template-columns: minmax(0, 1fr); } }
 `;
-const head = ({ kit, title, description, up }) => `<!doctype html>
+const head = ({ kit, title, description, up, lab = false }) => `<!doctype html>
 <html lang="en-GB" ${dress(kit)}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${safe(title)}</title>
 <meta name="description" content="${safe(description)}">
-${dressed("qmkit-theme")}
+${lab ? dressedLab() : dressed()}
 <link rel="icon" href="data:,">
 ${fonts()}
 <link rel="stylesheet" href="${up}pages.css">
@@ -66,6 +67,7 @@ ${fonts()}
 export function write({ kit, root, out, links = [], film, code }) {
   const names = labsOf(kit, root);
   const its = Object.fromEntries(names.map((name) => [name, JSON.parse(readFileSync(join(root, "labs", name, "lab.json"), "utf8"))]));
+  const dates = changes({ root, files: Object.fromEntries(names.map((name) => [name, [`labs/${name}`]])) });
   const put = (file, text) => writeFileSync(join(out, file), text);
   const card = (up) => (name) => its[name] && `<a class="card" href="${up}lab/${name}/"><span class="picture"><img src="${up}lab/${name}/${picture(root, name)}" width="640" height="400" alt="" loading="lazy" decoding="async"></span>
 <h3>${safe(about(kit, name).title)}</h3><p>${safe(its[name].line)}</p></a>`;
@@ -80,9 +82,9 @@ export function write({ kit, root, out, links = [], film, code }) {
 ${checks(kit)}
 ${film ? intro(film) : ""}
 </header>
-${finder({ kit, names, links, look })}
+${finder({ kit, names, links, look, dates })}
 <main>
-${list({ kit, names, card: card("") })}
+${list({ kit, names, card: card(""), dates })}
 </main>
 ${foot({ kit, links })}
 ${listScript()}
@@ -96,7 +98,7 @@ ${film ? introScript() : ""}
     const { line, docs: [file, heading, words], near, lean } = its[name];
     const read = { docs: { to: `${code}${file}${heading && `#${heading}`}`, words, near }, lean: proved(pathToFileURL(`${join(root, "lean")}/`), `${code}lean/`, lean) };
     cpSync(from, join(out, "lab", name), { recursive: true, filter: (it) => !/\/lab\.(json|html)$/.test(it) });
-    put(`lab/${name}/index.html`, `${head({ kit, title: `${about(kit, name).title} · ${kit} labs`, description: line, up: "../../" })}
+    put(`lab/${name}/index.html`, `${head({ kit, title: `${about(kit, name).title} · ${kit} labs`, description: line, up: "../../", lab: true })}
 <body>
 ${bar({ kit, home: "../../", read, look })}
 <main class="lab">
