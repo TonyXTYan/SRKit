@@ -9,7 +9,7 @@ img, video, canvas { max-width: min(100%, 640px); height: auto; }
 /* A button that has only a drawing says what it is for. */
 svg:not(main svg), .motion, #intro { display: none; }
 button.look::after { content: attr(title); }
-.checks b::after { content: " "; }
+.checks b::after, div > b:first-child:has(+ span)::after { content: " "; }
 .checks a { color: inherit; text-decoration: none; }
 .checks a b { color: LinkText; text-decoration: underline; }
 .head, .kinds { margin: 1em 0; }
@@ -17,6 +17,7 @@ button.look::after { content: attr(title); }
 .all i { font-style: normal; }
 .filters .row { margin: 0.5em 0; }
 .filters .which { font-weight: bold; }
+.filters .row:has([name="show"]) { display: none; } /* there are no pictures here to be large or small */
 .filters .its { display: inline; }
 .filters label { margin-left: 0.6em; white-space: nowrap; }
 .filters .open b, .find .open b { margin-left: 0.3em; }
@@ -39,6 +40,8 @@ footer { margin-top: 2em; padding-top: 0.5em; border-top: 1px solid; }
 table { border-collapse: collapse; }
 th, td { padding: 4px 8px; border: 1px solid; text-align: left; vertical-align: top; }
 .table, pre, .maths { overflow-x: auto; }
+.maths { padding: 0.6em 0; } /* so that nothing of a tall formula is cut off */
+:is(h2, h3) > a[href^="#"]:only-child { color: inherit; text-decoration: none; }
 pre button { margin-left: 1em; }
 main .drawn { max-width: 100%; height: auto; }
 iframe { width: 100%; min-height: 480px; border: 1px solid; }

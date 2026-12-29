@@ -1,5 +1,6 @@
 /* Academic on the page of a lab. A lab needs its own sheet for its picture and its controls, so here that stays on, and the page takes the type, the colours and the links of academic.css. */
-:root[data-look="academic"] { --ui-font: "Times New Roman", Times, serif; --academic-font: "Times New Roman", Times, serif; --heading: "Times New Roman", Times, serif; --serif: "Times New Roman", Times, serif; --sans: "Times New Roman", Times, serif; --corner: 0px; --accent: var(--ink); --ink: #000000; --text: #000000; --soft: #333333; --line: #999999; --edge: #767676; }
+:root[data-look="academic"][data-look], [data-look="academic"] .below { --prose: "Times New Roman", Times, serif; --preview-font: var(--prose); --ui-font: var(--prose); --academic-font: var(--prose); --heading: var(--prose); --serif: var(--prose); --sans: var(--prose); } /* every name that a kit has for its type */
+:root[data-look="academic"] { --corner: 0px; --accent: var(--ink); --ink: #000000; --text: #000000; --soft: #333333; --line: #999999; --edge: #767676; }
 :root[data-look="academic"][data-theme="dark"] { --ink: #ffffff; --text: #ffffff; --soft: #cccccc; --line: #666666; --edge: #858585; }
 [data-look="academic"] :is(body, button, input, select, .below) { font-family: var(--serif); }
 [data-look="academic"] :is(h1, h2, h3) { font-weight: bold; letter-spacing: 0; }

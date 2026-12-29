@@ -304,7 +304,9 @@ ${few ? `${styleButton}\n` : ""}${look}
 </div>`;
 }
 
-const day = (date) => new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+/** The days in a list are those of the place where the kits are made. */
+const ZONE = "Australia/Sydney";
+const day = (date) => new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: ZONE });
 /** The labs of a kit in the areas of physics that they belong to. `card(name)` is the kit's own card for one of its labs, `words` a sentence over a list that is too short for areas,
  *  and `labels` what the kit alone knows of its labs, by name: a course that a link asks for, as in ?filter=course_QM1, and that no menu has. `dates` is what dates.mjs says of when each was last changed. */
 export const list = ({ kit, names, card, words = "", labels = {}, dates = {} }) => `<div class="labs" id="labs" data-show="medium">
@@ -315,7 +317,7 @@ ${line || !its.length ? `<p>${safe(line || "The first labs are on the way.")}</p
 ${its.length ? `<ul class="grid">
 ${its.map((name) => {
     const it = about(kit, name);
-    return `<li data-name="${name}" data-area="${slug(it.area)}" data-level="${slug(it.level)}" data-tags="${it.tags.join(" ")}"${labels[name]?.length ? ` data-labels="${labels[name].join(" ").toLowerCase()}"` : ""}${dates[name] ? ` data-when="${dates[name]}"` : ""}>${card(name)}${dates[name] ? `<time class="when" datetime="${dates[name].slice(0, 10)}">Changed ${day(dates[name])}</time>` : ""}</li>`;
+    return `<li data-name="${name}" data-area="${slug(it.area)}" data-level="${slug(it.level)}" data-tags="${it.tags.join(" ")}"${labels[name]?.length ? ` data-labels="${labels[name].join(" ").toLowerCase()}"` : ""}${dates[name] ? ` data-when="${dates[name]}"` : ""}>${card(name)}${dates[name] ? `<time class="when" datetime="${dates[name]}">Changed ${day(dates[name])}</time>` : ""}</li>`;
   }).join("\n")}
 </ul>` : ""}
 </section>`).join("\n")}
