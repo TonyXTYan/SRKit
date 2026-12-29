@@ -1,5 +1,5 @@
-/* Academic: the plain page of a physicist who writes software, as the web looked before it was designed. Black Arial on white, blue links that are underlined, a small picture beside the name of
-   each lab and what it does, and the browser's own buttons, boxes and sliders. No bands, frames, shadows or tints: a thin line parts the bar and the foot from the rest, and that is all.
+/* Academic: the plain page of a physicist who writes software, as the web looked before it was designed. Black Arial on white, blue links that are underlined, the labs in a grid
+   with a thin frame round each picture and its name, grey buttons, and the browser's own boxes and sliders. No bands, shadows or tints.
    The rules stand in every page, and each asks for data-look on <html>, which dressed() in parts.mjs sets. In a lab nothing moves, and the picture keeps its colours, since they mean something there. */
 :root[data-look="academic"][data-look], [data-look="academic"][data-look] [data-kit] { --prose: Arial, Helvetica, sans-serif; --serif: "Times New Roman", Times, serif; --sans: var(--prose); --heading: var(--prose); --ui-font: var(--prose); --preview-font: var(--prose); --academic-font: var(--prose); --corner: 0px; --kit: var(--ink); } /* every name that a kit has for its type; the serif is left for formulas */
 [data-kit][data-look="academic"][data-look], [data-look="academic"][data-look] [data-kit] { --accent: var(--ink); } /* ThermoKit's labs have the colour of heat under that name */
@@ -36,12 +36,25 @@
 [data-look="academic"][data-look] :is(.filters, .view) .which { color: var(--ink); }
 @media (pointer: coarse) { [data-look="academic"][data-look] :is(.filters, .view) label { min-height: 40px; } }
 [data-look="academic"][data-look] .filters .clear { padding: 0 14px !important; text-decoration: none; }
-/* A front page: its name, what the kit does, and the labs one under another. The film is for Modern. */
+/* A front page: its name, what the kit does, and the labs in a grid, with the film at the right. */
 [data-look="academic"][data-look] body:not([data-demo]) { --gutter: 10px; font-size: 16px; line-height: 1.35; }
 [data-look="academic"][data-look] :is(.top, .front) { display: block; max-width: 1200px; margin: 0; padding: 14px var(--gutter) 10px !important; }
 [data-look="academic"][data-look] :is(.top, .front) h1 { margin: 0 0 14px; font-size: 24px; line-height: 1.2; color: var(--ink); }
 [data-look="academic"][data-look] :is(.top, .front) p { max-width: none; margin: 0 0 14px; font-size: 16px; line-height: 1.35; color: var(--ink); }
-[data-look="academic"][data-look] :is(figure#intro, .motion, .picture video, .open svg) { display: none; }
+[data-look="academic"][data-look] .open svg { display: none; }
+[data-look="academic"][data-look] .top > .motion { justify-self: start; min-height: 26px; margin: 12px 0 0; padding: 0 10px; font-size: 14px; }
+[data-look="academic"][data-look] figure#intro { align-self: start; width: 100%; max-width: 300px; margin: 0; padding: 5px; border: 1px solid var(--rule); }
+[data-look="academic"][data-look] figure#intro video { mask: none; }
+[data-look="academic"][data-look] figure#intro .over { margin-top: 5px; }
+[data-look="academic"][data-look] figure#intro .over :is(button, a) { min-height: 26px; padding: 0 10px; font: 14px var(--prose); }
+[data-look="academic"][data-look] figure#intro .over a { padding: 0; border: 0; text-decoration: underline; }
+@media (min-width: 640px) {
+  [data-look="academic"][data-look] :is(.top, .front):has(figure#intro) { display: grid; grid-template-columns: minmax(0, 1fr) 300px; grid-template-rows: auto auto auto auto 1fr; gap: 0 28px; }
+  [data-look="academic"][data-look] :is(.top, .front):has(figure#intro) > :not(figure) { grid-column: 1; grid-row: auto; }
+  [data-look="academic"][data-look] .top:has(figure#intro) > :is(p, .checks) { margin-top: 0; }
+  [data-look="academic"][data-look] :is(.top, .front) > figure#intro { grid-column: 2; grid-row: 1 / -1; }
+}
+@media (max-width: 639.98px) { [data-look="academic"][data-look] figure#intro { margin-top: 12px; } }
 [data-look="academic"][data-look] .checks { display: block; max-width: none; margin: 0; padding: 0; }
 [data-look="academic"][data-look] .checks li { display: inline-block; margin-right: 22px; }
 [data-look="academic"][data-look] .checks :is(a, b, span) { display: inline; font: inherit; color: inherit; }
@@ -57,35 +70,36 @@
 [data-look="academic"][data-look] :is(.labs section > h2, .related h2, section[id] > h2, .films > h2, .more h2) { max-width: 1200px; margin: 0; padding: 22px var(--gutter) 0; font-size: 19px; line-height: 1.3; color: var(--ink); border: 0; }
 [data-look="academic"][data-look] :is(.labs section > p, section[id] > p) { max-width: 1200px; margin: 4px 0 0; padding: 0 var(--gutter); font-size: 16px; color: var(--ink); }
 [data-look="academic"][data-look] .found { margin: 0; padding: 12px var(--gutter) 0; }
-/* A lab: its picture, its name and what it does. */
-[data-look="academic"][data-look] :is(.grid, .labs[data-show] .grid) { --wide: 104px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; max-width: 1200px; margin: 6px 0 0; padding: 0 var(--gutter); }
-[data-look="academic"][data-look] .labs[data-show="list"] .grid { --wide: 52px; }
-[data-look="academic"][data-look] .labs[data-show="large"] .grid { --wide: min(240px, 40vw); }
-[data-look="academic"][data-look] .grid li { position: relative; max-width: none; margin: 0; padding: 5px 0; border: 0; }
-[data-look="academic"][data-look] :is(.grid, .labs[data-show] .grid) .card { position: relative; display: block; align-content: center; min-height: calc(var(--wide) * 0.625); margin: 0; padding: 0 0 0 calc(var(--wide) + 18px); border: 0; background: none; }
-[data-look="academic"][data-look] :is(.grid, .labs[data-show] .grid) .card .picture { position: absolute; left: 0; top: 0; width: var(--wide); margin: 0; }
+/* The labs in a grid, each in a thin frame: its picture and its name. */
+[data-look="academic"][data-look] :is(.grid, .labs[data-show] .grid) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46%, 180px), 1fr)); gap: 10px; max-width: 1200px; margin: 8px 0 0; padding: 0 var(--gutter); }
+[data-look="academic"][data-look] .labs[data-show="small"] .grid { grid-template-columns: repeat(auto-fill, minmax(min(30%, 120px), 1fr)); }
+[data-look="academic"][data-look] .labs[data-show="large"] .grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+[data-look="academic"][data-look] :is(.grid li, .kit li) { max-width: none; margin: 0; padding: 6px; border: 1px solid var(--rule); }
+[data-look="academic"][data-look] :is(.grid, .labs[data-show] .grid) .card { display: block; margin: 0; padding: 0; border: 0; background: none; }
 [data-look="academic"][data-look] .picture { border: 0; }
 [data-look="academic"][data-look] .picture::after { display: none; }
-[data-look="academic"][data-look] :is(.grid, .labs[data-show] .grid) .card :is(h3, p) { display: inline; margin: 0 !important; font-size: 16px !important; line-height: 1.35 !important; }
-[data-look="academic"][data-look] .grid .card p { color: var(--ink); }
-[data-look="academic"][data-look] .grid .card h3::after { content: " "; display: inline-block; width: 0.5em; }
-[data-look="academic"][data-look] .labs .when { margin: 0 0 0 calc(var(--wide) + 18px); font-size: 14px; }
-/* Small has the names alone under their pictures, side by side. */
-[data-look="academic"][data-look] .labs[data-show="small"] .grid { --wide: 104px; grid-template-columns: repeat(auto-fill, minmax(min(30%, 120px), 1fr)); gap: 12px 14px; margin-top: 10px; }
-[data-look="academic"][data-look] .labs[data-show="small"] .grid li { padding: 0; }
-[data-look="academic"][data-look] .labs[data-show="small"] .grid .card { min-height: 0; padding: 0; }
-[data-look="academic"][data-look] .labs[data-show="small"] .grid .card .picture { position: static; display: block; width: 100%; }
-[data-look="academic"][data-look] .labs[data-show="small"] .grid .card p { display: none; }
-[data-look="academic"][data-look] .labs[data-show="small"] .grid :is(.card h3, .when) { margin: 0 !important; font-size: 14px !important; }
+[data-look="academic"][data-look] :is(.grid, .labs[data-show] .grid) .card h3 { margin: 6px 0 0 !important; font-size: 15px !important; line-height: 1.25 !important; text-align: center; }
+[data-look="academic"][data-look] .labs[data-show="small"] .grid .card h3 { font-size: 13px !important; }
+[data-look="academic"][data-look] :is(.grid, .labs[data-show] .grid) .card p { display: none; margin: 4px 0 0; font-size: 14px; line-height: 1.35; color: var(--ink); }
+[data-look="academic"][data-look] .labs[data-show="large"] .grid .card p { display: block; }
+[data-look="academic"][data-look] .labs .when { margin: 3px 0 0; font-size: 13px; text-align: center; }
+/* As a list: one lab to a line, its picture in the frame, then its name and what it does. */
+[data-look="academic"][data-look] .labs[data-show="list"] .grid { --wide: 104px; grid-template-columns: minmax(0, 1fr); gap: 0; }
+[data-look="academic"][data-look] .labs[data-show="list"] .grid li { padding: 4px 0; border: 0; }
+[data-look="academic"][data-look] .labs[data-show="list"] .grid .card { position: relative; align-content: center; min-height: calc(var(--wide) * 0.625 + 4px); padding-left: calc(var(--wide) + 18px); }
+[data-look="academic"][data-look] .labs[data-show="list"] .grid .card .picture { position: absolute; left: 0; top: 0; width: var(--wide); margin: 0; border: 1px solid var(--rule); }
+[data-look="academic"][data-look] .labs[data-show="list"] .grid .card :is(h3, p) { display: inline; margin: 0 !important; font-size: 16px !important; line-height: 1.35 !important; text-align: left; }
+[data-look="academic"][data-look] .labs[data-show="list"] .grid .card h3::after { content: " "; display: inline-block; width: 0.5em; }
+[data-look="academic"][data-look] .labs[data-show="list"] .when { margin: 0 0 0 calc(var(--wide) + 18px); text-align: left; }
 /* Physics Kits: each kit with four of its labs. */
 [data-look="academic"][data-look] .kit { display: block; max-width: 1200px; margin: 0; padding: 0 var(--gutter) 6px; border: 0; }
 [data-look="academic"][data-look] .kit .about { max-width: none; padding: 0; }
 [data-look="academic"][data-look] .kit h2 { margin: 0; padding: 16px 0 2px; font-size: 19px; }
 [data-look="academic"][data-look] .kit :is(p, .links) { max-width: none; margin: 0 0 4px; font-size: 16px; color: var(--ink); }
 [data-look="academic"][data-look] .kit .links a { margin-right: 16px; }
-[data-look="academic"][data-look] .kit ul { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 6px 0 0; padding: 0; }
-[data-look="academic"][data-look] .kit li { flex: none; width: 120px; margin: 0; }
-[data-look="academic"][data-look] .kit .card h3 { margin: 2px 0 0; font-size: 14px; font-weight: normal !important; line-height: 1.25; }
+[data-look="academic"][data-look] .kit ul { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0 0; padding: 0; }
+[data-look="academic"][data-look] .kit li { flex: none; width: 150px; }
+[data-look="academic"][data-look] .kit .card h3 { margin: 6px 0 0; font-size: 14px; line-height: 1.25; text-align: center; }
 [data-look="academic"][data-look] :is(.every, .more, .end) { max-width: 1200px; margin-inline: 0; padding-inline: var(--gutter); }
 [data-look="academic"][data-look] .more :is(h2, p) { padding-inline: 0; }
 [data-look="academic"][data-look] .films > h2 { margin-inline: 0; }
