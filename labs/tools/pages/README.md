@@ -1,7 +1,7 @@
 # The pages that the kits share
 
 What a visitor sees round a lab is the same in every kit, and it comes from here: the bar over a lab, the list of labs with its search, the related labs, and the
-row of kits at the bottom. [PLAN.md](../PLAN.md) says what is wanted (1, 3, 8, 9, 11, 13 and 21). A kit's own builder writes the page and puts these parts in, so there is one
+row of kits at the bottom. [PLAN.md](https://github.com/TonyXTYan/TonyXTYan.github.io/blob/labs-shared/PLAN.md) says what is wanted (1, 3, 8, 9, 11, 13 and 21). A kit's own builder writes the page and puts these parts in, so there is one
 page for each lab, and nothing dresses it up again after it has loaded.
 
 | File | What it has |
@@ -13,7 +13,7 @@ page for each lab, and nothing dresses it up again after it has loaded.
 | `front.js` | Search, filters, order and size of the pictures, all of it in the address |
 | `lab.js` | The buttons of the bar: a link to the lab as it stands, hiding the settings, full screen |
 | `kits.json` | The kits, for the row at the bottom and for the page Physics Kits |
-| `labs.json` | Area, level, tags and related labs for every lab, from [LABS.md](../LABS.md), and for EMKit and ThermoKit as proposed on 29 December 2026 |
+| `labs.json` | Area, level, tags and related labs for every lab, from [LABS.md](https://github.com/TonyXTYan/TonyXTYan.github.io/blob/labs-shared/LABS.md), and for EMKit and ThermoKit as proposed on 29 December 2026 |
 | `take.mjs` | Takes these files into a kit at one commit, and checks them there |
 
 ## In a kit
