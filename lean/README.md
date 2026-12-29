@@ -72,6 +72,19 @@ Kepler step solves `ẍ = −μx/r³` on every branch, with one root (`propagate
 the first post-Newtonian pull keeps the first post-Newtonian energy, up to `1/c⁴`. The two were typed in from different formulas, so a
 wrong coefficient in either would show.
 
+**Work and error in the 1PN sum** ([`EIH.lean`](SRKitChecks/EIH.lean)). For n bodies, `eih_corrections` calls
+`pair_terms` once per ordered pair in the cache pass and twice per ordered pair in the correction pass.
+This gives 3n(n−1) calls and 4n temporary scalar values. The direct formula visits n(n−1)(n−2) distinct-index triples.
+For n ≥ 2, if a pair term has absolute error at most p, each cache addition at most d and the final subtraction at most e,
+the absolute error after exclusion is at most (n−2)p + (n−1)d + e per component. Recomputing the same excluded term
+cancels its pair error. The addition that included it can still lose a small term. `dot_error` and `channel_error`
+propagate the bounds through one pair's cache-dependent contribution with fixed coefficients. `body_error` adds
+these contributions for one body, with an explicit allowance for coefficient errors and the remaining arithmetic.
+The accuracy of the physical approximation is a separate question. The Rust unit tests
+count calls and exercise cancellation. The bridge compares the compiled corrections with a direct high-precision sum.
+For timings of the correction alone run `cargo run --release --locked --example eih` from `bench/`. Only the last column
+is measured time. The cache payload leaves out the allocator, inputs and output array.
+
 **Kepler's equation in one shot** (`KeplerOneShot.lean`; `PolyCheck.lean` and `KeplerSigns.lean` are its tools). `one_shot`: for every
 `0 ≤ e ≤ 1` and `0 < M ≤ PI`, Markley's cubic start and the one correction after it give a value within `10⁻¹⁶ E` of the only
 root `E`. With `sin` between Taylor polynomials the start's error is the sign of polynomials in two variables on a rectangle,

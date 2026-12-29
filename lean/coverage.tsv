@@ -125,7 +125,7 @@ SRKit	srkit-gravity/nbody.rs	new*2 newtonian with_1pn with_propagation run	plumb
 SRKit	srkit-gravity/nbody.rs	step	part	yoshida_order4 kick_angularMomentum drift_angularMomentum	Yoshida weights and angular momentum; the order of the leapfrog step and the energy error are not covered
 SRKit	srkit-gravity/nbody.rs	mass centre_of_mass to_centre_of_mass_frame momentum angular_momentum energy_newtonian	proved	momentum_conserved centre_moves centre_frame angular_conserved energy_conserved	conserved by the Newtonian forces, softening included; a gravity patch to SR, not GR
 SRKit	srkit-gravity/nbody.rs	accelerations energy	part	total_force total_torque energy_conserved PostNewtonian.energy_1pn	the Newtonian order for any number of bodies; the first post-Newtonian one only as it keeps energy_1pn, for two
-SRKit	srkit-gravity/nbody.rs	eih_corrections	proved	Gaps.third_body	that the O(N²) loop is the equation with its three-body sums; the equation itself (a gravity patch to SR) is Poisson and Will's, not derived
+SRKit	srkit-gravity/nbody.rs	eih_corrections	proved	Gaps.third_body EIH.pair_calls EIH.direct_count EIH.exclusion_error EIH.two_body EIH.dot_error EIH.channel_error EIH.body_error	ordered-pair work and absolute error from cached exclusions given per-operation bounds and an allowance for other arithmetic. Poisson and Will's 1PN equation is assumed
 SRKit	srkit-gravity/nbody.rs	energy_1pn	part	PostNewtonian.energy_1pn	two bodies in any frame keep it up to 1/c⁴ under the 1PN pull of accelerations; three, in SymPy (GRA-2)
 SRKit	srkit-gravity/view.rs	new bodies len is_empty times record forget_before	plumbing		
 SRKit	srkit-gravity/view.rs	aberrate	proved	aberrate_eq seenDir_norm	over the reals

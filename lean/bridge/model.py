@@ -361,11 +361,18 @@ def energy(G, eps, m, x, v):
 
 
 def eih(G, c, m, x, v):
-    """The Newtonian pull and Poisson and Will's equation (9.127), with its sums over three bodies as they stand (`third_body`)."""
+    """The Newtonian pull and the first post-Newtonian correction."""
+    newton = acc(G, mpf(0), m, x)
+    correction = eih_corrections(G, m, x, v)
+    return [add(a, mul(1 / c ** 2, b)) for a, b in zip(newton, correction)]
+
+
+def eih_corrections(G, m, x, v):
+    """Poisson and Will (9.127), direct three-body sums before division by c² (EIH.direct_count)."""
     N = range(len(m))
     r = lambda a, b: norm(sub(x[a], x[b]))
     n = lambda a, b: mul(1 / r(a, b), sub(x[a], x[b]))
-    out = acc(G, mpf(0), m, x)
+    out = [[mpf(0)] * 3 for _ in N]
     for a in N:
         for b in N:
             if b == a:
@@ -378,7 +385,7 @@ def eih(G, c, m, x, v):
             term = add(mul(k * level, n(a, b)), mul(k * slide, sub(v[a], v[b])))
             for d in rest:
                 term = add(term, mul(-mpf(7) / 2 * G * m[b] / r(a, b) * G * m[d] / r(b, d) ** 2, n(b, d)))
-            out[a] = add(out[a], mul(1 / c ** 2, term))
+            out[a] = add(out[a], term)
     return out
 
 

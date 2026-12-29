@@ -2,6 +2,7 @@ import SRKitChecks.ArrivalTicks
 import SRKitChecks.Boost
 import SRKitChecks.ClosePass
 import SRKitChecks.Conformal
+import SRKitChecks.EIH
 import SRKitChecks.ExactClock
 import SRKitChecks.Expanding
 import SRKitChecks.Gaps
