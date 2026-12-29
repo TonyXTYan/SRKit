@@ -1,6 +1,6 @@
 """Renders the Markdown pages in docs/ (and the generated Python reference) to HTML under a site directory.
 
-Markdown goes through marked (run with npx, version pinned below); this script turns links to .md pages into links
+Markdown goes through marked, and its formulas through Temml (run with npx, versions pinned below); this script turns links to .md pages into links
 to .html pages, and labs/tools/pages/docs.mjs puts the look of the site around each page. The Rust and JavaScript references are
 built by tools/build_site.sh.
 
@@ -16,6 +16,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MARKED = "marked@15.0.12"
+TEMML = "temml@0.11.0"
 
 CODE = "https://github.com/TonyXTYan/SRKit"
 # The list at the left of every page. Rust and JavaScript are references that other tools write, in a look of their own.
@@ -27,7 +28,7 @@ MENU = [
 
 
 def render(md: str) -> str:
-    out = subprocess.run(["npx", "-y", MARKED, "--gfm"], input=md, capture_output=True, text=True, check=True)
+    out = subprocess.run(["npx", "-y", "-p", MARKED, "-p", TEMML, "node", str(ROOT / "tools" / "render_docs.cjs")], input=md, capture_output=True, text=True, check=True)
     body = out.stdout
     # links between pages: page.md -> page.html (keeps any #fragment)
     return re.sub(r'href="(?!https?:)([^"#]+)\.md(#[^"]*)?"', lambda m: f'href="{m[1]}.html{m[2] or ""}"', body)

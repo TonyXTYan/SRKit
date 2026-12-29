@@ -5,7 +5,7 @@ clocks that decide causality exactly. One Rust core serves Rust, JavaScript (Web
 
 ## Start here
 
-- [Conventions](conventions.html): units (c = 1, years and light-years), rapidity, the metric signature,
+- [Conventions](conventions.html): units ($c=1$, years and light-years), rapidity, the metric signature,
   Doppler and aberration, errors, and how the JavaScript names map to Rust.
 
 - [Performance](performance.html): what to run on the CPU and the GPU, in `f64` and `f32`, with the measured

@@ -1,17 +1,17 @@
 # 4. A 100 ly loop at 1 g
 
-A ship circles a point at radius *r* = 100 ly, its engine giving exactly the centripetal proper acceleration
-*a* = 1 g. What is its speed, how long is a lap on each clock, and how much does a gyroscope precess?
+A ship circles a point at radius $`r=100\,\mathrm{ly}`$, its engine giving exactly the centripetal proper acceleration
+$`a=1\,g`$. What is its speed, how long is a lap on each clock, and how much does a gyroscope precess?
 
 ## Derivation
 
-On a circle at speed β the proper acceleration is *a* = γ²β²/*r* (the coordinate acceleration β²/*r*, times γ²
-for the transverse boost). So (γβ)² = *a r*, and γ = √(1 + *a r*). With *a r* = 103.2, γ ≈ 10.21.
+On a circle at speed β the proper acceleration is $a=\gamma^2\beta^2/r$ (the coordinate acceleration $\beta^2/r$, times $\gamma^2$
+for the transverse boost). So $(\gamma\beta)^2=ar$, and $\gamma=\sqrt{1+ar}$. With $ar=103.2$, $\gamma\approx10.21$.
 
-- A lap at home takes t = 2π*r*/β ≈ 631 yr; aboard, τ = t/γ ≈ 61.8 yr.
+- A lap at home takes $t=2\pi r/\beta\approx631$ yr; aboard, $\tau=t/\gamma\approx61.8$ yr.
 - A distant source in the orbital plane sweeps from dead astern to dead ahead once a lap, so its D sweeps from
-  γ(1 − β) to γ(1 + β): about 0.049 to 20.4.
-- Thomas precession: a gyroscope carried round turns by 2π(γ − 1) per lap against the frame of the centre,
+  $\gamma(1-\beta)$ to $\gamma(1+\beta)$: about 0.049 to 20.4.
+- Thomas precession: a gyroscope carried round turns by $2\pi(\gamma-1)$ per lap against the frame of the centre,
   ≈ 57.86 rad ≈ 9.21 turns.
 
 ```js
