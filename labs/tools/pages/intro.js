@@ -6,7 +6,8 @@
   if (film) {
     const button = box.querySelector(".over button");
     const there = box.querySelector(".over a[data-at]"); // a page that goes on from the moment that the film is at
-    let wanted = !matchMedia("(prefers-reduced-motion: reduce)").matches, seen = false, rounds = 0;
+    const less = matchMedia("(prefers-reduced-motion: reduce)");
+    let wanted = !less.matches, seen = false, rounds = 0;
     const show = () => { button.textContent = wanted ? "Pause" : film.ended ? "Play again" : "Play"; };
     const follow = () => {
       if (wanted && seen) film.play().catch((e) => { if (e.name === "NotAllowedError") { wanted = false; show(); } });
@@ -19,9 +20,10 @@
     button.addEventListener("click", turn);
     there?.addEventListener("click", () => {
       const to = new URL(there.href);
-      to.searchParams.set("t", (film.ended ? 0 : film.currentTime).toFixed(2));
+      to.searchParams.set("t", Math.min(film.currentTime, Math.max(0, (film.duration || 0) - 0.1)).toFixed(2));
       there.href = to.href;
     });
+    less.addEventListener("change", () => { if (less.matches) { wanted = false; follow(); } });
     new IntersectionObserver(([it]) => { seen = it.isIntersecting; follow(); }, { threshold: 0.25 }).observe(film);
     show();
     button.hidden = false;

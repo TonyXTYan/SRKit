@@ -12,7 +12,7 @@ export const proofs = {
   turn: [["Spinors", "wigner_eq", "two boosts in a row are one boost and a turn, by the angle that the lab shows"]],
   billiards: [["Boost", "elastic_total", "a hit keeps energy and momentum exactly, whatever the line between the balls"]],
   flyby: [["Sight", "seen_inertial", "each point of the die is seen at one place on its way, and that is the one"]],
-  sky: [["LightDirections", "aberrateAngle_eq", "where a star is seen from the ship, and how its light is shifted"]],
+  sky: [["LightDirections", "aberrateAngle_eq", "where a star is seen from the ship"], ["LightDirections", "dopplerFactor_eq", "how much its light is shifted"]],
   jets: [["LightDirections", "emission_rate", "how fast the film of a moving cloud seems to run"]],
   hail: [["LightCone", "seen_lead", "by how much to aim ahead of where the ship is seen"], ["LightCone", "lightIntercept_iff", "light sent now meets a ship on a straight way at exactly one time"]],
   horizon: [["Observers", "canSignal_iff", "exactly which flashes ever reach a ship that keeps its engine on"]],
