@@ -40,6 +40,10 @@ wolframscript -file oracle/cas/wolfram/run.wl
 
 `wolfram/STATUS.tsv` says which have been run, when and how far. No result rests on Wolfram alone: every twin has a SymPy or mpmath check above it.
 
+## The last run
+
+On 29 December 2026 all 25 checks passed: 179 identities simplified to 0, and 22,856 numbers of the compiled code agreed.
+
 ## The count
 
 `python3 oracle/cas/run.py --count lean/coverage.tsv` sets these checks beside the coverage map of the Lean proofs in [`lean/`](../../lean/README.md). On 25 Dec 2026, for SRKit's functions:

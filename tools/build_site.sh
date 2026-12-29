@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the SRKit site (GitHub Pages) into _site/: the front page from site/ with its clips and the labs from labs/, the JavaScript
+# Builds the SRKit site (GitHub Pages) into _site/: the front page from site/, its films from the branch assets-only, the labs from labs/, the JavaScript
 # build for them and for the live calculator, the two srkit-edu diagrams in light and dark, and the documentation in _site/docs/
 # (the Markdown pages in docs/, rustdoc, TypeDoc from js/srkit.d.ts, and a Python reference from the type stubs),
 # and a sitemap.xml of the public pages.
@@ -11,7 +11,6 @@ cd "$(dirname "$0")/.."
 rm -rf _site
 mkdir -p _site/figures
 cp LICENSE _site/
-cp -R site/clips _site/
 python3 -I tools/build_js.py --copy-to _site/srkit.js
 tools/build_labs.sh _site # the front page, and the labs that it lists
 cargo run -q --locked -p srkit-edu --example twin_paradox                   > _site/figures/twins-light.svg

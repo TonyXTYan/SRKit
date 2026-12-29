@@ -8,6 +8,7 @@ on:
   push:
     paths:
       - 'site/**'
+      - 'assets-only.lock'
       - 'labs/**'
       - 'docs/**'
       - 'crates/**'
@@ -37,6 +38,9 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the whole history, without its files, says when each lab was last changed
+          filter: blob:none
       - uses: actions/setup-node@v4
         with:
           node-version: 22

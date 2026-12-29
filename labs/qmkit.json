@@ -6,7 +6,7 @@
   "kit/advanced.js": {
    "from": "demos/kit/advanced.js",
    "changed": true,
-   "sha256": "f0c7d6c431c50cf12fa7224fdc8ded9e6d2dca37a82951ad3a97ad6e5334218c"
+   "sha256": "8d82d3f6aaaf1cfb98e54eb6a508638ab3c442365e4b39a9f42eec8ac55f2ea9"
   },
   "kit/axes.js": {
    "from": "demos/kit/axes.js",
@@ -50,8 +50,8 @@
   },
   "kit/given.js": {
    "from": "demos/kit/given.js",
-   "changed": false,
-   "sha256": "76ba3c5c1b22b8e78ba78db20246b8a94c7be06308b29eb84645770009201321"
+   "changed": true,
+   "sha256": "d961c57a3e90b880ae645190e4758890fddcd4e0cd984c5374e8df64c6c0491f"
   },
   "kit/known.js": {
    "from": "demos/kit/known.js",
@@ -156,7 +156,7 @@
   "page.js": {
    "from": "demos/page.js",
    "changed": true,
-   "sha256": "01cea26161b08005c3517f6c48e1d9eec081d5260c6bf07ce40494c7a25a50df"
+   "sha256": "e7e7c31ba2adb6247829cae7a2ae9522aa70cf3c9ea48f2beffd84365eafc0e9"
   },
   "main.js": {
    "from": "demos/main.js",
@@ -195,8 +195,8 @@
   },
   "tests/page.mjs": {
    "from": "tests/js/page.mjs",
-   "changed": false,
-   "sha256": "037d3e6cb2ff883af0c043554993734fad33ee8d7dd9b2dbe1ee6f32e5d274e0"
+   "changed": true,
+   "sha256": "1d4e9ecffe90b847d12f6c9dde8276876aa8e0b2fe645e5ade9e2f302b1c55e6"
   }
  }
 }
