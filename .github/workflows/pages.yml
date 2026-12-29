@@ -8,6 +8,7 @@ on:
   push:
     paths:
       - 'site/**'
+      - 'assets-only.lock'
       - 'labs/**'
       - 'docs/**'
       - 'crates/**'

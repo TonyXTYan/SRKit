@@ -14,7 +14,8 @@ import { shift } from "../parts/doppler.js";
 import { ahead } from "./ahead.mjs";
 import { fresh } from "./fresh.mjs";
 import { asked, button, dressed, fonts, sheet } from "./look.mjs";
-import { bar, barScript, css as shared, dress, finder, foot, list, listScript, proved, readMore, related } from "./pages/parts.mjs";
+import { bar, barScript, css as shared, dress, finder, foot, intro, introScript, list, listScript, proved, readMore, related } from "./pages/parts.mjs";
+import { take } from "./pages/assets.mjs";
 import { proofs } from "./proofs.mjs";
 
 const labs = fileURLToPath(new URL("..", import.meta.url));
@@ -108,9 +109,15 @@ export const FRONT = {
     return `<span class="shift" role="img" aria-label="A strip of colour from red through grey to blue" style="background: linear-gradient(to right, ${steps.join(", ")})"></span>`;
   },
   finder: () => finder({ kit: "SRKit", names, links: [["#library", "The library"], ["docs/index.html", "Documentation"]], look: button }),
+  intro: () => intro({
+    film: "media/intro-960.mp4", still: "media/intro-960.webp", more: { to: "media/intro.html", words: "Play with it", at: true },
+    label: "Two clocks to a neutron star, 34 seconds, without sound. Two ships carry light clocks past each other. One then speeds up and slows down at one g on its way to SGR 1806−20, while the clocks of the Earth, the ship and the other ship are compared.",
+  }),
   grid: () => list({ kit: "SRKit", names, card: (name) => card(find(name)) }),
-  foot: () => `${listScript()}\n${foot({ kit: "SRKit", links: [["#library", "The library"], ["docs/index.html", "Documentation"], CODE] })}`,
+  foot: () => `${listScript()}\n${introScript()}\n${foot({ kit: "SRKit", links: [["#library", "The library"], ["docs/index.html", "Documentation"], CODE] })}`,
 };
+/** What the front page takes from the branch assets-only: the film beside the name, with a small copy of it for the page, and what its transcript leads to. */
+const FILMS = ["intro-960.mp4", "intro-960.webp", "intro.html", "intro.mp4", "intro.pdf", "intro.png", "transcript.html", "licences.txt"].map((name) => [`media/${name}`]);
 export function front(html) {
   const text = html.replace(/<!-- labs: (\w+) -->/g, (_, what) => {
     if (!FRONT[what]) throw new Error(`site/index.html asks for "${what}", which labs/tools/pages.mjs does not have`);
@@ -126,6 +133,7 @@ export function write(out) {
   };
   put("lab/style.css", `${sheet(join(labs, "style.css"))}\n${shared()}`);
   put("index.html", front(readFileSync(join(labs, "../site/index.html"), "utf8")));
+  take({ root: join(labs, ".."), files: FILMS, out });
   put("lab/index.html", `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8"><title>SRKit labs</title><link rel="canonical" href="../#labs"><meta http-equiv="refresh" content="0;url=../#labs"></head>

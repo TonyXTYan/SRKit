@@ -1,0 +1,29 @@
+// The short film beside a kit's name: parts.mjs has its markup. It plays by itself, twice, while it is on screen, and rests on its last picture. Someone who
+// asked their system for less motion gets the still alone, and can play it. So can anyone whose browser won't start it. Nothing is fetched until it is on screen.
+{
+  const box = document.querySelector("#intro");
+  const film = box?.querySelector("video");
+  if (film) {
+    const button = box.querySelector(".over button");
+    const there = box.querySelector(".over a[data-at]"); // a page that goes on from the moment that the film is at
+    let wanted = !matchMedia("(prefers-reduced-motion: reduce)").matches, seen = false, rounds = 0;
+    const show = () => { button.textContent = wanted ? "Pause" : film.ended ? "Play again" : "Play"; };
+    const follow = () => {
+      if (wanted && seen) film.play().catch((e) => { if (e.name === "NotAllowedError") { wanted = false; show(); } });
+      else film.pause();
+      show();
+    };
+    const turn = () => { wanted = !wanted; if (wanted) rounds = film.ended ? 1 : 0; follow(); };
+    film.addEventListener("ended", () => { wanted = ++rounds < 2; follow(); });
+    film.addEventListener("click", turn);
+    button.addEventListener("click", turn);
+    there?.addEventListener("click", () => {
+      const to = new URL(there.href);
+      to.searchParams.set("t", (film.ended ? 0 : film.currentTime).toFixed(2));
+      there.href = to.href;
+    });
+    new IntersectionObserver(([it]) => { seen = it.isIntersecting; follow(); }, { threshold: 0.25 }).observe(film);
+    show();
+    button.hidden = false;
+  }
+}

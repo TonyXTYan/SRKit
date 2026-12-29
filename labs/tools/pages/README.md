@@ -8,6 +8,8 @@ page for each lab, and nothing dresses it up again after it has loaded.
 | --- | --- |
 | `parts.mjs` | The parts as text: `bar`, `related`, `foot`, `finder`, `list`, `below` |
 | `pages.css` | Their style, on top of the kit's own sheet and its variables, with one accent for each kit |
+| `intro.js` | Plays the short film beside a kit's name: twice, on screen only, and not at all for someone who asked for less motion |
+| `assets.mjs` | Takes films and pictures from the commit of the kit's branch assets-only that its assets-only.lock names |
 | `below.css` | Related labs and the row of kits under a lab whose page has a style sheet of its own |
 | `base.css` | The page itself, for a site that hasn't QMKit's sheet |
 | `front.js` | Search, filters, order and size of the pictures, all of it in the address |

@@ -18,7 +18,7 @@ Comments and READMEs cite the game's design record in places: question IDs such 
 | *The Special Relativity Game* | An idle game from a space start-up in the 2000s to the heat death of the universe; SRKit is its engine | Not public yet |
 | A 2D relativity puzzle sandbox | Levels won by events every frame agrees on | Planned; name not settled |
 
-The project site, [tonyxtyan.github.io/SRKit](https://tonyxtyan.github.io/SRKit/), is built from [`site/`](site/index.html) and [`labs/`](labs) by `tools/build_site.sh` and published from `main` by `.github/workflows/pages.yml`: a grid of live labs that run this engine's WebAssembly build, a calculator, and the `srkit-edu` diagrams. Until 15 December 2026 that address served the Navigator.
+The project site, [tonyxtyan.github.io/SRKit](https://tonyxtyan.github.io/SRKit/), is built from [`site/`](site/index.html) and [`labs/`](labs) by `tools/build_site.sh` and published from `main` by `.github/workflows/pages.yml`: a grid of live labs that run this engine's WebAssembly build, a calculator, and the `srkit-edu` diagrams. The film at the top of it is on the branch [`assets-only`](https://github.com/TonyXTYan/SRKit/tree/assets-only), which shares no history with the source, and `assets-only.lock` names the commit of it that the build takes. Until 15 December 2026 that address served the Navigator.
 
 ## Labs
 

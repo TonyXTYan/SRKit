@@ -139,6 +139,16 @@ ${all.map(([value, label, n]) => `<label><input type="${one ? "radio" : "checkbo
 </div></fieldset>`).join("\n")}
 <div class="done"><button class="clear" type="button">Clear filters</button><button class="shut" type="button">Done</button></div>
 </div>`;
+/**
+ * The short film beside the name of a kit, the last thing in its `<header class="top">`: the same place, size and buttons in every kit. `film` and `still` are 16 by 9,
+ * `label` tells someone who can't see it what it shows, and `more: { to, words }` is a page to go on to, which with `at` opens at the film's own time, as ?t=.
+ * introScript() goes after it. GRKit's front page has the same thing by itself, since its film turns into a live picture in its place.
+ */
+export const intro = ({ film, still, label, more }) => `<figure id="intro">
+<video muted playsinline preload="none" width="960" height="540" poster="${still}" src="${film}" aria-label="${safe(label)}"></video>
+<div class="over"><button type="button" hidden>Pause</button>${more ? ` <a href="${more.to}"${more.at ? " data-at" : ""}>${safe(more.words)}</a>` : ""}</div>
+</figure>`;
+export const introScript = () => script("intro.js");
 /** Goes before the page's own script for its list. */
 export const popupScript = () => script("popup.js");
 const SIZES = [["list", "List"], ["small", "Small"], ["medium", "Medium"], ["large", "Large"]];
