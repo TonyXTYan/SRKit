@@ -12,7 +12,8 @@ import { base, css, dress, dressed, foot, look, slug } from "./parts.mjs";
 
 const file = (name) => readFileSync(new URL(name, import.meta.url), "utf8");
 const safe = (text) => String(text).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
-const plain = (html) => html.replace(/<[^>]*>/g, "");
+/** The words between the tags. */
+const plain = (html) => [...html.matchAll(/(?:^|>)([^<]*)/g)].map((it) => it[1]).join("");
 
 /** The colours that only the documentation needs, for code and quiet lines. */
 const MORE = { dark: "--mid: #6d6a7b; --panel: #131219; --code: #1b1a23;", light: "--mid: #a5a1b2; --panel: #f3f2f6; --code: #eceaf1;" };

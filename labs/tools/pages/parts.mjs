@@ -43,7 +43,7 @@ export const home = (kit) => (known(kit.name).length ? kit.site : kit.code);
 /** The whole address of a lab of any kit. */
 export const address = (kit, name) => {
   const { site, lab } = kits.find((it) => it.name === kit);
-  return site + (name.startsWith("xr/") ? `${name}/` : lab.replace("*", name));
+  return site + (name.startsWith("xr/") ? `${name}/` : lab.replaceAll("*", name));
 };
 
 /** The style sheet, to go after the kit's own. It uses the kit's variables: --ink, --soft, --line, --edge, --well, --paper, --gutter, --corner, --sans and --serif. */
