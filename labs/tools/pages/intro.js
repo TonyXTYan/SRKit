@@ -16,7 +16,11 @@
     };
     const turn = () => { wanted = !wanted; if (wanted) rounds = film.ended ? 1 : 0; follow(); };
     film.addEventListener("ended", () => { wanted = ++rounds < 2; follow(); });
-    film.addEventListener("click", turn);
+    // Where the page has a button for all its pictures beside the name, that one holds for the film too, and there is no second one while it shows.
+    const all = box.parentElement.querySelector(":scope > .motion");
+    const moving = () => all.textContent.startsWith("Pause");
+    // A press on the film is a press on that button, unless the film alone rests: then it plays once more.
+    film.addEventListener("click", () => { if (all && !all.hidden && !(moving() && !wanted)) all.click(); else turn(); });
     button.addEventListener("click", turn);
     there?.addEventListener("click", () => {
       const to = new URL(there.href);
@@ -26,9 +30,9 @@
     less.addEventListener("change", () => { if (less.matches) { wanted = false; follow(); } });
     new IntersectionObserver(([it]) => { seen = it.isIntersecting; follow(); }, { threshold: 0.25 }).observe(film);
     show();
-    // Where the page has a button for all its pictures beside the name, that one holds for the film too, and there is no second one.
-    const all = box.parentElement.querySelector(":scope > .motion");
-    if (all) all.addEventListener("click", () => setTimeout(() => { wanted = all.textContent.startsWith("Pause"); rounds = 0; follow(); }));
-    else button.hidden = false;
+    all?.addEventListener("click", () => setTimeout(() => { wanted = moving(); rounds = 0; follow(); }));
+    const own = () => { button.hidden = Boolean(all && !all.hidden); };
+    if (all && document.readyState !== "complete") addEventListener("load", own); // by then the page's own script has shown its button, or not
+    else own();
   }
 }

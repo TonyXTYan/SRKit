@@ -13,7 +13,7 @@ import { themes } from "../kit/style.js";
 import { ahead } from "./ahead.mjs";
 import { fresh } from "./fresh.mjs";
 import { asked, button, dressed, fonts, sheet } from "./look.mjs";
-import { abstract, bar, barScript, css as shared, dress, finder, foot, intro, introScript, list, listScript, proved, readMore, related } from "./pages/parts.mjs";
+import { abstract, bar, barScript, checks, css as shared, dress, finder, foot, intro, introScript, list, listScript, proved, readMore, related } from "./pages/parts.mjs";
 import { take } from "./pages/assets.mjs";
 import { proofs } from "./proofs.mjs";
 
@@ -102,6 +102,7 @@ const card = (d, up = "") => `<a class="card" href="${up}lab/${d.name}/"><span c
 export const FRONT = {
   head: () => `${dressed}\n${fonts()}\n<link rel="stylesheet" href="lab/style.css">`,
   abstract: () => safe(abstract("SRKit", demos.length)),
+  checks: () => checks("SRKit"),
   finder: () => finder({ kit: "SRKit", names, links: [["#library", "The library"], ["docs/index.html", "Documentation"]], look: button }),
   intro: () => intro({
     film: "media/intro-960.mp4", still: "media/intro-960.webp", more: { to: "media/intro.html", words: "Play with it", at: true },

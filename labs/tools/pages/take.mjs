@@ -7,7 +7,7 @@
 
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -15,18 +15,39 @@ export const FILES = ["README.md", "assets.mjs", "base.css", "below.css", "front
 const here = dirname(fileURLToPath(import.meta.url));
 const sum = (text) => createHash("sha256").update(text).digest("hex");
 
-/** The files here that are not as pin.json has them. */
+/** The folder of the kit that these files were taken into. */
+const root = () => {
+  let at = here;
+  while (!existsSync(join(at, "LICENSE")) && dirname(at) !== at) at = dirname(at);
+  return at;
+};
+const text = (file) => (existsSync(file) ? readFileSync(file, "utf8") : "");
+
+/** How many theorems a folder of Lean files states, private ones and comments aside. */
+export function theorems(folder) {
+  if (!existsSync(folder)) return 0;
+  return readdirSync(folder, { withFileTypes: true }).reduce((n, it) => {
+    if (it.isDirectory()) return n + (it.name.startsWith(".") || ["bridge", "scripts"].includes(it.name) ? 0 : theorems(join(folder, it.name)));
+    if (!it.name.endsWith(".lean")) return n;
+    const bare = text(join(folder, it.name)).replace(/\/-[\s\S]*?-\//g, "").replace(/--.*/g, "");
+    return n + (bare.match(/^\s*(?:@\[[^\]]*\]\s*)*(?:(?:protected|nonrec|noncomputable) )*(?:theorem|lemma)\s/gm)?.length ?? 0);
+  }, 0);
+}
+
+/** The files here that are not as pin.json has them. kits.json is among them too if it promises more theorems than the kit's own lean/ has. */
 export function changed() {
   const { files } = JSON.parse(readFileSync(join(here, "pin.json"), "utf8"));
-  return FILES.filter((name) => files[name] !== sum(readFileSync(join(here, name))));
+  const wrong = FILES.filter((name) => files[name] !== sum(readFileSync(join(here, name))));
+  const kit = JSON.parse(readFileSync(join(here, "kits.json"), "utf8")).find(({ name }) => new RegExp(`^# ${name}\\b`).test(text(join(root(), "README.md"))));
+  const said = kit?.checks?.find(({ what }) => what.endsWith("in Lean"))?.n ?? 0;
+  const there = said && theorems(join(root(), "lean"));
+  return said > there ? [...wrong, `kits.json: ${said} theorems, and lean/ has ${there}`] : wrong;
 }
 
 /** What a kit can do is in kits.json, and its README opens with the same words. The kit whose README does not, or nothing. */
 export function astray() {
-  let at = here;
-  while (!existsSync(join(at, "LICENSE")) && dirname(at) !== at) at = dirname(at);
-  const readme = existsSync(join(at, "README.md")) ? readFileSync(join(at, "README.md"), "utf8").replace(/\s+/g, " ") : "";
-  return JSON.parse(readFileSync(join(here, "kits.json"), "utf8")).find(({ name, can }) => readme.startsWith(`# ${name} `) && !readme.startsWith(`# ${name} ${can}`))?.name;
+  const readme = text(join(root(), "README.md")).replace(/\s+/g, " ");
+  return JSON.parse(readFileSync(join(here, "kits.json"), "utf8")).find(({ name, can }) => new RegExp(`^# ${name}\\b`).test(readme) && !readme.startsWith(`# ${name} ${can}`))?.name;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -34,7 +55,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (from === "--check") {
     const wrong = changed();
     if (wrong.length) {
-      console.error(`changed here and not on labs-shared: ${wrong.join(", ")}`);
+      console.error(`not as on labs-shared: ${wrong.join(", ")}`);
       process.exit(1);
     }
     const kit = astray();

@@ -16,6 +16,13 @@ export const abstract = (name, n) => {
   return `${can} ${n || !soon ? use.replace("{labs} that run", n === 1 ? "1 lab that runs" : `${n} labs that run`) : soon}`;
 };
 
+/** What checks the kit besides its tests, as numbers that each lead to the place where they can be seen: `checks` in kits.json. Lean proves a theorem, and SymPy and the Wolfram
+ *  Language work a formula out again. A kit with none has nothing here. take.mjs holds the number of theorems against the kit's own lean/. */
+export const checks = (name) => {
+  const { code, checks: its = [] } = kits.find((kit) => kit.name === name);
+  return its.length ? `<ul class="checks" aria-label="How ${name} is checked">\n${its.map(({ n, what, of, at }) => `<li><a href="${code}/${at}"><b>${n.toLocaleString("en-GB")}</b> <span>${safe(what)}${of ? `, ${safe(of)}` : ""}</span></a></li>`).join("\n")}\n</ul>` : "";
+};
+
 const safe = (text) => String(text).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 /** Words as a part of an address: "First course" is first-course. */
 export const slug = (words) => words.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");

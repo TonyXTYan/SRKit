@@ -17,7 +17,7 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { about, abstract, bar, barScript, base, css, dress, dressed, finder, fonts, foot, intro, introScript, known, list, listScript, look, proved, readMore, related } from "./parts.mjs";
+import { about, abstract, bar, barScript, base, checks, css, dress, dressed, finder, fonts, foot, intro, introScript, kits, known, list, listScript, look, proved, readMore, related } from "./parts.mjs";
 
 const safe = (text) => String(text).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -71,12 +71,13 @@ export function write({ kit, root, out, links = [], film, code }) {
 <h3>${safe(about(kit, name).title)}</h3><p>${safe(its[name].line)}</p></a>`;
   mkdirSync(out, { recursive: true });
   put("pages.css", `${base()}\n${css()}\n${STYLE}`);
-  put("index.html", `${head({ kit, title: `${kit}: ${kit === "MathKit" ? "mathematics" : "physics"} labs in your browser`, description: abstract(kit, names.length), up: "" })}
+  put("index.html", `${head({ kit, title: `${kit}: ${kits.find((it) => it.name === kit).subject.toLowerCase()} labs in your browser`, description: abstract(kit, names.length), up: "" })}
 <body>
 <a class="skip" href="#labs">Skip to the labs</a>
 <header class="top">
 <h1>${kit}</h1>
 <p>${safe(abstract(kit, names.length))}</p>
+${checks(kit)}
 ${film ? intro(film) : ""}
 </header>
 ${finder({ kit, names, links, look })}

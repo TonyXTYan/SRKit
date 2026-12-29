@@ -15,7 +15,7 @@ page for each lab, and nothing dresses it up again after it has loaded.
 | `site.mjs` | Builds the whole site of a kit that has no builder of its own, from its folder `labs/` |
 | `front.js` | Search, filters, order and size of the pictures, all of it in the address |
 | `lab.js` | The buttons of the bar: a link to the lab as it stands, hiding the settings, full screen |
-| `kits.json` | The kits, for the row at the bottom and for the page Physics Kits |
+| `kits.json` | The kits: what each can do, how to get at it, and in `checks` the numbers of what Lean, SymPy and the Wolfram Language check, each with the page that shows it. A number is only what has run or is committed. `take.mjs` refuses more theorems than the kit's `lean/` has |
 | `labs.json` | Area, level, tags and related labs for every lab, from [LABS.md](https://github.com/TonyXTYan/TonyXTYan.github.io/blob/labs-shared/LABS.md), and for EMKit and ThermoKit as proposed on 29 December 2026 |
 | `take.mjs` | Takes these files into a kit at one commit, and checks them there |
 

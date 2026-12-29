@@ -64,10 +64,17 @@
 #intro .over :is(button, a) { display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; font-size: 14px; color: var(--ink); text-decoration: none; background: none; border: 1px solid var(--line); border-radius: var(--corner); }
 #intro .over :is(button, a):hover { border-color: var(--soft); }
 #intro .over [hidden] { display: none; }
-.top:has(#intro) { grid-template-columns: minmax(0, 1fr) minmax(0, 420px); grid-template-rows: 1fr auto auto 1fr; gap: 0 40px; max-width: 1500px; margin-inline: auto; padding-block: 20px; }
+/* What checks the kit, in numbers, under its summary. */
+.checks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px 24px; max-width: 640px; margin: 0; padding: 0; list-style: none; }
+.checks a { display: block; color: var(--soft); font-size: 14px; line-height: 1.35; text-decoration: none; }
+.checks b { display: block; color: var(--accent); font: 500 1.5rem/1.2 var(--serif); font-variant-numeric: lining-nums; }
+.checks a:hover span { color: var(--ink); text-decoration: underline; text-underline-offset: 0.2em; }
+@media (max-width: 900px) { .checks { gap: 14px; } .checks a { font-size: 13px; } .checks b { font-size: 1.35rem; } }
+.top:has(#intro) { grid-template-columns: minmax(0, 1fr) minmax(0, 420px); grid-template-rows: 1fr auto auto auto auto 1fr; gap: 0 40px; max-width: 1500px; margin-inline: auto; padding-block: 20px; }
 .top:has(#intro) > :nth-child(1) { grid-row: 2; }
 .top:has(#intro) > p { grid-row: 3; margin-top: 10px; }
-.top:has(#intro) > .motion { grid-row: 4; justify-self: start; align-self: start; margin-top: 14px; }
+.top:has(#intro) > .checks { grid-row: 4; margin-top: 14px; }
+.top:has(#intro) > .motion { grid-row: 5; justify-self: start; align-self: start; margin-top: 14px; }
 .top > #intro { grid-column: 2; grid-row: 1 / -1; }
 /* In a window of middle size the film stays small, so that the labs are in sight. */
 @media (min-width: 601px) and (max-width: 900px) {
