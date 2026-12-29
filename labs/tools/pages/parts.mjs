@@ -80,6 +80,8 @@ ${links.length ? `<p>${links.map(([to, words]) => `<a href="${to}">${safe(words)
 const options = (all, first) => `<option value="">${first}</option>${all.map(([value, words, n]) => `<option value="${value}">${safe(words)} (${n})</option>`).join("")}`;
 const SIZES = [["list", "A list", "M4 6h16M4 12h16M4 18h16"], ["small", "Small pictures", "M4 4h4v4H4zM10 4h4v4h-4zM16 4h4v4h-4zM4 10h4v4H4zM10 10h4v4h-4zM16 10h4v4h-4zM4 16h4v4H4zM10 16h4v4h-4zM16 16h4v4h-4z"],
   ["medium", "Medium pictures", "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"], ["large", "Large pictures", "M4 5h16v14H4z"]];
+/** Labs fewer than this stand together under one heading, and need no search. */
+const FEW = 10;
 const byArea = (kit, names) => {
   const order = [...Object.keys(areas[kit] ?? {}), "More labs"];
   return order.map((area) => [area, names.filter((name) => about(kit, name).area === area)]).filter(([, its]) => its.length);
@@ -93,7 +95,7 @@ export function finder({ kit, names, links = [], look = "" }) {
   const count = (test) => names.filter((name) => test(about(kit, name))).length;
   const levels = LEVELS.map((level) => [slug(level), LEVEL_WORDS[level], count((it) => it.level === level)]).filter(([, , n]) => n);
   const tags = Object.entries(TAGS).map(([tag, words]) => [tag, words, count((it) => it.tags.includes(tag))]).filter(([, , n]) => n);
-  const few = names.length < 10;
+  const few = names.length < FEW;
   return `<div class="head">
 ${few ? "" : `<form class="find" role="search" hidden>
 <input type="search" name="q" placeholder="Find a lab" aria-label="Find a lab" autocomplete="off" spellcheck="false">
@@ -111,12 +113,12 @@ ${look}
 </div>`;
 }
 
-/** The labs of a kit in the areas of physics that they belong to. `card(name)` is the kit's own card for one of its labs. */
-export const list = ({ kit, names, card }) => `<div class="labs" id="labs" data-show="medium">
+/** The labs of a kit in the areas of physics that they belong to. `card(name)` is the kit's own card for one of its labs, and `words` a sentence over a list that is too short for areas. */
+export const list = ({ kit, names, card, words = "" }) => `<div class="labs" id="labs" data-show="medium">
 <p class="found" role="status" hidden></p>
-${byArea(kit, names).map(([area, its]) => `<section id="${slug(area)}" data-group>
-<h2>${safe(area)}</h2>
-${areas[kit]?.[area] ? `<p>${safe(areas[kit][area])}</p>` : ""}
+${(names.length < FEW ? [["Labs", names, words]] : byArea(kit, names).map(([area, its]) => [area, its, areas[kit]?.[area]])).map(([title, its, line]) => `<section id="${title === "Labs" ? "all-labs" : slug(title)}" data-group>
+<h2>${safe(title)}</h2>
+${line ? `<p>${safe(line)}</p>` : ""}
 <ul class="grid">
 ${its.map((name) => {
     const it = about(kit, name);
