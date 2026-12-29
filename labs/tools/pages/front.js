@@ -9,7 +9,6 @@
     const all = [...list.querySelectorAll("[data-name]")];
     const home = new Map([...list.querySelectorAll("[data-group]")].map((it) => [it, [...it.querySelectorAll("[data-name]")]]));
     const found = list.querySelector(".found");
-    const contents = list.querySelector(".contents");
     const { q, group, show } = form.elements;
     const boxes = [...form.querySelectorAll("[type=checkbox]")];
     const KEEP = "labs-list";
@@ -63,7 +62,6 @@
       const next = few ? `few ${group.value}` : group.value;
       if (next === stands) return;
       stands = next;
-      if (contents) contents.hidden = stands !== "area"; // they lead to the areas
       parts.replaceChildren();
       for (const [section, its] of home) {
         section.hidden = stands !== "area";
@@ -90,13 +88,6 @@
       list.dataset.show = show.value;
       list.dataset.by = group.value; // the dates show with the order that goes by them
       for (const section of stands === "area" ? home.keys() : parts.children) section.hidden = !section.querySelector("[data-name]:not([hidden])");
-      for (const [section, its] of home) { // the contents lead to the areas that show, and count what shows there
-        const entry = contents?.querySelector(`[data-part="${section.id}"]`);
-        if (!entry) continue;
-        const left = its.filter((it) => !it.hidden).length;
-        entry.hidden = !left;
-        entry.querySelector("span").textContent = `(${left})`;
-      }
       found.hidden = !narrowed;
       if (narrowed) {
         const again = Object.assign(document.createElement("button"), { type: "button", textContent: "Show all labs" });

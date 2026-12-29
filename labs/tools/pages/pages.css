@@ -151,7 +151,6 @@
 }
 
 /* --- the list of labs --- */
-.contents { display: none; } /* for Academic, which has them at the left */
 .labs [hidden] { display: none; }
 .labs section { padding: 36px 0 20px; }
 .labs section:first-of-type { padding-top: 28px; }

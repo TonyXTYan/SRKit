@@ -288,7 +288,6 @@ const day = (date) => new Date(date).toLocaleDateString("en-GB", { day: "numeric
  *  and `labels` what the kit alone knows of its labs, by name: a course that a link asks for, as in ?filter=course_QM1, and that no menu has. `dates` is what dates.mjs says of when each was last changed. */
 export const list = ({ kit, names, card, words = "", labels = {}, dates = {} }) => `<div class="labs" id="labs" data-show="medium">
 <p class="found" role="status" hidden></p>
-${names.length < FEW ? "" : `<nav class="contents" aria-label="Contents">\n<b>Contents</b>\n<ul>\n${byArea(kit, names).map(([area, its]) => `<li data-part="${slug(area)}"><a href="#${slug(area)}">${safe(area)}</a> <span>(${its.length})</span></li>`).join("\n")}\n</ul>\n</nav>`}
 ${(names.length < FEW ? [["Labs", names, words]] : byArea(kit, names).map(([area, its]) => [area, its, areas[kit]?.[area]])).map(([title, its, line]) => `<section id="${title === "Labs" ? "all-labs" : slug(title)}" data-group>
 <h2>${safe(title)}</h2>
 ${line || !its.length ? `<p>${safe(line || "The first labs are on the way.")}</p>` : ""}

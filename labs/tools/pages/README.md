@@ -42,9 +42,9 @@ another page goes by its address alone: dark, unless that has `?theme=light`.
 
 The circle, `look`, opens the same small menu on every page of every kit: colours, as the device has them or light or dark, and the style. `view.js` has the menu, and `dressed()` has it with it.
 
-Academic is the plain page of a physicist who writes software, set with care: Arial, near black on white, one column with the same two edges from top to bottom, one thin line for
-every frame, the labs in a grid with a frame round each picture and its name, light grey buttons, and the browser's own boxes and sliders. No bands, shadows or tints. Its sizes, its steps
-of 8 and what is blue are at the top of `academic.css`; keep to them, since they are what makes it look plain and not unfinished. The film beside a kit's name and the pictures of the labs move as they do in Modern. In a lab nothing
+Academic is the plain page of a physicist who writes software, laid out as one ruled table across the window: each part of the labs is a row, with its name and what it is about at the
+left and its labs at the right, in cells that share their lines. Arial, black on white, underlined blue links, light grey buttons, and the browser's own boxes and sliders. No bands, shadows or
+tints. It has to differ from Modern in its layout and not in polish: its sizes, its steps of space and what a link looks like are at the top of `academic.css`. The film beside a kit's name and the pictures of the labs move as they do in Modern. In a lab nothing
 moves, and the picture keeps its colours. Every rule in `academic.css` waits for `data-look="academic"` on `<html>`. EMKit's and ThermoKit's workbenches take part by `share()`, `viewScript()` and
 `window.viewChoices`. `?look=academic` in an address holds for that page alone.
 
