@@ -7,6 +7,7 @@ A source branch pins one commit in `assets-only.lock`. Pages copies the files in
 ## Two clocks to SGR 1806−20
 
 - [Film](media/intro.mp4), [poster](media/intro.jpg), [full-resolution still](media/intro.png) and [PDF](media/intro.pdf).
+- [Small film](media/intro-960.mp4) and [poster](media/intro-960.webp) for the front page, 960 × 540, made from the film with ffmpeg (libx264, CRF 30).
 - [Explore](media/intro.html) uses the adjacent `intro.mp4` and switches to a live TeXCast scene on pause. [Transcript and credits](media/transcript.html).
 - [Offline film and sandbox](downloads/SRKit-Watch.html), [live sandbox](downloads/SRKit-Gravity.html) and [native deck](downloads/SRKit-Native.html). Download an HTML file and open it in a browser. These standalone copies stay outside the Pages build.
 - [TeXCast source and checks](https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/55ca5ae2cd3696a5b4b135a8884d92235f905631/intro), [catalogue terms](https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/55ca5ae2cd3696a5b4b135a8884d92235f905631/intro/GALAXY.md), [software licences](media/licences.txt) and [SHA-256 checksums](SHA256SUMS).
