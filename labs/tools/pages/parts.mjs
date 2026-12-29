@@ -30,6 +30,8 @@ export const address = (kit, name) => {
 
 /** The style sheet, to go after the kit's own. It uses the kit's variables: --ink, --soft, --line, --edge, --well, --paper, --gutter, --corner, --sans and --serif. */
 export const css = () => file("pages.css");
+/** For a page of a site that hasn't QMKit's sheet, in front of css(). */
+export const base = () => file("base.css");
 /** Goes on <html>, so that the page has the accent of its kit. */
 export const dress = (kit) => `data-kit="${kit}"`;
 
@@ -49,7 +51,7 @@ ${look}
 export const barScript = () => script("lab.js");
 
 /** The labs that go with this one, at the very bottom of its page. `card(name)` is the kit's own card for one of its labs, as in its list. */
-export function related({ kit, name, card }) {
+export function related({ kit, name, card = () => "" }) {
   const own = [];
   const others = [];
   for (const it of about(kit, name).related) {
@@ -59,8 +61,8 @@ export function related({ kit, name, card }) {
   }
   const cards = own.map(card).filter(Boolean); // a site may be built without some of them
   if (!cards.length && !others.length) return "";
-  return `<section class="related" aria-labelledby="related">
-<h2 id="related">Related labs</h2>
+  return `<section class="related" aria-labelledby="related-labs">
+<h2 id="related-labs">Related labs</h2>
 ${cards.length ? `<ul class="grid">\n${cards.map((it) => `<li>${it}</li>`).join("\n")}\n</ul>` : ""}
 ${others.length ? `<ul class="elsewhere">\n${others.join("\n")}\n</ul>` : ""}
 </section>`;
@@ -76,6 +78,29 @@ ${kits.map((k) => `<li>${k.name === kit ? `<b aria-current="true">${k.name}</b>`
 </nav>
 ${links.length ? `<p>${links.map(([to, words]) => `<a href="${to}">${safe(words)}</a>`).join("\n")}</p>` : ""}
 </footer>`;
+
+/** The bottom of a lab's page that has a style sheet of its own: related labs and the row of kits. belowCss() is its sheet, and nothing else of css() is needed there. */
+export const below = ({ kit, name, card, links }) => `<div class="below" ${dress(kit)}>\n${related({ kit, name, card })}\n${foot({ kit, links })}\n</div>`;
+export const belowCss = () => `${file("pages.css").split("/* --- the bar")[0].split("*/")[1].replace(/^\.top.*$/m, "").trim()}\n${file("below.css")}`;
+
+/** For the head of a page that hasn't tools/look.mjs: dark or light as it was chosen last, before anything is drawn, and the button for it. `keys` are the names it is kept under. */
+export const dressed = (...keys) => `<meta name="theme-color" content="#000000">
+<script>
+{
+  const [root, keys] = [document.documentElement, ${JSON.stringify(keys)}];
+  const wear = (name) => {
+    root.dataset.theme = name === "light" ? "light" : "dark";
+    document.querySelector('meta[name="theme-color"]').content = name === "light" ? "#ffffff" : "#000000";
+  };
+  try { wear(localStorage.getItem(keys[0])); } catch { wear("dark"); }
+  addEventListener("click", ({ target }) => {
+    if (!target.closest?.(".look")) return;
+    wear(root.dataset.theme === "light" ? "dark" : "light");
+    try { for (const key of keys) localStorage.setItem(key, root.dataset.theme); } catch { /* it lasts for this page */ }
+  });
+}
+</script>`;
+export const look = `<button class="look" type="button" aria-label="Switch between dark and light" title="Switch between dark and light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></svg></button>`;
 
 const options = (all, first) => `<option value="">${first}</option>${all.map(([value, words, n]) => `<option value="${value}">${safe(words)} (${n})</option>`).join("")}`;
 const SIZES = [["list", "A list", "M4 6h16M4 12h16M4 18h16"], ["small", "Small pictures", "M4 4h4v4H4zM10 4h4v4h-4zM16 4h4v4h-4zM4 10h4v4H4zM10 10h4v4h-4zM16 10h4v4h-4zM4 16h4v4H4zM10 16h4v4h-4zM16 16h4v4h-4z"],

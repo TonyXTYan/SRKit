@@ -6,8 +6,10 @@ page for each lab, and nothing dresses it up again after it has loaded.
 
 | File | What it has |
 | --- | --- |
-| `parts.mjs` | The parts as text: `bar`, `related`, `foot`, `finder`, `list` |
+| `parts.mjs` | The parts as text: `bar`, `related`, `foot`, `finder`, `list`, `below` |
 | `pages.css` | Their style, on top of the kit's own sheet and its variables, with one accent for each kit |
+| `below.css` | Related labs and the row of kits under a lab whose page has a style sheet of its own |
+| `base.css` | The page itself, for a site that hasn't QMKit's sheet |
 | `front.js` | Search, filters, order and size of the pictures, all of it in the address |
 | `lab.js` | The buttons of the bar: a link to the lab as it stands, hiding the settings, full screen |
 | `kits.json` | The kits, for the row at the bottom and for the page Physics Kits |

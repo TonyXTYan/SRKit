@@ -1,15 +1,15 @@
 /* The pages of the Physics Kits: what all of them share on top of a kit's own style sheet. The colours are the kit's variables, but for one accent
-   for each kit. The accent is for the page alone, and never goes into a picture, where a colour means something in the physics. */
+   for each kit, on the page of the kit or on a part of another page. The accent is for the page alone, and never goes into a picture, where a colour means something in the physics. */
 [data-kit] { --accent: #b9a7ff; }
-[data-kit][data-theme="light"] { --accent: #6247c7; }
+[data-kit][data-theme="light"], [data-theme="light"] [data-kit] { --accent: #6247c7; }
 [data-kit="SRKit"] { --accent: #86b6ff; }
-[data-kit="SRKit"][data-theme="light"] { --accent: #1c5fbf; }
+[data-kit="SRKit"][data-theme="light"], [data-theme="light"] [data-kit="SRKit"] { --accent: #1c5fbf; }
 [data-kit="GRKit"] { --accent: #f0b85a; }
-[data-kit="GRKit"][data-theme="light"] { --accent: #8a5a00; }
+[data-kit="GRKit"][data-theme="light"], [data-theme="light"] [data-kit="GRKit"] { --accent: #8a5a00; }
 [data-kit="EMKit"] { --accent: #5fd0be; }
-[data-kit="EMKit"][data-theme="light"] { --accent: #0a7263; }
+[data-kit="EMKit"][data-theme="light"], [data-theme="light"] [data-kit="EMKit"] { --accent: #0a7263; }
 [data-kit="ThermoKit"] { --accent: #ff9b80; }
-[data-kit="ThermoKit"][data-theme="light"] { --accent: #b0401d; }
+[data-kit="ThermoKit"][data-theme="light"], [data-theme="light"] [data-kit="ThermoKit"] { --accent: #b0401d; }
 [data-kit="PhysicsKits"], [data-kit="PhysicsKits"][data-theme="light"] { --accent: var(--ink); }
 .top h1 { color: var(--accent); }
 
