@@ -126,6 +126,9 @@ jobs:
           python -m venv "$RUNNER_TEMP/oracle" && . "$RUNNER_TEMP/oracle/bin/activate"
           pip install numpy scipy mpmath
           python oracle/oracle_check.py
+      # maturin asks rustc and cargo at once, and each would install the toolchain of rust-toolchain.toml by itself, over the other.
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
       - name: Build and test the binding
         working-directory: crates/srkit-py
         run: |
