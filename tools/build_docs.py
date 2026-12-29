@@ -1,12 +1,13 @@
 """Renders the Markdown pages in docs/ (and the generated Python reference) to HTML under a site directory.
 
-Markdown goes through marked (run with npx, version pinned below); this script wraps each page in the site's
-template and turns links to .md pages into links to .html pages. The Rust and JavaScript references are built
-by tools/build_site.sh.
+Markdown goes through marked (run with npx, version pinned below); this script turns links to .md pages into links
+to .html pages, and labs/tools/pages/docs.mjs puts the look of the site around each page. The Rust and JavaScript references are
+built by tools/build_site.sh.
 
     python3 -I tools/build_docs.py _site/docs
 """
 import html
+import json
 import pathlib
 import re
 import shutil
@@ -16,44 +17,13 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MARKED = "marked@15.0.12"
 
-TEMPLATE = """<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{title} · SRKit docs</title>
-<link rel="stylesheet" href="{up}docs.css">
-</head>
-<body>
-<nav><a href="{up}../">SRKit</a> · <a href="{up}index.html">Docs</a> · <a href="{up}labs.html">Labs</a> · <a href="{up}conventions.html">Conventions</a>
-· <a href="{up}rust/srkit_core/index.html">Rust</a> · <a href="{up}js/index.html">JavaScript</a>
-· <a href="{up}python.html">Python</a></nav>
-<main>
-{body}
-</main>
-</body>
-</html>
-"""
-
-CSS = """:root { color-scheme: dark light;
-  --bg: #0d0f14; --panel: #151922; --line: #262c3a; --text: #e6e4dc; --muted: #9a9a92; --accent: #6fb0ff;
-  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-@media (prefers-color-scheme: light) {
-  :root { --bg: #f7f6f2; --panel: #ffffff; --line: #dedcd3; --text: #1a1a19; --muted: #5f5e58; --accent: #1f6fd1; } }
-body { margin: 0; background: var(--bg); color: var(--text);
-  font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-nav { padding: 12px 20px; border-bottom: 1px solid var(--line); font-size: 0.92rem; }
-main { max-width: 820px; margin: 0 auto; padding: 8px 20px 64px; }
-a { color: var(--accent); }
-h1 { font-size: 1.9rem; margin: 28px 0 8px; }
-h2 { font-size: 1.3rem; margin: 36px 0 10px; padding-top: 10px; border-top: 1px solid var(--line); }
-h3 { font-size: 1.05rem; margin: 24px 0 6px; }
-code, pre { font-family: var(--mono); font-size: 0.88em; }
-pre { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; overflow-x: auto; }
-table { border-collapse: collapse; margin: 12px 0; display: block; overflow-x: auto; }
-th, td { text-align: left; vertical-align: top; padding: 6px 12px 6px 0; border-bottom: 1px solid var(--line); }
-th { color: var(--muted); font-weight: 600; }
-"""
+CODE = "https://github.com/TonyXTYan/SRKit"
+# The list at the left of every page. Rust and JavaScript are references that other tools write, in a look of their own.
+MENU = [
+    ["Start", [["", "Overview"], ["conventions.html", "Conventions"], ["labs.html", "The labs"], ["performance.html", "Performance"]]],
+    ["Worked examples", []],
+    ["Reference", [["python.html", "Python"], ["rust/srkit_core/index.html", "Rust", True], ["js/index.html", "JavaScript", True]]],
+]
 
 
 def render(md: str) -> str:
@@ -63,27 +33,47 @@ def render(md: str) -> str:
     return re.sub(r'href="(?!https?:)([^"#]+)\.md(#[^"]*)?"', lambda m: f'href="{m[1]}.html{m[2] or ""}"', body)
 
 
-def page(md: str, depth: int) -> str:
+DARK = re.compile(r"@media ?\(prefers-color-scheme: ?dark\) ?\{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}")
+
+
+def in_both_styles(out: pathlib.Path, body: str) -> str:
+    """A chart goes by the reader's computer, dark or light, and a page by its own button. So a page has the chart twice, and shows the one of its style."""
+    def both(m: re.Match) -> str:
+        chart = out / m[1]
+        text = chart.read_text(encoding="utf-8")
+        if not DARK.search(text):
+            return m[0]
+        for style, put in (("dark", r"\1"), ("light", "")):
+            chart.with_suffix(f".{style}.svg").write_text(DARK.sub(put, text), encoding="utf-8")
+        stem = m[1].removesuffix(".svg")
+        return "".join(f'<img class="when-{style}" src="{stem}.{style}.svg"{m[2]}>' for style in ("dark", "light"))
+    return re.sub(r'<img src="([^":]+\.svg)"([^>]*)>', both, body)
+
+
+def page(name: str, md: str) -> dict:
     title = next((l[2:].strip() for l in md.splitlines() if l.startswith("# ")), "SRKit")
-    return TEMPLATE.format(title=html.escape(title), up="../" * depth, body=render(md))
+    body = render(md)
+    first = re.search(r"</h1>\s*<p>(.*?)</p>", body, re.S)
+    about = html.unescape(re.sub(r"<[^>]*>", "", first[1])).split(". ")[0].rstrip(".") + "." if first else ""
+    # labs.md has a list of its parts already
+    return {"file": name, "title": title, "description": " ".join(about.split()), "body": body, "contents": name != "labs.html"}
 
 
 def main() -> None:
     out = pathlib.Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
-    (out / "docs.css").write_text(CSS, encoding="utf-8")
     docs = ROOT / "docs"
-    pages = {"index.md": None, "labs.md": None, "conventions.md": None, "performance.md": None}
-    for name in pages:
-        (out / name.replace(".md", ".html")).write_text(page((docs / name).read_text(encoding="utf-8"), 0), encoding="utf-8")
     # pictures the pages link to (the performance charts, from bench/tools/plot_performance.py)
     if (docs / "img").is_dir():
         shutil.copytree(docs / "img", out / "img", dirs_exist_ok=True)
-    (out / "examples").mkdir(exist_ok=True)
-    for f in sorted((docs / "examples").glob("*.md")):
-        (out / "examples" / f"{f.stem}.html").write_text(page(f.read_text(encoding="utf-8"), 1), encoding="utf-8")
+    pages = [page(f"{name}.html", (docs / f"{name}.md").read_text(encoding="utf-8")) for name in ("index", "labs", "conventions", "performance")]
+    for it in pages:
+        it["body"] = in_both_styles(out, it["body"])
+    examples = [page(f"examples/{f.stem}.html", f.read_text(encoding="utf-8")) for f in sorted((docs / "examples").glob("*.md"))]
     py = subprocess.run([sys.executable, "-I", str(ROOT / "tools" / "pyi_to_md.py")], capture_output=True, text=True, check=True)
-    (out / "python.html").write_text(page(py.stdout, 0), encoding="utf-8")
+    menu = [[group, [[it["file"], it["title"].split(". ", 1)[-1]] for it in examples] if group == "Worked examples" else its] for group, its in MENU]
+    site = {"kit": "SRKit", "code": CODE, "menu": menu, "links": [["", "Documentation"], [CODE, "Code"]], "pages": [*pages, *examples, page("python.html", py.stdout)]}
+    subprocess.run(["node", str(ROOT / "labs" / "tools" / "pages" / "docs.mjs"), str(out)], input=json.dumps(site), text=True, check=True)
     print(f"docs pages written to {out}")
 
 
