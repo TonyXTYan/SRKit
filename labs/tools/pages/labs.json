@@ -2,37 +2,37 @@
  "areas": {
   "QMKit": {
    "Waves": "A wavefunction spreads, meets walls and gets through some of them.",
-   "Foundations": "What a measurement does, and what no hidden answer could.",
-   "Qubits and information": "Two levels, and what can be done with a few of them.",
+   "Foundations": "What a measurement does to a state, and how entangled particles agree.",
+   "Qubits and information": "Systems with two levels, and what a few of them can compute and send.",
    "Light and atoms": "Photons one at a time, in pairs and in a laser.",
    "Atoms": "Electrons round a nucleus, and the light that tells atoms apart.",
    "Cold atoms": "Atoms slowed until they behave as waves, then steered with light.",
-   "Lattices": "Waves in a row of wells, with a push or a magnetic field.",
-   "Fields and symmetry": "Fields, particles, and what stays the same.",
-   "Methods": "Ways to work it out."
+   "Lattices": "Waves in a repeating row of wells, with a push or a magnetic field.",
+   "Fields and symmetry": "Fields whose ripples are particles, and the symmetries behind the forces.",
+   "Methods": "How the answers are calculated, and how fast."
   },
   "SRKit": {
    "Time and clocks": "Moving clocks, and who ends up younger.",
-   "Length and simultaneity": "Whose ruler, and whose now.",
-   "Speeds and collisions": "Speeds that add up to less than light.",
+   "Length and simultaneity": "How long a thing is, and what happens at the same time, depends on who measures.",
+   "Speeds and collisions": "However you add speeds, the total stays below the speed of light.",
    "What one sees": "Light takes its time, so seeing is not measuring.",
    "Acceleration and rotation": "Engines that stay on, and rings that turn.",
-   "Gravity": "A correction on top of special relativity, not general relativity: space stays flat, and gravity is a force with its first terms in 1/c². Each lab says how far that can be trusted, nearly all with the exact answer beside it."
+   "Gravity": "Here gravity is a correction to special relativity, not general relativity: space stays flat, and gravity is a force. Each lab says how far that can be trusted, nearly all with the exact answer beside it."
   },
   "GRKit": {
    "Orbits and energy": "What stays in orbit, what falls in, and what a spinning hole gives up.",
    "Light": "Light bent round a hole, and out of a warp bubble.",
-   "Gravitational waves": "Two holes merge, and the wave says so."
+   "Gravitational waves": "Two black holes merge, and detectors pick up the waves."
   },
   "EMKit": {
-   "Magnetic resonance": "Tip a spin, listen to it, and read what it says.",
-   "Waves and materials": "Slabs, surfaces and crystals that steer a wave.",
-   "Antennas and radar": "Shape a beam, and hear what comes back."
+   "Magnetic resonance": "Tip nuclear spins, listen to their signal, and identify a sample.",
+   "Waves and materials": "Slabs, surfaces and crystals that focus, steer and convert waves.",
+   "Antennas and radar": "Shape a beam, and measure what comes back."
   },
   "ThermoKit": {
-   "Gases and heat": "Push a piston, add heat, and keep the books.",
+   "Gases and heat": "Push a piston, add heat, and see where the energy goes.",
    "Engines": "Cycles that turn heat into work, and work into cold.",
-   "Jets and rockets": "Squeeze, burn and let go.",
+   "Jets and rockets": "Compress air, burn fuel in it, and let it expand.",
    "Statistical mechanics": "Many small parts, and the laws that come out of them."
   }
  },

@@ -10,11 +10,10 @@ import { demos } from "../all.js";
 import { STORY } from "../kit/define.js";
 import { still } from "../kit/still.js";
 import { themes } from "../kit/style.js";
-import { shift } from "../parts/doppler.js";
 import { ahead } from "./ahead.mjs";
 import { fresh } from "./fresh.mjs";
 import { asked, button, dressed, fonts, sheet } from "./look.mjs";
-import { bar, barScript, css as shared, dress, finder, foot, intro, introScript, list, listScript, proved, readMore, related } from "./pages/parts.mjs";
+import { abstract, bar, barScript, css as shared, dress, finder, foot, intro, introScript, list, listScript, proved, readMore, related } from "./pages/parts.mjs";
 import { take } from "./pages/assets.mjs";
 import { proofs } from "./proofs.mjs";
 
@@ -102,12 +101,7 @@ const card = (d, up = "") => `<a class="card" href="${up}lab/${d.name}/"><span c
 /** What goes in the front page, by the marks that it has for it: `<!-- labs: grid -->` and so on. */
 export const FRONT = {
   head: () => `${dressed}\n${fonts()}\n<link rel="stylesheet" href="lab/style.css">`,
-  count: () => String(demos.length),
-  gravity: () => String(demos.filter((d) => d.about === "gravity").length),
-  colours: () => {
-    const steps = Array.from({ length: 9 }, (_, i) => `${shift(2 ** (i / 2 - 2), themes.dark)}`);
-    return `<span class="shift" role="img" aria-label="A strip of colour from red through grey to blue" style="background: linear-gradient(to right, ${steps.join(", ")})"></span>`;
-  },
+  abstract: () => safe(abstract("SRKit", demos.length)),
   finder: () => finder({ kit: "SRKit", names, links: [["#library", "The library"], ["docs/index.html", "Documentation"]], look: button }),
   intro: () => intro({
     film: "media/intro-960.mp4", still: "media/intro-960.webp", more: { to: "media/intro.html", words: "Play with it", at: true },

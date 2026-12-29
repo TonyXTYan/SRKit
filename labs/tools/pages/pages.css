@@ -65,7 +65,13 @@
 .top:has(#intro) > p { grid-row: 3; margin-top: 10px; }
 .top:has(#intro) > .motion { grid-row: 4; justify-self: start; align-self: start; margin-top: 14px; }
 .top > #intro { grid-column: 2; grid-row: 1 / -1; }
-@media (max-width: 760px) {
+/* In a window of middle size the film stays small, so that the labs are in sight, and its buttons go under it. */
+@media (min-width: 601px) and (max-width: 900px) {
+  .top:has(#intro) { grid-template-columns: minmax(0, 1fr) minmax(0, 38%); gap: 0 28px; }
+  .top #intro .over, .front #intro .over { position: static; margin-top: 8px; }
+  .top #intro .over > *, .front #intro .over > * { color: var(--ink); background: none; border-color: var(--line); }
+}
+@media (max-width: 600px) {
   .top:has(#intro) { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; padding-block: 16px 14px; }
   .top:has(#intro) > :nth-child(n) { grid-row: auto; }
   .top > #intro { grid-column: 1; grid-row: auto; margin-top: 14px; max-width: none; }
@@ -87,12 +93,13 @@
 /* The panel with the filters, over the page. */
 .filters { position: absolute; top: calc(100% + 1px); left: var(--gutter); z-index: 3; width: min(700px, 100% - 2 * var(--gutter)); max-height: var(--room, 70vh); overflow-y: auto; padding: 14px 18px 0; background: var(--paper); border: 1px solid var(--edge); border-radius: var(--corner); box-shadow: 0 12px 32px rgb(0 0 0 / 0.35); }
 .filters[hidden] { display: none; }
-.filters fieldset { display: grid; grid-template-columns: 76px minmax(0, 1fr); margin: 0 0 12px; padding: 0; border: 0; }
-.filters legend { float: left; padding: 6px 0 0; color: var(--soft); font-size: 14px; }
-.filters fieldset > div { display: flex; flex-wrap: wrap; gap: 6px; }
+/* Not a fieldset with a legend: Safari lays those out by rules of its own, and put every button in the narrow column. */
+.filters .row { display: grid; grid-template-columns: 76px minmax(0, 1fr); margin: 0 0 12px; }
+.filters .which { padding: 6px 0 0; color: var(--soft); font-size: 14px; }
+.filters .its { display: flex; flex-wrap: wrap; gap: 6px; }
 .filters label { position: relative; }
 .filters label input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.filters label span { display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 11px; font-size: 14px; border: 1px solid var(--line); border-radius: 16px; }
+.filters label span { display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 11px; font-size: 14px; white-space: nowrap; border: 1px solid var(--line); border-radius: 16px; }
 .filters label small { color: var(--soft); font-size: 12px; font-variant-numeric: tabular-nums; }
 .filters label:hover span { border-color: var(--soft); }
 .filters :checked + span { color: var(--paper); background: var(--ink); border-color: var(--ink); }
@@ -108,9 +115,9 @@
   .head .find ~ .kinds { display: none; } /* the same links are at the bottom */
   .find .open .wide { display: none; }
   .filters { left: 0; right: 0; width: auto; padding: 10px var(--gutter) 0; border-width: 0 0 1px; border-radius: 0; }
-  .filters fieldset { grid-template-columns: minmax(0, 1fr); margin-bottom: 10px; }
-  .filters legend { padding: 0 0 4px; }
-  .filters fieldset > div { gap: 6px 5px; }
+  .filters .row { grid-template-columns: minmax(0, 1fr); margin-bottom: 10px; }
+  .filters .which { padding: 0 0 4px; }
+  .filters .its { gap: 6px 5px; }
   .filters .done { margin: 0 calc(-1 * var(--gutter)); padding: 8px var(--gutter); }
 }
 @media (pointer: coarse) {

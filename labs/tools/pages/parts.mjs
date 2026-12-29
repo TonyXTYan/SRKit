@@ -6,7 +6,14 @@ import { readFileSync } from "node:fs";
 const file = (name) => readFileSync(new URL(name, import.meta.url), "utf8");
 export const kits = JSON.parse(file("kits.json"));
 const { areas, labs } = JSON.parse(file("labs.json"));
+/** The typeface of the headings, for a page that has it from nowhere else. A Mac has it already. */
+export const fonts = () => `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,500;1,400&amp;display=swap">`;
 export const HUB = "https://tonyxtyan.github.io/PhysicsKits/";
+/** What a kit can do, in kits.json: `can` opens its front page, its page's description and its README, and `use` says how to get at it, with `n` labs. */
+export const abstract = (name, n) => {
+  const { can, use } = kits.find((kit) => kit.name === name);
+  return `${can} ${use.replace("{labs}", n === 1 ? "1 lab" : `${n} labs`)}`;
+};
 
 const safe = (text) => String(text).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 /** Words as a part of an address: "First course" is first-course. */
@@ -58,7 +65,7 @@ export const reads = ({ docs, lean = [] } = {}) => [
 export const readMore = ({ docs, lean = [], links = [] } = {}) => `<section class="read-more" aria-label="Read more">
 <dl>
 ${docs ? `<dt>Documentation</dt><dd><a href="${docs.to}">${safe(docs.words)}</a>${docs.near ? " is the closest part. None is about this lab alone." : ""}</dd>` : ""}
-${lean.length ? `<dt>Proved in Lean</dt><dd>${lean.map(({ to, words }) => `<a href="${to}">${safe(words[0].toUpperCase() + words.slice(1))}</a>`).join("<br>\n")}<br>\n<small>A proof is about the formulas, in exact arithmetic. That the program follows them is tested.</small></dd>` : ""}
+${lean.length ? `<dt>Proved in Lean</dt><dd>${lean.map(({ to, words }) => `<a href="${to}">${safe(words[0].toUpperCase() + words.slice(1))}</a>`).join("<br>\n")}<br>\n<small>Lean proves the formulas, in exact arithmetic. Tests check that the program follows them.</small></dd>` : ""}
 ${links.length ? `<dt>Use it</dt><dd>${links.map(([to, words]) => `<a href="${to}">${safe(words)}</a>`).join("<br>\n")}</dd>` : ""}
 </dl>
 </section>`;
@@ -134,9 +141,9 @@ export const look = `<button class="look" type="button" aria-label="Switch betwe
  */
 export const popup = ({ rows, words = "Filters" }) => `<button class="open" type="button" aria-expanded="false" aria-controls="filters">${icon("M4 7h16M7 12h10M10 17h4")}<span>${safe(words).replace(/( and view)$/, `<span class="wide">$1</span>`)}</span><b hidden></b></button>
 <div class="filters" id="filters" role="group" aria-label="${safe(words)}" hidden>
-${rows.map(({ name, words: title, all, one }) => `<fieldset><legend>${safe(title)}</legend><div>
+${rows.map(({ name, words: title, all, one }) => `<div class="row" role="${one ? "radiogroup" : "group"}" aria-labelledby="filters-${name}"><span class="which" id="filters-${name}">${safe(title)}</span><div class="its">
 ${all.map(([value, label, n]) => `<label><input type="${one ? "radio" : "checkbox"}" name="${name}" value="${value}"${one === value ? " checked" : ""}><span>${safe(label)}${n ? ` <small>${n}</small>` : ""}</span></label>`).join("\n")}
-</div></fieldset>`).join("\n")}
+</div></div>`).join("\n")}
 <div class="done"><button class="clear" type="button">Clear filters</button><button class="shut" type="button">Done</button></div>
 </div>`;
 /**

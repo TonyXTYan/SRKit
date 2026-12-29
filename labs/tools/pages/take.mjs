@@ -1,13 +1,13 @@
 // Takes these files into a kit, at one commit of the branch labs-shared, and checks that nobody has changed them there.
 //
 //     node take.mjs CHECKOUT COMMIT      from a clone of TonyXTYan.github.io: writes the files beside this one, and pin.json with the commit
-//     node take.mjs --check              fails if a file here is not the one in pin.json. The kit's own checks run this, with no clone and no network
+//     node take.mjs --check              fails if a file here is not the one in pin.json, or if the README of the kit opens with other words than its page. The kit's own checks run this, with no clone and no network
 //
 // So a change to one of them is made on labs-shared, and reaches a kit only when the kit takes it.
 
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -21,12 +21,25 @@ export function changed() {
   return FILES.filter((name) => files[name] !== sum(readFileSync(join(here, name))));
 }
 
+/** What a kit can do is in kits.json, and its README opens with the same words. The kit whose README does not, or nothing. */
+export function astray() {
+  let at = here;
+  while (!existsSync(join(at, "LICENSE")) && dirname(at) !== at) at = dirname(at);
+  const readme = existsSync(join(at, "README.md")) ? readFileSync(join(at, "README.md"), "utf8").replace(/\s+/g, " ") : "";
+  return JSON.parse(readFileSync(join(here, "kits.json"), "utf8")).find(({ name, can }) => readme.startsWith(`# ${name} `) && !readme.startsWith(`# ${name} ${can}`))?.name;
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [from, commit] = process.argv.slice(2);
   if (from === "--check") {
     const wrong = changed();
     if (wrong.length) {
       console.error(`changed here and not on labs-shared: ${wrong.join(", ")}`);
+      process.exit(1);
+    }
+    const kit = astray();
+    if (kit) {
+      console.error(`README.md should open with what kits.json says that ${kit} can do`);
       process.exit(1);
     }
   } else if (from && /^[0-9a-f]{40}$/.test(commit ?? "")) {
