@@ -6,20 +6,20 @@ half, and arrives at rest. How long does the crew age, how long does home wait, 
 ## Derivation
 
 With rapidity φ as the state variable, constant proper acceleration means φ grows linearly in proper time:
-φ(τ) = *a*τ (c = 1). Then dt/dτ = cosh φ and dx/dτ = sinh φ, so over the boost
+$`\phi(\tau)=a\tau\;(c=1)`$. Then $dt/d\tau=\cosh\phi$ and $dx/d\tau=\sinh\phi$, so over the boost
 
-- x(τ) = (cosh *a*τ − 1)/*a*,
-- t(τ) = sinh(*a*τ)/*a*.
+- $x(\tau)=\frac{\cosh(a\tau)-1}{a}$,
+- $t(\tau)=\frac{\sinh(a\tau)}{a}$.
 
-The boost covers half the distance *d*, so cosh φ_peak = 1 + *a d*/2. The whole trip is twice the boost:
+The boost covers half the distance *d*, so $\cosh\phi_{\mathrm{peak}}=1+ad/2$. The whole trip is twice the boost:
 
-- τ = (2/*a*) arccosh(1 + *a d*/2),
-- t = (2/*a*) sinh φ_peak,
-- γ_peak = cosh φ_peak = 1 + *a d*/2.
+- $\tau=\frac{2}{a}\operatorname{arccosh}(1+ad/2)$,
+- $t=\frac2a\sinh\phi_{\mathrm{peak}}$,
+- $\gamma_{\mathrm{peak}}=\cosh\phi_{\mathrm{peak}}=1+ad/2$.
 
-For *a* = 1 g = 1.0323 ly/yr² and *d* = 10⁵ ly, *a d*/2 ≈ 5.16 × 10⁴, so γ_peak ≈ 5.16 × 10⁴ and
-τ ≈ (2/1.0323) ln(2 × 5.16 × 10⁴) ≈ 22.4 years. Home waits only 1.9 years more than light would take, because
-at the turn the ship is 1 − v = 1/(2γ²) ≈ 1.9 × 10⁻¹⁰ short of c.
+For $`a=1\,g=1.0323\,\mathrm{ly}/\mathrm{yr}^2`$ and $`d=10^5\,\mathrm{ly}`$, $ad/2\approx5.16\times10^4$, so $\gamma_{\mathrm{peak}}\approx5.16\times10^4$ and
+$\tau\approx(2/1.0323)\ln(2\times5.16\times10^4)\approx22.4$ years. Home waits only 1.9 years more than light would take, because
+at the turn the ship is $1-v=1/(2\gamma^2)\approx1.9\times10^{-10}$ short of c.
 
 ## In SRKit
 
@@ -39,4 +39,4 @@ In Rust the same run is `srkit_core::plan::line` (see `crates/srkit-core/example
 | --- | --- | --- | --- |
 | SR-03 | τ | 22.37 yr | 22.367 yr |
 | SR-04 | t | 100001.9 yr | 100001.94 yr |
-| SR-05 | γ_peak | 5.162 × 10⁴ | 51,616 |
+| SR-05 | $\gamma_{\mathrm{peak}}$ | 5.162 × 10⁴ | 51,616 |
