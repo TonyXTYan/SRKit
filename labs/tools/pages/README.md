@@ -46,7 +46,7 @@ part by `share()`. The choice is in the panel of a list, or `styleButton` where 
 
 ## The address of a front page
 
-`?filter=` takes areas, levels and tags with commas between them, as in `?filter=game,first-course`. Two areas or two levels mean either, and two tags mean both. `?q=` searches, `?group=` is
+`?filter=` takes areas, levels and tags with commas between them, as in `?filter=game,first-course`. Two of the same row, two tags say, mean either, and a lab has to fit every row that is asked. `?q=` searches, `?group=` is
 `level`, `kind`, `name` or `updated`, and by area without it. `?show=` is `list`, `small` or `large`, and medium without it. A tag that no menu offers works in an address all the same: a kit gives `list` the labels of its own courses in `labels`. The page then says that the link shows a chosen set, with a button for all labs, and the search doesn't find a label.
 
 ## Checks

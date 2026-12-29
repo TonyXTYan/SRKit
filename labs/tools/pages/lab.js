@@ -46,11 +46,13 @@
     full.setAttribute("aria-pressed", String(isFull()));
     label(full, isFull() ? "Leave full screen (F)" : "Full screen (F)");
   });
+  // S and F count only once the lab is there, and only while the focus is in the lab or in its bar: somebody who speaks to the computer types letters without meaning a key.
   // No key is taken from a lab that uses it, or from somebody who is typing.
   addEventListener("keydown", (e) => {
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target.closest?.("input:not([type=range], [type=checkbox], [type=radio]), textarea, select, dialog, [contenteditable]")) return;
-    if (e.key === "s" || e.key === "S") bare(!isBare());
-    else if ((e.key === "f" || e.key === "F") && !full.hidden) fill();
+    const here = Boolean(e.target.closest?.(".demo, .labbar"));
+    if ((e.key === "s" || e.key === "S") && here && !side.hidden) bare(!isBare());
+    else if ((e.key === "f" || e.key === "F") && here && !full.hidden) fill();
     else if (e.key === "Escape" && isBare() && !isFull()) bare(false);
   });
   addEventListener("lab-ready", ({ detail }) => {
