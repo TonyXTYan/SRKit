@@ -10,6 +10,10 @@
 [data-kit="EMKit"][data-theme="light"], [data-theme="light"] [data-kit="EMKit"] { --accent: #0a7263; }
 [data-kit="ThermoKit"] { --accent: #ff9b80; }
 [data-kit="ThermoKit"][data-theme="light"], [data-theme="light"] [data-kit="ThermoKit"] { --accent: #b0401d; }
+[data-kit="CMKit"] { --accent: #a9cf6e; }
+[data-kit="CMKit"][data-theme="light"], [data-theme="light"] [data-kit="CMKit"] { --accent: #49690f; }
+[data-kit="MathKit"] { --accent: #f29ac4; }
+[data-kit="MathKit"][data-theme="light"], [data-theme="light"] [data-kit="MathKit"] { --accent: #a12a68; }
 [data-kit="PhysicsKits"], [data-kit="PhysicsKits"][data-theme="light"] { --accent: var(--ink); }
 .top h1 { color: var(--accent); }
 
@@ -54,22 +58,20 @@
 .split.bare > .beside { display: none; }
 
 /* --- the short film beside a kit's name --- */
-#intro { position: relative; align-self: center; width: 100%; max-width: 460px; margin: 0; }
+#intro { position: relative; align-self: center; width: 100%; max-width: 420px; margin: 0; }
 #intro video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: contain; background: #000; border-radius: var(--corner); cursor: pointer; }
-#intro .over { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 8px; }
-#intro .over :is(button, a) { display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; font-size: 14px; color: #fff; text-decoration: none; background: rgb(7 8 12 / 0.78); border: 1px solid #5a6072; border-radius: var(--corner); }
-#intro .over :is(button, a):hover { border-color: #fff; }
+#intro .over { display: flex; gap: 8px; margin-top: 8px; } /* under the film, so that nothing of it is covered */
+#intro .over :is(button, a) { display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; font-size: 14px; color: var(--ink); text-decoration: none; background: none; border: 1px solid var(--line); border-radius: var(--corner); }
+#intro .over :is(button, a):hover { border-color: var(--soft); }
 #intro .over [hidden] { display: none; }
-.top:has(#intro) { grid-template-columns: minmax(0, 1fr) minmax(0, 460px); grid-template-rows: 1fr auto auto 1fr; gap: 0 40px; max-width: 1500px; margin-inline: auto; padding-block: 20px; }
+.top:has(#intro) { grid-template-columns: minmax(0, 1fr) minmax(0, 420px); grid-template-rows: 1fr auto auto 1fr; gap: 0 40px; max-width: 1500px; margin-inline: auto; padding-block: 20px; }
 .top:has(#intro) > :nth-child(1) { grid-row: 2; }
 .top:has(#intro) > p { grid-row: 3; margin-top: 10px; }
 .top:has(#intro) > .motion { grid-row: 4; justify-self: start; align-self: start; margin-top: 14px; }
 .top > #intro { grid-column: 2; grid-row: 1 / -1; }
-/* In a window of middle size the film stays small, so that the labs are in sight, and its buttons go under it. */
+/* In a window of middle size the film stays small, so that the labs are in sight. */
 @media (min-width: 601px) and (max-width: 900px) {
   .top:has(#intro) { grid-template-columns: minmax(0, 1fr) minmax(0, 38%); gap: 0 28px; }
-  .top #intro .over, .front #intro .over { position: static; margin-top: 8px; }
-  .top #intro .over > *, .front #intro .over > * { color: var(--ink); background: none; border-color: var(--line); }
 }
 @media (max-width: 600px) {
   .top:has(#intro) { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; padding-block: 16px 14px; }

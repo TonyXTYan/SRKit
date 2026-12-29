@@ -11,7 +11,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const FILES = ["README.md", "assets.mjs", "base.css", "below.css", "front.js", "intro.js", "kits.json", "lab.js", "labs.json", "pages.css", "parts.mjs", "popup.js", "take.mjs"];
+export const FILES = ["README.md", "assets.mjs", "base.css", "below.css", "front.js", "intro.js", "kits.json", "lab.js", "labs.json", "pages.css", "parts.mjs", "popup.js", "site.mjs", "take.mjs"];
 const here = dirname(fileURLToPath(import.meta.url));
 const sum = (text) => createHash("sha256").update(text).digest("hex");
 

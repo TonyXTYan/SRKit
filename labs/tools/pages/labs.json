@@ -34,6 +34,27 @@
    "Engines": "Cycles that turn heat into work, and work into cold.",
    "Jets and rockets": "Compress air, burn fuel in it, and let it expand.",
    "Statistical mechanics": "Many small parts, and the laws that come out of them."
+  },
+  "CMKit": {
+   "Newton’s laws and conservation": "Forces and motion, and what stays the same.",
+   "Oscillations": "Springs, pendulums and the waves that they make together.",
+   "Rigid bodies": "Things that turn, tumble and precess.",
+   "Lagrangian and Hamiltonian mechanics": "The same motion from energy instead of force.",
+   "Nonlinear dynamics and chaos": "Simple rules whose motion nobody can foresee for long."
+  },
+  "MathKit": {
+   "Linear algebra": "Vectors, matrices, and what a linear map does to space.",
+   "Algebra and number theory": "Groups, rings, fields and whole numbers.",
+   "Lie groups and topological groups": "Symmetries that change smoothly.",
+   "Analysis": "Limits, integrals and series: real, complex, harmonic and functional.",
+   "Special functions": "Bessel, Legendre, Hermite, gamma and their kin.",
+   "Differential equations": "Ordinary and partial, and how their solutions behave.",
+   "Dynamical systems": "What a rule does when it is applied again and again.",
+   "Calculus of variations and optimisation": "The best curve, shape or choice.",
+   "Geometry and topology": "Shape, curvature, and what survives bending.",
+   "Probability and statistics": "Chance, and what data say.",
+   "Numerical analysis": "Getting numbers out, and knowing how wrong they are.",
+   "Combinatorics, order and logic": "Counting, arranging and proving."
   }
  },
  "labs": {
@@ -179,6 +200,8 @@
    "quantum": {"title":"Quantum statistics","area":"Statistical mechanics","level":"second course","tags":["educational"],"related":["radiation","boltzmann","QMKit/fermi-sea","QMKit/condensate"]},
    "radiation": {"title":"Blackbody radiation","area":"Statistical mechanics","level":"first course","tags":["educational"],"related":["quantum","boltzmann","QMKit/starlight"]},
    "phases": {"title":"Liquid and vapour","area":"Statistical mechanics","level":"second course","tags":["educational"],"related":["lattice","rankine"]}
-  }
+  },
+  "CMKit": {},
+  "MathKit": {}
  }
 }

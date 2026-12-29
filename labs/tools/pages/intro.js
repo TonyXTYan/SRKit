@@ -26,6 +26,9 @@
     less.addEventListener("change", () => { if (less.matches) { wanted = false; follow(); } });
     new IntersectionObserver(([it]) => { seen = it.isIntersecting; follow(); }, { threshold: 0.25 }).observe(film);
     show();
-    button.hidden = false;
+    // Where the page has a button for all its pictures beside the name, that one holds for the film too, and there is no second one.
+    const all = box.parentElement.querySelector(":scope > .motion");
+    if (all) all.addEventListener("click", () => setTimeout(() => { wanted = all.textContent.startsWith("Pause"); rounds = 0; follow(); }));
+    else button.hidden = false;
   }
 }

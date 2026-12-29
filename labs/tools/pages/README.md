@@ -12,6 +12,7 @@ page for each lab, and nothing dresses it up again after it has loaded.
 | `assets.mjs` | Takes films and pictures from the commit of the kit's branch assets-only that its assets-only.lock names |
 | `below.css` | Related labs and the row of kits under a lab whose page has a style sheet of its own |
 | `base.css` | The page itself, for a site that hasn't QMKit's sheet |
+| `site.mjs` | Builds the whole site of a kit that has no builder of its own, from its folder `labs/` |
 | `front.js` | Search, filters, order and size of the pictures, all of it in the address |
 | `lab.js` | The buttons of the bar: a link to the lab as it stands, hiding the settings, full screen |
 | `kits.json` | The kits, for the row at the bottom and for the page Physics Kits |

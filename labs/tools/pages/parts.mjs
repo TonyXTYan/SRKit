@@ -9,10 +9,11 @@ const { areas, labs } = JSON.parse(file("labs.json"));
 /** The typeface of the headings, for a page that has it from nowhere else. A Mac has it already. */
 export const fonts = () => `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,500;1,400&amp;display=swap">`;
 export const HUB = "https://tonyxtyan.github.io/PhysicsKits/";
-/** What a kit can do, in kits.json: `can` opens its front page, its page's description and its README, and `use` says how to get at it, with `n` labs. */
+/** What a kit can do, in kits.json: `can` opens its front page, its page's description and its README, and `use` says how to get at it, with `n` labs. A kit that has none yet
+ *  has `soon` instead, which goes from kits.json once it has. */
 export const abstract = (name, n) => {
-  const { can, use } = kits.find((kit) => kit.name === name);
-  return `${can} ${use.replace("{labs}", n === 1 ? "1 lab" : `${n} labs`)}`;
+  const { can, use, soon } = kits.find((kit) => kit.name === name);
+  return `${can} ${n || !soon ? use.replace("{labs} that run", n === 1 ? "1 lab that runs" : `${n} labs that run`) : soon}`;
 };
 
 const safe = (text) => String(text).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -22,12 +23,15 @@ const script = (name) => `<script>\n${file(name).trim()}\n</script>`;
 
 export const LEVELS = ["intro", "first course", "second course", "advanced"];
 /** Tags as an address has them, with the words that a visitor reads. */
-export const TAGS = { educational: "Educational", game: "Games", sandbox: "Sandboxes", research: "Research", utility: "Utilities", webxr: "For a headset" };
+export const TAGS = { educational: "Educational", game: "Games", sandbox: "Sandboxes", research: "Research", utility: "Utilities", webxr: "For a headset", physics: "Used in physics" };
 const LEVEL_WORDS = { intro: "Introduction", "first course": "First course", "second course": "Second course", advanced: "Advanced" };
 
 /** What is known of a lab. One that isn't in labs.json yet still has its page and its card, under "More labs". */
 export const about = (kit, name) => labs[kit]?.[name] ?? { title: name, area: "More labs", level: "", tags: [], related: [] };
 export const known = (kit) => Object.keys(labs[kit] ?? {});
+
+/** Where a kit is to be found: its site, or its code while it has no lab, and so no site either. */
+export const home = (kit) => (known(kit.name).length ? kit.site : kit.code);
 
 /** The whole address of a lab of any kit. */
 export const address = (kit, name) => {
@@ -106,7 +110,7 @@ export const foot = ({ kit, links = [] }) => `<footer class="kits">
 <nav aria-label="Physics Kits">
 <a class="hub" href="${HUB}">Physics Kits</a>
 <ul>
-${kits.map((k) => `<li>${k.name === kit ? `<b aria-current="true">${k.name}</b>` : `<a href="${k.site}">${k.name}</a>`} <span>${safe(k.subject)}</span></li>`).join("\n")}
+${kits.map((k) => `<li>${k.name === kit ? `<b aria-current="true">${k.name}</b>` : `<a href="${home(k)}">${k.name}</a>`} <span>${safe(k.subject)}</span></li>`).join("\n")}
 </ul>
 </nav>
 ${links.length ? `<p>${links.map(([to, words]) => `<a href="${to}">${safe(words)}</a>`).join("\n")}</p>` : ""}
@@ -197,13 +201,13 @@ export const list = ({ kit, names, card, words = "", labels = {} }) => `<div cla
 <p class="found" role="status" hidden></p>
 ${(names.length < FEW ? [["Labs", names, words]] : byArea(kit, names).map(([area, its]) => [area, its, areas[kit]?.[area]])).map(([title, its, line]) => `<section id="${title === "Labs" ? "all-labs" : slug(title)}" data-group>
 <h2>${safe(title)}</h2>
-${line ? `<p>${safe(line)}</p>` : ""}
-<ul class="grid">
+${line || !its.length ? `<p>${safe(line || "The first labs are on the way.")}</p>` : ""}
+${its.length ? `<ul class="grid">
 ${its.map((name) => {
     const it = about(kit, name);
     return `<li data-name="${name}" data-area="${slug(it.area)}" data-level="${slug(it.level)}" data-tags="${it.tags.join(" ")}"${labels[name]?.length ? ` data-labels="${labels[name].join(" ").toLowerCase()}"` : ""}>${card(name)}</li>`;
   }).join("\n")}
-</ul>
+</ul>` : ""}
 </section>`).join("\n")}
 </div>`;
 /** Goes at the end of a front page. */
