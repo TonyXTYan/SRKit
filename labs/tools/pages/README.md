@@ -15,8 +15,7 @@ page for each lab, and nothing dresses it up again after it has loaded.
 | `site.mjs` | Builds the whole site of a kit that has no builder of its own, from its folder `labs/` |
 | `docs.mjs` | The documentation of a kit in the same look: a kit makes the text of its pages, and this puts the bar, the list of pages and the row of kits round it. `docs.css` and `docs.js` are its style and its script |
 | `dates.mjs` | When each lab was last changed, from the history of its own files in git, for the order "Last updated". It has no dates without the whole history, so the Pages workflow fetches it, without the files: `fetch-depth: 0` and `filter: blob:none` |
-| `academic.css` | All the style that a page has in Academic |
-| `academic-lab.css` | The same for the page of a lab, whose own sheet stays on |
+| `academic.css` | What Academic changes, on every page |
 | `front.js` | Search, filters, order and size of the pictures, all of it in the address |
 | `lab.js` | The buttons of the bar: a link to the lab as it stands, hiding the settings, full screen |
 | `kits.json` | The kits: what each can do, how to get at it, and in `checks` the numbers of what Lean, SymPy and the Wolfram Language check, each with the page that shows it. A number is only what has run or is committed. `take.mjs` refuses more theorems than the kit's `lean/` has |
@@ -40,10 +39,10 @@ another page goes by its address alone: dark, unless that has `?theme=light`.
 
 ## Modern or Academic
 
-Modern is all the other sheets here. Academic is a page as the browser itself shows it, with its serif type and blue links, as plain as
-[the list of proofs](https://tonyxtyan.github.io/physlib_Extensions/): `dressed()` turns every other sheet of the page off, and `academic.css` has only what the page can't do without. So the parts
-have to read well with no style at all. A lab keeps its sheet, for its picture and controls, and `dressedLab()` gives it the type, colours and links. EMKit's and ThermoKit's workbenches take part by
-`share()`. The choice is in the panel of a list, or `styleButton` where there is no panel, and holds on every kit. `?look=academic` in an address holds for that page alone.
+Academic is the same page set plainly: a serif type, black on white or white on black, underlined blue links, bold headings and square boxes with a thin line. The layout, the pictures and
+the controls stay where they are in Modern, on the front pages, in the documentation and in the labs, so nothing jumps when a visitor switches. The one thing that rests is the film beside a kit's
+name, which plays when it is asked to. `dressed()` puts `academic.css` in every page, and each rule in it waits for `data-look="academic"` on `<html>`. EMKit's and ThermoKit's workbenches take
+part by `share()`. The choice is in the panel of a list, or `styleButton` where there is no panel, and holds on every kit. `?look=academic` in an address holds for that page alone.
 
 ## The address of a front page
 

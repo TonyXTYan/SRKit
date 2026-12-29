@@ -13,7 +13,7 @@ import { themes } from "../kit/style.js";
 import { ahead } from "./ahead.mjs";
 import { fresh } from "./fresh.mjs";
 import { asked, button, fonts, sheet } from "./look.mjs";
-import { abstract, bar, barScript, checks, css as shared, dress, dressed, dressedLab, finder, foot, intro, introScript, list, listScript, proved, readMore, related } from "./pages/parts.mjs";
+import { abstract, bar, barScript, checks, css as shared, dress, dressed, finder, foot, intro, introScript, list, listScript, proved, readMore, related } from "./pages/parts.mjs";
 import { take } from "./pages/assets.mjs";
 import { changes } from "./pages/dates.mjs";
 import { proofs } from "./proofs.mjs";
@@ -44,7 +44,7 @@ export const page = (demo) => `<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${safe(demo.title)} · SRKit labs</title>
 <meta name="description" content="${safe(lineOf(demo))}">
-${dressedLab()}
+${dressed()}
 ${fonts()}
 <link rel="stylesheet" href="../style.css">
 </head>

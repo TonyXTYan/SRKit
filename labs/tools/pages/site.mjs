@@ -18,7 +18,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { changes } from "./dates.mjs";
-import { about, abstract, bar, barScript, base, checks, css, dress, dressed, dressedLab, finder, fonts, foot, intro, introScript, kits, known, list, listScript, look, proved, readMore, related } from "./parts.mjs";
+import { about, abstract, bar, barScript, base, checks, css, dress, dressed, finder, fonts, foot, intro, introScript, kits, known, list, listScript, look, proved, readMore, related } from "./parts.mjs";
 
 const safe = (text) => String(text).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -57,7 +57,7 @@ const head = ({ kit, title, description, up, lab = false }) => `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${safe(title)}</title>
 <meta name="description" content="${safe(description)}">
-${lab ? dressedLab() : dressed()}
+${dressed()}
 <link rel="icon" href="data:,">
 ${fonts()}
 <link rel="stylesheet" href="${up}pages.css">

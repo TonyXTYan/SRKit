@@ -65,9 +65,8 @@ if (last) choose(last);
 
 const menu = document.querySelector(".menu");
 const wide = matchMedia("(min-width: 861px)");
-const fit = () => { menu.open = wide.matches && document.documentElement.dataset.look !== "academic"; };
+const fit = () => { menu.open = wide.matches; };
 wide.addEventListener("change", fit);
-addEventListener("physics-kits-look", fit);
 fit();
 
 // A lab that is on a page starts when the reader opens it, and stops when it is closed again.

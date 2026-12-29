@@ -126,9 +126,9 @@ ${links.length ? `<p>${links.map(([to, words]) => `<a href="${to}">${safe(words)
 
 /** The bottom of a lab's page that has a style sheet of its own: related labs and the row of kits. belowCss() is its sheet, and nothing else of css() is needed there. */
 export const below = ({ kit, name, card, links, read }) => `<div class="below" ${dress(kit)}>\n${read ? `${readMore(read)}\n` : ""}${related({ kit, name, card })}\n${foot({ kit, links })}\n</div>`;
-export const belowCss = () => `${file("pages.css").split("/* --- the bar")[0].split("*/")[1].replace(/^\.top.*$/m, "").trim()}\n${file("below.css")}\n${bare("academic-lab.css")}`;
-/** For the head of such a page, before its own scripts, in a script: Modern or Academic as on the other pages. A lab that has the two as layouts of its own keeps that choice under `name`
- *  in the browser's storage, and "plain" there is Academic. A change in the lab goes to the other pages. */
+export const belowCss = () => `${file("pages.css").split("/* --- the bar")[0].split("*/")[1].replace(/^\.top.*$/m, "").trim()}\n${file("below.css")}\n${bare("academic.css")}`;
+/** For the head of such a page, before its own scripts, in a script: Modern or Academic as on the other pages. A lab that lets a visitor choose it keeps that under `name`
+ *  in the browser's storage, where "plain" is Academic, and its script sets data-look on <html>. A change in the lab goes to the other pages. */
 export function share(name) {
   const [root, LOOK] = [document.documentElement, "physics-kits-look"];
   try {
@@ -141,22 +141,25 @@ export function share(name) {
     } else if (chosen) localStorage.setItem(name, layout(chosen));
     if (asked && !/[?&]layout=/.test(location.search)) history.replaceState(history.state, "", `${location.search}&layout=${layout(asked)}${location.hash}`);
     root.dataset.look = asked ?? chosen ?? "modern";
-    const now = () => (root.dataset.layout ? (root.dataset.layout === "plain" ? "academic" : "modern") : root.dataset.look);
-    new MutationObserver(() => { if (root.dataset.look !== now()) root.dataset.look = now(); }).observe(root, { attributeFilter: ["data-layout"] });
     let was;
-    addEventListener("load", () => { was = now(); });
-    addEventListener("pagehide", () => { if (was && now() !== was) localStorage.setItem(LOOK, now()); });
+    addEventListener("load", () => { was = root.dataset.look; });
+    addEventListener("pagehide", () => { if (was && root.dataset.look !== was) localStorage.setItem(LOOK, root.dataset.look); });
   } catch { root.dataset.look ??= "modern"; }
 }
 
 const bare = (name) => file(name).replace(/\/\*[\s\S]*?\*\//g, "").replace(/\n+/g, "\n").trim();
-const wearing = (lab, keys) => `<meta name="theme-color" content="#000000">
-<style data-academic media="not all">
-${bare(lab ? "academic-lab.css" : "academic.css")}
+/**
+ * For the head of every page, before its style sheets. Dark or light is what the visitor chose last on any page of any kit, and the device's until then, and the button `look` changes it.
+ * Modern or Academic is chosen in the panel of a list, or with `styleButton`. All of it stands before anything is drawn, so that no page flashes. `keys` are the names that dark or light
+ * is kept under, and the first one counts. Pictures hear of a change by the events qmkit-theme and physics-kits-look.
+ */
+export const dressed = (...keys) => `<meta name="theme-color" content="#000000">
+<style>
+${bare("academic.css")}
 </style>
 <script>
 {
-  const [root, keys, lab] = [document.documentElement, ${JSON.stringify(keys.length ? keys : ["qmkit-theme"])}, ${lab}];
+  const [root, keys] = [document.documentElement, ${JSON.stringify(keys.length ? keys : ["qmkit-theme"])}];
   const device = globalThis.matchMedia?.("(prefers-color-scheme: light)");
   const LOOK = "physics-kits-look";
   const chosen = {}; // here, for a browser that keeps nothing
@@ -185,11 +188,6 @@ ${bare(lab ? "academic-lab.css" : "academic.css")}
   let asked = /[?&]look=([a-z]+)/.exec(globalThis.location?.search)?.[1];
   const dress = () => {
     const academic = root.dataset.look === "academic";
-    for (const it of document.querySelectorAll('link[rel="stylesheet"], style')) {
-      const its = "academic" in it.dataset;
-      if (its ? academic : lab || !academic) it.removeAttribute("media");
-      else it.media = "not all";
-    }
     for (const it of document.querySelectorAll('input[name="look"]')) it.checked = it.value === root.dataset.look;
     for (const it of document.querySelectorAll("button.style")) {
       it.textContent = academic ? "Modern" : "Academic";
@@ -215,12 +213,7 @@ ${bare(lab ? "academic-lab.css" : "academic.css")}
   };
   wear();
   style();
-  // The other style sheets are further down in the head. Each is on or off before anything is drawn.
-  if (globalThis.MutationObserver) {
-    const more = new MutationObserver(dress);
-    more.observe(document.head, { childList: true });
-    addEventListener("DOMContentLoaded", () => { more.disconnect(); dress(); });
-  }
+  document.addEventListener("DOMContentLoaded", dress); // the buttons come after this
   document.addEventListener("click", ({ target }) => {
     if (target.closest?.(".look")) {
       keep(keys, root.dataset.theme === "light" ? "dark" : "light");
@@ -235,15 +228,6 @@ ${bare(lab ? "academic-lab.css" : "academic.css")}
   addEventListener("pageshow", ({ persisted }) => persisted && see());
 }
 </script>`;
-/**
- * For the head of every page, before its style sheets. Dark or light is what the visitor chose last on any page of any kit, and the device's until then, and the button `look` changes it.
- * Modern or Academic is chosen in the panel of a list, or with `styleButton`. All of it stands before anything is drawn, so that no page flashes. `keys` are the names that dark or light
- * is kept under, and the first one counts. Pictures hear of a change by the events qmkit-theme and physics-kits-look.
- */
-export const dressed = (...keys) => wearing(false, keys);
-/** The same for the page of a lab, whose own style sheet stays on in both: see academic-lab.css. */
-export const dressedLab = (...keys) => wearing(true, keys);
-
 export const look = `<button class="look" type="button" aria-label="Switch between dark and light" title="Switch between dark and light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></svg></button>`;
 export const styleButton = `<button class="style" type="button" title="Show the pages in a plain style">Academic</button>`;
 
