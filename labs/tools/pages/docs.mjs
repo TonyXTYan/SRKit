@@ -69,7 +69,7 @@ export function docPage({ kit, title, description = "", up = "", here, menu, bod
   const all = menu.flatMap(([, its]) => its.filter(([, , away]) => !away));
   const i = all.findIndex(([to]) => to === here);
   const link = (it, rel, words) => (it ? `<a rel="${rel}" href="${up}${it[0] || "./"}"><span>${words}</span> ${safe(it[1])}</a>` : "<span></span>");
-  const { body: text, parts } = outline(body);
+  const { body: text, parts } = outline(body.replace(/(<div class="table">\s*)?<table\b[\s\S]*?<\/table>/g, (it, has) => (has ? it : `<div class="table">${it}</div>`))); // a wide one scrolls by itself
   const list = contents && parts.length > 2 ? `<details class="parts"><summary>On this page</summary><ul>\n${parts.map(([id, words]) => `<li><a href="#${id}">${words}</a></li>`).join("\n")}\n</ul></details>\n` : "";
   return `<!doctype html>
 <html lang="en-GB" ${dress(kit)}>

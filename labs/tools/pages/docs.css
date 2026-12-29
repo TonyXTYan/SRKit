@@ -10,6 +10,7 @@ a:hover { text-decoration-color: var(--ink); }
 .skip:focus { left: var(--gutter); top: 10px; z-index: 3; padding: 4px 8px; background: var(--paper); }
 
 .docbar { gap: 4px 20px; padding-right: calc(var(--gutter) - 12px); font-size: 15px; }
+.docbar > * { flex: none; }
 .docbar .all { margin-right: 0 !important; padding-right: 0; font-size: 16px; }
 .docbar .to { display: flex; align-items: center; min-height: 48px; color: var(--soft); text-decoration: none; white-space: nowrap; }
 .docbar .to:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 0.25em; }
@@ -143,9 +144,10 @@ main > footer a { color: var(--soft); }
   .docbar { position: static; }
   html { scroll-padding-top: 12px; }
 }
-@media (max-width: 480px) { .docbar { column-gap: 14px; } .parts ul { columns: 1; } }
+@media (max-width: 480px) { .docbar { column-gap: 8px; } .docbar .to { margin-right: auto; } .docbar .to:last-of-type { display: none; } .docbar .style { margin: 0; padding: 0 8px; } /* the code is at the bottom too */ .parts ul { columns: 1; } }
 @media print {
   .head, .menu, .parts, .next, footer, button { display: none; }
   .page { display: block; }
   p code, li code, td code, th code { background: none; }
 }
+@media (max-width: 400px) { math { font-size: 0.98em; } } /* a long formula in a line does not break */

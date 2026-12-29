@@ -45,19 +45,21 @@
     };
     const parts = document.createElement("div");
     list.append(parts);
-    /** Another order than the page's own: a part for each level or kind, or one for all. A few that were found stand together, with no headings. */
-    const arranged = () => {
-      if (stands === "few") return [["", all]];
+    const byName = (a, b) => a.querySelector("h3").textContent.localeCompare(b.querySelector("h3").textContent);
+    const byDate = (a, b) => (b.dataset.when ?? "").localeCompare(a.dataset.when ?? "");
+    /** Another order than the page's own: a part for each level or kind, or one for all. A few that were found stand together, with no headings, and still in the order that was asked for. */
+    const arranged = (few) => {
+      const inOrder = { name: byName, updated: byDate }[group.value];
+      if (few) return [["", inOrder ? [...all].sort(inOrder) : all]];
       const rest = (its) => [...its, ["More labs", all.filter((it) => !its.some(([, some]) => some.includes(it)))]]; // what has no level or kind yet
       if (group.value === "level") return rest(Object.entries(words.levels).map(([value, title]) => [title, all.filter((it) => it.dataset.level === value)]));
       const first = ["webxr", "game", "sandbox", "research", "utility", "educational"]; // a lab with several stands under what sets it apart
       if (group.value === "kind") return rest(Object.entries(words.tags).map(([value, title]) => [title, all.filter((it) => first.find((t) => it.dataset.tags.split(" ").includes(t)) === value)]));
-      if (group.value === "updated") return [["Last updated", [...all].sort((a, b) => (b.dataset.when ?? "").localeCompare(a.dataset.when ?? ""))]];
-      return [["All labs", [...all].sort((a, b) => a.querySelector("h3").textContent.localeCompare(b.querySelector("h3").textContent))]];
+      return [[group.value === "updated" ? "Last updated" : "All labs", [...all].sort(inOrder)]];
     };
     let stands = "area";
     const arrange = (few) => {
-      const next = few ? "few" : group.value;
+      const next = few ? `few ${group.value}` : group.value;
       if (next === stands) return;
       stands = next;
       parts.replaceChildren();
@@ -66,7 +68,7 @@
         if (stands === "area") section.querySelector(".grid").append(...its);
       }
       if (stands === "area") return;
-      for (const [title, its] of arranged()) {
+      for (const [title, its] of arranged(few)) {
         if (!its.length) continue;
         const section = document.createElement("section");
         const heading = document.createElement("h2");
