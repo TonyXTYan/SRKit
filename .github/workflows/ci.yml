@@ -121,14 +121,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      # Before anything calls rustc, which would begin to install the toolchain of rust-toolchain.toml by itself: pip does, and stops it
+      # half-way after half a second; maturin does, for rustc and cargo at once, one over the other.
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
       - name: The oracle reproduces every row
         run: |
           python -m venv "$RUNNER_TEMP/oracle" && . "$RUNNER_TEMP/oracle/bin/activate"
           pip install numpy scipy mpmath
           python oracle/oracle_check.py
-      # maturin asks rustc and cargo at once, and each would install the toolchain of rust-toolchain.toml by itself, over the other.
-      - name: Install the pinned toolchain
-        run: rustup toolchain install
       - name: Build and test the binding
         working-directory: crates/srkit-py
         run: |
