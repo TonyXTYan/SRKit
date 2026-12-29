@@ -1,5 +1,5 @@
 // The short film beside a kit's name: parts.mjs has its markup. It plays by itself, twice, while it is on screen, and rests on its last picture. Someone who
-// asked their system for less motion gets the still alone, and can play it, and so it is in Academic, where it is a figure on the page. So can anyone whose browser won't start it. Nothing is fetched until it is on screen.
+// asked their system for less motion gets the still alone, and can play it, and it rests in Academic, which doesn't show it. So can anyone whose browser won't start it. Nothing is fetched until it is on screen.
 {
   const box = document.querySelector("#intro");
   const film = box?.querySelector("video");

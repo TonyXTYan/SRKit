@@ -90,6 +90,13 @@
       list.dataset.show = show.value;
       list.dataset.by = group.value; // the dates show with the order that goes by them
       for (const section of stands === "area" ? home.keys() : parts.children) section.hidden = !section.querySelector("[data-name]:not([hidden])");
+      for (const [section, its] of home) { // the contents lead to the areas that show, and count what shows there
+        const entry = contents?.querySelector(`[data-part="${section.id}"]`);
+        if (!entry) continue;
+        const left = its.filter((it) => !it.hidden).length;
+        entry.hidden = !left;
+        entry.querySelector("span").textContent = `(${left})`;
+      }
       found.hidden = !narrowed;
       if (narrowed) {
         const again = Object.assign(document.createElement("button"), { type: "button", textContent: "Show all labs" });
