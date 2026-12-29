@@ -89,7 +89,6 @@ ${reads(read)}
 ${tool("link", "Copy a link to the lab as it stands", "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1")}
 ${tool("side", "Hide the settings (S)", "M4 5h16v14H4zM15 5v14", ' aria-pressed="false"')}
 ${tool("full", "Full screen (F)", "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5", ' aria-pressed="false"')}
-${styleButton}
 ${look}
 </div>`;
 /** Goes at the end of a lab's page. The page's own script says when its lab is there: page.js in each kit. */
@@ -126,7 +125,8 @@ ${links.length ? `<p>${links.map(([to, words]) => `<a href="${to}">${safe(words)
 
 /** The bottom of a lab's page that has a style sheet of its own: related labs and the row of kits. belowCss() is its sheet, and nothing else of css() is needed there. */
 export const below = ({ kit, name, card, links, read }) => `<div class="below" ${dress(kit)}>\n${read ? `${readMore(read)}\n` : ""}${related({ kit, name, card })}\n${foot({ kit, links })}\n</div>`;
-export const belowCss = () => `${file("pages.css").split("/* --- the bar")[0].split("*/")[1].replace(/^\.top.*$/m, "").trim()}\n${file("below.css")}\n${bare("academic.css")}`;
+const between = (text, from, to) => text.slice(text.indexOf(from), text.indexOf(to, text.indexOf(from)));
+export const belowCss = () => `${file("pages.css").split("/* --- the bar")[0].split("*/")[1].replace(/^\.top.*$/m, "").trim()}\n${between(file("pages.css"), "/* The menu behind the circle", "/* --- a front page")}\n${file("below.css")}\n${bare("academic.css")}`;
 /** For the head of such a page, before its own scripts, in a script: Modern or Academic as on the other pages. A lab that lets a visitor choose it keeps that under `name`
  *  in the browser's storage, where "plain" is Academic, and its script sets data-look on <html>. A change in the lab goes to the other pages. */
 export function share(name) {
@@ -148,10 +148,12 @@ export function share(name) {
 }
 
 const bare = (name) => file(name).replace(/\/\*[\s\S]*?\*\//g, "").replace(/\n+/g, "\n").trim();
+/** The menu behind the button `look`, which dressed() has already. A workbench with its own settings takes it alone: view.js says how. */
+export const viewScript = () => script("view.js");
 /**
- * For the head of every page, before its style sheets. Dark or light is what the visitor chose last on any page of any kit, and the device's until then, and the button `look` changes it.
- * Modern or Academic is chosen in the panel of a list, or with `styleButton`. All of it stands before anything is drawn, so that no page flashes. `keys` are the names that dark or light
- * is kept under, and the first one counts. Pictures hear of a change by the events qmkit-theme and physics-kits-look.
+ * For the head of every page, before its style sheets. A page is dark or light as the device says, or as the visitor chose on any page of any kit, and Modern or Academic. The button `look`
+ * opens a menu with both, which view.js has. All of it stands before anything is drawn, so that no page flashes. `keys` are the names that the colours are kept under, "system" for the
+ * device's, and the first one counts. Pictures hear of a change by the events qmkit-theme and physics-kits-look.
  */
 export const dressed = (...keys) => `<meta name="theme-color" content="#000000">
 <style>
@@ -174,10 +176,12 @@ ${bare("academic.css")}
   };
   const first = (known, ...all) => all.find((name) => known.includes(name));
 
-  // Dark or light, as the device says until the visitor chooses.
+  // Dark or light: as the device says, or as the visitor chose.
+  const COLOURS = ["system", "dark", "light"];
   const wear = () => {
     const was = root.dataset.theme;
-    const now = first(["dark", "light"], kept(keys[0]), chosen[keys[0]], device?.matches ? "light" : "dark");
+    const choice = root.dataset.colours = first(COLOURS, kept(keys[0]), chosen[keys[0]], "system");
+    const now = choice !== "system" ? choice : device?.matches ? "light" : "dark";
     if (was === now) return;
     root.dataset.theme = now;
     document.querySelector('meta[name="theme-color"]').content = now === "light" ? "#ffffff" : "#000000";
@@ -186,19 +190,10 @@ ${bare("academic.css")}
   // Modern or Academic. An address may say which, as in ?look=academic, and that is for this page alone.
   const LOOKS = ["modern", "academic"];
   let asked = /[?&]look=([a-z]+)/.exec(globalThis.location?.search)?.[1];
-  const dress = () => {
-    const academic = root.dataset.look === "academic";
-    for (const it of document.querySelectorAll('input[name="look"]')) it.checked = it.value === root.dataset.look;
-    for (const it of document.querySelectorAll("button.style")) {
-      it.textContent = academic ? "Modern" : "Academic";
-      it.title = academic ? "Show the pages in the modern style" : "Show the pages in a plain style";
-    }
-  };
   const style = () => {
     const was = root.dataset.look;
     root.dataset.look = first(LOOKS, asked, kept(LOOK), chosen[LOOK], "modern");
     if (was === root.dataset.look) return;
-    dress();
     if (was) dispatchEvent(new CustomEvent("physics-kits-look", { detail: root.dataset.look }));
   };
   const pick = (name) => {
@@ -213,29 +208,28 @@ ${bare("academic.css")}
   };
   wear();
   style();
-  document.addEventListener("DOMContentLoaded", dress); // the buttons come after this
-  document.addEventListener("click", ({ target }) => {
-    if (target.closest?.(".look")) {
-      keep(keys, root.dataset.theme === "light" ? "dark" : "light");
+  document.addEventListener("change", ({ target }) => {
+    if (target.name === "look" && LOOKS.includes(target.value)) pick(target.value);
+    else if (target.name === "colours" && COLOURS.includes(target.value)) {
+      keep(keys, target.value);
       wear();
-    } else if (target.closest?.("button.style")) pick(root.dataset.look === "academic" ? "modern" : "academic");
+    }
   });
-  document.addEventListener("change", ({ target }) => target.name === "look" && LOOKS.includes(target.value) && pick(target.value));
   // Either may change meanwhile: on the device, in another tab, or before the visitor comes back to this page.
   const see = () => { wear(); style(); };
   device?.addEventListener?.("change", wear);
   addEventListener("storage", see);
   addEventListener("pageshow", ({ persisted }) => persisted && see());
 }
-</script>`;
-export const look = `<button class="look" type="button" aria-label="Switch between dark and light" title="Switch between dark and light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></svg></button>`;
-export const styleButton = `<button class="style" type="button" title="Show the pages in a plain style">Academic</button>`;
+</script>
+${viewScript()}`;
+export const look = `<button class="look" type="button" aria-label="View: colours and style" title="View: colours and style" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></svg></button>`;
 
 /**
  * One button, and a panel with every choice there is, each a button to press: no menu in a menu. `rows` are `{ name, words, all: [[value, words, n]] }`, of which a visitor may press
  * several or none, and with `one` a single one, which is `one` to begin with. popup.js opens and closes it, and `words` is what is on the button.
  */
-export const popup = ({ rows, words = "Filters" }) => `<button class="open" type="button" aria-expanded="false" aria-controls="filters">${icon("M4 7h16M7 12h10M10 17h4")}<span>${safe(words).replace(/( and view)$/, `<span class="wide">$1</span>`)}</span><b hidden></b></button>
+export const popup = ({ rows, words = "Filters" }) => `<button class="open" type="button" aria-expanded="false" aria-controls="filters">${icon("M4 7h16M7 12h10M10 17h4")}<span>${safe(words).replace(/( and layout)$/, `<span class="wide">$1</span>`)}</span><b hidden></b></button>
 <div class="filters" id="filters" role="group" aria-label="${safe(words)}" hidden>
 ${rows.map(({ name, words: title, all, one }) => `<div class="row" role="${one ? "radiogroup" : "group"}" aria-labelledby="filters-${name}"><span class="which" id="filters-${name}">${safe(title)}</span><div class="its">
 ${all.map(([value, label, n]) => `<label><input type="${one ? "radio" : "checkbox"}" name="${name}" value="${value}"${one === value ? " checked" : ""}><span>${safe(label)}${n ? ` <small>${n}</small>` : ""}</span></label>`).join("\n")}
@@ -274,17 +268,16 @@ export function finder({ kit, names, links = [], look = "", dates = {} }) {
   return `<div class="head">
 ${few ? "" : `<form class="find" role="search" hidden>
 <input type="search" name="q" placeholder="Find a lab" aria-label="Find a lab" autocomplete="off" spellcheck="false">
-${popup({ words: "Filters and view", rows: [
+${popup({ words: "Filters and layout", rows: [
     { name: "area", words: "Area", all: byArea(kit, names).map(([area, its]) => [slug(area), area, its.length]) },
     { name: "level", words: "Level", all: levels },
     { name: "tag", words: "Kind", all: tags },
     { name: "group", words: "Arrange", one: "area", all: [["area", "By area"], ["level", "By level"], ["kind", "By kind"], ["name", "A to Z"], ...(names.some((name) => dates[name]) ? [["updated", "Last updated"]] : [])] },
     { name: "show", words: "Pictures", one: "medium", all: SIZES },
-    { name: "look", words: "Style", one: "modern", all: [["modern", "Modern"], ["academic", "Academic"]] },
   ] })}
 </form>`}
 <nav class="kinds" aria-label="${safe(kit)}">${links.map(([to, words]) => `<a class="link" href="${to}">${safe(words)}</a>`).join("\n")}</nav>
-${few ? `${styleButton}\n` : ""}${look}
+${look}
 </div>`;
 }
 
@@ -295,6 +288,7 @@ const day = (date) => new Date(date).toLocaleDateString("en-GB", { day: "numeric
  *  and `labels` what the kit alone knows of its labs, by name: a course that a link asks for, as in ?filter=course_QM1, and that no menu has. `dates` is what dates.mjs says of when each was last changed. */
 export const list = ({ kit, names, card, words = "", labels = {}, dates = {} }) => `<div class="labs" id="labs" data-show="medium">
 <p class="found" role="status" hidden></p>
+${names.length < FEW ? "" : `<nav class="contents" aria-label="Contents">\n<b>Contents</b>\n<ul>\n${byArea(kit, names).map(([area, its]) => `<li><a href="#${slug(area)}">${safe(area)}</a> (${its.length})</li>`).join("\n")}\n</ul>\n</nav>`}
 ${(names.length < FEW ? [["Labs", names, words]] : byArea(kit, names).map(([area, its]) => [area, its, areas[kit]?.[area]])).map(([title, its, line]) => `<section id="${title === "Labs" ? "all-labs" : slug(title)}" data-group>
 <h2>${safe(title)}</h2>
 ${line || !its.length ? `<p>${safe(line || "The first labs are on the way.")}</p>` : ""}

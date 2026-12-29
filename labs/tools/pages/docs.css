@@ -144,7 +144,7 @@ main > footer a { color: var(--soft); }
   .docbar { position: static; }
   html { scroll-padding-top: 12px; }
 }
-@media (max-width: 480px) { .docbar { column-gap: 8px; } .docbar .to { margin-right: auto; } .docbar .to:last-of-type { display: none; } .docbar .style { margin: 0; padding: 0 8px; } /* the code is at the bottom too */ .parts ul { columns: 1; } }
+@media (max-width: 480px) { .docbar { column-gap: 8px; } .docbar .to { margin-right: auto; } .docbar .to:last-of-type { display: none; } /* the code is at the bottom too */ .parts ul { columns: 1; } }
 @media print {
   .head, .menu, .parts, .next, footer, button { display: none; }
   .page { display: block; }

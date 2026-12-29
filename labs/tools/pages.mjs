@@ -12,8 +12,8 @@ import { still } from "../kit/still.js";
 import { themes } from "../kit/style.js";
 import { ahead } from "./ahead.mjs";
 import { fresh } from "./fresh.mjs";
-import { asked, button, fonts, sheet } from "./look.mjs";
-import { abstract, bar, barScript, checks, css as shared, dress, dressed, finder, foot, intro, introScript, list, listScript, proved, readMore, related } from "./pages/parts.mjs";
+import { asked, fonts, sheet } from "./look.mjs";
+import { abstract, bar, barScript, checks, css as shared, dress, dressed, finder, foot, intro, introScript, list, listScript, look, proved, readMore, related } from "./pages/parts.mjs";
 import { take } from "./pages/assets.mjs";
 import { changes } from "./pages/dates.mjs";
 import { proofs } from "./proofs.mjs";
@@ -51,7 +51,7 @@ ${fonts()}
 <body data-demo="${demo.name}">
 
 <a class="skip" href="#demo">Skip to the lab</a>
-${bar({ kit: "SRKit", home: "../../", read: reading(demo), look: button })}
+${bar({ kit: "SRKit", home: "../../", read: reading(demo), look })}
 
 <main id="demo" tabindex="-1">
 <section class="demo"></section>
@@ -106,7 +106,7 @@ export const FRONT = {
   head: () => `${dressed()}\n${fonts()}\n<link rel="stylesheet" href="lab/style.css">`,
   abstract: () => safe(abstract("SRKit", demos.length)),
   checks: () => checks("SRKit"),
-  finder: () => finder({ kit: "SRKit", names, links: [["#library", "The library"], ["docs/index.html", "Documentation"]], look: button, dates }),
+  finder: () => finder({ kit: "SRKit", names, links: [["#library", "The library"], ["docs/index.html", "Documentation"]], look, dates }),
   intro: () => intro({
     film: "media/intro-960.mp4", still: "media/intro-960.webp", more: { to: "media/intro.html", words: "Play with it", at: true },
     label: "Two clocks to a neutron star, 34 seconds, without sound. Two ships carry light clocks past each other. One then speeds up and slows down at one g on its way to SGR 1806−20, while the clocks of the Earth, the ship and the other ship are compared.",

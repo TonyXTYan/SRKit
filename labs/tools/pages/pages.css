@@ -87,10 +87,20 @@
 }
 @media (pointer: coarse) { #intro .over :is(button, a) { min-height: 44px; } }
 
-/* The button for the other style of the page, Academic or Modern. */
-button.style { flex: none; min-height: 32px; margin: 0 4px; padding: 0 10px; font: 14px/1 var(--sans, sans-serif); color: var(--soft); background: none; border: 1px solid var(--line); border-radius: var(--corner, 6px); align-self: center; }
-button.style:hover { color: var(--ink); border-color: var(--soft); }
-@media (max-width: 700px) { .labbar:not(.docbar) button.style { display: none; } } /* no room there, and any other page of the kit has it */
+/* The menu behind the circle: colours and style. */
+.view { position: fixed; z-index: 9; padding: 14px 16px 4px; font: 15px/1.4 var(--sans, sans-serif); color: var(--ink); background: var(--paper); border: 1px solid var(--edge); border-radius: var(--corner); box-shadow: 0 12px 32px rgb(0 0 0 / 0.35); }
+.view[hidden] { display: none; }
+.view .row { display: grid; grid-template-columns: 70px auto; margin: 0 0 12px; }
+.view .which { align-self: center; color: var(--soft); font-size: 14px; }
+.view .its { display: flex; }
+.view label { position: relative; }
+.view input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.view label span { display: flex; align-items: center; min-height: 34px; padding: 0 13px; font-size: 14px; white-space: nowrap; border: 1px solid var(--line); margin-left: -1px; }
+.view label:first-child span { border-radius: var(--corner) 0 0 var(--corner); }
+.view label:last-child span { border-radius: 0 var(--corner) var(--corner) 0; }
+.view :checked + span { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+.view :focus-visible + span { outline: 2px solid var(--strong, var(--ink)); outline-offset: 2px; }
+@media (pointer: coarse) { .view label span { min-height: 44px; } }
 
 /* --- a front page: search and filters --- */
 .find { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 0 6px var(--gutter); }
@@ -141,6 +151,7 @@ button.style:hover { color: var(--ink); border-color: var(--soft); }
 }
 
 /* --- the list of labs --- */
+.contents { display: none; } /* for Academic, which has them at the left */
 .labs [hidden] { display: none; }
 .labs section { padding: 36px 0 20px; }
 .labs section:first-of-type { padding-top: 28px; }

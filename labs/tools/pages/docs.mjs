@@ -8,7 +8,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { base, css, dress, dressed, foot, look, slug, styleButton } from "./parts.mjs";
+import { base, css, dress, dressed, foot, look, slug } from "./parts.mjs";
 
 const file = (name) => readFileSync(new URL(name, import.meta.url), "utf8");
 const safe = (text) => String(text).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -29,7 +29,7 @@ export function docsCss() {
     `:root, [data-theme="dark"] { ${MORE.dark} }`, `[data-theme="light"] { ${MORE.light} }`,
     between(pages, "[data-kit]", ".top h1"),
     between(pages, "/* --- the bar over a lab", "/* --- the short film"),
-    between(pages, "/* The button for the other style", "/* --- a front page: search"),
+    between(pages, "/* The menu behind the circle", "/* --- a front page: search"),
     between(pages, ".kits {", "/* A still that comes"),
     file("docs.css"),
     `/* On paper there is one style, whatever the screen shows. */\n@media print { :root, [data-theme] {${light}${MORE.light} } .kits { display: none; } }\n`,
@@ -42,7 +42,6 @@ export const docBar = ({ kit, up = "", code, look: button = look }) => `<header 
 <a class="all" href="${up}../" aria-label="All ${safe(kit)} labs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span><i>All </i>${safe(kit)}<i> labs</i></span></a>
 <a class="to" href="${up || "./"}">Documentation</a>
 <a class="to" href="${code}">GitHub</a>
-${styleButton}
 ${button}
 </header>`;
 

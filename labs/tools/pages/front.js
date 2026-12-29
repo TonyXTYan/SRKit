@@ -9,6 +9,7 @@
     const all = [...list.querySelectorAll("[data-name]")];
     const home = new Map([...list.querySelectorAll("[data-group]")].map((it) => [it, [...it.querySelectorAll("[data-name]")]]));
     const found = list.querySelector(".found");
+    const contents = list.querySelector(".contents");
     const { q, group, show } = form.elements;
     const boxes = [...form.querySelectorAll("[type=checkbox]")];
     const KEEP = "labs-list";
@@ -62,6 +63,7 @@
       const next = few ? `few ${group.value}` : group.value;
       if (next === stands) return;
       stands = next;
+      if (contents) contents.hidden = stands !== "area"; // they lead to the areas
       parts.replaceChildren();
       for (const [section, its] of home) {
         section.hidden = stands !== "area";
