@@ -20,6 +20,10 @@ Contains information from the SIMBAD database, operated at CDS, Strasbourg, Fran
 
 The `media/sr-*` videos and posters show the sky at one gravity, the twin paradox and the apparent turn of a passing cube. The renderer lives in `tools/clips/` on the source branches.
 
+## `thumbs/`
+
+The pictures of the labs on the [page of all kits](https://tonyxtyan.github.io/PhysicsKits/), which takes them from here at the commit in `assets-only.lock` on `main`. Each lab has a picture and a clip for dark and for light: `LAB-dark.webp`, `LAB-dark.mp4`, `LAB-light.webp` and `LAB-light.mp4`, drawn by the lab itself, frame by frame. Each is 480 by 300 pixels, and its clip, where it has one, is 640 by 400 at 30 frames a second, with no sound. A picture may be larger, 8 by 5: that page makes its own smaller one. SRKit's own site doesn't use them: its front page runs the labs.
+
 ## `screenshots/labs/`
 
 The labs as they were on 26 December 2026, at commit [`5b88cba`](https://github.com/TonyXTYan/SRKit/commit/5b88cba5e0715828d0ae66110897592c93294cc8), in Chromium. Each is 1280 by 860 pixels, but for the front page and the phone.
