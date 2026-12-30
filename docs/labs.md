@@ -625,6 +625,8 @@ From code, as modules:
 
 The labs are laid out as [QMKit's](https://github.com/TonyXTYan/QMKit), whose kit runs them: [its guide](https://github.com/TonyXTYan/QMKit/blob/main/docs/demos.md) says what a lab's file holds.
 `labs/tools/from_qmkit.mjs` says which version of QMKit that is and what was changed. A lab is one file in `labs/`, with a line in `labs/all.js`, a part on this page, and tests of its numbers in `labs/tests/`.
+Its title, area, level, tags and related labs go under `labs` in `kit.json`, at the top of the repository. The [page of all kits](https://tonyxtyan.github.io/PhysicsKits/) takes them from there too, once a night, or at once with **Run workflow** under Actions, Pages, in [PhysicsKits](https://github.com/TonyXTYan/PhysicsKits).
+Its picture for that page is in `thumbs/` on the branch `assets-only`: `LAB-dark.webp` and `LAB-light.webp`, 8 by 5, and a clip of the same names in `.mp4` if there is one ([the steps](https://github.com/TonyXTYan/SRKit/blob/main/site/README.md#to-change-one)). Without one, the lab stands there with no picture.
 Labs with `about: "gravity"` have a part of the grid of their own, `labs/parts/gravity.js` for their rays and `labs/parts/trust.js` to say how far they go.
 Three layers stay apart: the physics is SRKit's and comes from `labs/srkit.js`, the simulation gives plain data for a time, and the pictures know only that data.
 

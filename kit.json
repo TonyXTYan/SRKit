@@ -1,0 +1,61 @@
+{
+ "_": "What SRKit says about itself: its own pages and https://tonyxtyan.github.io/PhysicsKits/ are made from it. What each key means is in the README of labs/tools/pages/.",
+ "name": "SRKit",
+ "line": "Journeys, clocks and signals near the speed of light, from exact formulas.",
+ "can": "SRKit works out journeys, clocks and signals near the speed of light, from exact formulas. It says how much a traveller ages, what each observer measures and sees, and whether a signal arrives in time, even in an expanding universe. Gravity can be added as a correction.",
+ "use": "Try it in {labs} that run in your browser, or use the library in Rust, JavaScript or Python.",
+ "docs": "docs/",
+ "checks": [
+  {"n": 535, "what": "theorems proved in Lean", "of": "behind 332 of 347 functions", "at": "blob/main/lean/README.md"},
+  {"n": 179, "what": "identities checked in SymPy", "at": "blob/main/oracle/cas/README.md"},
+  {"n": 6, "what": "checks repeated in Wolfram", "at": "blob/main/oracle/cas/README.md"}
+ ],
+ "featured": ["twins", "flyby", "sky", "jets"],
+ "pictures": {"*": "thumbs/*"},
+ "areas": {
+  "Time and clocks": "Moving clocks, and who ends up younger.",
+  "Length and simultaneity": "How long a thing is, and what happens at the same time, depends on who measures.",
+  "Speeds and collisions": "However you add speeds, the total stays below the speed of light.",
+  "What one sees": "Light takes its time, so seeing is not measuring.",
+  "Acceleration and rotation": "Engines that stay on, and rings that turn.",
+  "Gravity": "Here gravity is a correction to special relativity, not general relativity: space stays flat, and gravity is a force. Each lab says how far that can be trusted, nearly all with the exact answer beside it."
+ },
+ "labs": {
+  "twins": {"title": "Twin paradox", "area": "Time and clocks", "level": "intro", "tags": ["educational"], "related": ["clock", "horizon", "orbiter", "QMKit/reference-frames"]},
+  "clock": {"title": "The light clock", "area": "Time and clocks", "level": "intro", "tags": ["educational"], "related": ["twins", "muons", "train"]},
+  "muons": {"title": "Muons that reach the ground", "area": "Time and clocks", "level": "intro", "tags": ["educational"], "related": ["clock", "barn", "twins"]},
+  "barn": {"title": "The pole in the barn", "area": "Length and simultaneity", "level": "intro", "tags": ["educational"], "related": ["train", "bell", "clock"]},
+  "train": {"title": "Lightning and the train", "area": "Length and simultaneity", "level": "intro", "tags": ["educational"], "related": ["diagram", "barn", "clock"]},
+  "diagram": {"title": "Whose now is it?", "area": "Length and simultaneity", "level": "first course", "tags": ["educational"], "related": ["train", "twins", "QMKit/quantum-field"]},
+  "bell": {"title": "Bell's spaceships", "area": "Length and simultaneity", "level": "first course", "tags": ["educational"], "related": ["barn", "horizon", "twins"]},
+  "speeds": {"title": "Adding speeds", "area": "Speeds and collisions", "level": "intro", "tags": ["educational"], "related": ["turn", "jets", "billiards"]},
+  "turn": {"title": "Turned without turning", "area": "Speeds and collisions", "level": "second course", "tags": ["educational"], "related": ["speeds", "QMKit/bloch"]},
+  "billiards": {"title": "Billiards near the speed of light", "area": "Speeds and collisions", "level": "first course", "tags": ["educational"], "related": ["speeds", "QMKit/pool", "QMKit/noether"]},
+  "flyby": {"title": "A die at nearly the speed of light", "area": "What one sees", "level": "first course", "tags": ["educational"], "related": ["barn", "sky", "jets"]},
+  "sky": {"title": "The sky at nearly the speed of light", "area": "What one sees", "level": "first course", "tags": ["educational"], "related": ["flyby", "lens", "QMKit/starlight"]},
+  "jets": {"title": "Faster than light, to look at", "area": "What one sees", "level": "first course", "tags": ["educational"], "related": ["speeds", "sky", "hail"]},
+  "hail": {"title": "Hail a ship with light", "area": "What one sees", "level": "intro", "tags": ["game"], "related": ["jets", "radar", "diagram"]},
+  "horizon": {"title": "Out of light's reach", "area": "Acceleration and rotation", "level": "first course", "tags": ["educational"], "related": ["bell", "twins", "GRKit/orbits"]},
+  "ring": {"title": "Light round a spinning ring", "area": "Acceleration and rotation", "level": "second course", "tags": ["educational"], "related": ["train", "orbiter", "QMKit/interferometer", "QMKit/aharonov-bohm"]},
+  "bend": {"title": "Starlight past a star", "area": "Gravity", "level": "first course", "tags": ["educational"], "related": ["lens", "radar", "GRKit/lens"]},
+  "lens": {"title": "A star that bends light", "area": "Gravity", "level": "first course", "tags": ["educational"], "related": ["bend", "sky", "GRKit/lens"]},
+  "radar": {"title": "The late radar echo", "area": "Gravity", "level": "first course", "tags": ["educational"], "related": ["bend", "orbiter", "GRKit/lens"]},
+  "orbiter": {"title": "The clock in orbit", "area": "Gravity", "level": "intro", "tags": ["educational"], "related": ["clock", "radar", "GRKit/orbits", "QMKit/reference-frames"]},
+  "orbit": {"title": "The orbit that never closes", "area": "Gravity", "level": "first course", "tags": ["educational"], "related": ["laplace", "bend", "GRKit/orbits"]},
+  "laplace": {"title": "Pulled to where it was", "area": "Gravity", "level": "second course", "tags": ["educational"], "related": ["orbit", "GRKit/merger", "GRKit/message"]}
+ },
+ "elsewhere": {
+  "GRKit/lens": "A black hole lens",
+  "GRKit/merger": "Two black holes merge",
+  "GRKit/message": "Draw a gravitational wave",
+  "GRKit/orbits": "Black hole orbits",
+  "QMKit/aharonov-bohm": "Aharonov–Bohm effect",
+  "QMKit/bloch": "Bloch sphere",
+  "QMKit/interferometer": "Close the interferometer",
+  "QMKit/noether": "Noether's lab",
+  "QMKit/pool": "Quantum pool",
+  "QMKit/quantum-field": "A quantum field",
+  "QMKit/reference-frames": "Reference frames",
+  "QMKit/starlight": "Name that star"
+ }
+}

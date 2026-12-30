@@ -2,24 +2,27 @@
 // the related labs, and the row of kits at the bottom. README.md says how a kit takes them. Nothing here knows how a lab works.
 
 import { readFileSync } from "node:fs";
+import { LEVELS, TAGS, apart, kits, own } from "./kit.mjs";
+
+export { LEVELS, TAGS, kits };
 
 const file = (name) => readFileSync(new URL(name, import.meta.url), "utf8");
-export const kits = JSON.parse(file("kits.json"));
-const { areas, labs } = JSON.parse(file("labs.json"));
+/** What each kit says about itself, by its name: its kit.json. In a kit that is its own alone, and the page of all kits puts the others here. */
+export const said = own ? { [own.name]: own } : {};
 /** The typeface of the headings, for a page that has it from nowhere else. A Mac has it already. */
 export const fonts = () => `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,500;1,400&amp;display=swap">`;
 export const HUB = "https://tonyxtyan.github.io/PhysicsKits/";
-/** What a kit can do, in kits.json: `can` opens its front page, its page's description and its README, and `use` says how to get at it, with `n` labs. A kit that has none yet
- *  has `soon` instead, which goes from kits.json once it has. */
+/** What a kit can do, in its kit.json: `can` opens its front page, its page's description and its README, and `use` says how to get at it, with `n` labs. A kit that has none yet
+ *  has `soon` instead, which goes from there once it has. */
 export const abstract = (name, n) => {
-  const { can, use, soon } = kits.find((kit) => kit.name === name);
+  const { can, use, soon } = said[name];
   return `${can} ${n || !soon ? use.replace("{labs} that run", n === 1 ? "1 lab that runs" : `${n} labs that run`) : soon}`;
 };
 
-/** What checks the kit besides its tests, as numbers that each lead to the place where they can be seen: `checks` in kits.json. Lean proves a theorem, and SymPy and the Wolfram
+/** What checks the kit besides its tests, as numbers that each lead to the place where they can be seen: `checks` in its kit.json. Lean proves a theorem, and SymPy and the Wolfram
  *  Language work a formula out again. A kit with none has nothing here. take.mjs holds the number of theorems against the kit's own lean/. */
 export const checks = (name) => {
-  const { code, checks: its = [] } = kits.find((kit) => kit.name === name);
+  const { code } = kits.find((kit) => kit.name === name), { checks: its = [] } = said[name] ?? {};
   return its.length ? `<ul class="checks" aria-label="How ${name} is checked">\n${its.map(({ n, what, of, at }) => `<li><a href="${code}/${at}"><b>${n.toLocaleString("en-GB")}</b> <span>${safe(what)}${of ? `, ${safe(of)}` : ""}</span></a></li>`).join("\n")}\n</ul>` : "";
 };
 
@@ -28,21 +31,19 @@ const safe = (text) => String(text).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(
 export const slug = (words) => words.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const script = (name) => `<script>\n${file(name).trim()}\n</script>`;
 
-export const LEVELS = ["intro", "first course", "second course", "advanced"];
-/** Tags as an address has them, with the words that a visitor reads. */
-export const TAGS = { educational: "Educational", game: "Games", sandbox: "Sandboxes", research: "Research", utility: "Utilities", webxr: "For a headset", physics: "Used in physics" };
 const LEVEL_WORDS = { intro: "Introduction", "first course": "First course", "second course": "Second course", advanced: "Advanced" };
 
-/** What is known of a lab. One that isn't in labs.json yet still has its page and its card, under "More labs". */
-export const about = (kit, name) => labs[kit]?.[name] ?? { title: name, area: "More labs", level: "", tags: [], related: [] };
-export const known = (kit) => Object.keys(labs[kit] ?? {});
+/** What is known of a lab. One that isn't in kit.json yet still has its page and its card, under "More labs". */
+export const about = (kit, name) => said[kit]?.labs[name] ?? { title: name, area: "More labs", level: "", tags: [], related: [] };
+export const known = (kit) => Object.keys(said[kit]?.labs ?? {});
 
-/** Where a kit is to be found: its site, or its code while it has no lab, and so no site either. */
-export const home = (kit) => (known(kit.name).length ? kit.site : kit.code);
+/** Where a kit is to be found: its site, or its code while it has none. */
+export const home = (kit) => kit.site ?? kit.code;
 
 /** The whole address of a lab of any kit. */
 export const address = (kit, name) => {
   const { site, lab } = kits.find((it) => it.name === kit);
+  if (!site) throw new Error(`${kit} has no site yet, so nothing can lead to its lab ${name}`);
   return site + (name.startsWith("xr/") ? `${name}/` : lab.replaceAll("*", name));
 };
 
@@ -82,15 +83,33 @@ ${links.length ? `<dt>Use it</dt><dd>${links.map(([to, words]) => `<a href="${to
 </section>`;
 
 /** The bar over a lab: one way back, to all labs of the kit, and what a visitor can do with the page. `read` is for reads(), and `look` is the kit's button for dark and light. */
-export const bar = ({ kit, home, read, look = "" }) => `<div class="head labbar">
+export const bar = ({ kit, home, read, look = "", own = "" }) => `<div class="head labbar">
 <a class="all" href="${home}" aria-label="All ${safe(kit)} labs">${icon("M15 5l-7 7 7 7")}<span><i>All </i>${safe(kit)}<i> labs</i></span></a>
 <span class="told" role="status"></span>
 ${reads(read)}
-${tool("link", "Copy a link to the lab as it stands", "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1")}
+${own && `<div class="own" role="group" aria-label="More for this lab">${own}</div>\n`}${tool("link", "Copy a link to the lab as it stands", "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1")}
 ${tool("side", "Hide the settings (S)", "M4 5h16v14H4zM15 5v14", ' aria-pressed="false"')}
 ${tool("full", "Full screen (F)", "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5", ' aria-pressed="false"')}
 ${look}
 </div>`;
+/**
+ * The same bar over a workbench, a lab whose page has a style sheet and buttons of its own. `page` is its HTML, whose first `<header>` this takes the place of, and `own` are the buttons
+ * in there that go into the bar: `[id, word, title]`, where a button without an id goes by its data-open, or anything else as HTML. `id` is what the page's script calls the way back.
+ * lab.js says how the page's own script joins in, and belowCss() has the style.
+ */
+export function over({ page, kit, home, read, look = "", own = [], id = "all" }) {
+  const [head] = /<header\b[\s\S]*?<\/header>/.exec(page) ?? [];
+  if (!head) throw new Error("the page has no header for the bar");
+  const word = (it) => {
+    if (typeof it === "string") return it;
+    const [name, words, title] = it;
+    const [, tag, its] = new RegExp(`<(button|a)\\b([^>]*\\b(?:id|data-open)="${name}"[^>]*)>[\\s\\S]*?</\\1>`).exec(head) ?? [];
+    if (!tag) throw new Error(`the page has no ${name} for the bar`);
+    return `<${tag}${its.replace(/\s(?:class|title|aria-label)="[^"]*"/g, "")} class="tool word"${title ? ` title="${safe(title)}"` : ""}>${safe(words)}</${tag}>`;
+  };
+  return page.replace(head, () => `<header id="lab-bar" ${dress(kit)}>\n${bar({ kit, home, read, look, own: own.map(word).join("\n") })
+    .replace('class="all"', `class="all" id="${id}"`)}\n</header>\n${barScript()}`);
+}
 /** Goes at the end of a lab's page. The page's own script says when its lab is there: page.js in each kit. */
 export const barScript = () => script("lab.js");
 
@@ -99,9 +118,9 @@ export function related({ kit, name, card = () => "" }) {
   const own = [];
   const others = [];
   for (const it of about(kit, name).related) {
-    const [there, lab] = /^(\w+Kit)\/(.+)$/.exec(it)?.slice(1) ?? [kit, it];
+    const [there, lab] = apart(it, kit);
     if (there === kit) own.push(lab);
-    else others.push(`<li><a href="${address(there, lab)}">${safe(about(there, lab).title)}</a> <span>${there}</span></li>`);
+    else others.push(`<li><a href="${address(there, lab)}">${safe(said[kit].elsewhere[it])}</a> <span>${there}</span></li>`);
   }
   const cards = own.map(card).filter(Boolean); // a site may be built without some of them
   if (!cards.length && !others.length) return "";
@@ -123,10 +142,12 @@ ${kits.map((k) => `<li>${k.name === kit ? `<b aria-current="true">${k.name}</b>`
 ${links.length ? `<p>${links.map(([to, words]) => `<a href="${to}">${safe(words)}</a>`).join("\n")}</p>` : ""}
 </footer>`;
 
-/** The bottom of a lab's page that has a style sheet of its own: related labs and the row of kits. belowCss() is its sheet, and nothing else of css() is needed there. */
+/** The bottom of a lab's page that has a style sheet of its own: related labs and the row of kits. belowCss() is its sheet, with that of the bar, and nothing else of css() is needed there. */
 export const below = ({ kit, name, card, links, read }) => `<div class="below" ${dress(kit)}>\n${read ? `${readMore(read)}\n` : ""}${related({ kit, name, card })}\n${foot({ kit, links })}\n</div>`;
 const between = (text, from, to) => text.slice(text.indexOf(from), text.indexOf(to, text.indexOf(from)));
-export const belowCss = () => `${file("pages.css").split("/* --- the bar")[0].split("*/")[1].replace(/^\.top.*$/m, "").trim()}\n${between(file("pages.css"), "/* The menu behind the circle", "/* --- a front page")}\n${file("below.css")}\n${bare("academic.css")}`;
+/** What is in the bar over a lab, for such a page. Its own rules for buttons and links have no say in there. */
+const overCss = () => between(file("pages.css"), "/* --- the bar", "/* Where to read more").replace(/^( *(?:@media[^{]*\{ )?)(\.[^{]+)(?= \{)/gm, (_, before, all) => before + all.split(", ").map((it) => `#lab-bar ${it}`).join(", "));
+export const belowCss = () => `${file("pages.css").split("/* --- the bar")[0].split("*/")[1].replace(/^\.top.*$/m, "").trim()}\n${between(file("pages.css"), "/* The menu behind the circle", "/* --- a front page")}\n${file("below.css")}\n${overCss()}\n${bare("academic.css")}`;
 /** For the head of such a page, before its own scripts, in a script: Modern or Academic as on the other pages. A lab that lets a visitor choose it keeps that under `name`
  *  in the browser's storage, where "plain" is Academic, and its script sets data-look on <html>. A change in the lab goes to the other pages. */
 export function share(name) {
@@ -252,7 +273,7 @@ const SIZES = [["list", "List"], ["small", "Small"], ["medium", "Medium"], ["lar
 /** Labs fewer than this stand together under one heading, and need no search. */
 const FEW = 10;
 const byArea = (kit, names) => {
-  const order = [...Object.keys(areas[kit] ?? {}), "More labs"];
+  const order = [...Object.keys(said[kit]?.areas ?? {}), "More labs"];
   return order.map((area) => [area, names.filter((name) => about(kit, name).area === area)]).filter(([, its]) => its.length);
 };
 
@@ -288,7 +309,7 @@ const day = (date) => new Date(date).toLocaleDateString("en-GB", { day: "numeric
  *  and `labels` what the kit alone knows of its labs, by name: a course that a link asks for, as in ?filter=course_QM1, and that no menu has. `dates` is what dates.mjs says of when each was last changed. */
 export const list = ({ kit, names, card, words = "", labels = {}, dates = {} }) => `<div class="labs" id="labs" data-show="medium">
 <p class="found" role="status" hidden></p>
-${(names.length < FEW ? [["Labs", names, words]] : byArea(kit, names).map(([area, its]) => [area, its, areas[kit]?.[area]])).map(([title, its, line]) => `<section id="${title === "Labs" ? "all-labs" : slug(title)}" data-group>
+${(names.length < FEW ? [["Labs", names, words]] : byArea(kit, names).map(([area, its]) => [area, its, said[kit]?.areas[area]])).map(([title, its, line]) => `<section id="${title === "Labs" ? "all-labs" : slug(title)}" data-group>
 <h2>${safe(title)}</h2>
 ${line || !its.length ? `<p>${safe(line || "The first labs are on the way.")}</p>` : ""}
 ${its.length ? `<ul class="grid">

@@ -19,8 +19,8 @@ page for each lab, and nothing dresses it up again after it has loaded.
 | `view.js` | The menu behind the circle: colours and style |
 | `front.js` | Search, filters, order and size of the pictures, all of it in the address |
 | `lab.js` | The buttons of the bar: a link to the lab as it stands, hiding the settings, full screen |
-| `kits.json` | The kits: what each can do, how to get at it, and in `checks` the numbers of what Lean, SymPy and the Wolfram Language check, each with the page that shows it. A number is only what has run or is committed. `take.mjs` refuses more theorems than the kit's `lean/` has |
-| `labs.json` | Area, level, tags and related labs for every lab, from [LABS.md](https://github.com/TonyXTYan/TonyXTYan.github.io/blob/labs-shared/LABS.md), and for EMKit and ThermoKit as proposed on 29 December 2026 |
+| `kits.json` | The kits: the name of each, its subject, its code, and its `site` once it has one. Until then every page leads to its code |
+| `kit.mjs` | Reads what the kit says about itself, its `kit.json`, and says in words what is wrong with one |
 | `take.mjs` | Takes these files into a kit at one commit, and checks them there |
 
 ## In a kit
@@ -30,8 +30,35 @@ node take.mjs CHECKOUT COMMIT   # in the kit's copy of this folder: writes the f
 node take.mjs --check           # in the kit's own checks
 ```
 
+A copy from before 30 December 2026 still has `labs.json`, and its `take.mjs` can't take a commit without one. Put `take.mjs`, `kit.mjs` and `kits.json` of the new commit there first, and a
+`kit.json` at the top of the kit with what `labs.json` and `kits.json` had about it, and then run the new `take.mjs`.
+
 A page has `data-kit="QMKit"` on `<html>`, and `pages.css` after the kit's sheet. Its lab sends `lab-ready` to the window once it is there, with `link()` in `detail`, which
-gives the lab's settings as they stand in an address. A lab that `labs.json` doesn't have still gets its page and its card, under "More labs".
+gives the lab's settings as they stand in an address. A lab that `kit.json` doesn't have still gets its page and its card, under "More labs", and the kit's tests say that it is missing.
+
+## What a kit says about itself
+
+`kit.json`, at the top of each kit, is the one place where its words, its numbers and its labs are described. Its own pages are made from it, and so is the
+[page of all kits](https://tonyxtyan.github.io/PhysicsKits/), which reads the `kit.json` on each kit's `main` whenever it is built. So a lab is added in its kit, and nothing changes
+here or in PhysicsKits.
+
+| Key | What it says |
+| --- | --- |
+| `name`, `line` | The kit, and a line about it for the page of all kits |
+| `can`, `use`, `soon` | What `abstract` puts at the top of its front page. `can` also opens its README. `soon` is for a kit with no lab yet |
+| `docs` | Its documentation: a page of its site, or of its repository |
+| `checks` | The numbers of what Lean, SymPy and the Wolfram Language check, each with the page on `main` that shows it. A number is only what has run or is committed. `take.mjs --check` refuses more theorems than the kit's `lean/` has |
+| `featured` | Up to four labs for its row on the page of all kits. Without it, the first four |
+| `pictures` | Where the pictures of the labs are, as in `{ "*": "thumbs/*" }`, where `*` is the lab: `thumbs/NAME.webp`, or `NAME-dark.webp` and `NAME-light.webp` for a lab that looks different in the two, and a clip of the same name in `.mp4` where there is one. They are on the kit's branch `assets-only`, at the commit in `assets-only.lock`, or else on its `main`. They are 8 by 5, and the page of all kits makes smaller ones of its own from any that are wider than 640 pixels |
+| `areas` | The parts of its list of labs, in their order, each with a line |
+| `labs` | Each lab by the name in its address, with its `title`, `area`, `level`, `tags` and `related` labs. The `title` is the one that the lab has in its own code: the kit's tests fail if they differ. A lab of another kit has that in front: `SRKit/twins` |
+| `elsewhere` | The titles of the labs of other kits that `related` leads to |
+
+`node take.mjs --check` says what is wrong with it, and so do the kit's own tests.
+
+The bar over a lab is `bar()` on every page: the way back, Documentation and Lean, then the tools, which copy a link, hide the settings and fill the screen, then the circle. A lab that is a
+workbench, with a page and style sheet of its own, gets the same bar from `over()` in place of its own header, and its style from `belowCss()`. What only that lab has, a guide or scenes say, stands
+as words before the tools, and on a narrow screen in a row under the bar. Its script sends `lab-ready` with `url()`, `side()` and `keys`: `lab.js` says what they are.
 
 ## Dark or light
 

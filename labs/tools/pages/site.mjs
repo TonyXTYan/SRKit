@@ -2,7 +2,7 @@
 //
 //     write({ kit, root, out, links, film, code })
 //
-// A lab is a folder of the kit, labs/<name>/, and an entry of the same name in labs.json, which has its title, area, level, tags and related labs. The folder has
+// A lab is a folder of the kit, labs/<name>/, and an entry of the same name in the kit's kit.json, which has its title, area, level, tags and related labs. The folder has
 //
 //     lab.json       { "line": what a visitor can do there, in one sentence,
 //                      "docs": [a file of the kit, a heading in it as an address has it or "", the words for the link],
@@ -22,7 +22,7 @@ import { about, abstract, bar, barScript, base, checks, css, dress, dressed, fin
 
 const safe = (text) => String(text).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
-/** The labs that the kit has, in the order of labs.json, and then those that it doesn't have yet. */
+/** The labs that the kit has, in the order of kit.json, and then those that it doesn't have yet. */
 export const labsOf = (kit, root) => {
   const at = join(root, "labs");
   const all = existsSync(at) ? readdirSync(at, { withFileTypes: true }).filter((it) => it.isDirectory()).map((it) => it.name) : [];
@@ -32,8 +32,8 @@ export const labsOf = (kit, root) => {
 export function wrong(kit, root) {
   const all = labsOf(kit, root);
   return [
-    ...all.filter((name) => !known(kit).includes(name)).map((name) => `labs/${name}/ has no entry in labs.json, which is changed on the branch labs-shared of TonyXTYan.github.io`),
-    ...known(kit).filter((name) => !all.includes(name)).map((name) => `labs.json has ${name}, and there is no labs/${name}/`),
+    ...all.filter((name) => !known(kit).includes(name)).map((name) => `labs/${name}/ has no entry in kit.json`),
+    ...known(kit).filter((name) => !all.includes(name)).map((name) => `kit.json has ${name}, and there is no labs/${name}/`),
     ...all.flatMap((name) => ["lab.json", "lab.html", "lab.js"].filter((file) => !existsSync(join(root, "labs", name, file))).map((file) => `labs/${name}/${file} is missing`)),
     ...all.filter((name) => !picture(root, name)).map((name) => `labs/${name}/ has no picture.svg or picture.webp`),
   ];
@@ -63,7 +63,7 @@ ${fonts()}
 <link rel="stylesheet" href="${up}pages.css">
 </head>`;
 
-/** `links` are the kit's own, [address, words], `film` is what intro() takes, and `code` is the address of the kit's files, up to and with blob/main/. */
+/** `links` are the kit's own, [address, words], of which the first, its documentation, is in the bar too, `film` is what intro() takes, and `code` is the address of the kit's files, up to and with blob/main/. */
 export function write({ kit, root, out, links = [], film, code }) {
   const names = labsOf(kit, root);
   const its = Object.fromEntries(names.map((name) => [name, JSON.parse(readFileSync(join(root, "labs", name, "lab.json"), "utf8"))]));
@@ -82,7 +82,7 @@ export function write({ kit, root, out, links = [], film, code }) {
 ${checks(kit)}
 ${film ? intro(film) : ""}
 </header>
-${finder({ kit, names, links, look, dates })}
+${finder({ kit, names, links: links.slice(0, 1), look, dates })}
 <main>
 ${list({ kit, names, card: card(""), dates })}
 </main>
