@@ -55,12 +55,24 @@ near = lambda v, s: [(x, s) for x in v]                                       # 
 @group
 def clock(n):
     """The exact clock: whole numbers, no tolerance. On the light cone, a tick either side, and far beyond 128 bits."""
+    # Count on the exact model. For the nine-division example and the
+    # largest squared displacement, check both sides of the first Rust tick.
+    for x, rate in [([0, 0, 0], 1), ([-2**127, 2**64, 0], 1), ([-2**127] * 3, 10**12)]:
+        v = M.normSq(*x) * rate * rate
+        count = M.sqrtQuotients(v)
+        assert count <= 9 and (count == 0) == (v == 0)
+        if x[1] == 2**64:
+            assert count == 9 and M.isqrtCeil(v) == 2**127 + 1
+        first = M.lightTicks(299792458, rate, *x)
+        for dt in {max(0, first - 1), first}:
+            ask("clock", [rate, 1, dt, *x], [M.compareClock(299792458, rate, dt, *x), first])
     for i in range(8 * n):
         rate, g = 10 ** rng.randint(0, 12), 10 ** rng.randint(0, 6)
         x = [rng.randint(-2 ** b, 2 ** b) for b in (rng.randint(1, 126) for _ in range(3))]
         if i % 4 == 0:                                                        # on a tick, and one step off it
             rate = g = 10 ** rng.randint(0, 6)
             x = [299792458 * rng.randint(1, 2 ** rng.randint(1, 90)), rng.randint(0, 1), 0]
+        assert M.sqrtQuotients(M.normSq(*x) * rate * rate) <= 9
         first = M.lightTicks(299792458 * g, rate, *x)
         for dt in {first, first + 1, max(first - 1, 0), rng.randint(0, 2 ** rng.randint(1, 180))}:
             ask("clock", [rate, g, dt, *x], [M.compareClock(299792458 * g, rate, dt, *x), first])
