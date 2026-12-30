@@ -1,5 +1,6 @@
 import SRKitChecks.ArrivalTicks
 import SRKitChecks.Boost
+import SRKitChecks.ClockWork
 import SRKitChecks.ClosePass
 import SRKitChecks.Conformal
 import SRKitChecks.ExactClock

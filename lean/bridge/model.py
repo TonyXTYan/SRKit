@@ -40,10 +40,22 @@ def compareClock(speed, rate, dt, x, y, z):
 def arrived(speed, rate, dt, x, y, z): return compareClock(speed, rate, dt, x, y, z) != -1
 
 
-def newtonLoop(v, x):
-    while (x + v // x) // 2 < x:
-        x = (x + v // x) // 2
-    return x
+def countedNewton(v, x):
+    divisions = 0
+    while True:
+        total = x + v // x
+        divisions += 1
+        y = total // 2
+        if y >= x:
+            return x, divisions
+        x = y
+
+
+def newtonLoop(v, x): return countedNewton(v, x)[0]
+
+
+def sqrtQuotients(v):
+    return 0 if v == 0 else countedNewton(v, 2 ** ((v.bit_length() + 1) // 2))[1]
 
 
 def isqrtCeil(v):

@@ -36,6 +36,12 @@ addition, Schwarzschild orbits, redshift. They are named, not needed: nothing he
 tick is never early (`fix_never_early`) and late by at most `⌈1/(1 − β)⌉` ticks (`tick_delay`); `bodyClock`: a fast body's clock in
 the form that keeps its digits.
 
+[`ClockWork.lean`](SRKitChecks/ClockWork.lean) counts the wide divisions in the square root used by `light_ticks_at`.
+For b input bits, j + 3 divisions suffice when 3 × 2^j > ⌈b/2⌉ + 1. The three signed coordinates and the maximum
+tick rate give at most 336 bits, so nine divisions suffice. A displacement of (−2¹²⁷, 2⁶⁴, 0) at one tick per second needs
+all nine. Zero takes none. Each pass also shifts right once. The final ceiling division by the speed is separate.
+The bound counts operations and includes the last comparison. It gives no timing guarantee.
+
 **Light cones** (`LightCone.lean`; `roots.rs`, `segment.rs`, `shoot.rs`). For `|v| < 1`, `|w + u v| = u` with `u ≥ 0` has exactly one
 solution, and `light_meets_line` returns it on both branches (`lightMeetsLine_iff`; `recv_inertial`, `send_inertial`,
 `lightIntercept_iff` for the callers). Under constant proper acceleration the closed form is the light cone, its discriminant is
