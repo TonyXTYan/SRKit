@@ -63,7 +63,7 @@ ${fonts()}
 <link rel="stylesheet" href="${up}pages.css">
 </head>`;
 
-/** `links` are the kit's own, [address, words], `film` is what intro() takes, and `code` is the address of the kit's files, up to and with blob/main/. */
+/** `links` are the kit's own, [address, words], of which the first, its documentation, is in the bar too, `film` is what intro() takes, and `code` is the address of the kit's files, up to and with blob/main/. */
 export function write({ kit, root, out, links = [], film, code }) {
   const names = labsOf(kit, root);
   const its = Object.fromEntries(names.map((name) => [name, JSON.parse(readFileSync(join(root, "labs", name, "lab.json"), "utf8"))]));
@@ -82,7 +82,7 @@ export function write({ kit, root, out, links = [], film, code }) {
 ${checks(kit)}
 ${film ? intro(film) : ""}
 </header>
-${finder({ kit, names, links, look, dates })}
+${finder({ kit, names, links: links.slice(0, 1), look, dates })}
 <main>
 ${list({ kit, names, card: card(""), dates })}
 </main>

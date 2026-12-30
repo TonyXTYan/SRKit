@@ -83,15 +83,33 @@ ${links.length ? `<dt>Use it</dt><dd>${links.map(([to, words]) => `<a href="${to
 </section>`;
 
 /** The bar over a lab: one way back, to all labs of the kit, and what a visitor can do with the page. `read` is for reads(), and `look` is the kit's button for dark and light. */
-export const bar = ({ kit, home, read, look = "" }) => `<div class="head labbar">
+export const bar = ({ kit, home, read, look = "", own = "" }) => `<div class="head labbar">
 <a class="all" href="${home}" aria-label="All ${safe(kit)} labs">${icon("M15 5l-7 7 7 7")}<span><i>All </i>${safe(kit)}<i> labs</i></span></a>
 <span class="told" role="status"></span>
 ${reads(read)}
-${tool("link", "Copy a link to the lab as it stands", "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1")}
+${own && `<div class="own" role="group" aria-label="More for this lab">${own}</div>\n`}${tool("link", "Copy a link to the lab as it stands", "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1")}
 ${tool("side", "Hide the settings (S)", "M4 5h16v14H4zM15 5v14", ' aria-pressed="false"')}
 ${tool("full", "Full screen (F)", "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5", ' aria-pressed="false"')}
 ${look}
 </div>`;
+/**
+ * The same bar over a workbench, a lab whose page has a style sheet and buttons of its own. `page` is its HTML, whose first `<header>` this takes the place of, and `own` are the buttons
+ * in there that go into the bar: `[id, word, title]`, where a button without an id goes by its data-open, or anything else as HTML. `id` is what the page's script calls the way back.
+ * lab.js says how the page's own script joins in, and belowCss() has the style.
+ */
+export function over({ page, kit, home, read, look = "", own = [], id = "all" }) {
+  const [head] = /<header\b[\s\S]*?<\/header>/.exec(page) ?? [];
+  if (!head) throw new Error("the page has no header for the bar");
+  const word = (it) => {
+    if (typeof it === "string") return it;
+    const [name, words, title] = it;
+    const [, tag, its] = new RegExp(`<(button|a)\\b([^>]*\\b(?:id|data-open)="${name}"[^>]*)>[\\s\\S]*?</\\1>`).exec(head) ?? [];
+    if (!tag) throw new Error(`the page has no ${name} for the bar`);
+    return `<${tag}${its.replace(/\s(?:class|title|aria-label)="[^"]*"/g, "")} class="tool word"${title ? ` title="${safe(title)}"` : ""}>${safe(words)}</${tag}>`;
+  };
+  return page.replace(head, () => `<header id="lab-bar" ${dress(kit)}>\n${bar({ kit, home, read, look, own: own.map(word).join("\n") })
+    .replace('class="all"', `class="all" id="${id}"`)}\n</header>\n${barScript()}`);
+}
 /** Goes at the end of a lab's page. The page's own script says when its lab is there: page.js in each kit. */
 export const barScript = () => script("lab.js");
 
@@ -124,10 +142,12 @@ ${kits.map((k) => `<li>${k.name === kit ? `<b aria-current="true">${k.name}</b>`
 ${links.length ? `<p>${links.map(([to, words]) => `<a href="${to}">${safe(words)}</a>`).join("\n")}</p>` : ""}
 </footer>`;
 
-/** The bottom of a lab's page that has a style sheet of its own: related labs and the row of kits. belowCss() is its sheet, and nothing else of css() is needed there. */
+/** The bottom of a lab's page that has a style sheet of its own: related labs and the row of kits. belowCss() is its sheet, with that of the bar, and nothing else of css() is needed there. */
 export const below = ({ kit, name, card, links, read }) => `<div class="below" ${dress(kit)}>\n${read ? `${readMore(read)}\n` : ""}${related({ kit, name, card })}\n${foot({ kit, links })}\n</div>`;
 const between = (text, from, to) => text.slice(text.indexOf(from), text.indexOf(to, text.indexOf(from)));
-export const belowCss = () => `${file("pages.css").split("/* --- the bar")[0].split("*/")[1].replace(/^\.top.*$/m, "").trim()}\n${between(file("pages.css"), "/* The menu behind the circle", "/* --- a front page")}\n${file("below.css")}\n${bare("academic.css")}`;
+/** What is in the bar over a lab, for such a page. Its own rules for buttons and links have no say in there. */
+const overCss = () => between(file("pages.css"), "/* --- the bar", "/* Where to read more").replace(/^( *(?:@media[^{]*\{ )?)(\.[^{]+)(?= \{)/gm, (_, before, all) => before + all.split(", ").map((it) => `#lab-bar ${it}`).join(", "));
+export const belowCss = () => `${file("pages.css").split("/* --- the bar")[0].split("*/")[1].replace(/^\.top.*$/m, "").trim()}\n${between(file("pages.css"), "/* The menu behind the circle", "/* --- a front page")}\n${file("below.css")}\n${overCss()}\n${bare("academic.css")}`;
 /** For the head of such a page, before its own scripts, in a script: Modern or Academic as on the other pages. A lab that lets a visitor choose it keeps that under `name`
  *  in the browser's storage, where "plain" is Academic, and its script sets data-look on <html>. A change in the lab goes to the other pages. */
 export function share(name) {

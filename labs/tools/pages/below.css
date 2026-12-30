@@ -1,27 +1,21 @@
-/* The bottom of a page that has a style sheet of its own, a workbench say, and the link back to all labs in its bar.
+/* The bottom of a page that has a style sheet of its own, a workbench say, and its bar.
    Nothing here depends on that sheet but for its colours, which have the same names in every kit. */
-a.all-labs { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; color: inherit; text-decoration: none; white-space: nowrap; }
-a.all-labs:hover { color: var(--strong, var(--ink)); text-decoration: underline; text-underline-offset: 0.2em; }
-
-/* The same two links to read more as in the bar of every other kit. */
-a.all-labs ~ a.read { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 8px; color: var(--soft, inherit); font-size: 15px; text-decoration: none; white-space: nowrap; }
-a.all-labs ~ a.read:hover { color: var(--ink, inherit); text-decoration: underline; text-underline-offset: 0.2em; }
-a.all-labs ~ a.read svg { display: none; width: 20px; height: 20px; fill: none; stroke: currentcolor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-@media (max-width: 760px) {
-  a.all-labs ~ a.read:not(.lean) span { display: none; }
-  a.all-labs ~ a.read svg { display: block; }
-  a.all-labs ~ a.read { justify-content: center; min-width: 40px; padding: 0 4px; }
-}
-@media (max-width: 480px) {
-  a.all-labs > svg, a.all-labs ~ strong { display: none; } /* the name of the kit too, where there is no room for it */
-}
-
-/* The circle with colours and style, in a bar that has buttons of its own kind. */
-header button.look { display: grid; place-items: center; flex: none; width: 40px; min-width: 0; min-height: 40px; margin: 0; padding: 0; color: var(--soft); background: none; border: 0; box-shadow: none; }
-header button.look:hover { color: var(--ink); background: none; }
-header button.look svg { width: 20px; height: 20px; fill: none; stroke: currentcolor; stroke-width: 1.6; }
-header button.look path { fill: currentcolor; stroke: none; }
-@media (max-width: 640px) { .lab-actions button.look { display: none; } } /* ThermoKit's bar is full on a phone, and its own view options have both */
+/* The bar over such a lab: the same as over every other one, from pages.css. What stands here is what those pages have from the kit's sheet. */
+#lab-bar { display: contents; }
+#lab-bar .labbar, #lab-bar .own { --gutter: clamp(16px, 4vw, 48px); box-sizing: border-box; font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; letter-spacing: normal; }
+[data-look="academic"] #lab-bar :is(.labbar, .own) { font-family: Arial, Helvetica, sans-serif; }
+#lab-bar .labbar { position: sticky; top: 0; z-index: 4; display: flex; flex-wrap: nowrap; justify-content: normal; min-height: 49px; margin: 0; padding: 0 calc(var(--gutter) - 12px) 0 0; background: var(--paper); border: 0; border-bottom: 1px solid var(--line); }
+#lab-bar :is(a, button):not(details *) { margin: 0; border: 0; border-radius: var(--corner); background: none; box-shadow: none; font: inherit; }
+#lab-bar .labbar .all { font-size: 16px; }
+#lab-bar .labbar a span { display: inline; }
+#lab-bar .tool { position: static; max-width: none; max-height: none; overflow: visible; box-shadow: none; }
+#lab-bar .look { display: grid; place-items: center; flex: none; min-width: 0; color: var(--soft); }
+#lab-bar .look:hover { color: var(--ink); }
+#lab-bar .look svg { width: 20px; height: 20px; stroke-width: 1.6; }
+#lab-bar .look path { fill: currentcolor; stroke: none; }
+[data-look="academic"] #lab-bar .labbar { border-bottom-color: var(--rule); }
+[data-look="academic"] #lab-bar .tool[aria-pressed="true"] { background: var(--chosen); }
+:is(.embed, [data-embedded="true"]) #lab-bar { display: none; }
 
 .below { clear: both; margin-top: 24px; border-top: 1px solid var(--line); color: var(--ink); font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; --heading: "STIX Two Text", "STIX Two Text Regular", "STIX Two Text Variable", "Times New Roman", serif; }
 .below :is(dl, dt, dd, p, a, b, span, small) { font-family: inherit !important; } /* a lab may give numbers or names a typeface of their own */
