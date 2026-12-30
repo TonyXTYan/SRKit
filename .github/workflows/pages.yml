@@ -9,6 +9,7 @@ on:
     paths:
       - 'site/**'
       - 'assets-only.lock'
+      - 'kit.json'
       - 'labs/**'
       - 'docs/**'
       - 'crates/**'

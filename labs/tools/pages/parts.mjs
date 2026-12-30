@@ -2,24 +2,27 @@
 // the related labs, and the row of kits at the bottom. README.md says how a kit takes them. Nothing here knows how a lab works.
 
 import { readFileSync } from "node:fs";
+import { LEVELS, TAGS, apart, kits, own } from "./kit.mjs";
+
+export { LEVELS, TAGS, kits };
 
 const file = (name) => readFileSync(new URL(name, import.meta.url), "utf8");
-export const kits = JSON.parse(file("kits.json"));
-const { areas, labs } = JSON.parse(file("labs.json"));
+/** What each kit says about itself, by its name: its kit.json. In a kit that is its own alone, and the page of all kits puts the others here. */
+export const said = own ? { [own.name]: own } : {};
 /** The typeface of the headings, for a page that has it from nowhere else. A Mac has it already. */
 export const fonts = () => `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,500;1,400&amp;display=swap">`;
 export const HUB = "https://tonyxtyan.github.io/PhysicsKits/";
-/** What a kit can do, in kits.json: `can` opens its front page, its page's description and its README, and `use` says how to get at it, with `n` labs. A kit that has none yet
- *  has `soon` instead, which goes from kits.json once it has. */
+/** What a kit can do, in its kit.json: `can` opens its front page, its page's description and its README, and `use` says how to get at it, with `n` labs. A kit that has none yet
+ *  has `soon` instead, which goes from there once it has. */
 export const abstract = (name, n) => {
-  const { can, use, soon } = kits.find((kit) => kit.name === name);
+  const { can, use, soon } = said[name];
   return `${can} ${n || !soon ? use.replace("{labs} that run", n === 1 ? "1 lab that runs" : `${n} labs that run`) : soon}`;
 };
 
-/** What checks the kit besides its tests, as numbers that each lead to the place where they can be seen: `checks` in kits.json. Lean proves a theorem, and SymPy and the Wolfram
+/** What checks the kit besides its tests, as numbers that each lead to the place where they can be seen: `checks` in its kit.json. Lean proves a theorem, and SymPy and the Wolfram
  *  Language work a formula out again. A kit with none has nothing here. take.mjs holds the number of theorems against the kit's own lean/. */
 export const checks = (name) => {
-  const { code, checks: its = [] } = kits.find((kit) => kit.name === name);
+  const { code } = kits.find((kit) => kit.name === name), { checks: its = [] } = said[name] ?? {};
   return its.length ? `<ul class="checks" aria-label="How ${name} is checked">\n${its.map(({ n, what, of, at }) => `<li><a href="${code}/${at}"><b>${n.toLocaleString("en-GB")}</b> <span>${safe(what)}${of ? `, ${safe(of)}` : ""}</span></a></li>`).join("\n")}\n</ul>` : "";
 };
 
@@ -28,21 +31,19 @@ const safe = (text) => String(text).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(
 export const slug = (words) => words.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const script = (name) => `<script>\n${file(name).trim()}\n</script>`;
 
-export const LEVELS = ["intro", "first course", "second course", "advanced"];
-/** Tags as an address has them, with the words that a visitor reads. */
-export const TAGS = { educational: "Educational", game: "Games", sandbox: "Sandboxes", research: "Research", utility: "Utilities", webxr: "For a headset", physics: "Used in physics" };
 const LEVEL_WORDS = { intro: "Introduction", "first course": "First course", "second course": "Second course", advanced: "Advanced" };
 
-/** What is known of a lab. One that isn't in labs.json yet still has its page and its card, under "More labs". */
-export const about = (kit, name) => labs[kit]?.[name] ?? { title: name, area: "More labs", level: "", tags: [], related: [] };
-export const known = (kit) => Object.keys(labs[kit] ?? {});
+/** What is known of a lab. One that isn't in kit.json yet still has its page and its card, under "More labs". */
+export const about = (kit, name) => said[kit]?.labs[name] ?? { title: name, area: "More labs", level: "", tags: [], related: [] };
+export const known = (kit) => Object.keys(said[kit]?.labs ?? {});
 
-/** Where a kit is to be found: its site, or its code while it has no lab, and so no site either. */
-export const home = (kit) => (known(kit.name).length ? kit.site : kit.code);
+/** Where a kit is to be found: its site, or its code while it has none. */
+export const home = (kit) => kit.site ?? kit.code;
 
 /** The whole address of a lab of any kit. */
 export const address = (kit, name) => {
   const { site, lab } = kits.find((it) => it.name === kit);
+  if (!site) throw new Error(`${kit} has no site yet, so nothing can lead to its lab ${name}`);
   return site + (name.startsWith("xr/") ? `${name}/` : lab.replaceAll("*", name));
 };
 
@@ -99,9 +100,9 @@ export function related({ kit, name, card = () => "" }) {
   const own = [];
   const others = [];
   for (const it of about(kit, name).related) {
-    const [there, lab] = /^(\w+Kit)\/(.+)$/.exec(it)?.slice(1) ?? [kit, it];
+    const [there, lab] = apart(it, kit);
     if (there === kit) own.push(lab);
-    else others.push(`<li><a href="${address(there, lab)}">${safe(about(there, lab).title)}</a> <span>${there}</span></li>`);
+    else others.push(`<li><a href="${address(there, lab)}">${safe(said[kit].elsewhere[it])}</a> <span>${there}</span></li>`);
   }
   const cards = own.map(card).filter(Boolean); // a site may be built without some of them
   if (!cards.length && !others.length) return "";
@@ -252,7 +253,7 @@ const SIZES = [["list", "List"], ["small", "Small"], ["medium", "Medium"], ["lar
 /** Labs fewer than this stand together under one heading, and need no search. */
 const FEW = 10;
 const byArea = (kit, names) => {
-  const order = [...Object.keys(areas[kit] ?? {}), "More labs"];
+  const order = [...Object.keys(said[kit]?.areas ?? {}), "More labs"];
   return order.map((area) => [area, names.filter((name) => about(kit, name).area === area)]).filter(([, its]) => its.length);
 };
 
@@ -288,7 +289,7 @@ const day = (date) => new Date(date).toLocaleDateString("en-GB", { day: "numeric
  *  and `labels` what the kit alone knows of its labs, by name: a course that a link asks for, as in ?filter=course_QM1, and that no menu has. `dates` is what dates.mjs says of when each was last changed. */
 export const list = ({ kit, names, card, words = "", labels = {}, dates = {} }) => `<div class="labs" id="labs" data-show="medium">
 <p class="found" role="status" hidden></p>
-${(names.length < FEW ? [["Labs", names, words]] : byArea(kit, names).map(([area, its]) => [area, its, areas[kit]?.[area]])).map(([title, its, line]) => `<section id="${title === "Labs" ? "all-labs" : slug(title)}" data-group>
+${(names.length < FEW ? [["Labs", names, words]] : byArea(kit, names).map(([area, its]) => [area, its, said[kit]?.areas[area]])).map(([title, its, line]) => `<section id="${title === "Labs" ? "all-labs" : slug(title)}" data-group>
 <h2>${safe(title)}</h2>
 ${line || !its.length ? `<p>${safe(line || "The first labs are on the way.")}</p>` : ""}
 ${its.length ? `<ul class="grid">
