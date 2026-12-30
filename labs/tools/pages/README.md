@@ -30,6 +30,9 @@ node take.mjs CHECKOUT COMMIT   # in the kit's copy of this folder: writes the f
 node take.mjs --check           # in the kit's own checks
 ```
 
+A copy from before 30 December 2026 still has `labs.json`, and its `take.mjs` can't take a commit without one. Put `take.mjs`, `kit.mjs` and `kits.json` of the new commit there first, and a
+`kit.json` at the top of the kit with what `labs.json` and `kits.json` had about it, and then run the new `take.mjs`.
+
 A page has `data-kit="QMKit"` on `<html>`, and `pages.css` after the kit's sheet. Its lab sends `lab-ready` to the window once it is there, with `link()` in `detail`, which
 gives the lab's settings as they stand in an address. A lab that `kit.json` doesn't have still gets its page and its card, under "More labs", and the kit's tests say that it is missing.
 
@@ -48,7 +51,7 @@ here or in PhysicsKits.
 | `featured` | Up to four labs for its row on the page of all kits. Without it, the first four |
 | `pictures` | Where the pictures of the labs are, as in `{ "*": "thumbs/*" }`, where `*` is the lab: `thumbs/NAME.webp`, or `NAME-dark.webp` and `NAME-light.webp` for a lab that looks different in the two, and a clip of the same name in `.mp4` where there is one. They are on the kit's branch `assets-only`, at the commit in `assets-only.lock`, or else on its `main`. They are 8 by 5, and the page of all kits makes smaller ones of its own from any that are wider than 640 pixels |
 | `areas` | The parts of its list of labs, in their order, each with a line |
-| `labs` | Each lab by the name in its address, with its `title`, `area`, `level`, `tags` and `related` labs. A lab of another kit has that in front: `SRKit/twins` |
+| `labs` | Each lab by the name in its address, with its `title`, `area`, `level`, `tags` and `related` labs. The `title` is the one that the lab has in its own code: the kit's tests fail if they differ. A lab of another kit has that in front: `SRKit/twins` |
 | `elsewhere` | The titles of the labs of other kits that `related` leads to |
 
 `node take.mjs --check` says what is wrong with it, and so do the kit's own tests.

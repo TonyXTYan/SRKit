@@ -5,13 +5,14 @@ import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { demos } from "../all.js";
 import { FILMS, front, page, reading } from "../tools/pages.mjs";
-import { known } from "../tools/pages/parts.mjs";
+import { about, known } from "../tools/pages/parts.mjs";
 import { changed } from "../tools/pages/take.mjs";
 
 test("the shared parts are those of the commit that they were taken from", () => assert.deepEqual(changed(), []));
 
 test("every lab has its area, level and tags, and nothing is listed that isn't there", () => {
   assert.deepEqual(known("SRKit").toSorted(), demos.map((d) => d.name).toSorted());
+  for (const { name, title } of demos) assert.equal(about("SRKit", name).title, title, "a lab has the same title in kit.json as in its own code");
 });
 
 test("a lab's page has one way back, and its related labs at the bottom", () => {
