@@ -42,15 +42,18 @@ export function wrong(kit) {
   for (const key of Object.keys(kit)) say(KNOWN.includes(key), `"${key}" is not something that a kit says`);
   for (const key of ["line", "can", "use"]) say(words(kit[key]), `"${key}" has to be a line of words`);
   for (const key of ["areas", "labs", "pictures"]) say(plain(kit[key]), `"${key}" has to be an object`);
+  for (const key of ["checks", "featured"]) say(kit[key] === undefined || Array.isArray(kit[key]), `"${key}" has to be a list`);
+  say(kit.elsewhere === undefined || plain(kit.elsewhere), `"elsewhere" has to be an object`);
   if (all.length) return all;
   const labs = Object.keys(kit.labs), elsewhere = kit.elsewhere ?? {};
   say(labs.length || words(kit.soon), `it has no lab yet, so "soon" has to say what there is instead`);
   say(kit.docs === undefined || (words(kit.docs) && (PATH.test(kit.docs) || kit.docs.startsWith(`${it.code}/`))), `"docs" has to be a page of the kit's site or of its repository`);
   for (const [area, line] of Object.entries(kit.areas)) say(words(area) && words(line), `the area "${area}" has to have a line of words`);
-  for (const { n, what, of, at, ...more } of kit.checks ?? []) {
-    say(Number.isInteger(n) && n > 0 && words(what) && (of === undefined || words(of)) && /^(blob|tree)\/main\/(?!.*\.\.)[\w./-]+$/.test(at ?? "") && !Object.keys(more).length, `"checks" has one that is not { n, what, of, at }, with "at" in the kit's main: ${JSON.stringify(what)}`);
+  for (const it of kit.checks ?? []) {
+    const { n, what, of, at, ...more } = plain(it) ? it : {};
+    say(Number.isInteger(n) && n > 0 && words(what) && (of === undefined || words(of)) && /^(blob|tree)\/main\/(?!.*\.\.)[\w./-]+$/.test(at ?? "") && !Object.keys(more).length, `"checks" has one that is not { n, what, of, at }, with "at" in the kit's main: ${JSON.stringify(what ?? it)}`);
   }
-  for (const [name, path] of Object.entries(kit.pictures)) say(/^([a-z0-9-]+\/)?\*$/.test(name) && PATH.test(path) && path.split("*").length === 2, `"pictures" has to say where the pictures are, as in { "*": "thumbs/*" }: ${name}`);
+  for (const [name, path] of Object.entries(kit.pictures)) say(/^([a-z0-9-]+\/)?\*$/.test(name) && words(path) && PATH.test(path) && path.split("*").length === 2, `"pictures" has to say where the pictures are, as in { "*": "thumbs/*" }: ${name}`);
   for (const [name, lab] of Object.entries(kit.labs)) {
     if (!say(NAME.test(name), `${JSON.stringify(name)} can't be the name of a lab: small letters, digits and hyphens`)) continue;
     if (!say(plain(lab), `${name} has to be an object`)) continue;
@@ -68,11 +71,11 @@ export function wrong(kit) {
   }
   const led = new Set(Object.values(kit.labs).flatMap((lab) => lab?.related ?? []));
   for (const [to, title] of Object.entries(elsewhere)) {
-    const [there] = apart(to);
-    say(words(title) && there !== kit.name && kits.some(({ name, site }) => name === there && site), `"elsewhere" has ${to}, which has to be a lab of another kit that has a site, with its title`);
+    const [there, one] = apart(to);
+    say(words(title) && NAME.test(one) && there !== kit.name && kits.some(({ name, site }) => name === there && site), `"elsewhere" has ${to}, which has to be a lab of another kit that has a site, with its title`);
     say(led.has(to), `"elsewhere" has ${to}, which no lab leads to`);
   }
   const featured = kit.featured ?? [];
-  say(Array.isArray(featured) && featured.length <= 4 && new Set(featured).size === featured.length && featured.every((name) => Object.hasOwn(kit.labs, name)), `"featured" has to be up to four labs of the kit: ${JSON.stringify(featured)}`);
+  say(featured.length <= 4 && new Set(featured).size === featured.length && featured.every((name) => Object.hasOwn(kit.labs, name)), `"featured" has to be up to four labs of the kit: ${JSON.stringify(featured)}`);
   return all;
 }

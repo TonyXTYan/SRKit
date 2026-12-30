@@ -29,11 +29,14 @@ export function theorems(folder) {
   }, 0);
 }
 
-/** The files here that are not as pin.json has them, and what is wrong with the kit's own kit.json: one that promises more theorems than the kit's own lean/ has is wrong too. */
+/** Every kit has a kit.json. The page of all kits has none, and is known by the script that reads theirs. */
+const hub = () => existsSync(join(root(), "tools/kits.mjs"));
+
+/** The files here that are not as pin.json has them, and what is wrong with the kit's own kit.json: one that isn't there, or that promises more theorems than the kit's own lean/ has, is wrong too. */
 export function changed() {
   const { files } = JSON.parse(readFileSync(join(here, "pin.json"), "utf8"));
   const wrong = FILES.filter((name) => files[name] !== sum(readFileSync(join(here, name))));
-  if (!own) return wrong;
+  if (!own) return hub() ? wrong : [...wrong, "kit.json: there is none at the top of the kit"];
   const told = amiss(own);
   const says = told.length ? 0 : own.checks?.find(({ what }) => what.endsWith("in Lean"))?.n ?? 0;
   const there = says && theorems(join(root(), "lean"));
