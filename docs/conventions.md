@@ -129,6 +129,12 @@ carries the signature it was lowered with. `Event::interval2` and `FourVector::d
 of the same vector. `lorentz::Lorentz::boost(w)` is active: it takes a body at rest to one moving with rapidity w. One
 is the other with the sign of its argument changed.
 
+`relative_velocity(v, u)` takes two lab-frame velocities and returns the velocity of u in the rest frame of v.
+It evaluates the difference directly, with the denominator
+$1-v\cdot u=[(1-|v|^2)+(1-|u|^2)+|u-v|^2]/2$, using compensated products for the speed deficits.
+This avoids cancellation for identical or nearly co-moving high-gamma velocities; it does not create a certified
+floating-point error bound. Non-finite input or a non-positive speed deficit is invalid.
+
 ## Light and what a ship sees
 
 A ship moving at rapidity φ sees a source whose rest-frame direction makes angle θ with its direction of motion

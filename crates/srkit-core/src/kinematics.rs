@@ -199,10 +199,61 @@ pub fn compose_velocities(v: Vec3, u: Vec3) -> Result<Vec3, Error> {
     }
 }
 
+// Sum three products and an offset, retaining the product and addition
+// residuals. All callers here use bounded velocities or their differences.
+fn dot_with_offset(a: Vec3, b: Vec3, offset: f64) -> f64 {
+    let mut hi = offset;
+    let mut lo = 0.0;
+    for (x, y) in a.to_array().into_iter().zip(b.to_array()) {
+        let p = x * y;
+        let next = hi + p;
+        let q = next - hi;
+        lo += (hi - (next - q)) + (p - q) + libm::fma(x, y, -p);
+        hi = next;
+    }
+    hi + lo
+}
+
+fn velocity_deficit(v: Vec3) -> Result<f64, Error> {
+    if !v.is_finite() || v.x.abs() >= 1.0 || v.y.abs() >= 1.0 || v.z.abs() >= 1.0 {
+        return Err(Error::InvalidInput);
+    }
+    let deficit = dot_with_offset(-v, v, 1.0);
+    if deficit > 0.0 {
+        Ok(deficit)
+    } else {
+        Err(Error::InvalidInput)
+    }
+}
+
 /// The velocity of a body moving at `u` in the lab, as measured in a frame moving at `v` through the lab.
+/// Uses the difference of the two velocities directly, and a sum of non-negative terms for
+/// the boost denominator. This avoids subtracting nearly equal large four-velocity components
+/// for co-moving frames. Inputs must be finite, with both squared speeds strictly below one.
 pub fn relative_velocity(v: Vec3, u: Vec3) -> Result<Vec3, Error> {
-    let four = FourVector::velocity(u)?.boost(v)?;
-    Ok(four.x / four.t)
+    let dv = velocity_deficit(v)?;
+    let du = velocity_deficit(u)?;
+    if u == v {
+        return Ok(Vec3::ZERO);
+    }
+    if v == Vec3::ZERO {
+        return Ok(u);
+    }
+    if u == Vec3::ZERO {
+        return Ok(-v);
+    }
+    let d = u - v;
+    let s = crate::math::sqrt(dv); // inverse gamma_v
+                                   // 1 − v·u = ((1 − |v|²) + (1 − |u|²) + |u − v|²) / 2.
+    let den = 0.5 * (dv + du + d.norm_squared());
+    // u' = (s d + v (v·d)/(1+s)) / den, the usual inverse velocity boost
+    // written without cancellation between O(gamma) spatial terms.
+    let out = (d * s + v * (dot_with_offset(v, d, 0.0) / (1.0 + s))) / den;
+    if out.is_finite() {
+        Ok(out)
+    } else {
+        Err(Error::Overflow)
+    }
 }
 
 /// Received frequency divided by emitted frequency.

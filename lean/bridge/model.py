@@ -99,6 +99,14 @@ def toFrame(w, u): return boostEvent(w, (gam(u), u))[1]
 def fromFrame(w, u): return boostEvent(mul(-1, w), (gam(u), u))[1]
 
 
+def relativeVelocity(v, u):
+    # relative_deficit_sum, relative_numerator_difference; exact arithmetic
+    dv, du = 1 - dot(v, v), 1 - dot(u, u)
+    d, s = sub(u, v), sqrt(dv)
+    den = (dv + du + dot(d, d)) / 2
+    return mul(1 / den, add(mul(s, d), mul(dot(v, d) / (1 + s), v)))
+
+
 def composeVelocities(v, u):
     g = 1 / sqrt(1 - dot(v, v))
     return mul(1 / (1 + dot(v, u)), add(mul(1 + g * dot(v, u) / (1 + g), v), mul(1 / g, u)))
