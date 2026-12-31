@@ -274,7 +274,7 @@ test("formulas in what the labs say are LaTeX, and it can be read", () => {
 });
 
 /** A formula's text, with a stroke wherever a line may end. */
-const lines = (text) => html(text).replaceAll("\u200b", "|").replace(/<[^>]*>/g, "");
+const lines = (text) => html(text).split("\u200b").map((part) => [...part.matchAll(/>([^<]+)/g)].map(([, it]) => it).join("")).join("|");
 const LONG = "$f = (a + b) + (c + d) + (e - f) + (g - h)$";
 test("a long formula can end a line after a sign that compares or adds, and a short one nowhere", () => {
   assert.equal(lines("$a = b + c$"), "a=b+c");
