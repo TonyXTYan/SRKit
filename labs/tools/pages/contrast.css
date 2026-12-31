@@ -1,0 +1,7 @@
+/* More contrast, in either style and on any page: words at 10 to 1 or more against the paper, and lines at 3 to 1. In front of the kit's own style sheet, whose colours it has to win over.
+   On paper the page is as it always is. */
+@media screen {
+:root[data-contrast="true"][data-theme] { --ink: #ffffff; --text: #ffffff; --strong: #ffffff; --soft: #d6d3e0; --line: #817e90; --edge: #b4b0c0; --mid: #b4b0c0; --trough: #5d5a6b; --well: #0d0c11; --panel: #0d0c11; --code: #1b1a23; }
+:root[data-contrast="true"][data-theme="light"] { --ink: #000000; --text: #000000; --strong: #000000; --soft: #35333f; --line: #7b7788; --edge: #4a4756; --mid: #4a4756; --trough: #928ea2; --well: #f3f2f6; --panel: #f3f2f6; --code: #eceaf1; }
+:root[data-contrast="true"][data-theme] a { text-decoration-color: currentcolor; }
+}

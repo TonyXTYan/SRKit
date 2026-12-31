@@ -16,7 +16,8 @@ page for each lab, and nothing dresses it up again after it has loaded.
 | `docs.mjs` | The documentation of a kit in the same look: a kit makes the text of its pages, and this puts the bar, the list of pages and the row of kits round it. `docs.css` and `docs.js` are its style and its script |
 | `dates.mjs` | When each lab was last changed, from the history of its own files in git, for the order "Last updated". It has no dates without the whole history, so the Pages workflow fetches it, without the files: `fetch-depth: 0` and `filter: blob:none`. `version(root)` is the commit that a page is built from, for `cited()` in `parts.mjs`: the line that says how to cite a lab |
 | `academic.css` | What Academic changes, on every page |
-| `view.js` | The menu behind the circle: colours and style, and graphics in a lab that can be set |
+| `contrast.css` | The colours of a page with more contrast, for either style, dark and light |
+| `view.js` | The menu behind the circle: colours, contrast and style, and graphics in a lab that can be set |
 | `front.js` | Search, filters, order and size of the pictures, all of it in the address |
 | `lab.js` | The buttons of the bar: a link to the lab as it stands, hiding the settings, full screen |
 | `kits.json` | The kits: the name of each, its subject, its code, and its `site` once it has one. Until then every page leads to its code |
@@ -65,9 +66,15 @@ as words before the tools, and on a narrow screen in a row under the bar. Its sc
 `dressed()` goes in the head of every page: a page is dark or light as the visitor's device says, until the visitor presses the button, and that choice holds on every page of every kit. A lab in a frame on
 another page goes by its address alone: dark, unless that has `?theme=light`.
 
+## More contrast
+
+`dressed()` also sets `data-contrast` on `<html>`: `"true"` where the visitor's device asks for more contrast, or where the visitor chose so in the menu, on any page of any kit. `contrast.css` then has
+other greys for the page: words at 10 to 1 or more against the paper, lines at 3 to 1. A lab's pictures have colours of their own, so its script reads `data-contrast` when it starts and hears of a change by the
+event `physics-kits-contrast`, whose `detail` is true or false.
+
 ## Modern or Academic
 
-The circle, `look`, opens the same small menu on every page of every kit: colours, as the device has them or light or dark, and the style. `view.js` has the menu, and `dressed()` has it with it.
+The circle, `look`, opens the same small menu on every page of every kit: colours, as the device has them or light or dark, the contrast, and the style. `view.js` has the menu, and `dressed()` has it with it.
 
 Academic is the plain page of a physicist who writes software, laid out as one ruled table across the window: each part of the labs is a row, with its name and what it is about at the
 left and its labs at the right, in cells that share their lines. Arial, black on white, underlined blue links, light grey buttons, and the browser's own boxes and sliders. No bands, shadows or

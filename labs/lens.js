@@ -3,6 +3,7 @@
 
 import { STORY, choice, define, range } from "./kit/define.js";
 import { SANS, disc, pixels, polyline } from "./kit/draw.js";
+import { gentle, touching } from "./kit/gentle.js";
 import { canvas } from "./kit/pictures.js";
 import { inside, label } from "./parts/draw.js";
 import { key, shades, shift } from "./parts/doppler.js";
@@ -137,13 +138,19 @@ export default define({
   pictures: { stage: canvas(draw, {
     label: "A star in the middle with a galaxy passing behind it. The galaxy is seen twice, stretched into arcs on both sides of the star, and as a ring when it is right behind.",
     cursor: "grab",
-    hand: {
-      scroll: "free",
+    hand: gentle({
       down(p, state, view) { state.keep.held = true; pull(p, state, view); },
       move: pull,
       up(p, state) { state.keep.held = false; },
       cancel(p, state) { state.keep.held = false; },
-    },
+    }, {
+      takes: () => true,
+      near(p, state) {
+        const { x0, y0, scale } = place(state);
+        const { x, y, size } = state.frame;
+        return touching(p, { x: x0 + x * scale * size, y: y0 - y * scale * size });
+      },
+    }),
   }) },
   words: [
     STORY,

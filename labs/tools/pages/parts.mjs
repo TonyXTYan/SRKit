@@ -179,12 +179,13 @@ const bare = (name) => file(name).replace(/\/\*[\s\S]*?\*\//g, "").replace(/\n+/
 /** The menu behind the button `look`, which dressed() has already. A workbench with its own settings takes it alone: view.js says how. */
 export const viewScript = () => script("view.js");
 /**
- * For the head of every page, before its style sheets. A page is dark or light as the device says, or as the visitor chose on any page of any kit, and Modern or Academic. The button `look`
- * opens a menu with both, which view.js has. All of it stands before anything is drawn, so that no page flashes. `keys` are the names that the colours are kept under, "system" for the
- * device's, and the first one counts. Pictures hear of a change by the events qmkit-theme and physics-kits-look.
+ * For the head of every page, before its style sheets. A page is dark or light as the device says, or as the visitor chose on any page of any kit, with the usual contrast or more, and Modern or Academic. The button `look`
+ * opens a menu with all three, which view.js has. All of it stands before anything is drawn, so that no page flashes. `keys` are the names that the colours are kept under, "system" for the
+ * device's, and the first one counts. Pictures hear of a change by the events qmkit-theme, physics-kits-contrast and physics-kits-look.
  */
 export const dressed = (...keys) => `<meta name="theme-color" content="#000000">
 <style>
+${bare("contrast.css")}
 ${bare("academic.css")}
 </style>
 <script>
@@ -215,6 +216,15 @@ ${bare("academic.css")}
     document.querySelector('meta[name="theme-color"]').content = now === "light" ? "#ffffff" : "#000000";
     if (was) dispatchEvent(new CustomEvent("qmkit-theme", { detail: now }));
   };
+  // More contrast or the usual: as the device says, or as the visitor chose.
+  const CONTRAST = "physics-kits-contrast", CONTRASTS = ["system", "usual", "more"];
+  const stark = globalThis.matchMedia?.("(prefers-contrast: more)");
+  const contrast = () => {
+    const was = root.dataset.contrast;
+    const choice = root.dataset.contrasts = first(CONTRASTS, kept(CONTRAST), chosen[CONTRAST], "system");
+    const now = root.dataset.contrast = String(choice === "system" ? Boolean(stark?.matches) : choice === "more");
+    if (was && was !== now) dispatchEvent(new CustomEvent("physics-kits-contrast", { detail: now === "true" }));
+  };
   // Modern or Academic. An address may say which, as in ?look=academic, and that is for this page alone.
   const LOOKS = ["modern", "academic"];
   let asked = /[?&]look=([a-z]+)/.exec(globalThis.location?.search)?.[1];
@@ -234,6 +244,7 @@ ${bare("academic.css")}
     }
     style();
   };
+  contrast();
   wear();
   style();
   document.addEventListener("change", ({ target }) => {
@@ -241,17 +252,21 @@ ${bare("academic.css")}
     else if (target.name === "colours" && COLOURS.includes(target.value)) {
       keep(keys, target.value);
       wear();
+    } else if (target.name === "contrast" && CONTRASTS.includes(target.value)) {
+      keep([CONTRAST], target.value);
+      contrast();
     }
   });
   // Either may change meanwhile: on the device, in another tab, or before the visitor comes back to this page.
-  const see = () => { wear(); style(); };
+  const see = () => { contrast(); wear(); style(); };
   device?.addEventListener?.("change", wear);
+  stark?.addEventListener?.("change", contrast);
   addEventListener("storage", see);
   addEventListener("pageshow", ({ persisted }) => persisted && see());
 }
 </script>
 ${viewScript()}`;
-export const look = `<button class="look" type="button" aria-label="View: colours and style" title="View: colours and style" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></svg></button>`;
+export const look = `<button class="look" type="button" aria-label="View: colours, contrast and style" title="View: colours, contrast and style" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></svg></button>`;
 
 /**
  * One button, and a panel with every choice there is, each a button to press: no menu in a menu. `rows` are `{ name, words, all: [[value, words, n]] }`, of which a visitor may press

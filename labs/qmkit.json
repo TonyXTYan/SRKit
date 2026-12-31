@@ -1,6 +1,6 @@
 {
  "source": "https://github.com/TonyXTYan/QMKit",
- "commit": "f8dd73c42df38fbbde3615095dc6baa6ea8bb41b",
+ "commit": "5638cfd79bd0932a2d8f2ff0002451866a25bbf8",
  "licence": "MIT",
  "files": {
   "fonts/physics-kits-math.woff2": {
@@ -63,6 +63,11 @@
    "changed": false,
    "sha256": "0c9e41cf7c199b8a704f9b74b28863ca8eaad96fe42c8b5d6bb7c84bcf5accab"
   },
+  "kit/gentle.js": {
+   "from": "demos/kit/gentle.js",
+   "changed": false,
+   "sha256": "4c2bbc29004d031fa7423e84dd6a2879a3df23681efe977361419735e293f641"
+  },
   "kit/given.js": {
    "from": "demos/kit/given.js",
    "changed": false,
@@ -91,7 +96,7 @@
   "kit/mount.js": {
    "from": "demos/kit/mount.js",
    "changed": false,
-   "sha256": "63ab8e61f3df984a90ba790150ac953e5664e2fbcc269a5ebaae585fb9b7e158"
+   "sha256": "e0f13151861527a15bc0859c6b67b81fdbc6a0238e0d1350358338bd999c01a0"
   },
   "kit/mp4.js": {
    "from": "demos/kit/mp4.js",
@@ -106,7 +111,7 @@
   "kit/pictures.js": {
    "from": "demos/kit/pictures.js",
    "changed": false,
-   "sha256": "c192c7dd17511da73517aefa8a82a7b09cf3982111dfe99e0ac14b0e643e81a2"
+   "sha256": "04710c163cc4260f49fac9463ae6fbd444b6b4e0eb71bd4b19c721aca9424201"
   },
   "kit/plain.js": {
    "from": "demos/kit/plain.js",
@@ -151,7 +156,7 @@
   "kit/style.js": {
    "from": "demos/kit/style.js",
    "changed": false,
-   "sha256": "f992d278999ca570513a0c756fdf470a76cd56d497a3ba41ed4727d870f734de"
+   "sha256": "11e0ad4bddf6c63867a9b460ca230429bffa98b2c5db57599c9105c2f8dbf99f"
   },
   "kit/surface.js": {
    "from": "demos/kit/surface.js",
@@ -196,7 +201,7 @@
   "page.js": {
    "from": "demos/page.js",
    "changed": true,
-   "sha256": "b5f4212bbbc44f57f3e87c8d6585a70e853a93cf1f039cdef909946f2a722bea"
+   "sha256": "cc69872edbfc6735768bd9265527110abb46664be434802685b71c572772eb99"
   },
   "main.js": {
    "from": "demos/main.js",
@@ -211,7 +216,7 @@
   "apart.js": {
    "from": "demos/apart.js",
    "changed": false,
-   "sha256": "90338f758d15c2c61237c7f976f1a4c1400d4310c60cd118cf9153b038dadbcd"
+   "sha256": "ff572529fcd14e99791a0bbfbe08c900cc1f0e4628a66384ded8bbc789149e71"
   },
   "style.css": {
    "from": "demos/style.css",

@@ -34,6 +34,17 @@ const styles = {
     paper: "#ffffff", ink: "#1b1a21", strong: "#000000", soft: "#5d5a6b", bar: "#9a96a8", rule: "#8b8798", line: "#d4d2dc", well: "#f3f2f6",
     text: "#35333f", code: "#eceaf1", mid: "#a5a1b2",
   },
+  // For whoever asks for more contrast: words at 10 to 1 or more against the paper, and lines at 3 to 1. A page has the same in tools/pages/contrast.css.
+  "dark-contrast": {
+    called: "Black, more contrast",
+    paper: "#000000", ink: "#ffffff", strong: "#ffffff", soft: "#d6d3e0", bar: "#b4b0c0", rule: "#b4b0c0", line: "#817e90", well: "#0d0c11",
+    code: "#1b1a23", trough: "#5d5a6b", grain: "#ffffff", plate: "#3a3747", opening: "#d6d3e0",
+  },
+  "light-contrast": {
+    called: "White, more contrast",
+    paper: "#ffffff", ink: "#000000", strong: "#000000", soft: "#35333f", bar: "#4a4756", rule: "#4a4756", line: "#7b7788", well: "#f3f2f6",
+    code: "#eceaf1", trough: "#928ea2", grain: "#35333f",
+  },
 };
 /** The style of whatever asks for none: a page, a frame, mount(). Pages elsewhere count on it, so it stays as it is. */
 export const DEFAULT = "dark";

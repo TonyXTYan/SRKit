@@ -137,7 +137,6 @@ export default define({
     label: "Home's time goes up and distance to the right. Home is a straight line, the ship goes out to a star and back. One line shows what the ship calls now at home, another the light by which it sees home.",
     cursor: "default",
     hand: {
-      scroll: "free",
       cursor: "default",
       over(p, state) {
         const near = Boolean(nearStar(p, state));
