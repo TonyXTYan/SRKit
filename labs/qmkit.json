@@ -1,6 +1,6 @@
 {
  "source": "https://github.com/TonyXTYan/QMKit",
- "commit": "8e34e019cb49c74381396ddac9835277a23b23b0",
+ "commit": "ed6bd31a9d5d8254d60090ad66c0dc08a0125f0b",
  "licence": "MIT",
  "files": {
   "kit/advanced.js": {
@@ -56,7 +56,7 @@
   "kit/graphics.js": {
    "from": "demos/kit/graphics.js",
    "changed": false,
-   "sha256": "7af491b6e32b11aa7b8a142a8d86f89b79526ac18bb3c84214e42a3c4853b7c8"
+   "sha256": "dc3c75b7696725debb45e41f9c4bcee8508feb2373559ff5f996300801e6e5c6"
   },
   "kit/known.js": {
    "from": "demos/kit/known.js",
