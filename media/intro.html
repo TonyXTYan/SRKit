@@ -378,14 +378,10 @@ L</div><div data-step="2" hidden>Earth clock
 28,377.54 yr
 Playback
 1 screen s = 1.0 s
+aboard the Blue ship
 Blue ship
 19.93 yr
-aboard the Blue ship
-Neutron star
-SGR 1806−20
-SRKit
-Gravity corrections
-100 km view · model ship
+SRKit with gravity
 https://github.com/TonyXTYan/SRKit</div></div></section></div><script>/* tween.js: how TeXCast moves a value from one key step to the next.
    Part of TeXCast. LPPL 1.3c or later (see LICENSE).
    Shared by the HTML player (in the browser) and by tools/html/stills.js (in Node), so a
@@ -1814,7 +1810,7 @@ const w=1280,h=720,div=4,sw=w/div,sh=h/div,pixels=new Uint8ClampedArray(w*h*4),
 const mask=(x,y,sx,sy,a,b)=>{const u=(x-sx)/a,v=(y-sy)/b;return abs(u)>2||abs(v)>2?0:exp(-(u*u*u*u+v*v*v*v))};
 const shading=Float32Array.from({length:sw*sh},(_,j)=>{
  const x=(j%sw+.5)*div,y=(floor(j/sw)+.5)*div;
- return (1-.72*mask(x,y,990,567,210,60)-.66*mask(x,y,543,215,175,63))*(1-.62*mask(x,y,614,560,207,70));
+ return (1-.75*mask(x,y,590,224,160,26))*(1-.62*mask(x,y,740,560,300,70));
 });
 // The glow is turned down against the stars, so that points carry the picture. A choice
 // of style: at 1 the frame holds all the light.
@@ -2506,19 +2502,19 @@ function svg(params,box={width:160,height:90},paint=null){
     },hud*(1-done));
   },pending);
   group(()=>{
-    label(610,599,'SRKit',105);
+    // Both meet at the gap, so that a wider font can't make them overlap.
+    text(750,599,'SRKit',105,I,'end','Latin Modern Roman, serif');
+    text(772,599,'with gravity',46,'#efe6d3','start','Latin Modern Roman, serif');
     text(610,669,'https://github.com/TonyXTYan/SRKit',36,'#c4d9ed','middle');
   },e(30.68,31.53));
   if(star)group(()=>{
-    label(555,217,'Neutron star',46,'#cdefff');
-    label(555,254,'SGR 1806−20',31,'#aeddef');
     const x=optics.sx-.85*optics.radius,y=optics.cy-.30*optics.radius;
-    poly([[663,244],[711,244],[x,y]],'#bfe3f0',1.25);
-    circle(x,y,3.8,'#a9e9ff');
-    label(995,556,'Gravity corrections',34,'#efe6d3');
     const r=optics.r,dist=r>1e7?(r/Lens.maxKm).toFixed(2)+' au':Math.round(r).toLocaleString('en-US')+' km';
-    label(995,593,dist+' view · model ship',25,'#bbcfdd');
-  },e(31.52,32.02));
+    text(730,232,'Neutron star SGR 1806−20',23,'#cdefff','end','Latin Modern Roman, serif');
+    poly([[742,225],[764,225],[x,y]],'#bfe3f0',1.1);
+    circle(x,y,2.8,'#a9e9ff');
+    text(1250,669,dist+' view · model ship',21,'#cdefff','end','Latin Modern Roman, serif');
+  },.5*e(31.52,32.02));
   group(()=>{
     group(()=>rect(523,22,381,83,'none','#08090b',12),.86);
       },1-movingLabel);
@@ -3234,7 +3230,7 @@ $('stage').prepend(root);root.setAttribute('role','button');root.setAttribute('a
 const {tick,meet}=View.comparison,yr=SRKit.units.YEAR,fmt=(v,d=2)=>v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const kind=t=>t<=10.75?'clocks':t<16.5?'turn':t<30.6?'trip':'lens';
-const title={clocks:'Two frames',turn:'Into the cockpit',trip:'Acceleration and braking',lens:'Gravity corrections'};
+const title={clocks:'Two frames',turn:'Into the cockpit',trip:'Acceleration and braking',lens:'With gravity'};
 const timeParam=new URLSearchParams(location.search).get('t');
 let time=clamp(timeParam!==null&&isFinite(+timeParam)?+timeParam:location.hash==='#magnetar.2'?end:0,0,end);
 let playing=false,experiments={},testTime=null,raf=0,origin=0,epoch=0,mark=false,queued=0;
@@ -3638,6 +3634,6 @@ TeXCast (LPPL 1.3c)
 https://github.com/TonyXTYan/TeXCast/blob/b253f0e6ea4f94a457e3460a4bcb55aa1086287d/LICENSE
 
 Source, credits and catalogue terms
-https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/88f1e58d82d1623510c1c8f99ae16012eaa3478d/intro
-https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/88f1e58d82d1623510c1c8f99ae16012eaa3478d/intro/GALAXY.md
+https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/180896f5cd3779d6d3c416c39e769e3fc96fecec/intro
+https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/180896f5cd3779d6d3c416c39e769e3fc96fecec/intro/GALAXY.md
 -->
