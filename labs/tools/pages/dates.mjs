@@ -6,9 +6,9 @@
 // took a new version of these shared pages into the kit, is no change to any one lab, so it counts only for a lab that it brought in. Without the whole history, as in a shallow clone, there are no dates and the list doesn't offer that order: a wrong date is worse.
 
 //
-//     version(root)     gives { commit, date, by } of what a page is built from, for the line that says how to cite a lab
+//     version(root)     gives { commit, date, by, changed } of what a page is built from, for the line that says how to cite a lab
 //
-// `by` is whom the kit's LICENSE names. Without git, or without that name, there is no version and no such line.
+// `by` is whom the kit's LICENSE names. `changed` says that a file which git knows is not as that commit has it. Without git, or without that name, there is no version and no such line.
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -50,7 +50,8 @@ export function version(root) {
     try {
       const [commit, time] = execFileSync("git", ["-C", root, "log", "-1", "--format=%H %ct"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim().split(" ");
       const by = /^Copyright \(c\) [\d, -]+ (.+)$/m.exec(readFileSync(join(root, "LICENSE"), "utf8"))?.[1].trim();
-      if (commit && by) it = { commit, by, date: new Date(time * 1000).toISOString() };
+      const changed = execFileSync("git", ["-C", root, "status", "--porcelain", "--untracked-files=no"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim() !== "";
+      if (commit && by) it = { commit, by, date: new Date(time * 1000).toISOString(), changed };
     } catch { /* no git, no history or no licence */ }
     versions.set(root, it);
   }

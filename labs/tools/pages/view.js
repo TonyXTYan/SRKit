@@ -4,14 +4,14 @@
 // the one that it is drawn on, set(level), and on(f), which calls f when any of this changes. The lab keeps the choice. why(), if it has that, says in a sentence why no level would help
 // just now, or gives "". It is asked when the menu opens, which then has that sentence in place of the levels.
 // A lab whose colours are phases sets `window.labWheel` to true, and the menu has a row for the wheel that the colour-blind can read. The lab draws itself again when it hears of a choice, by the event
-// "physics-kits-wheel".
+// "physics-kits-wheel". In the same way one whose light is brighter than white, on a screen that can show it, sets `window.labHdr` for as long as that is so, for a row that switches that off and on, and hears "physics-kits-hdr".
 {
   const ROWS = [["colours", "Colours", [["system", "System"], ["light", "Light"], ["dark", "Dark"]]], ["contrast", "Contrast", [["system", "System"], ["usual", "Usual"], ["more", "More"]]], ["look", "Style", [["modern", "Modern"], ["academic", "Academic"]]]];
   const root = document.documentElement;
   const says = () => (window.labGraphics ? "View: colours, contrast, style and graphics" : "View: colours, contrast and style");
   let menu = null, button = null;
   const GRAPHICS = { auto: "Automatic", lowest: "Lowest", low: "Low", medium: "Medium", high: "High" };
-  const now = (name) => name === "graphics" ? window.labGraphics.get() : window.viewChoices?.get(name) ?? root.dataset[{ look: "look", contrast: "contrasts", wheel: "wheel" }[name] ?? "colours"];
+  const now = (name) => name === "graphics" ? window.labGraphics.get() : window.viewChoices?.get(name) ?? root.dataset[{ look: "look", contrast: "contrasts", wheel: "wheel", hdr: "hdr" }[name] ?? "colours"];
   // Under the circle, or over it where there is no room below. The menu is a child of the page itself, since a bar may cut off what stands out of it.
   const place = () => {
     const at = button.getBoundingClientRect(), high = menu.offsetHeight + 6;
@@ -40,14 +40,18 @@
     lab.on(() => tell());
     menu.tell = tell;
   };
-  const wheel = () => {
-    if (window.labWheel && !menu.querySelector('[data-row="wheel"]')) menu.querySelector('[data-row="look"]').insertAdjacentHTML("beforebegin", row(["wheel", "Phase", [["usual", "Usual"], ["safe", "Colour-blind safe"]]]));
+  const own = () => {
+    for (const [has, ...its] of [[window.labWheel, "wheel", "Phase", [["usual", "Usual"], ["safe", "Colour-blind safe"]]], [window.labHdr, "hdr", "HDR", [["on", "On"], ["off", "Off"]]]]) {
+      const there = menu.querySelector(`[data-row="${its[0]}"]`);
+      if (there) there.hidden = !has; // a window may have gone to another screen since
+      else if (has) menu.querySelector('[data-row="look"]').insertAdjacentHTML("beforebegin", row(its));
+    }
   };
   const check = () => { for (const it of menu.querySelectorAll("input")) it.checked = it.value === now(it.name); };
   const show = (on) => {
     if (on) {
       graphics();
-      wheel();
+      own();
     }
     menu.hidden = !on;
     button.setAttribute("aria-expanded", String(on));
@@ -63,10 +67,11 @@
     menu.innerHTML = ROWS.filter(([name]) => name !== "contrast" || root.dataset.contrasts).map(row).join(""); // a workbench that dresses itself has no contrast to choose
     menu.addEventListener("change", ({ target: { name, value } }) => {
       if (name === "graphics") window.labGraphics.set(value);
-      else if (name !== "wheel") window.viewChoices?.set(name, value);
+      else if (name !== "wheel" && name !== "hdr") window.viewChoices?.set(name, value);
     });
     document.body.append(menu);
     for (const type of ["scroll", "resize"]) addEventListener(type, () => { if (!menu.hidden) place(); }, { passive: true });
+    addEventListener("storage", () => { if (!menu.hidden) check(); }); // a choice from another tab, which the page has followed by now: dressed() listens first
   };
   document.addEventListener("click", (e) => {
     const its = e.target.closest?.(".look");

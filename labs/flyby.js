@@ -4,7 +4,7 @@ import { STORY, choice, define, range } from "./kit/define.js";
 import { SANS, disc, polyline } from "./kit/draw.js";
 import { canvas } from "./kit/pictures.js";
 import { inside, label } from "./parts/draw.js";
-import { key, lit, shift } from "./parts/doppler.js";
+import { key, lit, shift } from "./kit/shift.js";
 import { camera, going, measured, seen, shape } from "./parts/solid.js";
 import SR from "./srkit.js";
 

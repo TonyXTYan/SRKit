@@ -5,7 +5,7 @@ import { STORY, choice, define, range } from "./kit/define.js";
 import { SANS, disc, polyline } from "./kit/draw.js";
 import { canvas } from "./kit/pictures.js";
 import { inside } from "./parts/draw.js";
-import { pitch } from "./parts/doppler.js";
+import { pitch } from "./kit/shift.js";
 import { rail, railHand } from "./parts/slice.js";
 import SR from "./srkit.js";
 

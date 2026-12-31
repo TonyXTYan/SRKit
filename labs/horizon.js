@@ -5,7 +5,7 @@ import { STORY, choice, define, range } from "./kit/define.js";
 import { SANS, disc, polyline } from "./kit/draw.js";
 import { canvas } from "./kit/pictures.js";
 import { arrow, dial, inside, label } from "./parts/draw.js";
-import { pitch, shift } from "./parts/doppler.js";
+import { pitch, shift } from "./kit/shift.js";
 import SR from "./srkit.js";
 
 const O = [0, 0, 0];

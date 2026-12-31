@@ -1,4 +1,4 @@
-// One colour rule for all the labs: colour is the Doppler factor D, by which the pitch of light has gone up on its way. Blue for light that
+// The colours of spacetime, for SRKit's and GRKit's labs, which take this file: colour is the Doppler factor D, by which the pitch of light has gone up on its way. Blue for light that
 // arrives higher than it left, red for lower, grey for what has not changed. It goes by the logarithm, so twice and half are equally strong.
 // It is a scale and not what an eye would see: that depends on the light, and most of it would leave the visible.
 //
@@ -6,6 +6,8 @@
 
 const FULL = 2; // doublings at which the colour is as strong as it gets
 const HUES = { up: (255 * Math.PI) / 180, down: (28 * Math.PI) / 180 };
+const mix = (a, b, s) => a.map((v, k) => v + (b[k] - v) * s);
+const hexed = (hex) => [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16));
 const byte = (v) => Math.round(255 * Math.min(Math.max(v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055, 0), 1));
 
 /** Red, green and blue from 0 to 255 of an OKLCH colour. */
@@ -54,3 +56,11 @@ export function key(c, theme, [x, y, w], h = 7) {
 }
 /** A pitch that can be heard for a Doppler factor: an octave for every doubling, as for real sound. */
 export const pitch = (D, at = 440) => Math.min(Math.max(at * D, 70), 4000);
+/** A clock that runs at `rate` against one far away: the ink itself at 1, through amber to a dark red where it all but stands. */
+export function rated(theme, rate) {
+  const amber = hexed(theme.apart[1]);
+  const red = theme.light ? [150, 16, 22] : [226, 44, 44];
+  const s = Math.min(Math.max(rate, 0), 1);
+  const c = s > 0.6 ? mix(amber, hexed(theme.ink), (s - 0.6) / 0.4) : mix(red, amber, s / 0.6);
+  return `rgb(${c.map(Math.round).join(" ")})`;
+}

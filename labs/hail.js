@@ -8,7 +8,7 @@ import { SANS, disc, polyline } from "./kit/draw.js";
 import { gentle } from "./kit/gentle.js";
 import { canvas } from "./kit/pictures.js";
 import { arrow, inside, label, names } from "./parts/draw.js";
-import { pitch, shift } from "./parts/doppler.js";
+import { pitch, shift } from "./kit/shift.js";
 import SR from "./srkit.js";
 
 const O = [0, 0, 0];

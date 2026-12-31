@@ -81,6 +81,8 @@ event `physics-kits-contrast`, whose `detail` is true or false.
 A lab whose colours are phases sets `window.labWheel` to true, and the menu then has a row Phase: Usual, or Colour-blind safe. `dressed()` keeps the choice for every page of every kit as `data-wheel` on `<html>`,
 "usual" or "safe", and sends `physics-kits-wheel` when it changes. The lab reads the one when it starts, and draws itself again when it hears the other.
 
+A lab whose light is drawn brighter than white sets `window.labHdr` to true while the screen that it is on can show it, and to false when it no longer can. The menu then has a row HDR: On, or Off, kept as `data-hdr`, "on" unless somebody says otherwise, with the event `physics-kits-hdr`.
+
 ## Modern or Academic
 
 The circle, `look`, opens the same small menu on every page of every kit: colours, as the device has them or light or dark, the contrast, and the style. `view.js` has the menu, and `dressed()` has it with it.

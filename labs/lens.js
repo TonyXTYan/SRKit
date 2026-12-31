@@ -6,7 +6,7 @@ import { SANS, disc, pixels, polyline } from "./kit/draw.js";
 import { gentle, touching } from "./kit/gentle.js";
 import { canvas } from "./kit/pictures.js";
 import { inside, label } from "./parts/draw.js";
-import { key, shades, shift } from "./parts/doppler.js";
+import { key, shades, shift } from "./kit/shift.js";
 import * as exact from "./parts/exact.js";
 import { graze, sight } from "./parts/gravity.js";
 import { angle, doubt, percent, verdict } from "./parts/trust.js";

@@ -184,7 +184,7 @@ test("hail: a game goes to its end, counts what it should, and says so", () => {
   assert.ok(wide.frame.over && wide.frame.hits <= 1, `aiming at what is seen gets ${wide.frame.hits} answers`);
 });
 test("a colour stands for a Doppler factor: redder below 1, bluer above, and grey at 1", async () => {
-  const { lit, shift } = await import("../parts/doppler.js");
+  const { lit, shift } = await import("../kit/shift.js");
   const { themes } = await import("../kit/style.js");
   const parts = (text) => text.match(/\d+/g).slice(0, 3).map(Number);
   for (const theme of Object.values(themes)) {
