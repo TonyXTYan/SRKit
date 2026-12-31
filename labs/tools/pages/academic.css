@@ -41,8 +41,14 @@
 [data-look="academic"][data-look] :is(.filters, .view) .which { color: var(--ink); }
 @media (pointer: coarse) { [data-look="academic"][data-look] :is(.filters, .view) label { min-height: 40px; } }
 @media (max-width: 500px) { /* the five levels of graphics in one row */
-  [data-look="academic"][data-look] .view { padding: 14px 10px 4px; }
-  [data-look="academic"][data-look] .view .its { gap: 2px 6px; }
+  [data-look="academic"][data-look] .view.levels { padding: 14px 10px 4px; }
+  [data-look="academic"][data-look] .view.levels .its { gap: 2px 6px; }
+  [data-look="academic"][data-look] .view.levels label input { width: 13px; height: 13px; } /* some browsers draw them wider */
+}
+@media (max-width: 350px) {
+  [data-look="academic"][data-look] .view.levels { padding: 14px 8px 4px; }
+  [data-look="academic"][data-look] .view.levels .its { gap: 2px 4px; }
+  [data-look="academic"][data-look] .view.levels label { gap: 3px; }
 }
 [data-look="academic"][data-look] .filters .clear { padding: 0 14px !important; text-decoration: none; }
 /* A front page: its name, what the kit does and what checks it, with the film at the right. */
