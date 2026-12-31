@@ -37,21 +37,29 @@
     f((it) => (signal.removeEventListener("abort", stop), yes(it)));
   });
   const sleep = (ms, signal) => stoppable(signal, (done) => setTimeout(done, ms));
-  /** The times between the frames of a window, in ms, over so many ms. A window that stands still gives what it had. */
+  /** The times between the frames of a window, in ms, over so many ms. A window that stands still gives what it had. Once it has given them, or is stopped, no frame of its own still counts. */
   const frames = (win, ms, signal, each = () => {}) => stoppable(signal, (done) => {
     const times = [];
-    let first = null, last = 0;
-    const late = setTimeout(() => done(times), ms + 5000);
+    let first = null, last = 0, next = 0, over = false;
+    const end = () => {
+      over = true;
+      clearTimeout(late);
+      win.cancelAnimationFrame(next); // one that was asked for before the page was put away would come once it is back
+      signal.removeEventListener("abort", end);
+      done(times);
+    };
+    const late = setTimeout(end, ms + 5000);
+    signal.addEventListener("abort", end, { once: true });
     const step = (t) => {
+      if (over) return;
       if (first === null) first = t;
       else times.push(t - last);
       last = t;
       each(t);
-      if (t - first < ms) return win.requestAnimationFrame(step);
-      clearTimeout(late);
-      done(times);
+      if (t - first < ms) next = win.requestAnimationFrame(step);
+      else end();
     };
-    win.requestAnimationFrame(step);
+    next = win.requestAnimationFrame(step);
   });
   const round = (v) => Math.round(v * 10) / 10;
   /** The middle one of them and the slowest twentieth. */
@@ -214,7 +222,8 @@
     }
     state.done = true;
     clearInterval(joke);
-    title.textContent = `${results.filter(good).length} of ${results.length} had no error and ${GOOD} new pictures a second or more`;
+    const fine = results.filter(good), counted = fine.filter((it) => it.pictures != null).length, could = fine.length - counted;
+    title.textContent = `${counted} of ${results.length} had no error and ${GOOD} new pictures a second or more${could ? `, and ${could} could have had them` : ""}`;
     const kept = make("button", { type: "button", textContent: "Save the results" });
     kept.addEventListener("click", () => save(state));
     stop.textContent = "Close";
