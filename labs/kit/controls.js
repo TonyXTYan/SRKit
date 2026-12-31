@@ -188,7 +188,7 @@ export function controls(view, parent, { advanced = false } = {}) {
     const row = make("label", "slide", place);
     const words = make("span", "", row);
     const field = p.exact ? box(row, p) : null;
-    const output = field ? null : make("output", "", row);
+    const output = field && !p.of ? null : make("output", "", row); // a number is typed in the lab's own unit. In any other the setting is only told
     const input = make("input", "", row);
     const scale = p.log ? { min: 0, max: 1000, step: 1 } : p;
     Object.assign(input, { type: "range", min: scale.min, max: scale.max, step: scale.step });
@@ -223,8 +223,10 @@ export function controls(view, parent, { advanced = false } = {}) {
       input.setAttribute("aria-valuetext", plain(text));
       const [min, max] = p.limits?.(view.params) ?? [p.min, p.max];
       if (scale === p && (Number(input.max) !== max || Number(input.min) !== min)) Object.assign(input, { min, max });
-      if (output) put(output, text);
-      else if (!typing(field)) field.value = tidy(v);
+      const other = Boolean(field && output && view.units?.of(p.of, v));
+      if (field && output) [field.parentElement.hidden, output.hidden] = [other, !other];
+      if (output && !output.hidden) put(output, text);
+      if (field && !typing(field)) field.value = tidy(v);
       if (+input.value !== to(v)) input.value = to(v);
       input.disabled = off();
       if (field) field.disabled = off();
@@ -290,7 +292,7 @@ function calculation(view, form, name, change) {
 }
 
 /** The units that a demo's numbers are shown in, as a row of buttons, and what a 1 of the demo stands for in them. */
-function measured(view, form, name) {
+export function measured(view, form, name) {
   const { units } = view.demo;
   const set = make("fieldset", "choice", form);
   make("legend", "", set, "Units");
@@ -320,7 +322,7 @@ function measured(view, form, name) {
 }
 
 /** One convention that numbers of a demo are in, as a list: conventions.js. */
-function convention(view, form, name) {
+export function convention(view, form, name) {
   const { words, options } = CONVENTIONS[name];
   const row = make("label", "field pick", form);
   make("span", "", row, words);

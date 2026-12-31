@@ -603,15 +603,17 @@ Paste this where the lab should be, in any page that takes HTML:
 | | |
 |---|---|
 | a setting of the lab | by the names above, such as `speed=0.9` |
-| `theme=light` | for a light page. Labs are dark otherwise |
+| `theme=light` | for a light page. Labs are dark otherwise. `device` goes by what the reader's device asks for |
 | `time=2` | stand still at this time, in the lab's own unit |
 | `play=off` | wait for the reader to press Play |
 | `units=si` | the lab's numbers in SI units, in a lab with a choice of units. Settings in the address stay in the lab's own |
 | `controls=on` | the lab's sliders and choices, under the picture |
 | `caption=on` | a sentence under the picture that says what is going on |
-| `buttons=off`, `link=off` | no buttons on the picture, no link to the lab's page |
+| `buttons=off`, `link=off` | no buttons on the picture, no link to the lab's page and no circle beside it |
+| `switches=off` | no circle. `switches=on` keeps it where `link=off` |
 | `seed=1` | the same ships every time, in a game |
 
+The circle under the picture opens what a reader can switch: light or dark, more contrast, animation, and units and the like where the lab has them. Each starts as the address says, and a choice lasts for the visit.
 A frame is silent until its reader presses the loudspeaker. It loads from `tonyxtyan.github.io` alone, sets no cookies and stops working while it is off the screen.
 It is drawn on automatic, which begins on medium and follows how fast the pictures come. The graphics level that a reader chose on the site is not used in a frame, and there is no word for it in the address.
 On a lab's own page **Advanced** has a button that copies a frame as the lab stands there, and **Share and save** copies the link, saves the picture or the whole setup as a file and opens it again. Its **Films, sizes and numbers** makes a film or a table of numbers in the browser.

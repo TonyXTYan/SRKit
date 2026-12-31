@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { demos } from "../all.js";
-import { FILMS, front, page, reading } from "../tools/pages.mjs";
+import { embed, FILMS, front, page, reading } from "../tools/pages.mjs";
 import { version } from "../tools/pages/dates.mjs";
 import { about, known } from "../tools/pages/parts.mjs";
 import { changed } from "../tools/pages/take.mjs";
@@ -68,4 +68,8 @@ test("the films of the front page come from one commit of assets-only, and none 
   assert.equal([...made].filter((file) => file.startsWith("clips/")).length, 6, "the three clips keep their addresses");
   assert.match(readFileSync(new URL("../../assets-only.lock", import.meta.url), "utf8"), /^[0-9a-f]{40}\n?$/);
   assert.equal(existsSync(new URL("../../site/clips", import.meta.url)), false);
+});
+
+test("a frame has the circle that opens its switches, out of sight until its script is there", () => {
+  for (const demo of demos) assert.match(embed(demo), /<footer><a [^>]*>[^<]*<\/a><button hidden class="look"/, demo.name);
 });

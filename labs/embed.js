@@ -10,18 +10,21 @@ import { read } from "./kit/given.js";
 import { mount, playButton } from "./kit/mount.js";
 import { saving } from "./kit/saving.js";
 import { DEFAULT } from "./kit/style.js";
+import { follow, picked, styled, switches } from "./kit/switches.js";
 import { open } from "./open.js";
 
 /** Starts the demo in `page`, the body, as an address has it. */
 export function start(demo, page, search) {
   const { options, parts, wrong } = read(demo, search);
   for (const why of wrong) console.warn(`${NAME}, ${demo.name}: ${why}`);
-  const { buttons, caption = false, controls: form = false, advanced: more = false, stay = false, link = true } = parts;
-  page.dataset.theme = options.theme ?? DEFAULT;
+  const { buttons, caption = false, controls: form = false, advanced: more = false, stay = false, link = true, switches: circle = link, device } = parts;
+  const look = picked(device ? "device" : options.theme ?? DEFAULT);
+  const wear = (theme) => (page.dataset.theme = theme);
+  wear(styled(look));
   const main = page.querySelector("main");
   const stage = Object.assign(document.createElement("div"), { className: "stage" });
   main.append(stage);
-  const view = mount(stage, demo, { ...options, buttons: buttons ?? !demo.bare, caption });
+  const view = mount(stage, demo, { ...options, theme: styled(look), buttons: buttons ?? !demo.bare, caption });
   // A demo that wants none on its picture has its Play below it, as on its own page.
   if (demo.bare && buttons === undefined) {
     const row = Object.assign(document.createElement("div"), { className: "buttons inline" });
@@ -42,7 +45,16 @@ export function start(demo, page, search) {
       const off = view.on("frame", () => (off(), keep()));
     }
   }
-  page.querySelector("footer").hidden = !link;
+  const foot = page.querySelector("footer"), button = foot.querySelector(".look");
+  foot.querySelector("a").hidden = !link;
+  foot.hidden = !link && !circle;
+  const dress = (theme) => {
+    wear(theme);
+    page.parentElement.dataset.theme = theme; // whose first script may have given it another
+    view.theme = theme;
+  };
+  follow(view, look, dress);
+  if (circle && button) switches(view, page, button, look, dress, { units: !form }); // a page that a browser has kept from before has no button
   return view;
 }
 
