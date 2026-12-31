@@ -59,9 +59,6 @@
     const all = [...times].sort((a, b) => a - b), at = (share) => all[Math.min(Math.floor(share * all.length), all.length - 1)] ?? null;
     return all.length ? { fps: Math.round(1000 / at(0.5)), middle: round(at(0.5)), slow: round(at(0.95)), longest: round(at(1)), frames: all.length } : { fps: 0, frames: 0 };
   };
-  /** How many new pictures a second a lab had, from the times when each came, over `ms`. The middle time between two is what counts, so the pause that many a lab makes before it starts over is no
-   *  part of it. Too few to say that from are counted. */
-  const newer = (at, ms) => (at.length < 4 ? Math.round((1000 * at.length) / ms) : Math.round(1000 / told(at.slice(1).map((t, i) => t - at[i])).middle));
   const card = () => {
     try {
       const gl = document.createElement("canvas").getContext("webgl"), more = gl?.getExtension("WEBGL_debug_renderer_info");
@@ -97,7 +94,7 @@
       for (const level of all) {
         if (all.length > 1) graphics.set(level);
         const plays = () => ready.playing?.() ?? false;
-        let found, news, plain, away, tries = 0;
+        let found, away, tries = 0, news = 0, time = 0, gap = 0; // new pictures, how long the lab was at work, and its longest time without a new one, in ms
         const left = () => (away = true);
         document.addEventListener("visibilitychange", left, { signal });
         do { // a page that is put away draws nothing, so what was seen up to then is thrown away
@@ -105,15 +102,28 @@
           away = false;
           await sleep(WARM, signal);
           step();
-          news = [];
-          plain = !ready.drawn || !plays(); // one that stands still has nothing new to draw, and says nothing about the computer
-          let had = ready.drawn?.();
-          found = told(await frames(win, SECONDS * 1000, signal, (t) => { if (!plain && had !== (had = ready.drawn())) news.push(t); }));
-        } while (away || (!plain && plays() && news.length < 4 && ++tries < 3)); // it may only have been about to start over
+          let had = ready.drawn?.(), works = plays(), last = null, since = 0;
+          news = time = gap = 0;
+          found = told(await frames(win, SECONDS * 1000, signal, (t) => {
+            const now = ready.drawn?.();
+            // The rest that a lab takes before it starts over is no part of this, and everything else is: a lab that stands still while it should move is a slow one.
+            if (last !== null && works && ready.drawn) {
+              time += t - last;
+              since += t - last;
+              gap = Math.max(gap, since);
+              if (now !== had) news++, since = 0;
+            }
+            if (!works) since = 0;
+            had = now;
+            works = plays();
+            last = t;
+          }));
+        } while (away || (ready.drawn && plays() && time < SECONDS * 250 && ++tries < 3)); // it may only have been about to start over
         document.removeEventListener("visibilitychange", left);
-        const pictures = plain || (!plays() && news.length < 4) ? null : newer(news, SECONDS * 1000);
+        const seen = time >= SECONDS * 250; // one that stands still has nothing new to draw, and says nothing about the computer
+        const pictures = seen ? Math.round((1000 * news) / time) : null;
         const canvas = [...page.querySelectorAll(".demo canvas")].sort((a, b) => b.width * b.height - a.width * a.height)[0];
-        lines.push({ ...it, opened, asked: level, level: graphics?.now() ?? null, ...found, pictures, pixels: canvas ? [canvas.width, canvas.height] : null, how: ready.how?.() ?? null });
+        lines.push({ ...it, opened, asked: level, level: graphics?.now() ?? null, ...found, pictures, gap: seen ? round(gap) : null, pixels: canvas ? [canvas.width, canvas.height] : null, how: ready.how?.() ?? null });
         step();
       }
       restore();
