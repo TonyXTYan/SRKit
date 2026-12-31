@@ -1874,7 +1874,7 @@ function line(x1,y1,x2,y2,stroke=C.grid,width=2,dash=''){put(`<line x1="${f(x1)}
 function poly(points,stroke=C.ink,width=2,fill='none'){put(`<path d="M${points.map(p=>p.map(f).join(' ')).join(' L')}" fill="${fill}" stroke="${stroke}" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round"/>`)}
 function circle(x,y,r,fill=C.ink,stroke='none',w=2){put(`<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${fill}" stroke="${stroke}" stroke-width="${w}"/>`)}
 function rect(x,y,w,h,stroke=C.grid,fill='none',r=8,sw=2){put(`<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`)}
-function text(x,y,s,size=32,color=C.ink,anchor='start',family='Latin Modern Sans, DejaVu Sans, sans-serif',weight=400){put(`<text x="${f(x)}" y="${f(y)}" text-anchor="${anchor}" font-family="${family}" font-size="${size}" font-weight="${weight}" fill="${color}">${esc(s)}</text>`)}
+function text(x,y,s,size=32,color=C.ink,anchor='start',family='Latin Modern Sans, DejaVu Sans, sans-serif',weight=400,width=0){put(`<text x="${f(x)}" y="${f(y)}" text-anchor="${anchor}" font-family="${family}" font-size="${size}" font-weight="${weight}" fill="${color}"${width?` textLength="${width}" lengthAdjust="spacingAndGlyphs"`:''}>${esc(s)}</text>`)}
 const {sin,cos,PI}=Math, {home:G,ship:B,light:A,ink:I}=C;
 const label=(x,y,s,size=36,c=I)=>text(x,y,s,size,c,'middle','Latin Modern Roman, serif');
 const path=(d,c,w=2,fill='none',dash='')=>put(`<path d="${d}" ${dash?'stroke-dasharray="'+dash+'"':''} stroke="${c}" stroke-width="${w}" fill="${fill}" stroke-linejoin="round"/>`);
@@ -2371,13 +2371,14 @@ function svg(params,box={width:160,height:90},paint=null){
     },hud*(1-done));
   },pending);
   group(()=>{
-    text(958,599,'SRKit',105,I,'end','Latin Modern Roman, serif');
-    text(1230,599,'with gravity',46,'#efe6d3','end','Latin Modern Roman, serif');
+    // The widths are those of Latin Modern, so that a wider serif in its place can't make the words touch.
+    text(958,599,'SRKit',105,I,'end','Latin Modern Roman, serif',400,287.4);
+    text(1230,599,'with gravity',46,'#efe6d3','end','Latin Modern Roman, serif',400,248.1);
     text(1230,669,'https://github.com/TonyXTYan/SRKit',36,'#c4d9ed','end');
   },e(30.68,31.53));
   if(star)group(()=>{
     // Level with the top of the title, above its second part.
-    text(1230,541,'Neutron star SGR 1806−20',20.2,'#cdefff','end','Latin Modern Roman, serif');
+    text(1230,541,'Neutron star SGR 1806−20',20.2,'#cdefff','end','Latin Modern Roman, serif',400,244.7);
     const x=optics.sx+.62*optics.radius,y=optics.cy+.78*optics.radius;
     poly([[1108,519],[1108,500],[x,y]],'#bfe3f0',1.1);
     circle(x,y,2.8,'#a9e9ff');
@@ -3056,6 +3057,6 @@ TeXCast (LPPL 1.3c)
 https://github.com/TonyXTYan/TeXCast/blob/b253f0e6ea4f94a457e3460a4bcb55aa1086287d/LICENSE
 
 Source, credits and catalogue terms
-https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/cc4dda8384c1b2de4b6d6d783e11ffcd3a9d195a/intro
-https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/cc4dda8384c1b2de4b6d6d783e11ffcd3a9d195a/intro/GALAXY.md
+https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/80c61ca07628b25ace03f23cfaa3c2299b2a7e8b/intro
+https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/80c61ca07628b25ace03f23cfaa3c2299b2a7e8b/intro/GALAXY.md
 -->
