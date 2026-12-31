@@ -1,12 +1,27 @@
 {
  "source": "https://github.com/TonyXTYan/QMKit",
- "commit": "ed6bd31a9d5d8254d60090ad66c0dc08a0125f0b",
+ "commit": "33e05b60279a55e1e43386fe5b8014bea44c3b73",
  "licence": "MIT",
  "files": {
+  "fonts/physics-kits-math.woff2": {
+   "from": "demos/fonts/physics-kits-math.woff2",
+   "changed": false,
+   "sha256": "9b0278c7a7eb6d6e46c99ab10d5e1d96c7eb99cf5bd1506b89c9b1306cca8019"
+  },
+  "fonts/GUST-FONT-LICENSE.txt": {
+   "from": "demos/fonts/GUST-FONT-LICENSE.txt",
+   "changed": false,
+   "sha256": "2bd69affc3da00715116f713f57eab9707e96daf3562ad0215987b15b9c16f73"
+  },
+  "fonts/README.md": {
+   "from": "demos/fonts/README.md",
+   "changed": false,
+   "sha256": "1fcee8bb74a1c9ec29b322f6143283737641dea2c4b4bed21fc38e28c3464b41"
+  },
   "kit/advanced.js": {
    "from": "demos/kit/advanced.js",
    "changed": true,
-   "sha256": "3f85d5f34f0bdb90fa675af4acf1cfba26ce42642425a877e2be54fee82fdf54"
+   "sha256": "6b3e7ebc198a031c372190e0a4cbc8fae76280960b29a7c897e9a0cdd6288282"
   },
   "kit/axes.js": {
    "from": "demos/kit/axes.js",
@@ -16,17 +31,17 @@
   "kit/colour.js": {
    "from": "demos/kit/colour.js",
    "changed": false,
-   "sha256": "a00cfd79c2c34b170278c44b3552d6201419fc0d59aab5fe395a04ad87f44642"
+   "sha256": "62d8e75c10a59e0310190129d2c8d3e34ea8ba52538ad74c5e313a818ddab03e"
   },
   "kit/controls.js": {
    "from": "demos/kit/controls.js",
    "changed": false,
-   "sha256": "231d1a9b384c73c74b5062cf9586d98458e916434bc5002bf10eb2105dd79edc"
+   "sha256": "8dbeb74addfdd9eeda4919bc71e707bbc7a12373f1722fbfe76b39eff5ddc735"
   },
   "kit/define.js": {
    "from": "demos/kit/define.js",
    "changed": false,
-   "sha256": "6e0525e38fed1671dba9489ec9fbc25336cff2073d5750db957d7168e1c14336"
+   "sha256": "16cf27ddee8e1d3bfa3261187c50095910926f23988b65e77e86a3d4c4d1993e"
   },
   "kit/draw.js": {
    "from": "demos/kit/draw.js",
@@ -51,7 +66,7 @@
   "kit/given.js": {
    "from": "demos/kit/given.js",
    "changed": false,
-   "sha256": "d961c57a3e90b880ae645190e4758890fddcd4e0cd984c5374e8df64c6c0491f"
+   "sha256": "c97583677062c2d0be3f1969a8151baf8be98b7856a8df2e8568e5b7cdf2622f"
   },
   "kit/graphics.js": {
    "from": "demos/kit/graphics.js",
@@ -76,7 +91,7 @@
   "kit/mount.js": {
    "from": "demos/kit/mount.js",
    "changed": false,
-   "sha256": "56eb62708343e6d16511faa79092ee778d4a5b721e87a43d5d0ba985534a7b8d"
+   "sha256": "63ab8e61f3df984a90ba790150ac953e5664e2fbcc269a5ebaae585fb9b7e158"
   },
   "kit/mp4.js": {
    "from": "demos/kit/mp4.js",
@@ -86,7 +101,7 @@
   "kit/panel.js": {
    "from": "demos/kit/panel.js",
    "changed": false,
-   "sha256": "2a3b089721d67b4ce456862d2eefd375e1a8fdb87702cc04eca13afd27687e2d"
+   "sha256": "173b25731b0dc1f744c299c15fdfcfc9d3eadbd4ba62f23f7d863c0baeea5047"
   },
   "kit/pictures.js": {
    "from": "demos/kit/pictures.js",
@@ -111,7 +126,12 @@
   "kit/saving.js": {
    "from": "demos/kit/saving.js",
    "changed": true,
-   "sha256": "cdb35f2fa330d925e274e368afd9cb6164321a7a0ffe9f219596905e5b4590e0"
+   "sha256": "e0cbdca6a1a2cb0abf9049d21dfba419e2540e3262e84b03f3c4a1fcc2d0947a"
+  },
+  "kit/share.js": {
+   "from": "demos/kit/share.js",
+   "changed": true,
+   "sha256": "d501f9ad32cda2888bf1690ccbb9e0d60a91861a784dcf706ac6feafcf80aff3"
   },
   "kit/soft.js": {
    "from": "demos/kit/soft.js",
@@ -131,17 +151,27 @@
   "kit/style.js": {
    "from": "demos/kit/style.js",
    "changed": false,
-   "sha256": "6c913ae536d37b13a96c335ba41ed8a560258bc5b852834bda76e60aa03f44bb"
+   "sha256": "f992d278999ca570513a0c756fdf470a76cd56d497a3ba41ed4727d870f734de"
   },
   "kit/surface.js": {
    "from": "demos/kit/surface.js",
    "changed": false,
    "sha256": "d8bef728965b7aae7f89838e76e4575f73d974453726e73b907ca7fb0d5ebce7"
   },
+  "kit/tex.js": {
+   "from": "demos/kit/tex.js",
+   "changed": false,
+   "sha256": "f4eafe7fe1ce55a8875f10d806517bd44159aeb416718bf281875498132e56bb"
+  },
   "kit/thread.js": {
    "from": "demos/kit/thread.js",
    "changed": false,
    "sha256": "8cd81a6e60a59dcf4b396ca9d23bac79f6b2b5b469f883ae29bc8372cf72cbf7"
+  },
+  "kit/units.js": {
+   "from": "demos/kit/units.js",
+   "changed": false,
+   "sha256": "d7975ba441e4bbf8c8ea6e011382bd9caa53fba5d42551343b611a564b5f6585"
   },
   "kit/volume.js": {
    "from": "demos/kit/volume.js",
@@ -166,7 +196,7 @@
   "page.js": {
    "from": "demos/page.js",
    "changed": true,
-   "sha256": "a3636d296a1456f919cc321336bb9b5031d8bb7ebe954242f8736ccf12965321"
+   "sha256": "b5f4212bbbc44f57f3e87c8d6585a70e853a93cf1f039cdef909946f2a722bea"
   },
   "main.js": {
    "from": "demos/main.js",
@@ -186,7 +216,7 @@
   "style.css": {
    "from": "demos/style.css",
    "changed": false,
-   "sha256": "d42ca1fc7b18eaceeac1cc9fe0e77fb7867761d9b29314be35f1074b2553437f"
+   "sha256": "a1da7827a351059c4c851ff168b771bae80250b637ec697d3e42884dbf398c88"
   },
   "tools/look.mjs": {
    "from": "tools/look.mjs",
@@ -206,7 +236,7 @@
   "tests/page.mjs": {
    "from": "tests/js/page.mjs",
    "changed": false,
-   "sha256": "6a6269a7260cb285e5e5d9a712c8f52f20faeaa888eafae9a64319f6918c9990"
+   "sha256": "f2d848d318806e32a4fb503bf3fdb5d7db7e1c27efc5d25afeaec786d35df39f"
   }
  }
 }

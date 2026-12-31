@@ -14,9 +14,9 @@ const drawn = (p) => p.what !== "numbers";
 const minutes = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 const megabytes = (blob) => (blob.size < 1e6 ? `${Math.max(1, Math.round(blob.size / 1e3))} KB` : `${(blob.size / 1e6).toFixed(1)} MB`);
 
-export function saving(view, parent) {
+export function saving(view, parent, title = "Save a picture or a film") {
   const { demo } = view;
-  const it = part(parent, "saving", "Save a picture or a film", (box) => {
+  const it = part(parent, "saving", title, (box) => {
     const here = () => (Object.hasOwn(themes, view.theme.name) ? view.theme.name : DEFAULT);
     const given = { what: "film", size: "1920x1080", theme: here(), fps: 30, speed: 1, from: 0, seconds: null };
     /** From `from` to the end of the run, or ten seconds of one that has none. */

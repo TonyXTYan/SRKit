@@ -609,7 +609,7 @@ Paste this where the lab should be, in any page that takes HTML:
 
 A frame is silent until its reader presses the loudspeaker. It loads from `tonyxtyan.github.io` alone, sets no cookies and stops working while it is off the screen.
 It is drawn on automatic, which begins on medium and follows how fast the pictures come. The graphics level that a reader chose on the site is not used in a frame, and there is no word for it in the address.
-On a lab's own page **Advanced** has a button that copies a frame as the lab stands there, and **Save a picture or a film** makes a picture, a film or a table of numbers in the browser.
+On a lab's own page **Advanced** has a button that copies a frame as the lab stands there, and **Share and save** copies the link, saves the picture or the whole setup as a file and opens it again. Its **Films, sizes and numbers** makes a film or a table of numbers in the browser.
 
 From code, as modules:
 

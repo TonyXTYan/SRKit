@@ -3,9 +3,10 @@
 
 import { renamed, settle } from "./define.js";
 import { themes } from "./style.js";
+import { systemsOf } from "./units.js";
 
 /** What every demo can be given besides its own settings. */
-export const OWN = ["time", "play", "seed", "theme", "picture", "points", "yaw", "pitch", "above", "sound"];
+export const OWN = ["time", "play", "seed", "theme", "picture", "points", "yaw", "pitch", "above", "sound", "units", "scale"];
 /** What else a page made for a frame can be told: whether each of these shows, and whether the picture stays at its `time`. */
 export const PARTS = ["buttons", "caption", "controls", "advanced", "link", "stay"];
 export const yes = (v) => !["off", "false", "no", "0"].includes(String(v));
@@ -66,6 +67,10 @@ export function read(demo, search) {
     theme: allowed("theme", (v) => Object.hasOwn(themes, v), `can be ${Object.keys(themes).join(" or ")}`),
     picture: allowed("picture", (v) => Object.hasOwn(demo.pictures, v), `can be ${Object.keys(demo.pictures).join(" or ")}`),
   };
+  const systems = systemsOf(demo);
+  options.system = allowed("units", (v) => systems.includes(v), systems.length ? `can be ${systems.join(" or ")}` : "cannot be chosen in this lab");
+  const scales = demo.units?.scales.map(({ id }) => id) ?? [];
+  options.scale = allowed("scale", (v) => scales.includes(v), scales.length ? `can be ${scales.join(" or ")}` : "cannot be chosen in this lab");
   for (const name of ["yaw", "pitch", "above"]) if (numeric(name) !== undefined) options[name] = angles[name];
   return {
     options: Object.fromEntries(Object.entries(options).filter(([, v]) => v !== undefined)),

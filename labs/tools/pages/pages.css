@@ -29,7 +29,7 @@
 .read svg { display: none; width: 20px; height: 20px; }
 @media (max-width: 760px) {
   /* All of the row has to fit a phone: the links to read more become small, and the way back says only the kit. */
-  .labbar .all i, .labbar .read:not(.lean) span { display: none; }
+  .labbar .all i, .labbar .read span { display: none; }
   .labbar .read svg { display: block; }
   .labbar .read { justify-content: center; min-width: 40px; padding: 0 6px; }
 }

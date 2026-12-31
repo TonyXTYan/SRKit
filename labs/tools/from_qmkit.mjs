@@ -13,17 +13,19 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const COMMIT = "ed6bd31a9d5d8254d60090ad66c0dc08a0125f0b";
+export const COMMIT = "33e05b60279a55e1e43386fe5b8014bea44c3b73";
 const labs = fileURLToPath(new URL("..", import.meta.url));
 
 const kit = (names) => names.split(" ").map((name) => [`demos/kit/${name}.js`, `kit/${name}.js`]);
 /** `[where it is in QMKit, where it is here]`. */
 const FILES = [
-  ...kit("advanced axes colour controls define draw effects film gathered given graphics known later line mount mp4 panel pictures plain quality run saving soft sound still style surface thread volume worker zip"),
+  ...kit("advanced axes colour controls define draw effects film gathered given graphics known later line mount mp4 panel pictures plain quality run saving share soft sound still style surface tex thread units volume worker zip"),
   ["demos/open.js", "open.js"], ["demos/page.js", "page.js"], ["demos/main.js", "main.js"], ["demos/embed.js", "embed.js"], ["demos/apart.js", "apart.js"], ["demos/style.css", "style.css"],
   ["tools/look.mjs", "tools/look.mjs"], ["tools/ahead.mjs", "tools/ahead.mjs"], ["tools/fresh.mjs", "tools/fresh.mjs"],
   ["tests/js/page.mjs", "tests/page.mjs"],
 ];
+/** The typeface of the numbers and formulas, with its licence: bytes, taken as they are. */
+const RAW = ["physics-kits-math.woff2", "GUST-FONT-LICENSE.txt", "README.md"].map((name) => [`demos/fonts/${name}`, `fonts/${name}`]);
 const name = (path) => `import { NAME } from "${path}";\n`;
 /** `[[what QMKit has, what stands here instead], …]` for each file that is not taken as it is. Each has to be there exactly once, or `all`. */
 const CHANGES = {
@@ -38,6 +40,7 @@ const CHANGES = {
   "kit/film.js": [['import { settle } from "./define.js";\n', `import { settle } from "./define.js";\n${name("./brand.js")}`], ["`qmkit-${demo.name}", "`${NAME}-${demo.name}", "all"]],
   "kit/saving.js": [['import { SPEEDS, form, part } from "./advanced.js";\n', `import { SPEEDS, form, part } from "./advanced.js";\n${name("./brand.js")}`], ["`qmkit-${demo.name}", "`${NAME}-${demo.name}", "all"]],
   "page.js": [['import { movable } from "./apart.js";\n', `import { movable } from "./apart.js";\n${name("./kit/brand.js")}`], ["`qmkit-${name}`", "`${NAME}-${name}`", "all"], ['remembered("QMKit"', 'remembered("SRKit"'], ['keep("QMKit"', 'keep("SRKit"']], // both sites share one store
+  "kit/share.js": [['const KIT = "QMKit";\n', 'const KIT = "SRKit";\n']],
   "embed.js": [['import { advanced } from "./kit/advanced.js";\n', `import { advanced } from "./kit/advanced.js";\n${name("./kit/brand.js")}`], ["`QMKit, ${demo.name}", "`${NAME}, ${demo.name}"]],
   // Another folder.
   "tools/look.mjs": [['"../demos/kit/', '"../kit/', "all"]],
@@ -45,8 +48,8 @@ const CHANGES = {
 
 const sum = (text) => createHash("sha256").update(text).digest("hex");
 export function made(checkout) {
-  const at = (path) => execFileSync("git", ["-C", checkout, "show", `${COMMIT}:${path}`], { encoding: "utf8", maxBuffer: 2 ** 26 });
-  return FILES.map(([from, to]) => {
+  const at = (path, encoding = "utf8") => execFileSync("git", ["-C", checkout, "show", `${COMMIT}:${path}`], { encoding, maxBuffer: 2 ** 26 });
+  return [...RAW.map(([from, to]) => ({ from, to, text: at(from, "buffer"), changed: false })), ...FILES.map(([from, to]) => {
     let text = at(from);
     for (const [was, now, all] of CHANGES[to] ?? []) {
       const times = text.split(was).length - 1;
@@ -54,20 +57,20 @@ export function made(checkout) {
       text = text.replaceAll(was, () => now);
     }
     return { from, to, text, changed: Object.hasOwn(CHANGES, to) };
-  });
+  })];
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [first, more] = process.argv.slice(2);
   const list = join(labs, "qmkit.json");
-  const here = (to) => readFileSync(join(labs, to), "utf8");
+  const here = (to) => readFileSync(join(labs, to));
   let wrong = [];
   if (first === "--sums") {
     const { files } = JSON.parse(readFileSync(list, "utf8"));
     wrong = Object.entries(files).filter(([to, { sha256 }]) => sum(here(to)) !== sha256).map(([to]) => to);
   } else if (first) {
     const all = made(first);
-    if (more === "--check") wrong = all.filter(({ to, text }) => here(to) !== text).map(({ to }) => to);
+    if (more === "--check") wrong = all.filter(({ to, text }) => !here(to).equals(Buffer.from(text))).map(({ to }) => to);
     else {
       for (const { to, text } of all) {
         mkdirSync(dirname(join(labs, to)), { recursive: true });

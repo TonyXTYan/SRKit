@@ -36,16 +36,22 @@ function seen({ main: { table }, shown }) {
 const pictured = ({ demo, main }) => Object.keys(demo.pictures).slice(1).filter((name) => demo.pictures[name] === main.picture).map((name) => ["picture", name]);
 /** Its style, if that has a name and is not the usual one. */
 const styled = ({ theme: { name } }) => (name !== DEFAULT && Object.hasOwn(themes, name) ? [["theme", name]] : []);
+/** The units that it is shown in, and what a 1 stands for in them, where there is a choice. */
+const measured = ({ demo, units: { own, system, scale } }) => (!system ? [] : [["units", system], ...(own || demo.units.scales.length < 2 ? [] : [["scale", scale.id]])]);
+/** The same for a place that starts with the demo's own units, whatever its reader has chosen on the site. */
+export const others = (view) => (view.units.own ? [] : measured(view));
 /** What `view` shows as names and values, as an address or a slide has them. */
-const pairs = (view) => [
+export const pairs = (view) => [
   ...kept(view), ...(view.playing ? [] : [["time", tidy(view.t)]]), ["seed", view.seed], ...pictured(view),
   ...seen(view).map(([k, v]) => [k, k === "above" ? v : Math.round(v / DEGREE)]),
 ];
-/** What `view` shows as the part of an address after the ?, for the page of the lab itself: demos/page.js reads it. */
-export const asLink = (view) => pairs(view).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&");
+/**
+ * What `view` shows as the part of an address after the ?, for the page of the lab itself: demos/page.js reads it. It names the units in any case, or whoever opens it would see their own choice.
+ */
+export const asLink = (view) => [...pairs(view), ...measured(view)].map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&");
 /** A frame for a page elsewhere that shows what `view` shows: see docs/embed.md. */
 export function asFrame(view) {
-  const all = [...pairs(view), ...styled(view), ...(view.probing === null ? [] : [["stay", "on"], ["controls", "on"]])];
+  const all = [...pairs(view), ...others(view), ...styled(view), ...(view.probing === null ? [] : [["stay", "on"], ["controls", "on"]])];
   const title = view.demo.title.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
   return `<iframe src="${SITE}${view.demo.name}/?${all.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&")}" title="${title}"\n  style="width: 100%; height: 480px; border: 0" loading="lazy"></iframe>`;
 }
@@ -59,6 +65,7 @@ export function asPage(view) {
     ...(view.speed === 1 ? [] : [`speed: ${view.speed}`]),
     ...pictured(view).map(([k, v]) => `${k}: "${v}"`),
     ...styled(view).map(([k, v]) => `${k}: "${v}"`),
+    ...others(view).map(([k, v]) => `${{ units: "system" }[k] ?? k}: "${v}"`),
     ...seen(view).map(([k, v]) => `${k}: ${+v.toFixed(3)}`),
   ];
   return `mount(element, "${view.demo.name}", { ${more.join(", ")} });`;

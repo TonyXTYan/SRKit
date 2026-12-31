@@ -13,6 +13,8 @@ import SR from "../srkit.js";
 import { demos, find } from "../all.js";
 import { mount } from "../index.js";
 import { panel } from "../kit/panel.js";
+import { asLink } from "../kit/advanced.js";
+import { asFile, fromFile } from "../kit/share.js";
 import { defaults, settle } from "../kit/define.js";
 import { draw } from "../kit/pictures.js";
 import { randomFrom, Run } from "../kit/run.js";
@@ -222,4 +224,23 @@ test("no lab asks a worldline for anything once it has let go of it: SRKit then 
     }
   } finally { SR.Worldline.from = from; }
   assert.ok(freed > 0);
+});
+
+test("every lab saves a setup and opens it again", () => {
+  for (const demo of demos) {
+    parse('<body><div id="a"></div><div id="b"></div></body>');
+    const view = mount($("a"), demo, { seed: 3, time: 0, worker: false });
+    panel(view, $("b"));
+    assert.equal($("b").querySelectorAll(".share .ways button").length, 4, demo.name);
+    const linked = () => asLink(view).replace(/&?seed=[^&]*/, ""); // it has none before its first frame
+    for (const params of [{}, ...Object.values(demo.presets ?? {})]) {
+      view.set({ ...view.params, ...params });
+      const [text, link] = [asFile(view), linked()];
+      assert.match(text, /"kit": "SRKit"/);
+      view.set(defaults(demo));
+      assert.deepEqual(fromFile(view, text), [], demo.name);
+      assert.equal(linked(), link, demo.name);
+    }
+    view.destroy();
+  }
 });

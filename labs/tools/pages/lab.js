@@ -1,5 +1,5 @@
-// What the bar over a lab does: copy a link to it as it stands, hide its settings, and full screen. The page's own script sends "lab-ready" once
-// the lab is there, with `link()`, which writes its settings as they stand in an address.
+// What the bar over a lab does: hide its settings, full screen, and copy a link to it as it stands, which a lab with a place of its own for that, `.share` in
+// its panel, does not have here a second time. The page's own script sends "lab-ready" once the lab is there, with `link()`, which writes its settings as they stand in an address.
 // A workbench, which over() in parts.mjs gives this bar, keeps its own ways: it sends `url()`, the whole address, `side()`, which hides or shows its panel and
 // leaves data-panel="hidden" on the root of the page while it is hidden, and in `keys` those of S and F that it hears itself.
 {
@@ -84,7 +84,8 @@
       filled();
     } else settings = detail.link;
     why = detail.why ?? why;
-    link.hidden = side.hidden = false;
+    link.hidden = Boolean(document.querySelector(".share"));
+    side.hidden = false;
     full.hidden = !document.fullscreenEnabled;
     if (own) fit();
     if (!bench && new URLSearchParams(location.search).get("panel") === "off") bare(true);

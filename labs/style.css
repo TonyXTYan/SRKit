@@ -1,6 +1,12 @@
 /* The demos' pages. The colours, fonts and other variables are in demos/kit/style.js, and tools/look.mjs puts them in front of this file. */
 * { box-sizing: border-box; min-width: 0; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* Numbers, units and formulas, which demos/kit/tex.js picks out of the words, in LaTeX's own typeface: demos/fonts/README.md. */
+@font-face { font-family: "Physics Kits Math"; src: url("fonts/physics-kits-math.woff2") format("woff2"); font-display: swap; }
+.tex { font-family: var(--tex); font-size: 1.08em; white-space: nowrap; word-spacing: -0.08em; }
+.tex sup { font-size: 0.72em; line-height: 0; vertical-align: 0.5em; }
+math { font-family: var(--tex); font-size: 1.08em; }
+math[display="block"] { display: block math; margin: 0.6em 0; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 var(--sans); overflow-x: clip; }
 canvas { display: block; }
 h1, h2, h3, .figure b { font-family: var(--serif); font-weight: 500; line-height: 1.1; margin: 0; }
@@ -121,6 +127,7 @@ button[aria-pressed="true"], .qmkit-buttons button[aria-pressed="true"], .qmkit-
 .column, .under { display: grid; gap: 16px clamp(20px, 4vw, 40px); align-items: start; }
 .panel.column { padding: 0; margin: 0; max-width: none; grid-template-columns: minmax(0, 1fr); }
 .under { margin-top: 18px; font-size: 15px; }
+[data-look="academic"][data-look] .under > .more { padding-inline: 0; } /* the style of the pages has another .more, which is as wide as the window */
 .column .title { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
 .column h1, .column h2 { font-size: 1.5rem; white-space: normal; text-wrap: balance; letter-spacing: 0; }
 .column .figure b { font-size: 2rem; }
@@ -260,7 +267,7 @@ select { width: 100%; min-height: 38px; padding: 0 10px; font: inherit; font-siz
 .slide input::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--ink); border: 0; }
 .slide[hidden], .choice[hidden] { display: none; }
 .slide .exact { display: flex; align-items: center; gap: 6px; }
-.slide .exact input { width: 5.6em; height: 32px; padding: 0 8px; font: inherit; font-variant-numeric: tabular-nums; text-align: right; color: var(--ink); background: var(--well); border: 1px solid var(--edge); border-radius: var(--corner); -webkit-appearance: none; appearance: textfield; cursor: text; }
+.slide .exact input { width: 5.6em; height: 32px; padding: 0 8px; font: 1.08em var(--tex); text-align: right; color: var(--ink); background: var(--well); border: 1px solid var(--edge); border-radius: var(--corner); -webkit-appearance: none; appearance: textfield; cursor: text; }
 .slide .exact input::-webkit-inner-spin-button { display: none; }
 .slide .exact span { min-width: 2.4em; }
 .off { opacity: 0.35; }
@@ -275,14 +282,30 @@ select { width: 100%; min-height: 38px; padding: 0 10px; font: inherit; font-siz
 .stay label { display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; }
 .stay input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var(--ink); }
 .exact { display: flex; align-items: center; gap: 6px; }
-.stay .exact input, .field input { width: 5.6em; height: 32px; padding: 0 8px; font: inherit; font-variant-numeric: tabular-nums; text-align: right; color: var(--ink); background: var(--well); border: 1px solid var(--edge); border-radius: var(--corner); -webkit-appearance: none; appearance: textfield; }
+.stay .exact input, .field input { width: 5.6em; height: 32px; padding: 0 8px; font: 1.08em var(--tex); text-align: right; color: var(--ink); background: var(--well); border: 1px solid var(--edge); border-radius: var(--corner); -webkit-appearance: none; appearance: textfield; }
 .stay .exact input::-webkit-inner-spin-button, .field input::-webkit-inner-spin-button { display: none; }
 small { display: block; font-size: 14px; line-height: 1.45; color: var(--soft); }
-small:empty { display: none; }
+small:empty, small[hidden] { display: none; }
 .stay small, .slide small, .choice small { grid-column: 1 / -1; flex-basis: 100%; }
 
 /* --- more to set and to read, and pictures and films to save: two parts that start out closed --- */
 .more { grid-column: 1 / -1; border-top: 1px solid var(--line); }
+/* What leaves the lab and comes back: a link, a picture and a file, and under them the films. A file can be dropped on the picture. */
+.share { padding-top: 14px; }
+.share h3 { margin: 0; }
+.ways { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.ways button { padding-inline: 8px; line-height: 1.25; }
+.share .news { min-height: 1.55em; margin: 8px 0 10px; font-size: 15px; color: var(--ink); }
+.share .news button { min-height: 32px; margin-left: 10px; padding: 0 12px; }
+.share details { border-top: 1px solid var(--line); }
+.stage.over::after { content: ""; position: absolute; inset: 6px; border: 3px dashed var(--strong); pointer-events: none; }
+@media (pointer: fine) {
+  [data-look="academic"] .share h3 { font-size: 15px; }
+  [data-look="academic"] .ways { gap: 4px; margin-top: 6px; }
+  [data-look="academic"] .ways button { min-height: 28px; padding-block: 2px; font-size: 14px; }
+  [data-look="academic"] .share .news { font-size: 14px; }
+  [data-look="academic"] .share .news button { min-height: 28px; font-size: 14px; }
+}
 details { border-bottom: 1px solid var(--line); }
 summary { padding: 14px 0; cursor: pointer; }
 summary:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
