@@ -12,7 +12,7 @@
     const less = matchMedia("(prefers-reduced-motion: reduce)");
     film.controls = false; // they are for a page without scripts
     let wanted = !less.matches, seen = false, over = false;
-    let frame = null, scene = null, recorded = less.matches, watch = 0, waiting = 0;
+    let frame = null, scene = null, recorded = less.matches, watch = 0, waiting = 0, reached = () => {};
     const at = () => (scene ? scene.time : film.currentTime);
     const show = () => { button.textContent = wanted ? "Pause" : over ? "Play again" : "Play"; };
     const rest = () => { wanted = false; over = true; follow(); };
@@ -30,9 +30,10 @@
       let tries = 3;
       const reach = () => {
         const to = Math.min(time, film.duration || time);
-        if (Math.abs(film.currentTime - to) < 1 || tries === 0) for (const sign of signs) film.removeEventListener(sign, reach);
+        if (Math.abs(film.currentTime - to) < 1 || tries === 0) reached();
         else { tries -= 1; film.currentTime = to; }
       };
+      reached = () => { for (const sign of signs) film.removeEventListener(sign, reach); };
       if (time > 0) {
         for (const sign of signs) film.addEventListener(sign, reach);
         if (film.readyState > 0) reach();
@@ -81,6 +82,7 @@
       show();
     }
     function turn() {
+      reached(); // from here on the person says where it is
       wanted = !wanted;
       if (wanted && over) { over = false; film.currentTime = 0; }
       follow();
@@ -101,7 +103,7 @@
     document.addEventListener("visibilitychange", follow);
     new IntersectionObserver(([it]) => { seen = it.isIntersecting; follow(); }, { threshold: 0.25 }).observe(film);
     show();
-    all?.addEventListener("click", () => setTimeout(() => { wanted = moving(); if (wanted && over) { wanted = false; turn(); } else follow(); }));
+    all?.addEventListener("click", () => setTimeout(() => { reached(); wanted = moving(); if (wanted && over) { wanted = false; turn(); } else follow(); }));
     const own = () => { button.hidden = Boolean(all && !all.hidden); };
     if (all && document.readyState !== "complete") addEventListener("load", own); // by then the page's own script has shown its button, or not
     else own();
