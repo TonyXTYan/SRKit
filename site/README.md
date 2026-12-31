@@ -3,7 +3,7 @@
 [`index.html`](index.html) is the front page without its labs: the build puts the grid, the film and the row of kits where it has a mark for them. `labs/tools/pages.mjs` does that.
 
 The film at the top follows a ship to SGR 1806−20 with light clocks aboard, and **Play with it** opens the same scene, live, at the moment that the film has reached. Every scene draws one map of the Milky Way: measured stars where Earth can see them, and a model of the Galaxy for the rest. The scene and its checks are in the
-[TeXCast source](https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/88f1e58d82d1623510c1c8f99ae16012eaa3478d/intro), with [how the map is built, its data and their licences](https://github.com/TonyXTYan/demo_TeXCast_SRKit/blob/88f1e58d82d1623510c1c8f99ae16012eaa3478d/intro/GALAXY.md).
+[TeXCast source](https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/180896f5cd3779d6d3c416c39e769e3fc96fecec/intro), with [how the map is built, its data and their licences](https://github.com/TonyXTYan/demo_TeXCast_SRKit/blob/180896f5cd3779d6d3c416c39e769e3fc96fecec/intro/GALAXY.md).
 The three clips further down come from [`tools/clips`](../tools/clips/README.md).
 
 ## Where the films are
