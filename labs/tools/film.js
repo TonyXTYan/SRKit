@@ -12,7 +12,7 @@
     const less = matchMedia("(prefers-reduced-motion: reduce)");
     film.controls = false; // they are for a page without scripts
     let wanted = !less.matches, seen = false, over = false;
-    let frame = null, scene = null, recorded = less.matches, watch = 0, waiting = 0, arriving = false;
+    let frame = null, scene = null, recorded = less.matches, watch = 0, waiting = 0;
     const at = () => (scene ? scene.time : film.currentTime);
     const show = () => { button.textContent = wanted ? "Pause" : over ? "Play again" : "Play"; };
     const rest = () => { wanted = false; over = true; follow(); };
@@ -24,12 +24,20 @@
       recorded = true; scene = null;
       frame?.remove(); frame = null;
       film.removeAttribute("aria-hidden");
-      const go = () => { arriving = false; if (time > 0) film.currentTime = Math.min(time, film.duration || time); follow(); };
-      if (time === 0 || film.readyState > 0) { go(); return; }
-      arriving = true; // it plays only once it can start at that moment
-      film.addEventListener("loadedmetadata", go, { once: true });
-      film.preload = "auto";
-      film.load();
+      // It plays at once, since some browsers fetch nothing before that, and goes to the moment as soon as it can. One that ignores the
+      // first try gets it again when it plays, and at worst the recording starts from the beginning.
+      const signs = ["loadedmetadata", "playing", "seeked"];
+      let tries = 3;
+      const reach = () => {
+        const to = Math.min(time, film.duration || time);
+        if (Math.abs(film.currentTime - to) < 1 || tries === 0) for (const sign of signs) film.removeEventListener(sign, reach);
+        else { tries -= 1; film.currentTime = to; }
+      };
+      if (time > 0) {
+        for (const sign of signs) film.addEventListener(sign, reach);
+        if (film.readyState > 0) reach();
+      }
+      follow();
     }
     /** Two slow stretches of two seconds in a row, on screen and playing, and the scene gives way. In the orbit it stays, since the recording has none. */
     function measure() {
@@ -64,7 +72,7 @@
     function follow() {
       const go = wanted && seen && !document.hidden;
       if (recorded) {
-        if (go && !arriving) film.play().catch((e) => { if (e.name === "NotAllowedError") { wanted = false; show(); } });
+        if (go) film.play().catch((e) => { if (e.name === "NotAllowedError") { wanted = false; show(); } });
         else film.pause();
       } else if (scene) {
         if (go && !scene.playing) scene.play();
