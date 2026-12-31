@@ -14,7 +14,7 @@ A source branch pins one commit in `assets-only.lock`. Pages copies the files in
 
 Every scene draws one map of the Milky Way: measured stars where Earth can see them, and a model of the Galaxy for the rest. The version before, with two lists of stars, is at [`01a5aa6`](https://github.com/TonyXTYan/SRKit/tree/01a5aa61fc151bfd5f065ad512555eda312b5fbf/media).
 
-The movie uses flat-spacetime SRKit timing. Its final optical study uses GRKit and a virtual observer 100 km from the centre of an illustrative spherical star. The physical trip ends one astronomical unit from the star.
+The movie uses flat-spacetime SRKit timing. It leaves the pull of the star out and ends at rest 180 km from the centre of an illustrative spherical star, whose light bending uses GRKit. The live version goes on into a free elliptical orbit around it.
 
 Contains information from the SIMBAD database, operated at CDS, Strasbourg, France, which is made available under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). OGLE project, University of Warsaw, [Iwanek et al. (2023), Table 1](https://doi.org/10.5281/zenodo.7472598), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The positions of the measured stars were transformed and projected, and the OGLE stars check the shape of the model. The sandbox offers the measured stars and those drawn at each moment under **How it works**.
 
