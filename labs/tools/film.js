@@ -1,12 +1,12 @@
 // The film beside the name on the front page, drawn live: the scene itself runs in a frame, media/intro.html?bare, and goes on from the film into the orbit.
 // The recording stays in the page under it, for a browser that is too slow for the scene, for someone who asked for less motion, and for a page without
-// scripts. Nothing is fetched before the figure is on screen, and the scene rests while it isn't.
+// scripts. Nothing is fetched before the figure is on screen. Like the labs in the cards below, the scene goes on for as long as it shows,
+// until someone pauses it.
 {
   const box = document.querySelector("#intro");
   const film = box?.querySelector("video");
   if (film) {
     const SLOW = 12; // frames a second: below this the recording is the better picture
-    const TURNS = 3; // of the orbit, and then it rests
     const button = box.querySelector(".over button");
     const there = box.querySelector(".over a[data-at]"); // the page with the controls, which goes on from the same moment
     const less = matchMedia("(prefers-reduced-motion: reduce)");
@@ -14,7 +14,6 @@
     let wanted = !less.matches, seen = false, over = false;
     let frame = null, scene = null, recorded = less.matches, watch = 0, waiting = 0;
     const at = () => (scene ? scene.time : film.currentTime);
-    const last = () => (scene ? scene.end + 5.4 + TURNS * scene.revolution : film.duration || Infinity);
     const show = () => { button.textContent = wanted ? "Pause" : over ? "Play again" : "Play"; };
     const rest = () => { wanted = false; over = true; follow(); };
 
@@ -24,6 +23,7 @@
       clearInterval(watch); clearTimeout(waiting);
       recorded = true; scene = null;
       frame?.remove(); frame = null;
+      film.removeAttribute("aria-hidden");
       const go = () => { film.currentTime = Math.min(time, film.duration || time); };
       if (time > 0) { if (film.readyState > 0) go(); else film.addEventListener("loadedmetadata", go, { once: true }); film.preload = "auto"; }
       follow();
@@ -38,7 +38,6 @@
           if (slow >= 2 && scene.time < scene.end) { record(); return; }
         } else slow = 0;
         was = now;
-        if (scene && scene.time >= last() && wanted) rest();
       }, 2000);
     }
     function load() {
@@ -72,7 +71,7 @@
     }
     function turn() {
       wanted = !wanted;
-      if (wanted && over) { over = false; if (recorded) film.currentTime = 0; else scene?.seek(0); }
+      if (wanted && over) { over = false; film.currentTime = 0; }
       follow();
     }
     film.addEventListener("ended", rest);
