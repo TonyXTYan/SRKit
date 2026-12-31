@@ -96,11 +96,11 @@ const marksOf = async (page) => marksIn(await (await kept(page)).text());
 async function renew(page, { open: own = [], alone }) {
   const [now] = marksIn((await (await kept(page)).text()).replace(/<meta name="offline"[^>]*>/g, "")); // that of the site: another file may have one of its own
   if (!now) return;
-  const all = await pagesKept(), old = [];
-  for (const it of all) if (!(await marksOf(it)).includes(now)) old.push(it);
+  const old = [];
+  for (const it of await pagesKept()) if (!(await marksOf(it)).includes(now)) old.push(it);
   for (const it of old) await keep(it).catch(() => {}); // it stays as it was, and works
   if (!(await alone())) return;
-  const used = new Set([...(await Promise.all(all.map(marksOf))).flat(), ...own]), store = await open();
+  const used = new Set([...(await Promise.all((await pagesKept()).map(marksOf))).flat(), ...own]), store = await open();
   await Promise.all((await store.keys()).filter(({ url }) => mark(url) && !used.has(mark(url))).map((it) => store.delete(it)));
 }
 
@@ -119,14 +119,13 @@ self.addEventListener("message", (event) => {
   if (!Array.isArray(data?.keep)) return;
   const wanted = [...new Set(data.keep.map(plain))].filter((it) => here(it) && isPage(it));
   event.waitUntil(inLine(async () => {
-    let [done, failed] = [0, 0];
+    let [done, failed, last] = [0, 0, null];
     for (const page of wanted) {
-      await keep(page).then(() => done++, () => failed++);
+      await keep(page).then(() => { done++; last = page; }, () => failed++);
       tell({ kept: done, of: wanted.length, failed });
     }
     const alone = async () => (await self.clients.matchAll({ type: "window", includeUncontrolled: true })).every(({ id, url }) => id === event.source?.id || !url.startsWith(SCOPE));
-    const last = (await pagesKept()).filter((it) => wanted.includes(it)).at(-1);
-    if (done && last) await renew(last, { open: Array.isArray(data.marks) ? data.marks : [], alone }).catch(() => {});
+    if (last) await renew(last, { open: Array.isArray(data.marks) ? data.marks : [], alone }).catch(() => {});
     tell({ pages: await pagesKept() });
   }));
 });
