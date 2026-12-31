@@ -43,7 +43,7 @@
   };
   link.addEventListener("click", async () => {
     if (why()) return say(why());
-    const query = [settings(), isBare() ? "panel=off" : ""].filter(Boolean).join("&");
+    const query = [settings(), isBare() ? "panel=off" : "", document.documentElement.dataset.look === "academic" ? "look=academic" : ""].filter(Boolean).join("&");
     const url = bench ? String(bench.url()) : `${location.origin}${location.pathname}${query ? `?${query}` : ""}`;
     try {
       await navigator.clipboard.writeText(url);
@@ -82,6 +82,8 @@
   if (own) {
     let wide = 0;
     new ResizeObserver(() => { if (wide !== (wide = bar.clientWidth)) fit(); }).observe(bar);
+    // What it could not do from under somebody's fingers, once the focus has gone on. It is in its next place only after this event.
+    own.addEventListener("focusout", () => setTimeout(() => own.contains(document.activeElement) || fit()));
   }
   addEventListener("lab-ready", ({ detail }) => {
     if (detail.url) {

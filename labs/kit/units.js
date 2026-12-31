@@ -8,13 +8,14 @@
 //             what stands behind it
 //   label     what stands before the list of scales, where there are several
 //   also      quantities that only the figures in tell() have, if any: ["energy"]
-// and for each setting, and each figure in tell(), `of` which quantity it is.
+// and for each setting, and each figure in tell(), `of` which quantity it is. A slider that moves something else, as one that sets half a distance and shows all of it, says in `is(value, params)`
+// how much it comes to in the lab's own unit. `params` is not there yet when a prefix is picked for all of a kind.
 
 /** The systems in the order of their buttons. "usual" is what the field itself uses. Its button is named by the scale, as in "nm, eV". */
 export const SYSTEMS = { natural: "Natural", usual: "Usual", si: "SI", atomic: "Atomic" };
 const KEY = "physics-kits-units";
 
-const PREFIXES = [["z", -21], ["a", -18], ["f", -15], ["p", -12], ["n", -9], ["µ", -6], ["m", -3], ["", 0], ["k", 3], ["M", 6], ["G", 9], ["T", 12]];
+const PREFIXES = [["y", -24], ["z", -21], ["a", -18], ["f", -15], ["p", -12], ["n", -9], ["µ", -6], ["m", -3], ["", 0], ["k", 3], ["M", 6], ["G", 9], ["T", 12]];
 const raised = (n) => [...String(n)].map((d) => ({ "-": "⁻" }[d] ?? "⁰¹²³⁴⁵⁶⁷⁸⁹"[d])).join("");
 const write = (v, digits) => Math.abs(v).toLocaleString("en-AU", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const sign = (v, text) => (v < 0 && /[1-9]/.test(text) ? `−${text}` : text);
@@ -44,7 +45,7 @@ export const systemsOf = ({ units }) => (units ? Object.keys(SYSTEMS).filter((id
 /** Every quantity that a lab has a setting or a clock for, with what it belongs to. */
 const measures = ({ params, clock, units }) => [...Object.entries(params).map(([name, p]) => [name, p.of]), ["its clock", clock.real?.of], ...(units?.also ?? []).map((of) => ["a figure", of])].filter(([, of]) => of);
 /** Whether the usual units of a field are SI's in this lab, as for one that shows lengths and times alone. Then a button for them would do nothing. */
-const alike = (demo) => demo.units.scales.every(({ in: { usual, si } }) => usual && si && measures(demo).every(([, of]) => usual[of] === si[of]));
+const alike = (demo) => demo.units.scales.every(({ in: { usual, si } }) => usual && si && measures(demo).every(([, of]) => ["by", "unit", "after"].every((key) => usual[of]?.[key] === si[of]?.[key])));
 
 /** What a lab is shown in: a view has one as `units`. A `system` or `scale` that the lab does not have, or none, is its own, and its first. */
 export class Units {
@@ -64,7 +65,7 @@ export class Units {
     this.own = this.system === units?.own.id;
     // One prefix for all of a kind, so that a wall and what comes at it can be compared: the one that suits the largest value that a slider has.
     this.largest = {};
-    for (const p of Object.values(demo.params)) if (p.of && !p.log) this.largest[p.of] = Math.max(this.largest[p.of] ?? 0, Math.abs(p.min), Math.abs(p.max));
+    for (const p of Object.values(demo.params)) if (p.of && !p.log) this.largest[p.of] = Math.max(this.largest[p.of] ?? 0, ...[p.min, p.max].map((v) => Math.abs(p.is?.(v) ?? v)));
     this.say = units && this.say.bind(this); // tell() gets it by itself, and nothing in a lab without units, which may have a use of its own for a third argument
   }
   /** What the button of a system says. */
@@ -79,17 +80,18 @@ export class Units {
   /** What a setting reads at `v`. A word that stands for a value, such as "none", stays. */
   text(p, v, params) {
     const its = p.text(v, params);
-    const unit = p.kind === "range" && /\d/.test(its) ? this.of(p.of, v) : null;
-    return unit ? written(v, unit, p.step) : its;
+    const is = (value) => p.is?.(value, params) ?? value;
+    const unit = p.kind === "range" && /\d/.test(its) ? this.of(p.of, is(v)) : null;
+    return unit ? written(is(v), unit, is(v + p.step) - is(v)) : its;
   }
-  /** A figure of a run, for tell(). With so many `digits` after the point in the lab's own unit, and to three digits in any other. */
-  say(value, quantity, digits = 1) {
+  /** A figure of a run, for tell(), and the time of a scrubber. In the lab's own unit it is `its`: a text, or how many digits stand after the point. In any other it has three digits. */
+  say(value, quantity, its = 1) {
     const unit = this.of(quantity, value);
-    return unit ? written(value, unit) : value.toFixed(digits);
+    return unit ? written(value, unit) : plainly(value, quantity, its);
   }
 }
 /** What stands for `say` where nobody has a choice of units, as in a test. */
-export const plainly = (value, quantity, digits = 1) => value.toFixed(digits);
+export const plainly = (value, quantity, its = 1) => (typeof its === "string" ? its : value.toFixed(its));
 
 /** Checks `units` of a lab, and that every quantity it names can be shown in each of them. */
 export function checked(demo) {
