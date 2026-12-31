@@ -56,7 +56,7 @@ class Shown {
   constructor(view, element, name, { units = null, hands = true, notices = true, yaw = null, pitch = null, above = false }) {
     const picture = view.demo.pictures[name];
     if (!picture) throw new RangeError(`lab ${view.demo.name}: its pictures are ${Object.keys(view.demo.pictures).join(", ")}, not "${name}"`);
-    Object.assign(this, { view, picture, units, hands, dirty: true, keep: {}, room: 0, head: 0 });
+    Object.assign(this, { view, picture, units, hands, dirty: true, draws: 0, keep: {}, room: 0, head: 0 });
     this.style = make("style", "", element, STYLE);
     this.box = make("div", "qmkit-picture", element);
     this.canvas = make("canvas", "", this.box);
@@ -245,6 +245,7 @@ class Shown {
     if (!w || !h) return; // nothing to see yet, so it stays due
     this.dirty = false;
     this.drew = true;
+    this.draws++;
     if (this.waits) {
       this.waits = !(this.notice.hidden = true);
       canvas.style.visibility = "";

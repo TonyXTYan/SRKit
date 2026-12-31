@@ -8,8 +8,8 @@
 //     &levels=all                  on every level that a lab has, and not only as it is set
 //     &controls                    moves every slider of a lab to both ends, for the errors that come of it
 //     &seconds=2                   how long each is watched
-// `labSpeed` has what it found so far: { run, step, done, about, names, results }. `run` is what ?speed= says, `step` counts on with everything that is done, and `names` are those of all
-// labs that it goes through. In a line of the results `fps` is how often the browser could draw, and `pictures` how many new ones the lab had a second, where it says so and was playing.
+// `labSpeed` has what it found so far: { run, step, done, about, names, now, results }. `run` is what ?speed= says, `step` counts on with everything that is done, `names` are those of all
+// labs that it goes through, and `now` is the one that is open. In a line of the results `fps` is how often the browser could draw, and `pictures` how many new ones the lab had a second, where it says so and was playing.
 {
   const { kit, lines } = document.currentScript.dataset;
   const LINES = JSON.parse(lines);
@@ -128,7 +128,7 @@
 
   /** New pictures a second: those of the lab where it counts them, and otherwise as many as the browser could draw. */
   const rate = ({ fps = -1, pictures }) => Math.min(fps, pictures ?? Infinity);
-  const words = (it) => (it.error ? ["", it.error] : [String(rate(it)), `${it.slow} ms`]);
+  const words = (it) => (it.error ? ["", it.error] : [it.pictures == null ? `up to ${it.fps}` : String(rate(it)), `${it.slow} ms`]);
   function table(results) {
     const rows = [...results].sort((a, b) => rate(a) - rate(b)).map((it) => {
       const [fps, slow] = words(it);
@@ -148,7 +148,7 @@
     const all = cards(), results = [];
     let joke = 0, wake = null, over = false;
     const off = new AbortController(), { signal } = off;
-    const state = globalThis.labSpeed = { run: asked.get("speed"), step: 0, done: false, about: null, names: all.map(({ name }) => name), results };
+    const state = globalThis.labSpeed = { run: asked.get("speed"), step: 0, done: false, about: null, names: all.map(({ name }) => name), now: null, results };
     const step = () => state.step++;
     const [title, line, stage] = [make("h2", { id: "speed-title" }), make("p", { className: "fun", ariaHidden: "true" }), make("div", { className: "stage" })];
     const bar = make("progress", { max: all.length, value: 0 });
@@ -174,6 +174,7 @@
       screen = told(await frames(window, 1000, signal)).fps;
       state.about = { kit, when: new Date().toISOString(), browser: navigator.userAgent, window: [innerWidth, innerHeight], pixelRatio: devicePixelRatio, rate: screen, processors: navigator.hardwareConcurrency ?? null, card: card(), seconds: SECONDS };
       for (const [i, it] of all.entries()) {
+        state.now = it.name;
         title.textContent = `${i + 1} of ${all.length}: ${it.title}`;
         bar.value = i;
         results.push(...await test(it, stage, signal, step).catch((e) => {
@@ -195,7 +196,7 @@
     stop.textContent = "Close";
     line.className = "note";
     line.ariaHidden = null;
-    line.textContent = `This screen shows ${screen} a second. A lab that stands still counts as fast as the browser could draw it. Where graphics is on automatic, each lab now starts at the level that it found here.`;
+    line.textContent = `This screen shows ${screen} a second. “Up to” stands where a lab stood still or doesn't count its pictures: that is how often the browser could have drawn it. Where graphics is on automatic, each lab now starts at the level that it found here.`;
     top.insertBefore(kept, stop);
     bar.remove();
     stage.remove();

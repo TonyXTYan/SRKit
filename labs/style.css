@@ -378,7 +378,7 @@ dd { margin: 0; font-variant-numeric: tabular-nums; }
 .embed footer a { color: var(--soft); }
 .embed footer a:hover { color: var(--ink); }
 .embed footer .look { position: relative; display: grid; width: 32px; height: 18px; margin: 0 -7px 0 auto; background: none; }
-.embed footer .look::after { content: ""; position: absolute; inset: -14px -7px -6px; } /* as large as a finger, and the line stays as low as it was */
+.embed footer .look::after { content: ""; position: absolute; inset: -14px -5px -6px -7px; } /* as large as a finger, up to the edge of the frame, and the line stays as low as it was */
 .embed footer .look svg { width: 17px; height: 17px; }
 .embed footer [hidden] { display: none; }
 /* Its switches, over the end of the picture and never higher than the frame. */
