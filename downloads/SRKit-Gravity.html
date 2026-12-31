@@ -1818,7 +1818,7 @@ const shading=Float32Array.from({length:sw*sh},(_,j)=>{
 });
 // The glow is turned down against the stars, so that points carry the picture. A choice
 // of style: at 1 the frame holds all the light.
-const GLOW=.1;
+const GLOW=.03;
 // Surface brightness seen by the camera, times the solid angle of one pixel.
 function surface({state,cam,optics:o}){
  const g=o.probe,map=glow(g?Target[0]:state.x,g?0:state.phi),invert=g?inverse(o.r):null;
@@ -1895,7 +1895,7 @@ function expose({state,cam,optics:o}){
  }
  const half=split(lit,.5),most=split(area,.03),zoom=o.probe?o.f:cam.lens;
  const sky=wholeSky(glow(o.probe?Target[0]:state.x,o.probe?0:state.phi))/(zoom*zoom);
- return REF/max(sky,half>most?half**.3*most**.7:half);
+ return REF/max(sky,half>most?half**.4*most**.6:half);
 }
 const gold=[1,.8,.58],rear=[.51,.95,1];
 function points(view,gain,out){
@@ -3219,7 +3219,7 @@ globalThis.TeXCast.component('srkit-intro',component);
   <p>Radius measures distance from the star’s centre. Azimuth turns the view around the star. The final camera places the star 55° off axis. GRKit traces Schwarzschild rays outside an opaque sphere with assumed mass 1.4 solar masses and radius 12 km. The colour of the poles, angular framing and point brightness are illustrative.</p>
   <p>Choose Direct to see primary images. Behind isolates secondary point images arriving from the front from sources more than 90° off the camera axis. The count includes all such images within the frame before brightness and label masking. Trace a rear ray sets up a 100 km example with a 112° azimuth. The two angles measure source and image directions relative to the camera axis. The quoted clearance is the closest radial coordinate minus 12 km.</p>
   <h3>Milky Way and credits</h3>
-  <p>Every scene draws one map of the Milky Way. Its measured part is 9,715 stars: those that Earth sees without a telescope and the nearest ones. Beyond them no list of single stars reaches this far, so the rest comes from a model of the Galaxy: discs, a bar and dust, with published star counts. A model star has a fixed place in space, and none stands in for a measured star. At each point of the flight the map shows about 28,000 of the brightest stars, and the light of all the fainter ones as a glow, turned down to a tenth so that single stars stand out. In the opening one sky, seen from Blue, lies behind both ships.</p>
+  <p>Every scene draws one map of the Milky Way. Its measured part is 9,715 stars: those that Earth sees without a telescope and the nearest ones. Beyond them no list of single stars reaches this far, so the rest comes from a model of the Galaxy: discs, a bar and dust, with published star counts. A model star has a fixed place in space, and none stands in for a measured star. At each point of the flight the map shows about 28,000 of the brightest stars, and the light of all the fainter ones as a glow, turned down to 3% so that single stars stand out. In the opening one sky, seen from Blue, lies behind both ships.</p>
   <p>Close to Earth most of the bright stars are measured. At the destination they are all modelled. The map is drawn as a camera at 1.65 µm, in the near infrared, would record it, because dust hides most of the way in visible light. Colours stand for temperature, shifted by the Doppler factor. One exposure and one curve serve stars and glow alike. Positions are held fixed.</p>
   <p>Contains information from the SIMBAD database, operated at CDS, Strasbourg, France, which is made available under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>. See <a href="https://github.com/TonyXTYan/demo_SRKit_Navigator/blob/38ed45894b5bae9ac892215fe1f9cecbafc0c7e4/STAR-DATA.md">Relativistic Navigator</a> for the original selection and terms. We rotate catalogue distances and directions to the flight axes and omit names.</p>
   <p>The star followed in Star angles, and the check of the model's shape, use Mira variables from OGLE, University of Warsaw, <a href="https://doi.org/10.5281/zenodo.7472598">Iwanek et al. (2023), Table 1</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. See the <a href="https://github.com/TonyXTYan/GRKit/blob/72eb4771d8b1689bc2a89bcca076a0595140350f/crates/grkit-web/src/lens.rs">GRKit solver</a> for the light bending calculation.</p>
@@ -3593,6 +3593,6 @@ TeXCast (LPPL 1.3c)
 https://github.com/TonyXTYan/TeXCast/blob/b253f0e6ea4f94a457e3460a4bcb55aa1086287d/LICENSE
 
 Source, credits and catalogue terms
-https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/c8fb392f03d0dfbb61c6f610942a9819a7a314a3/intro
-https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/c8fb392f03d0dfbb61c6f610942a9819a7a314a3/intro/GALAXY.md
+https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/88f1e58d82d1623510c1c8f99ae16012eaa3478d/intro
+https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/88f1e58d82d1623510c1c8f99ae16012eaa3478d/intro/GALAXY.md
 -->

@@ -1663,7 +1663,7 @@ const shading=Float32Array.from({length:sw*sh},(_,j)=>{
 });
 // The glow is turned down against the stars, so that points carry the picture. A choice
 // of style: at 1 the frame holds all the light.
-const GLOW=.1;
+const GLOW=.03;
 // Surface brightness seen by the camera, times the solid angle of one pixel.
 function surface({state,cam,optics:o}){
  const g=o.probe,map=glow(g?Target[0]:state.x,g?0:state.phi),invert=g?inverse(o.r):null;
@@ -1740,7 +1740,7 @@ function expose({state,cam,optics:o}){
  }
  const half=split(lit,.5),most=split(area,.03),zoom=o.probe?o.f:cam.lens;
  const sky=wholeSky(glow(o.probe?Target[0]:state.x,o.probe?0:state.phi))/(zoom*zoom);
- return REF/max(sky,half>most?half**.3*most**.7:half);
+ return REF/max(sky,half>most?half**.4*most**.6:half);
 }
 const gold=[1,.8,.58],rear=[.51,.95,1];
 function points(view,gain,out){
@@ -3038,6 +3038,6 @@ TeXCast (LPPL 1.3c)
 https://github.com/TonyXTYan/TeXCast/blob/b253f0e6ea4f94a457e3460a4bcb55aa1086287d/LICENSE
 
 Source, credits and catalogue terms
-https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/c8fb392f03d0dfbb61c6f610942a9819a7a314a3/intro
-https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/c8fb392f03d0dfbb61c6f610942a9819a7a314a3/intro/GALAXY.md
+https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/88f1e58d82d1623510c1c8f99ae16012eaa3478d/intro
+https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/88f1e58d82d1623510c1c8f99ae16012eaa3478d/intro/GALAXY.md
 -->
