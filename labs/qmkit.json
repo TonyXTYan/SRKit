@@ -201,7 +201,7 @@
   "page.js": {
    "from": "demos/page.js",
    "changed": true,
-   "sha256": "988b413bed446b286685e0495b76705c7cb590416dd036b240f6bca6439e522c"
+   "sha256": "cc69872edbfc6735768bd9265527110abb46664be434802685b71c572772eb99"
   },
   "main.js": {
    "from": "demos/main.js",
