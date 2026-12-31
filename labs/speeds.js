@@ -6,6 +6,7 @@ import { disc, polyline } from "./kit/draw.js";
 import { gentle } from "./kit/gentle.js";
 import { canvas } from "./kit/pictures.js";
 import { arrow, label, names } from "./parts/draw.js";
+import { SECONDS, fast } from "./parts/units.js";
 import SR from "./srkit.js";
 
 const DEGREE = Math.PI / 180;
@@ -52,8 +53,8 @@ export default define({
   line: "0.8 c and 0.6 c make 0.946 c. Every speed there is fits on this disc.",
   backends: ["js"],
   params: {
-    speed: range("Speed of the ship", [LEAST, MOST, 0.01], 0.8, { text: (v) => `$${v.toFixed(2)}\\,c$` }),
-    thrown: range("It throws a ball at", [0.05, 0.95, 0.01], 0.6, { text: (v) => `$${v.toFixed(2)}\\,c$` }),
+    speed: range("Speed of the ship", [LEAST, MOST, 0.01], 0.8, { of: "speed", text: (v) => `$${v.toFixed(2)}\\,c$` }),
+    thrown: range("It throws a ball at", [0.05, 0.95, 0.01], 0.6, { of: "speed", text: (v) => `$${v.toFixed(2)}\\,c$` }),
     order: choice("The other way round too", [["no", "No"], ["yes", "Yes"]], "no", { look: true }),
     plain: choice("If speeds just added", [["yes", "Shown"], ["no", "Hidden"]], "yes", { look: true }),
   },
@@ -62,6 +63,7 @@ export default define({
     "In which order?": { speed: 0.76, thrown: 0.76, order: "yes", plain: "no" },
     "Slow enough for Newton": { speed: 0.1, thrown: 0.1, order: "no", plain: "yes" },
   },
+  units: SECONDS,
   clock: { unit: "degrees", pace: () => 24, step: 15 },
   still: 62,
   simulate: (p) => new Throws(p),
@@ -96,15 +98,15 @@ export default define({
     "What adds up is not the speed but the rapidity, $\\mathrm{artanh}(v/c)$. Along one line two rapidities just add, and since every speed below $c$ has a finite one, no number of throws gets anything to $c$.",
     "Sideways there is one thing more. The ship's clock runs slow and its sideways lengths don't shrink, so the sideways part of a throw is slower for the world by $\\sqrt{1 - v^2/c^2}$.",
   ],
-  tell: ({ angle, speed, sum, turn, rapidity }, { speed: v, thrown: w, order }) => {
+  tell: ({ angle, speed, sum, turn, rapidity }, { speed: v, thrown: w, order }, say) => {
     const way = angle < 8 || angle > 352 ? "forwards" : Math.abs(angle - 180) < 8 ? "backwards" : Math.abs(angle - 90) < 8 || Math.abs(angle - 270) < 8 ? "sideways" : `${angle.toFixed(0)}° off its way`;
     return {
       story: order === "yes"
-        ? `The ship's $${v.toFixed(2)}\\,c$ and then the ball's $${w.toFixed(2)}\\,c$, or the other way round: both come to $${speed.toFixed(3)}\\,c$, but ${Math.abs(turn / DEGREE).toFixed(1)}° apart. That angle is the Wigner rotation.`
-        : `Thrown ${way} at $${w.toFixed(2)}\\,c$ from a ship at $${v.toFixed(2)}\\,c$, the ball goes at $${speed.toFixed(3)}\\,c$. Adding would have given $${sum.toFixed(2)}\\,c$${sum >= 1 ? ", which is no speed at all" : ""}.`,
-      figure: [`$${speed.toFixed(3)}\\,c$`, "is how fast the ball goes for the world"],
+        ? `The ship's ${fast(say, v)} and then the ball's ${fast(say, w)}, or the other way round: both come to ${fast(say, speed, 3)}, but ${Math.abs(turn / DEGREE).toFixed(1)}° apart. That angle is the Wigner rotation.`
+        : `Thrown ${way} at ${fast(say, w)} from a ship at ${fast(say, v)}, the ball goes at ${fast(say, speed, 3)}. Adding would have given ${fast(say, sum)}${sum >= 1 ? ", which is no speed at all" : ""}.`,
+      figure: [fast(say, speed, 3), "is how fast the ball goes for the world"],
       rows: [
-        ["If speeds just added", `$${sum.toFixed(3)}\\,c$`],
+        ["If speeds just added", fast(say, sum, 3)],
         ["Thrown at, from the ship's way", `${angle.toFixed(0)}°`],
         ["The ball's rapidity", rapidity.toFixed(3)],
         ["The ship's and the throw's", `${Math.atanh(v).toFixed(3)} and ${Math.atanh(w).toFixed(3)}`],

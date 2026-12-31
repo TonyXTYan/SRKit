@@ -6,6 +6,7 @@ import { canvas } from "./kit/pictures.js";
 import { inside, label } from "./parts/draw.js";
 import { key, lit, shift } from "./kit/shift.js";
 import { camera, going, measured, seen, shape } from "./parts/solid.js";
+import { SECONDS, fast } from "./parts/units.js";
 import SR from "./srkit.js";
 
 const EYE = [0, 0, 0];
@@ -66,7 +67,7 @@ export default define({
   line: "It is measured squashed. It is seen turned, and shows the side it is leaving behind.",
   backends: ["js"],
   params: {
-    speed: range("Speed", [0.02, 0.99, 0.01], 0.9, { text: (v) => `$${v.toFixed(2)}\\,c$` }),
+    speed: range("Speed", [0.02, 0.99, 0.01], 0.9, { of: "speed", text: (v) => `$${v.toFixed(2)}\\,c$` }),
     what: choice("What goes past", [["die", "A die"], ["ball", "A ball"], ["row", "Five dice"]], "die"),
     ghost: choice("Drawn over it, in grey", [["flat", "As it is measured"], ["turned", "At rest, but turned"], ["none", "Nothing"]], "flat", { look: true }),
     paint: choice("Colour", [["shift", "Doppler shift"], ["beam", "And brightness"], ["plain", "Plain"]], "shift", { look: true }),
@@ -78,6 +79,7 @@ export default define({
     "The ball stays round": { what: "ball", speed: 0.95, ghost: "flat", follow: "yes" },
     "Only turned": { what: "die", speed: 0.7, ghost: "turned", far: 12, follow: "yes" },
   },
+  units: SECONDS,
   clock: { unit: "s", pace: (p, run) => run.end / 9, rest: 1 },
   still: ({ speed, far }) => when(0, speed, far) - when(-REACH * far, speed, far),
   simulate: (p) => new Flyby(p),
@@ -93,20 +95,20 @@ export default define({
     "A camera takes in light that arrives together, and light from the far parts of a die left earlier, when the die was further back. That stretches the picture along the way it goes, by just as much as makes a contracted die look like a whole one that is turned.",
     "On a die opposite sides add up to seven. The one is in front and the six at the back.",
   ],
-  tell: ({ D, turned, gamma, seenSpeed, bright, X, T, left }, { speed, what, far }) => {
+  tell: ({ D, turned, gamma, seenSpeed, bright, X, T, left }, { speed, what, far }, say) => {
     const side = X[0] < -0.35 * far ? "coming" : X[0] < 0.35 * far ? "beside" : "going";
     return {
       story: what === "ball"
         ? `A ball is measured ${gamma.toFixed(2)} times thinner than it is long, and yet its outline stays a circle at any speed. Its pattern shows that it is seen turned.`
         : side === "coming"
-          ? `It comes in a rush: its picture moves at $${seenSpeed.toFixed(1)}\\,c$, because it follows close behind its own light. Its light arrives ${D.toFixed(2)} times as high in pitch.`
+          ? `It comes in a rush: its picture moves at ${fast(say, seenSpeed, 1)}, because it follows close behind its own light. Its light arrives ${D.toFixed(2)} times as high in pitch.`
           : side === "beside"
             ? `Right beside the camera, and the six on its back is in full view. It is seen turned by ${(turned / DEGREE).toFixed(0)}°, not squashed.`
-            : `Going away, its picture crawls at $${seenSpeed.toFixed(2)}\\,c$ and its light arrives at ${D.toFixed(2)} of its pitch. You see its back.`,
+            : `Going away, its picture crawls at ${fast(say, seenSpeed)} and its light arrives at ${D.toFixed(2)} of its pitch. You see its back.`,
       figure: [`${(turned / DEGREE).toFixed(0)}°`, "is how far it is seen turned"],
       rows: [
         ["Length it is measured to have", `${(1 / gamma).toFixed(3)} of its own`],
-        ["Speed of its picture", `$${seenSpeed.toFixed(2)}\\,c$`],
+        ["Speed of its picture", fast(say, seenSpeed)],
         ["Doppler factor", D.toFixed(3)],
         ["Brightness of its surface", `${bright >= 100 ? bright.toFixed(0) : bright.toPrecision(3)}×`],
         ["Age of the light", `${(T - left).toFixed(2)} s`],

@@ -606,6 +606,7 @@ Paste this where the lab should be, in any page that takes HTML:
 | `theme=light` | for a light page. Labs are dark otherwise |
 | `time=2` | stand still at this time, in the lab's own unit |
 | `play=off` | wait for the reader to press Play |
+| `units=si` | the lab's numbers in SI units, in a lab with a choice of units. Settings in the address stay in the lab's own |
 | `controls=on` | the lab's sliders and choices, under the picture |
 | `caption=on` | a sentence under the picture that says what is going on |
 | `buttons=off`, `link=off` | no buttons on the picture, no link to the lab's page |

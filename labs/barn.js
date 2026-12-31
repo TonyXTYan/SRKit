@@ -6,6 +6,7 @@ import { SANS, polyline, signed } from "./kit/draw.js";
 import { canvas } from "./kit/pictures.js";
 import { inside } from "./parts/draw.js";
 import { Slice, diagram, layout, rail, railHand, riding, straight } from "./parts/slice.js";
+import { METRES, fast } from "./parts/units.js";
 
 const BARN = 15; // metres, at rest
 const SHUT = 1.6; // metres of light time for a door to come down, and as long to go up. It is drawn so, and is shut for an instant only
@@ -37,8 +38,8 @@ export default define({
   backends: ["js"],
   params: {
     ride: range("You go", [0, 1, 0.01], 0, riding((p) => p.speed, ENDS)),
-    speed: range("Speed of the pole", [0.3, 0.95, 0.01], 0.8, { text: (v) => `$${v.toFixed(2)}\\,c$` }),
-    pole: range("Length of the pole at rest", [10, 40, 1], 25, { text: (v) => `${v} m` }),
+    speed: range("Speed of the pole", [0.3, 0.95, 0.01], 0.8, { of: "speed", text: (v) => `$${v.toFixed(2)}\\,c$` }),
+    pole: range("Length of the pole at rest", [10, 40, 1], 25, { of: "length", text: (v) => `${v} m` }),
     show: choice("Under it", [["all", "Spacetime diagram"], ["doors", "Only the doors in it"]], "all", { look: true }),
   },
   presets: {
@@ -46,7 +47,8 @@ export default define({
     "With the pole": { ride: 1 },
     "A pole that is too long": { speed: 0.6, pole: 30, ride: 0 },
   },
-  clock: { unit: "m of light time", pace: (p, run) => run.end / 9, rest: 1.2, step: 1 },
+  units: METRES,
+  clock: { unit: "m of light time", real: { unit: "m of light time", of: "time", per: () => 1 }, pace: (p, run) => run.end / 9, rest: 1.2, step: 1 },
   still: (p) => build(p).half,
   simulate: (p) => new Slice(p, (q) => ({ ...build(q), more })),
   readings: ({ s, u, barn, pole, early }) => ({ time: s, you: u, barn, pole, early }),
@@ -65,21 +67,22 @@ export default define({
     "Being inside with both doors shut is a claim about two places at one time. Whoever rides with the pole takes other events as being at one time, so for them the doors never were shut together, and a barn of 9 metres lets a pole of 25 through.",
     "Whether a door hits the pole is another kind of claim: it is about one place and one time. Everybody agrees on that one.",
   ],
-  tell: ({ u, s, barn, pole, early, events, held }, p) => {
+  tell: ({ u, s, barn, pole, early, events, held }, p, say) => {
+    const long = (it, n) => say(it, "time", `${it.toFixed(n)} m of light time`);
     const ok = fits(p);
-    const apart = Math.abs(early) < 0.005 ? "Both doors shut at once" : `The far door shuts ${early.toFixed(1)} m of light time before the near one`;
+    const apart = Math.abs(early) < 0.005 ? "Both doors shut at once" : `The far door shuts ${long(early, 1)} before the near one`;
     const told = events.entry.done && events.exit.done;
     return {
       story: !ok
-        ? `At $${p.speed.toFixed(2)}\\,c$ this pole is still ${(p.pole * Math.sqrt(1 - p.speed ** 2)).toFixed(1)} m long to the barn, so the doors come down on it. They do for every rider, at the same two events.`
+        ? `At ${fast(say, p.speed)} this pole is still ${(p.pole * Math.sqrt(1 - p.speed ** 2)).toFixed(1)} m long to the barn, so the doors come down on it. They do for every rider, at the same two events.`
         : events.exit.done && !events.entry.done
           ? "The far door has shut and opened again, before the front of the pole gets to it. The near door waits until the back of the pole is in."
           : told
             ? `${apart}, by your now, and neither touched the pole.`
             : `By your now the barn is ${barn.toFixed(1)} m long and the pole ${pole.toFixed(1)} m.${held ? " All of the pole is inside." : ""}`,
-      figure: [`${early < 0.005 ? "0" : early.toFixed(1)} m`, "of light time from the far door's shutting to the near one's"],
+      figure: [early < 0.005 ? "0" : long(early, 1), "from the far door's shutting to the near one's"],
       rows: [
-        ["You go at", `$${u.toFixed(2)}\\,c$`],
+        ["You go at", fast(say, u)],
         ["The barn, by your now", `${barn.toFixed(2)} m`],
         ["The pole, by your now", `${pole.toFixed(2)} m`],
         ["The pole is all inside", held ? "yes" : "no"],

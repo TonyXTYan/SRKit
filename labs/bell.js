@@ -6,6 +6,7 @@ import { SANS, disc, polyline, signed } from "./kit/draw.js";
 import { canvas } from "./kit/pictures.js";
 import { inside } from "./parts/draw.js";
 import { Slice, cut, diagram, into, layout, rail, railHand, riding, round } from "./parts/slice.js";
+import { YEARS } from "./parts/units.js";
 import SR from "./srkit.js";
 
 const ENDS = ["left behind", "with the ships"];
@@ -64,9 +65,9 @@ export default define({
   params: {
     ride: range("You are", [0, 1, 0.01], 0, riding((p) => p.speed, ENDS)),
     engines: choice("Their engines", [["alike", "Pull alike"], ["rigid", "The front one pulls less"]], "alike"),
-    speed: range("They stop the engines at", [0.3, 0.95, 0.01], 0.9, { text: (v) => `$${v.toFixed(2)}\\,c$` }),
-    gap: range("Distance at the start", [0.4, 2, 0.1], 1, { text: (v) => `${v.toFixed(1)} light-years` }),
-    pull: range("Pull of the rear engine", [0.6, 2, 0.1], 1, { text: (v) => `${v.toFixed(1)} g` }),
+    speed: range("They stop the engines at", [0.3, 0.95, 0.01], 0.9, { of: "speed", text: (v) => `$${v.toFixed(2)}\\,c$` }),
+    gap: range("Distance at the start", [0.4, 2, 0.1], 1, { of: "length", text: (v) => `${v.toFixed(1)} light-years` }),
+    pull: range("Pull of the rear engine", [0.6, 2, 0.1], 1, { of: "pull", text: (v) => `${v.toFixed(1)} g` }),
     give: range("The string can be stretched by", [0.05, 1.5, 0.05], 0.5, { text: (v) => `${Math.round(100 * v)}%` }),
   },
   presets: {
@@ -74,7 +75,8 @@ export default define({
     "With the ships": { engines: "alike", ride: 1 },
     "So that the string holds": { engines: "rigid", ride: 0 },
   },
-  clock: { unit: "years", pace: (p, run) => run.end / 11, rest: 1.5, step: 0.1 },
+  units: YEARS,
+  clock: { unit: "years", real: { unit: "years", of: "time", per: () => 1 }, pace: (p, run) => run.end / 11, rest: 1.5, step: 0.1 },
   still: (p) => build(p).half * 1.5,
   simulate: (p) => new Slice(p, (q) => {
     const it = build(q);
@@ -96,22 +98,24 @@ export default define({
     "To those left behind, nothing seems to pull the string: the ships are as far apart as ever. But a string on the move is shorter than at rest. To span the same distance it has to be stretched, by γ, and at last it breaks.",
     "The riders tell it another way, and agree that it breaks. By their now the front ship sets off first and stops its engine first, and so gets away from the rear one. To keep their distance the front ship has to pull less, $a/(1 + aL/c^2)$, and its clock then runs ahead of the rear one's.",
   ],
-  tell: ({ distance, string, broken, final, lines, events, u }, { engines, gap, give }) => {
+  tell: ({ distance, string, broken, final, lines, events, u }, { engines, gap, give }, say) => {
+    const far = (it) => say(it, "length", `${it.toFixed(2)} light-years`);
+    const time = (it, its = signed(it, 2)) => say(it, "time", its);
     const early = events.rearOn.s - events.frontOn.s;
     return {
       story: engines === "rigid"
-        ? `By the rear ship's own now the front one is always ${string.toFixed(2)} light-years away, so the string is never stretched. By yours the two are ${distance.toFixed(2)} apart.`
+        ? `By the rear ship's own now the front one is always ${far(string)} away, so the string is never stretched. By yours the two are ${far(distance)} apart.`
         : broken
-          ? `The string is broken. ${u < 0.005 ? `You still measure the ships ${distance.toFixed(2)} light-years apart, as they were at the start.` : `By your now the front ship set off ${early.toFixed(2)} years before the rear one, and drew ahead.`}`
+          ? `The string is broken. ${u < 0.005 ? `You still measure the ships ${far(distance)} apart, as they were at the start.` : `By your now the front ship set off ${time(early, `${early.toFixed(2)} years`)} before the rear one, and drew ahead.`}`
           : events.rearOn.done || events.frontOn.done // not their speeds, which a rider's own takes away from
-            ? `You measure the ships ${distance.toFixed(2)} light-years apart. The rear one finds ${string.toFixed(2)}, and the string has to be that long.`
+            ? `You measure the ships ${far(distance)} apart. The rear one finds ${far(string)}, and the string has to be that long.`
             : "Two ships with a string between them, which keep still beside each other. They are about to start their engines.",
       figure: [`${(string / gap).toFixed(2)}×`, "is how far the string has to reach, against its length at rest"],
       rows: [
-        ["Apart, by your now", `${distance.toFixed(2)} light-years`],
-        ["Apart, by the rear ship's now", `${string.toFixed(2)} light-years`],
-        ["Apart in the end, by their own", `${final.toFixed(2)} light-years`],
-        ["Clocks aboard, by your now", `${signed(lines.rear.tau, 2)} and ${signed(lines.front.tau, 2)} years`],
+        ["Apart, by your now", far(distance)],
+        ["Apart, by the rear ship's now", far(string)],
+        ["Apart in the end, by their own", far(final)],
+        ["Clocks aboard, by your now", `${time(lines.rear.tau)} and ${time(lines.front.tau, `${signed(lines.front.tau, 2)} years`)}`],
         ["The string", broken ? "broken" : `whole, up to ${(1 + give).toFixed(2)}×`],
       ],
     };

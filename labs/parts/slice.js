@@ -203,5 +203,6 @@ export function railHand(where, set) {
 }
 /** The setting that the rail turns, with the words for its two ends. */
 export const riding = (topOf, [left, right]) => ({
+  of: "speed", is: (v, p) => (p ? Math.tanh(v * Math.atanh(topOf(p))) : v), // before there are settings it is at most c
   text: (v, p) => (v <= 0 ? left : v >= 1 ? right : `at ${Math.tanh(v * Math.atanh(topOf(p))).toFixed(2)} c`),
 });

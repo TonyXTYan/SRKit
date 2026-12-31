@@ -15,6 +15,7 @@ import { mount } from "../index.js";
 import { panel } from "../kit/panel.js";
 import { asLink } from "../kit/advanced.js";
 import { conventionsOf } from "../kit/conventions.js";
+import { Units } from "../kit/units.js";
 import { asFile, fromFile } from "../kit/share.js";
 import { defaults, settle } from "../kit/define.js";
 import { draw } from "../kit/pictures.js";
@@ -300,6 +301,43 @@ test("a stop, a comma or a bracket after a formula is held to it", () => {
   assert.match(html(`It is ${LONG}. Next`), /\u200b<bdi class="held"><math>(?:(?!<math).)*<\/math>\.<\/bdi> Next$/, "to its last part alone");
   assert.match(html("(as $c$); then"), /<\/math>\);<\/bdi> then$/);
   assert.doesNotMatch(html("$c$ and"), /held/);
+});
+
+test("in SI a lab says the same with other words, and its settings stay", () => {
+  const natural = /\\,c\$|\d light-|light time/;
+  for (const demo of demos) {
+    if (!demo.units) continue;
+    const { say, systems } = new Units(demo, { system: "si" });
+    assert.deepEqual(systems, ["natural", "si"], demo.name);
+    for (const p of Object.values(demo.params)) {
+      if (!p.of) continue;
+      for (const v of [p.min, p.value, p.max]) assert.doesNotMatch(new Units(demo, { system: "si" }).text(p, v, defaults(demo)), natural, `${demo.name}: a setting`);
+    }
+    const run = new Run(demo, settle(demo, {}), { random: randomFrom(1) });
+    for (const share of [0, 0.3, 0.7, 1]) {
+      run.seek(share * Math.min(run.end, 5));
+      const { story, figure, rows } = demo.tell(run.frame, run.params, say);
+      for (const text of [story, ...figure, ...rows.map(([, it]) => it)]) {
+        if (typeof text !== "string") continue;
+        assert.doesNotMatch(text, WRONG, demo.name);
+        assert.doesNotMatch(text, natural, `${demo.name}, in SI`);
+      }
+    }
+  }
+});
+
+test("SI by the kit's own constants: a light-year, a year, a metre of light time and a pull of 1 g", () => {
+  const { C, G_PER_YEAR } = SR.units;
+  const near = (a, b) => assert.ok(Math.abs(a / b - 1) < 1e-12, `${a} and ${b}`);
+  const of = (name) => find(name).units.scales[0].in.si;
+  const { length, time, speed, pull } = of("twins");
+  near(length.by, C * time.by);
+  near(speed.by * 1000, C);
+  near((pull.by * time.by) / C, G_PER_YEAR);
+  near(of("barn").time.by * C, 1);
+  near(of("diagram").interval.by, C ** 2);
+  const rows = Object.fromEntries(find("barn").tell({ u: 0.5, s: 3, barn: 15, pole: 15, early: 20, events: { entry: {}, exit: {} }, held: true }, { speed: 0.8, pole: 25 }, new Units(find("barn"), { system: "si" }).say).rows);
+  assert.equal(rows["You go at"], "149,896 km/s");
 });
 
 test("the interval has the sign that the reader's books give it, and its size stays", () => {

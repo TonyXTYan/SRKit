@@ -7,6 +7,7 @@ import { canvas } from "./kit/pictures.js";
 import { inside } from "./parts/draw.js";
 import { pitch } from "./kit/shift.js";
 import { rail, railHand } from "./parts/slice.js";
+import { METRES } from "./parts/units.js";
 import SR from "./srkit.js";
 
 const LONG = 6; // metres between the mirrors at rest
@@ -77,7 +78,7 @@ export default define({
   line: "A clock with one moving part, which goes at the speed of light. Set it moving and it ticks late.",
   backends: ["js"],
   params: {
-    speed: range("Speed of the clocks", [0, MOST, 0.01], 0.6, { text: (v) => `$${v.toFixed(2)}\\,c$` }),
+    speed: range("Speed of the clocks", [0, MOST, 0.01], 0.6, { of: "speed", text: (v) => `$${v.toFixed(2)}\\,c$` }),
     which: choice("On the move", [["both", "Both clocks"], ["up", "The upright one"], ["lying", "The lying one"]], "both", { look: true }),
     shrink: choice("The lying clock, by your measure", [["yes", "Is shorter, as it is"], ["no", "What if it were not"]], "yes"),
   },
@@ -86,7 +87,8 @@ export default define({
     "What if it did not shrink": { speed: 0.6, which: "both", shrink: "no" },
     "At a tenth of $c$": { speed: 0.1 },
   },
-  clock: { unit: "m of light time", pace: (p, run) => run.end / 12, rest: 1.5, step: 1 },
+  units: METRES,
+  clock: { unit: "m of light time", real: { unit: "m of light time", of: "time", per: () => 1 }, pace: (p, run) => run.end / 12, rest: 1.5, step: 1 },
   still: (p) => tick(p.speed, false)[2].t * 2.72,
   simulate: (p) => new Clocks(p),
   readings: ({ now, gamma, length, one, rest, up, lying }) => ({ now, gamma, length, tick_rest: one.rest, tick_up: one.up, tick_lying: one.lying, rest: rest.n, up: up.n, lying: lying.n }),
@@ -106,19 +108,20 @@ export default define({
     "The light in the upright clock has a longer way to go, and light does not go faster for being in a clock that moves. So each tick takes longer. The sides of the triangle give by how much: $\\gamma = 1/\\sqrt{1 - v^2/c^2}$.",
     "The lying clock has to agree, or its owner could tell by comparing the two that they move. It takes light longer to chase the front mirror than it saves on the way back, so it agrees only if the clock is shorter, by the same γ. That is where the contraction of lengths comes from.",
   ],
-  tell: ({ gamma, one, length, rest, up, lying }, { speed, shrink, which }) => {
+  tell: ({ gamma, one, length, rest, up, lying }, { speed, shrink, which }, say) => {
+    const long = (it, n, own = "m of light time") => say(it, "time", `${it.toFixed(n)} ${own}`);
     const off = Math.abs(one.lying - one.up) > 1e-9;
     return {
       story: speed < 0.005
         ? "All three clocks are at rest, and tick together. Take the handle and set two of them going."
         : off && which !== "up"
-          ? `If the lying clock kept its ${LONG} m it would need ${one.lying.toFixed(1)} m of light time for a tick and the upright one ${one.up.toFixed(1)}. Somebody riding with them would see them drift apart, and know that they move. Nobody ever has.`
+          ? `If the lying clock kept its ${LONG} m it would need ${long(one.lying, 1)} for a tick and the upright one ${long(one.up, 1, "m")}. Somebody riding with them would see them drift apart, and know that they move. Nobody ever has.`
           : `The clock at rest has ticked ${rest.n} times and the moving ones ${which === "lying" ? lying.n : up.n}. Each tick of theirs takes ${gamma.toFixed(3)} times as long.`,
       figure: [`${gamma.toFixed(2)}×`, "as long for one tick on the move"],
       rows: [
-        ["A tick at rest", `${one.rest.toFixed(2)} m of light time`],
-        ["Upright, on the move", `${one.up.toFixed(2)} m`],
-        ["Lying, on the move", `${one.lying.toFixed(2)} m`],
+        ["A tick at rest", long(one.rest, 2)],
+        ["Upright, on the move", long(one.up, 2, "m")],
+        ["Lying, on the move", long(one.lying, 2, "m")],
         ["The lying clock's length", `${length.toFixed(2)} m of ${LONG} m`],
       ],
     };

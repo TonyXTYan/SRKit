@@ -5,6 +5,7 @@ import { STORY, choice, define, range } from "./kit/define.js";
 import { SANS, disc, polyline } from "./kit/draw.js";
 import { canvas } from "./kit/pictures.js";
 import { arrow, inside, label } from "./parts/draw.js";
+import { SECONDS, fast } from "./parts/units.js";
 import SR from "./srkit.js";
 
 const DEGREE = Math.PI / 180;
@@ -96,14 +97,15 @@ export default define({
   backends: ["js"],
   params: {
     way: choice("The ship goes", [["square", "Four pushes"], ["circle", "Round a circle"]], "square"),
-    push: range("Each push is worth", [0.1, 1.5, 0.05], 1, { text: (v) => `$${Math.tanh(v).toFixed(2)}\\,c$ from rest`, when: (p) => p.way === "square" }),
-    speed: range("Speed on the circle", [0.1, 0.9, 0.01], 0.6, { text: (v) => `$${v.toFixed(2)}\\,c$`, when: (p) => p.way === "circle" }),
+    push: range("Each push is worth", [0.1, 1.5, 0.05], 1, { of: "speed", is: Math.tanh, text: (v) => `$${Math.tanh(v).toFixed(2)}\\,c$ from rest`, when: (p) => p.way === "square" }),
+    speed: range("Speed on the circle", [0.1, 0.9, 0.01], 0.6, { of: "speed", text: (v) => `$${v.toFixed(2)}\\,c$`, when: (p) => p.way === "circle" }),
   },
   presets: {
     "Four pushes": { way: "square", push: 1 },
     "Four small pushes": { way: "square", push: 0.2 },
     "A gyroscope at $0.6\\,c$": { way: "circle", speed: 0.6 },
   },
+  units: SECONDS,
   clock: { unit: "quarters of the way", pace: () => 0.42, rest: 2, step: 0.25 },
   still: 3.4,
   simulate: (p) => new Turning(p),
@@ -117,13 +119,13 @@ export default define({
     "A change of speed in one direction and then in another is not one change of speed: there is a turn left over. A single push has none, and neither have two along one line.",
     "It is no force that does it. An electron that goes round in an atom has its spin turned like this, which halves a splitting of spectral lines that would come out twice too large. Thomas found that in 1926.",
   ],
-  tell: ({ angle, speed, leg, total }, { way, push, speed: v }) => {
+  tell: ({ angle, speed, leg, total }, { way, push, speed: v }, say) => {
     const names = ["forwards", "to its left", "backwards", "to its right"];
     const deg = Math.abs(angle / DEGREE);
     return {
       story: way === "square"
         ? leg === null
-          ? `The four pushes should cancel, by its own measure. The ship is left going at $${speed.toFixed(2)}\\,c$, and pointing ${deg.toFixed(0)}° to the right of where it did. It never turned.`
+          ? `The four pushes should cancel, by its own measure. The ship is left going at ${fast(say, speed)}, and pointing ${deg.toFixed(0)}° to the right of where it did. It never turned.`
           : `Push ${leg + 1} of 4, ${names[leg]} by the ship's own axes. ${leg === 0 ? "One push turns nothing." : `The ship points ${deg.toFixed(0)}° off by now.`}`
         : leg === null
           ? `Once round, and the gyroscope points ${deg.toFixed(0)}° backwards of where it did, against the way the ship went round. It is $(\\gamma - 1)$ of a whole turn, with nothing to turn it.`
@@ -131,8 +133,8 @@ export default define({
       figure: [`${deg.toFixed(1)}°`, "is how far it has turned"],
       rows: [
         ["At the end", `${Math.abs(total / DEGREE).toFixed(2)}°`],
-        ["Speed now", `$${speed.toFixed(3)}\\,c$`],
-        [way === "square" ? "Each push" : "$\\gamma - 1$, in whole turns", way === "square" ? `rapidity ${push.toFixed(2)}, or $${Math.tanh(push).toFixed(3)}\\,c$ from rest` : ((1 / Math.sqrt(1 - v * v) - 1) * 360).toFixed(1) + "°"],
+        ["Speed now", fast(say, speed, 3)],
+        [way === "square" ? "Each push" : "$\\gamma - 1$, in whole turns", way === "square" ? `rapidity ${push.toFixed(2)}, or ${fast(say, Math.tanh(push), 3)} from rest` : ((1 / Math.sqrt(1 - v * v) - 1) * 360).toFixed(1) + "°"],
       ],
     };
   },

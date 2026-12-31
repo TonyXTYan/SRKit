@@ -6,6 +6,7 @@ import { SANS, disc, polyline } from "./kit/draw.js";
 import { canvas } from "./kit/pictures.js";
 import { arrow, dial, inside, label } from "./parts/draw.js";
 import { pitch, shift } from "./kit/shift.js";
+import { YEARS, fast } from "./parts/units.js";
 import SR from "./srkit.js";
 
 const O = [0, 0, 0];
@@ -77,15 +78,16 @@ export default define({
   backends: ["js"],
   params: {
     engine: choice("The engine", [["on", "Is never turned off"], ["off", "Is turned off"]], "on"),
-    stop: range("It is turned off after", [0.5, 3, 0.1], 1.8, { text: (v) => `${v.toFixed(1)} years aboard`, when: (p) => p.engine === "off" }),
-    pull: range("Pull of the engine", [0.5, 3, 0.1], 1, { text: (v) => `${v.toFixed(1)} g` }),
+    stop: range("It is turned off after", [0.5, 3, 0.1], 1.8, { of: "time", text: (v) => `${v.toFixed(1)} years aboard`, when: (p) => p.engine === "off" }),
+    pull: range("Pull of the engine", [0.5, 3, 0.1], 1, { of: "pull", text: (v) => `${v.toFixed(1)} g` }),
   },
   presets: {
     "For ever at one $g$": { engine: "on", pull: 1 },
     "Engine off after 1.8 years": { engine: "off", stop: 1.8, pull: 1 },
     "At three $g$": { engine: "on", pull: 3 },
   },
-  clock: { unit: "years aboard", pace: (p, run) => run.end / 12, rest: 2, step: 0.1 },
+  units: YEARS,
+  clock: { unit: "years aboard", real: { unit: "years aboard", of: "time", per: () => 1 }, pace: (p, run) => run.end / 12, rest: 2, step: 0.1 },
   still: (p) => (2.35 / (p.pull * SR.units.G_PER_YEAR)),
   simulate: (p) => new Flight(p),
   readings: ({ tau, t, x, V, seen, D, watched, edge }) => ({ aboard: tau, home: t, x, V, seen, D, watched, edge }),
@@ -102,27 +104,28 @@ export default define({
     "Light is always faster than the ship, and yet it needn't catch it. The ship has a head start, and gains speed so that the gap closes by less and less. With a pull of $g$ the head start that is enough is $c^2/g$, a bit under a light-year at one $g$.",
     "It works one way only. Home goes on seeing the ship for as long as it likes, though redder all the time. And the horizon is there only for as long as the engine is to run.",
   ],
-  tell: ({ tau, t, seen, D, V, edge, off, reach, watched, flashes }) => {
+  tell: ({ tau, t, seen, D, V, edge, off, reach, watched, flashes }, params, say) => {
+    const time = (it, n, own = " years") => say(it, "time", `${it.toFixed(n)}${own}`);
     const got = flashes.filter((f) => f.tau !== null && f.tau <= tau).length;
     const never = flashes.filter((f) => f.tau === null && f.sent <= t).length;
     return {
       story: off !== null && tau >= off
         ? "The engine is off, and there is no horizon any more. Every flash that home has ever sent will get here."
         : off !== null && off > reach
-          ? `The engine goes off at ${off.toFixed(1)} years aboard, later than this picture goes. Light that home sends after ${edge.toFixed(2)} years can't get to the ship before that.`
+          ? `The engine goes off at ${time(off, 1)} aboard, later than this picture goes. Light that home sends after ${time(edge, 2)} can't get to the ship before that.`
           : seen <= 0.9 * edge
             ? `Home's flashes come in more and more slowly, and ${D.toFixed(2)} times as high as they were sent.`
-            : `The ship sees home at ${seen.toFixed(3)} years after the start${off === null
-              ? ` and will never see it at ${edge.toFixed(2)}. Home's clock seems to stop there.`
-              : `. If it never turned its engine off, it would never see it at ${edge.toFixed(2)}.`}`,
-      figure: [`${seen.toFixed(3)} years`, "after the start is how home looks from the ship"],
+            : `The ship sees home at ${time(seen, 3)} after the start${off === null
+              ? ` and will never see it at ${time(edge, 2, "")}. Home's clock seems to stop there.`
+              : `. If it never turned its engine off, it would never see it at ${time(edge, 2, "")}.`}`,
+      figure: [time(seen, 3), "after the start is how home looks from the ship"],
       rows: [
-        [off === null ? "Home will never look older than" : "Behind the ship while it pulls", off === null ? `${edge.toFixed(3)} years` : `a horizon ${edge.toFixed(2)} light-years back`],
-        ["Aboard, and at home", `${tau.toFixed(2)} and ${t.toFixed(2)} years`],
-        ["Speed", `$${V.toFixed(4)}\\,c$`],
+        [off === null ? "Home will never look older than" : "Behind the ship while it pulls", off === null ? time(edge, 3) : `a horizon ${say(edge, "length", `${edge.toFixed(2)} light-years`)} back`],
+        ["Aboard, and at home", `${time(tau, 2, "")} and ${time(t, 2)}`],
+        ["Speed", fast(say, V, 4)],
         ["Flashes that have come", String(got)],
         ["Sent, and never to come", String(never)],
-        ["The ship, as home sees it", `${watched.toFixed(2)} years on`],
+        ["The ship, as home sees it", `${time(watched, 2)} on`],
       ],
     };
   },

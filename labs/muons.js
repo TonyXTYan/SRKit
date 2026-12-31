@@ -5,6 +5,7 @@ import { SANS, disc, polyline } from "./kit/draw.js";
 import { canvas } from "./kit/pictures.js";
 import { inside, label } from "./parts/draw.js";
 import { straight } from "./parts/slice.js";
+import { SECONDS } from "./parts/units.js";
 
 export const LIFE = 2.1969811; // microseconds, a muon's mean life at rest (Particle Data Group)
 const C = 0.299792458; // kilometres in a microsecond
@@ -64,7 +65,7 @@ export default define({
   line: "They live long enough to fall 660 metres. They fall 15 kilometres.",
   backends: ["js"],
   params: {
-    speed: range("Their speed", [0.9, 0.9995, 0.0005], 0.998, { text: (v) => `$${v.toFixed(4)}\\,c$`, exact: true, unit: "c" }),
+    speed: range("Their speed", [0.9, 0.9995, 0.0005], 0.998, { of: "speed", text: (v) => `$${v.toFixed(4)}\\,c$`, exact: true, unit: "c" }),
     height: range("Made at a height of", [2, 20, 0.5], 15, { text: (v) => `${v.toFixed(1)} km` }),
     clocks: choice("Their clocks", [["slow", "Run slow, as they do"], ["same", "What if they did not"]], "slow"),
   },
@@ -73,6 +74,7 @@ export default define({
     "What if clocks did not run slow": { speed: 0.998, height: 15, clocks: "same" },
     "From a mountain, 2 km": { speed: 0.995, height: 2, clocks: "slow" },
   },
+  units: SECONDS,
   clock: { unit: "µs", pace: (p, run) => run.end / 10, rest: 2, step: 2 },
   still: (p) => fall(p.speed, p.height).time * 1.12,
   simulate: (p, { random }) => new Shower(p, random),

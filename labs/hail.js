@@ -9,6 +9,7 @@ import { gentle } from "./kit/gentle.js";
 import { canvas } from "./kit/pictures.js";
 import { arrow, inside, label, names } from "./parts/draw.js";
 import { pitch, shift } from "./kit/shift.js";
+import { SECONDS, fast } from "./parts/units.js";
 import SR from "./srkit.js";
 
 const O = [0, 0, 0];
@@ -212,10 +213,11 @@ export default define({
   line: "You see where it was. Send your light to where it will be.",
   backends: ["js"],
   params: {
-    speed: range("Speed of the ships", [0.1, 0.95, 0.05], 0.6, { text: (v) => `$${v.toFixed(2)}\\,c$` }),
+    speed: range("Speed of the ships", [0.1, 0.95, 0.05], 0.6, { of: "speed", text: (v) => `$${v.toFixed(2)}\\,c$` }),
     way: choice("They go", [["straight", "Straight past"], ["round", "Round in a circle"], ["back", "In and back again"]], "straight"),
     help: choice("Show where they are now", [["no", "Only afterwards"], ["yes", "All the time"]], "no", { look: true }),
   },
+  units: SECONDS,
   clock: { unit: "s", pace: () => 1.7, step: 0.5, hold: false },
   still: 5.4,
   simulate: (p, { random }) => new Hail(p, random),
@@ -252,7 +254,8 @@ export default define({
     STORY,
     "Its light took a while to come, and yours takes a while to go. So the ship moves on for both, and you have to aim ahead by about twice what the age of the picture says.",
   ],
-  tell: ({ far, lead, playing, points, round, done, hit, over, pulses, left_, wait, log }, { speed }) => {
+  tell: ({ far, lead, playing, points, round, done, hit, over, pulses, left_, wait, log }, { speed }, say) => {
+    const long = (it) => say(it, "length", `${it.toFixed(1)} light-seconds`);
     const last = pulses.at(-1);
     const ahead = `${Math.abs(lead / DEGREE).toFixed(0)}°`;
     return {
@@ -262,9 +265,9 @@ export default define({
           ? "This is how it is done, by a player who knows where the ship is. Press anywhere on the map to play."
           : done
             ? hit
-              ? `It answers. You sent your light ${last.far.toFixed(1)} light-seconds out, to a place where there was nothing to see yet.`
+              ? `It answers. You sent your light ${long(last.far)} out, to a place where there was nothing to see yet.`
               : last?.late ? "No answer. It was off the map before your light could catch it."
-                : last ? `No answer. The last beam passed ${last.miss.toFixed(1)} light-seconds from it, ${last.off * lead > 0 ? "too far ahead" : "behind it"}.` : "It has gone without a word from you."
+                : last ? `No answer. The last beam passed ${long(last.miss)} from it, ${last.off * lead > 0 ? "too far ahead" : "behind it"}.` : "It has gone without a word from you."
             : wait > 0
               ? `Your light is on its way. The answer cannot be here for another ${wait.toFixed(1)} s.`
               : last
@@ -273,7 +276,7 @@ export default define({
       figure: [String(points), playing ? `points, ship ${Math.min(round, SHIPS)} of ${SHIPS}` : "points. Press the map to play"],
       rows: [
         ["Age of what you see", `${far.toFixed(2)} s`],
-        ["Speed of the ship", `$${speed.toFixed(2)}\\,c$`],
+        ["Speed of the ship", fast(say, speed)],
         ["Pulses left for this ship", String(left_)],
         ["The lead it needed", done || !playing ? ahead : "you are told afterwards"],
       ],
