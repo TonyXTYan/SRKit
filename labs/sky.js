@@ -67,15 +67,15 @@ export default define({
   line: "Speed up, and the stars crowd together ahead of you.",
   backends: ["js"],
   params: {
-    top: range("Up to a speed of", [0.5, 0.99, 0.01], 0.95, { text: (v) => `${v.toFixed(2)} c` }),
+    top: range("Up to a speed of", [0.5, 0.99, 0.01], 0.95, { text: (v) => `$${v.toFixed(2)}\\,c$` }),
     pull: range("Pull of the engine", [0.5, 3, 0.1], 1, { text: (v) => `${v.toFixed(1)} g` }),
     count: choice("What to show", [["all", "All of it"], ["place", "Only where stars are"], ["light", "Only what light does"]], "all", { look: true }),
     rings: choice("Circles that stay with the stars", [["yes", "Shown"], ["no", "Hidden"]], "yes", { look: true }),
   },
   presets: {
     "Half the speed of light": { top: 0.5 },
-    "0.95 c": { top: 0.95 },
-    "0.99 c": { top: 0.99 },
+    "$0.95\\,c$": { top: 0.95 },
+    "$0.99\\,c$": { top: 0.99 },
   },
   clock: { unit: "years aboard", pace: (p, run) => run.end / 10, rest: 2.5, step: 0.1 },
   still: (p) => (0.86 * Math.atanh(p.top)) / (p.pull * SR.units.G_PER_YEAR),
@@ -95,10 +95,10 @@ export default define({
   tell: ({ speed, D, bright, half, ahead, t }) => ({
     story: speed < 0.01
       ? "The ship is at rest. The stars are spread evenly, half of them ahead and half behind."
-      : `At ${speed.toFixed(2)} c everything that was ahead of you is within ${(half / DEGREE).toFixed(0)}° of dead ahead, and ${Math.round(100 * ahead)}% of the stars are in the front half of your sky.`,
+      : `At $${speed.toFixed(2)}\\,c$ everything that was ahead of you is within ${(half / DEGREE).toFixed(0)}° of dead ahead, and ${Math.round(100 * ahead)}% of the stars are in the front half of your sky.`,
     figure: [`${(half / DEGREE).toFixed(0)}°`, "from dead ahead is where you see what is really beside you"],
     rows: [
-      ["Speed", `${speed.toFixed(3)} c`],
+      ["Speed", `$${speed.toFixed(3)}\\,c$`],
       ["Time at this pull", `${t.toFixed(2)} years aboard`],
       ["Pitch of light from ahead", `${D.toFixed(2)}×`],
       ["A star like the Sun ahead looks", `${(Math.round((SUN * D) / 10) * 10).toLocaleString("en-AU")} K hot`],
@@ -106,7 +106,7 @@ export default define({
     ],
   }),
   notes: [
-    ["What is computed", "SRKit gives, for each of 1,000 stars, the direction in which the ship sees it and the Doppler factor D of its light. A star is a point, so the light that it sends the ship goes up as D², and that sets the size of its dot. The picture gets used to the light as an eye does, so sizes compare the stars with each other, and the panel has the true factor. Its colour is D, as in every lab here."],
+    ["What is computed", "SRKit gives, for each of 1,000 stars, the direction in which the ship sees it and the Doppler factor $D$ of its light. A star is a point, so the light that it sends the ship goes up as $D^2$, and that sets the size of its dot. The picture gets used to the light as an eye does, so sizes compare the stars with each other, and the panel has the true factor. Its colour is $D$, as in every lab here."],
     ["The map", "Distance from the middle is the angle from dead ahead, so the whole sky fits on one disc. The circles are 30° apart for a ship at rest, and go with the stars."],
     ["What is left out", "The stars are made up and all alike, at every distance in the same numbers. Nobody's eye sees all the sky at once, or all colours of light: a real star's light would leave the visible at one end while other light came in at the other. The glow of the early universe is not drawn."],
   ],

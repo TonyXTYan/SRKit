@@ -107,7 +107,7 @@ export default define({
   }) },
   words: [
     STORY,
-    "Special relativity has the moving clock run slow. Gravity adds that a clock high up runs fast, by GM/(rc²) less than the one below is held back. A low orbit is fast and hardly any higher, so its clock loses. Further out it is the other way round.",
+    "Special relativity has the moving clock run slow. Gravity adds that a clock high up runs fast, by $GM/(rc^2)$ less than the one below is held back. A low orbit is fast and hardly any higher, so its clock loses. Further out it is the other way round.",
     "Satellite navigation times light from clocks 20,000 km up. Left alone they would gain 38 millionths of a second a day, and light goes 11 km in that time.",
   ],
   tell: (f, { world, count }) => {
@@ -134,9 +134,9 @@ export default define({
     };
   },
   notes: [
-    ["What is computed", "The part for the speed is 1/γ, from SRKit's clocks on a ring that turns. The part for the height is 1 − GM/(rc²) for each clock, which is what gravity adds at first order. Kepler's orbit, also SRKit's, gives the speed for the distance. The sum is the two rates multiplied together, less 1."],
-    ["A correction, not general relativity", "What is left out goes as the square of GM/(rc²): a part in a billion of the sum for the Earth, one in a few thousand for a white dwarf. For a neutron star the parts themselves are out by a tenth or more, and the lab says so. The dashed line is general relativity's √(1 − 3GM/(rc²)) against √(1 − 2GM/(Rc²)), from SRKit's formulas for it."],
-    ["Where they cancel", "At first order the sum is GM/(Rc²) − 3GM/(2rc²), which is 0 at r = 1.5 R for every round body. General relativity's own formula has its zero at exactly that place. The correction's has it there but for the terms of second order: nothing to notice for the Earth, a millisecond a day for the white dwarf, and for the neutron star nine minutes a day, with its zero at 1.45 R."],
+    ["What is computed", "The part for the speed is $1/\\gamma$, from SRKit's clocks on a ring that turns. The part for the height is $1 - GM/(rc^2)$ for each clock, which is what gravity adds at first order. Kepler's orbit, also SRKit's, gives the speed for the distance. The sum is the two rates multiplied together, less 1."],
+    ["A correction, not general relativity", "What is left out goes as the square of $GM/(rc^2)$: a part in a billion of the sum for the Earth, one in a few thousand for a white dwarf. For a neutron star the parts themselves are out by a tenth or more, and the lab says so. The dashed line is general relativity's $\\sqrt{1 - 3GM/(rc^2)}$ against $\\sqrt{1 - 2GM/(Rc^2)}$, from SRKit's formulas for it."],
+    ["Where they cancel", "At first order the sum is $GM/(Rc^2) - 3GM/(2rc^2)$, which is 0 at $r = 1.5\\,R$ for every round body. General relativity's own formula has its zero at exactly that place. The correction's has it there but for the terms of second order: nothing to notice for the Earth, a millisecond a day for the white dwarf, and for the neutron star nine minutes a day, with its zero at $1.45\\,R$."],
     ["What is left out", "The ground turns with the Earth, which costs the clock on the equator 0.1 µs a day, and the Earth is a little flat. Orbits are circles here. A real one takes the clock up and down, and its receiver has to put that right as well."],
   ],
 });

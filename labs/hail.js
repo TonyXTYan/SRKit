@@ -211,7 +211,7 @@ export default define({
   line: "You see where it was. Send your light to where it will be.",
   backends: ["js"],
   params: {
-    speed: range("Speed of the ships", [0.1, 0.95, 0.05], 0.6, { text: (v) => `${v.toFixed(2)} c` }),
+    speed: range("Speed of the ships", [0.1, 0.95, 0.05], 0.6, { text: (v) => `$${v.toFixed(2)}\\,c$` }),
     way: choice("They go", [["straight", "Straight past"], ["round", "Round in a circle"], ["back", "In and back again"]], "straight"),
     help: choice("Show where they are now", [["no", "Only afterwards"], ["yes", "All the time"]], "no", { look: true }),
   },
@@ -272,7 +272,7 @@ export default define({
       figure: [String(points), playing ? `points, ship ${Math.min(round, SHIPS)} of ${SHIPS}` : "points. Press the map to play"],
       rows: [
         ["Age of what you see", `${far.toFixed(2)} s`],
-        ["Speed of the ship", `${speed.toFixed(2)} c`],
+        ["Speed of the ship", `$${speed.toFixed(2)}\\,c$`],
         ["Pulses left for this ship", String(left_)],
         ["The lead it needed", done || !playing ? ahead : "you are told afterwards"],
       ],
@@ -280,7 +280,7 @@ export default define({
   },
   notes: [
     ["What is computed", "Each ship is an SRKit worldline. Where you see it is where that line crosses your past light cone, and where light from you can meet it is where the line crosses your future one. There is always just one such place, because no ship is as fast as light. A pulse is judged there."],
-    ["Aiming", "For a ship seen at right angles to its way at 0.6 c the lead is 62°, and the light needs 2.1 times the age of the picture to get there. SRKit's oracle has both numbers."],
+    ["Aiming", "For a ship seen at right angles to its way at $0.6\\,c$ the lead is 62°, and the light needs 2.1 times the age of the picture to get there. SRKit's oracle has both numbers."],
     ["What is left out", "The beam has a width of 0.45 light-seconds on either side wherever it is, where a real one would spread. The ships are points, and nothing here is meant to be to scale."],
   ],
 });

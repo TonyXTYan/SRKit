@@ -118,7 +118,7 @@ export default define({
   backends: ["js"],
   params: {
     star: choice("The star", [["sun", "The Sun"], ["dwarf", "Sirius B, a white dwarf"], ["neutron", "A neutron star"], ["own", "One of my own"]], "own"),
-    weight: range("Its weight, GM/(Rc²)", [0.002, 0.2, 0.002], 0.05, { text: (v) => v.toFixed(3), when: (p) => p.star === "own" }),
+    weight: range("Its weight, $GM/(Rc^2)$", [0.002, 0.2, 0.002], 0.05, { text: (v) => v.toFixed(3), when: (p) => p.star === "own" }),
     pass: range("The ray keeps away", [1, 5.4, 0.05], 1.5, { text: (v) => (v < 1.001 ? "just enough not to hit it" : `${v.toFixed(2)} times as far as it has to`) }),
     also: choice("To compare", [["all", "All"], ["exact", "General relativity"], ["newton", "Newton's pull alone"], ["none", "Nothing"]], "all", { look: true }),
   },
@@ -150,7 +150,7 @@ export default define({
     figure: [angle(f.patch), "is how far the light is turned, by SRKit's correction"],
     rows: [
       ["By general relativity", angle(f.exact)],
-      ["By the short formula, 4GM/(bc²)", angle(f.first)],
+      ["By the short formula, $4GM/(bc^2)$", angle(f.first)],
       ["By Newton's pull alone", angle(f.newton)],
       ["By special relativity alone", "0"],
       ["The correction is off by", percent(f.off)],
@@ -158,8 +158,8 @@ export default define({
     ],
   }),
   notes: [
-    ["What is computed", "Each ray is a body of no mass that SRKit sends past the star at the speed of light, in flat space, under Newton's pull and the first post-Newtonian terms. The same run without those terms is the ray by Newton's pull alone. Nothing is told the answer 4GM/(bc²): it comes out."],
-    ["A correction, not general relativity", "The small graph has the share of the true angle that each way gives, against how far out the ray aims in units of GM/c². The correction is right to 1% from 14 on, 5% short at 10 and 25% short at 7. General relativity lets no light out again that aims within 5.2, and the correction knows nothing of that."],
+    ["What is computed", "Each ray is a body of no mass that SRKit sends past the star at the speed of light, in flat space, under Newton's pull and the first post-Newtonian terms. The same run without those terms is the ray by Newton's pull alone. Nothing is told the answer $4GM/(bc^2)$: it comes out."],
+    ["A correction, not general relativity", "The small graph has the share of the true angle that each way gives, against how far out the ray aims in units of $GM/c^2$. The correction is right to 1% from 14 on, 5% short at 10 and 25% short at 7. General relativity lets no light out again that aims within 5.2, and the correction knows nothing of that."],
     ["How it is checked", "The true angle is that of Schwarzschild's solution, worked out in the page and checked against GRKit. For the Sun's edge both give 1.75 seconds of arc."],
     ["What is left out", "The star is round and doesn't spin, and has no air or glow that would bend or drown the light. The Sun's own corona does, which is why it took an eclipse, and later radio waves."],
   ],

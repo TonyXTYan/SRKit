@@ -115,15 +115,15 @@ export default define({
   backends: ["js"],
   params: {
     show: choice("Light goes by", [["patch", "SRKit's correction"], ["split", "Half and half"], ["exact", "General relativity"], ["none", "Special relativity alone"]], "patch"),
-    weight: range("Weight of the star, GM/(Rc²)", [0, 0.2, 0.002], 0.03, { text: (v) => v.toFixed(3) }),
+    weight: range("Weight of the star, $GM/(Rc^2)$", [0, 0.2, 0.002], 0.03, { text: (v) => v.toFixed(3) }),
     far: range("You are away from it by", [4, 400, 1], 40, { text: (v) => `${v.toFixed(0)} of its radii`, log: true }),
-    speed: range("You fly towards it at", [0, 0.8, 0.01], 0, { text: (v) => (v ? `${v.toFixed(2)} c` : "rest") }),
+    speed: range("You fly towards it at", [0, 0.8, 0.01], 0, { text: (v) => (v ? `$${v.toFixed(2)}\\,c$` : "rest") }),
     off: range("The galaxy goes by", [-2, 2, 0.02], 0.14, { text: (v) => (Math.abs(v) < 0.005 ? "right behind the star" : `${Math.abs(v).toFixed(2)} ${v > 0 ? "above" : "below"}`) }),
     behind: choice("Behind the star", [["galaxy", "A galaxy"], ["net", "A net of squares"]], "galaxy", { look: true }),
   },
   presets: {
     "Right behind it": { off: 0, weight: 0.03, far: 40, speed: 0 },
-    "Fly at it at 0.6 c": { speed: 0.6, weight: 0.03, far: 40 },
+    "Fly at it at $0.6\\,c$": { speed: 0.6, weight: 0.03, far: 40 },
     "Where it goes wrong": { weight: 0.17, far: 12, show: "split", behind: "net", speed: 0 },
   },
   clock: { unit: "% of the way past", pace: () => 100 / 16, rest: 1.5, step: 1 },
@@ -179,7 +179,7 @@ export default define({
     ["What is computed", "SRKit sends about 50 rays past the star. Each is a body of no mass that starts at the speed of light, under Newton's pull and the first post-Newtonian terms, in flat space. They say which place on the sky is seen at each angle from the star, and every point of the picture is looked up there. If you fly, SRKit's aberration and Doppler factor turn and tint what someone at rest there would see."],
     ["A correction, not general relativity", "Space is flat here and gravity is a force. The ring comes out right to 0.2% from 12 radii away, because its light keeps well away from the star, and to 2% from anywhere here. Light that grazes the star is right to 1% up to a weight of 0.085. At 0.17, about a neutron star's, it is bent 11% too little."],
     ["How it is checked", "The other half is Schwarzschild's solution of general relativity for a round star that doesn't spin, worked out in the page and checked against GRKit. It is there to compare, and SRKit doesn't use it."],
-    ["What is left out", "The star doesn't move or spin, and the sky is very far behind it. The gravity where you are makes all light a little bluer, by GM/(rc²), and that isn't shown. The galaxy and the stars are made up."],
+    ["What is left out", "The star doesn't move or spin, and the sky is very far behind it. The gravity where you are makes all light a little bluer, by $GM/(rc^2)$, and that isn't shown. The galaxy and the stars are made up."],
   ],
 });
 function pull(p, state, view) {

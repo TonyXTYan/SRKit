@@ -178,8 +178,8 @@ export default define({
   backends: ["js"],
   params: {
     which: choice("Whose orbit", [["mercury", "Mercury"], ["s2", "S2, round our galaxy's black hole"], ["pulsar", "Two neutron stars"], ["own", "One of my own"]], "own"),
-    size: range("How wide it is, a(1 − e²)", [30, 3000, 1], 120, { log: true, text: (v) => `${Math.round(v).toLocaleString("en-AU")} GM/c²`, when: (p) => p.which === "own" }),
-    ecc: range("How long it is, e", [0.05, 0.8, 0.01], 0.6, { text: (v) => v.toFixed(2), when: (p) => p.which === "own" }),
+    size: range("How wide it is, $a(1 - e^2)$", [30, 3000, 1], 120, { log: true, text: (v) => `$${Math.round(v).toLocaleString("en-AU")}\\,GM/c^2$`, when: (p) => p.which === "own" }),
+    ecc: range("How long it is, $e$", [0.05, 0.8, 0.01], 0.6, { text: (v) => v.toFixed(2), when: (p) => p.which === "own" }),
     law: choice("Gravity is", [["patch", "Newton's and SRKit's correction"], ["newton", "Newton's alone"]], "patch"),
     also: choice("General relativity", [["yes", "Shown"], ["no", "Hidden"]], "yes", { look: true, when: (p) => p.which !== "pulsar" }),
   },
@@ -213,10 +213,10 @@ export default define({
       rows: [
         ...(newton ? [] : [
           ...(f.true === null ? [] : [["By general relativity", each(f.true)]]),
-          ["By the short formula, 6πGM/(c²a(1 − e²))", each(f.short)],
+          ["By the short formula, $6\\pi GM/(c^2a(1 - e^2))$", each(f.short)],
         ]),
         ...(it ? [it.seen, ["A lap takes", lapsing(f.lapse)]] : []),
-        ["It is this wide, in GM/c²", Math.round(f.size).toLocaleString("en-AU")],
+        ["It is this wide, in $GM/c^2$", Math.round(f.size).toLocaleString("en-AU")],
         ...(newton ? [] : f.true === null
           ? [["Can it be trusted here?", "Yes, by its width"]]
           : [["The correction is off by", percent(f.off)], ["Can it be trusted here?", verdict(f.off)]]),
@@ -225,7 +225,7 @@ export default define({
   },
   notes: [
     ["What is computed", "SRKit moves the two bodies in flat space, under Newton's pull and the first post-Newtonian terms (Einstein, Infeld and Hoffmann's equations). How far the closest place moves on is measured on the run. Nothing is told the formula."],
-    ["A correction, not general relativity", "The turn falls short of the true one by about 2.4 GM/c² over the width of the orbit: 1% at a width of 240, a tenth at 30. For Mercury that is less than a ten-millionth. The dashed line is a geodesic of Schwarzschild's solution between the same two distances, worked out in the page."],
+    ["A correction, not general relativity", "The turn falls short of the true one by about $2.4\\,GM/c^2$ over the width of the orbit: 1% at a width of 240, a tenth at 30. For Mercury that is less than a ten-millionth. The dashed line is a geodesic of Schwarzschild's solution between the same two distances, worked out in the page."],
     ["How it is checked", "Mercury's 42.98″ a century is a row of SRKit's oracle, which shares no code with it. There is no such exact answer for two bodies of like mass, so for the neutron stars the check is the turn that Hulse and Taylor's pulsar has been seen to make."],
     ["What is left out", "The other planets turn Mercury's orbit by twelve times as much, and the Sun is a little flat. The two neutron stars also lose energy to gravitational waves and come closer by 3.5 metres a year, which no first correction has in it. S2's hole may spin."],
   ],

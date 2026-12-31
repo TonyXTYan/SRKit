@@ -50,7 +50,7 @@ export default define({
   params: {
     ride: range("You are", [0, 1, 0.01], 0, riding((p) => p.speed, ENDS)),
     what: choice("What flashes", [["strikes", "Lightning at both ends"], ["lamp", "A lamp in the middle"]], "strikes"),
-    speed: range("Speed of the train", [0.1, 0.9, 0.01], 0.6, { text: (v) => `${v.toFixed(2)} c` }),
+    speed: range("Speed of the train", [0.1, 0.9, 0.01], 0.6, { text: (v) => `$${v.toFixed(2)}\\,c$` }),
     long: range("Length of the train at rest", [20, 60, 1], 40, { text: (v) => `${v} m` }),
     clocks: choice("Clocks at its ends", [["yes", "Shown"], ["no", "Hidden"]], "yes", { look: true }),
   },
@@ -79,7 +79,7 @@ export default define({
   words: [
     STORY,
     "All that goes in is that light has one speed for everybody. If two flashes meet in the middle of the platform they came from equally far and left together. If the same flashes do not meet in the middle of the train, then for the train they did not leave together.",
-    "The clocks at the ends of the train were set by the lamp in its middle. From the platform the rear one is ahead by vL/c², and a passenger finds nothing wrong with either.",
+    "The clocks at the ends of the train were set by the lamp in its middle. From the platform the rear one is ahead by $vL/c^2$, and a passenger finds nothing wrong with either.",
   ],
   tell: ({ u, events, train, ahead, gap, what, s }, { long, ride }) => {
     const g = Math.abs(gap);
@@ -95,11 +95,11 @@ export default define({
         : events.front.done && events.rear.done
           ? `The light has got to both ends: by your now, ${order}.`
           : s > events.flash.s
-            ? same ? "The light goes both ways at c, and the ends are equally far." : "The light goes both ways at c. The rear of the train comes to meet it, and the front runs away."
+            ? same ? "The light goes both ways at $c$, and the ends are equally far." : "The light goes both ways at $c$. The rear of the train comes to meet it, and the front runs away."
             : "A lamp in the middle of the train is about to flash.",
       figure: [`${same ? "0" : g.toFixed(1)} m`, `of light time between ${what === "strikes" ? "the two strikes" : "its getting to the two ends"}, by your now`],
       rows: [
-        ["You go at", `${u.toFixed(2)} c`],
+        ["You go at", `$${u.toFixed(2)}\\,c$`],
         ["The train, by your now", `${train.toFixed(2)} m of its ${long} m`],
         ["Its rear clock is ahead of its front one", `${Math.abs(ahead) < 0.005 ? "0" : ahead.toFixed(2)} m of light time`],
       ],

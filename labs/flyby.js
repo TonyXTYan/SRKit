@@ -66,7 +66,7 @@ export default define({
   line: "It is measured squashed. It is seen turned, and shows the side it is leaving behind.",
   backends: ["js"],
   params: {
-    speed: range("Speed", [0.02, 0.99, 0.01], 0.9, { text: (v) => `${v.toFixed(2)} c` }),
+    speed: range("Speed", [0.02, 0.99, 0.01], 0.9, { text: (v) => `$${v.toFixed(2)}\\,c$` }),
     what: choice("What goes past", [["die", "A die"], ["ball", "A ball"], ["row", "Five dice"]], "die"),
     ghost: choice("Drawn over it, in grey", [["flat", "As it is measured"], ["turned", "At rest, but turned"], ["none", "Nothing"]], "flat", { look: true }),
     paint: choice("Colour", [["shift", "Doppler shift"], ["beam", "And brightness"], ["plain", "Plain"]], "shift", { look: true }),
@@ -99,14 +99,14 @@ export default define({
       story: what === "ball"
         ? `A ball is measured ${gamma.toFixed(2)} times thinner than it is long, and yet its outline stays a circle at any speed. Its pattern shows that it is seen turned.`
         : side === "coming"
-          ? `It comes in a rush: its picture moves at ${seenSpeed.toFixed(1)} c, because it follows close behind its own light. Its light arrives ${D.toFixed(2)} times as high in pitch.`
+          ? `It comes in a rush: its picture moves at $${seenSpeed.toFixed(1)}\\,c$, because it follows close behind its own light. Its light arrives ${D.toFixed(2)} times as high in pitch.`
           : side === "beside"
             ? `Right beside the camera, and the six on its back is in full view. It is seen turned by ${(turned / DEGREE).toFixed(0)}°, not squashed.`
-            : `Going away, its picture crawls at ${seenSpeed.toFixed(2)} c and its light arrives at ${D.toFixed(2)} of its pitch. You see its back.`,
+            : `Going away, its picture crawls at $${seenSpeed.toFixed(2)}\\,c$ and its light arrives at ${D.toFixed(2)} of its pitch. You see its back.`,
       figure: [`${(turned / DEGREE).toFixed(0)}°`, "is how far it is seen turned"],
       rows: [
         ["Length it is measured to have", `${(1 / gamma).toFixed(3)} of its own`],
-        ["Speed of its picture", `${seenSpeed.toFixed(2)} c`],
+        ["Speed of its picture", `$${seenSpeed.toFixed(2)}\\,c$`],
         ["Doppler factor", D.toFixed(3)],
         ["Brightness of its surface", `${bright >= 100 ? bright.toFixed(0) : bright.toPrecision(3)}×`],
         ["Age of the light", `${(T - left).toFixed(2)} s`],
