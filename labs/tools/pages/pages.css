@@ -213,6 +213,10 @@
 .kits li span { color: var(--soft); }
 .kits b { font-weight: 500; color: var(--accent); }
 .kits p { margin-top: 14px; color: var(--soft); gap: 6px 24px; }
+.kits .keep { padding: 7px 14px; border: 1px solid var(--edge); border-radius: 6px; background: none; color: var(--ink); font: inherit; cursor: pointer; }
+.kits .keep:hover:not(:disabled) { border-color: var(--ink); }
+.kits .keep:disabled { opacity: 0.5; cursor: default; }
+.away { opacity: 0.45; }
 @media (max-width: 640px) {
   .kits ul { display: grid; width: 100%; gap: 0; }
   .kits li { display: flex; justify-content: space-between; border-top: 1px solid var(--line); }

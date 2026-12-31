@@ -1,7 +1,7 @@
 // A scene without WebGL 2, on an ordinary 2D canvas: straight from above. PlainSurface takes the same calls as Surface in
 // surface.js, so what uses them need not care which it has.
 
-import { phaseColour } from "./colour.js";
+import { phaseColour, tabled, wheel } from "./colour.js";
 import { Gathered } from "./gathered.js";
 import { themes } from "./style.js";
 import { GREY } from "./surface.js";
@@ -9,10 +9,12 @@ import { GREY } from "./surface.js";
 // Hue and brightness are looked up rather than computed: a frame has 65,000 points and this runs on the page's own thread.
 export const HUES = 1024;
 export const hues = new Float32Array(3 * HUES);
-for (let i = 0; i < HUES; i++) {
-  const a = (2 * Math.PI * i) / HUES;
-  hues.set(phaseColour(Math.cos(a), Math.sin(a)), 3 * i);
-}
+tabled(() => {
+  for (let i = 0; i < HUES; i++) {
+    const a = (2 * Math.PI * i) / HUES;
+    hues.set(phaseColour(Math.cos(a), Math.sin(a)), 3 * i);
+  }
+});
 const LEVELS = 4096;
 const encoded = new Uint8ClampedArray(LEVELS + 1);
 for (let i = 0; i <= LEVELS; i++) {
@@ -119,8 +121,9 @@ export class PlainSurface {
     c.fillStyle = look.sheet;
     c.fillRect(0, 0, width, height);
     if (!grid) return;
-    if (this.stale || this.look !== look || this.hue !== hue) {
+    if (this.stale || this.look !== look || this.hue !== hue || this.wheel !== wheel()) {
       this.stale = false;
+      this.wheel = wheel();
       this.look = look;
       this.hue = hue;
       // The field's rows are x and its columns y, so the sheet has y across and x down.

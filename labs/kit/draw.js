@@ -2,6 +2,7 @@
 // the code that draws a demo on the screen also draws its still.
 
 export { NIGHT, SANS, SERIF, themeOf, themes } from "./style.js";
+import { wheel } from "./colour.js";
 import { SANS } from "./style.js";
 
 export const percent = (p) => `${(100 * Math.min(Math.max(p, 0), 1)).toFixed(1)}%`;
@@ -72,8 +73,9 @@ export function pixels(c, { width, height, fill, at: [x, y, w, h], smooth = true
     keep.image = keep.context.createImageData(width, height);
     keep.key = null;
   }
-  if (key === null || key !== keep.key) {
-    keep.key = key;
+  const now = key === null ? null : `${key} ${wheel()}`;
+  if (now === null || now !== keep.key) {
+    keep.key = now;
     fill(keep.image.data);
     keep.context.putImageData(keep.image, 0, 0);
   }
@@ -114,6 +116,7 @@ export function stamps(c, places, { half: [across, down], keep, key, theme }, pa
   for (const [x, y] of places) c.drawImage(keep.canvas, x - across, y - down, width / a, height / d);
 }
 function prepared(c, keep, theme, key, width, height, how, paint) {
+  key += wheel();
   if (keep.key === key && keep.theme === theme) return;
   const canvas = (keep.canvas ??= document.createElement("canvas"));
   if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });

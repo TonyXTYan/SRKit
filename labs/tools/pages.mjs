@@ -14,7 +14,7 @@ import { html, plain } from "../kit/tex.js";
 import { ahead } from "./ahead.mjs";
 import { fresh } from "./fresh.mjs";
 import { asked, fonts, sheet } from "./look.mjs";
-import { abstract, bar, barScript, checks, cited, css as shared, dress, dressed, finder, foot, intro, list, listScript, look, proved, readMore, related } from "./pages/parts.mjs";
+import { abstract, bar, barScript, checks, cited, css as shared, dress, dressed, finder, foot, intro, list, listScript, look, offline, proved, readMore, related, worker } from "./pages/parts.mjs";
 import { take } from "./pages/assets.mjs";
 import { changes, version } from "./pages/dates.mjs";
 import { proofs } from "./proofs.mjs";
@@ -72,6 +72,7 @@ ${foot({ kit: "SRKit", links: [["../../docs/index.html", "Documentation"], CODE]
 <noscript><p class="top">${safe(demo.title)}: ${safe(lineOf(demo))} It is worked out in your browser, so it needs JavaScript.</p></noscript>
 
 ${barScript()}
+${offline("../../")}
 <script type="module" src="../main.js" ${FAILED}></script>
 </body>
 </html>
@@ -116,7 +117,7 @@ export const FRONT = {
     label: "Two clocks to a neutron star, without sound. Two ships carry light clocks past each other. One then speeds up and slows down at one g on its way to SGR 1806−20, while the clocks of the Earth, the ship and the other ship are compared. It stops beside the neutron star, and in the live picture it goes on into an elliptical orbit.",
   }).replace('<figure id="intro">', '<figure id="intro" data-live="media/intro.html">').replace(/<video muted.*?<\/video>/s, (video) => `<div class="screen">${video.replace("muted", "controls muted")}</div>`),
   grid: () => list({ kit: "SRKit", names, card: (name) => card(find(name)), dates }),
-  foot: () => `${listScript()}\n<script>\n${readFileSync(new URL("film.js", import.meta.url), "utf8").trim()}\n</script>\n${foot({ kit: "SRKit", links: [["#library", "The library"], ["docs/index.html", "Documentation"], CODE] })}`,
+  foot: () => `${listScript()}\n<script>\n${readFileSync(new URL("film.js", import.meta.url), "utf8").trim()}\n</script>\n${foot({ kit: "SRKit", links: [["#library", "The library"], ["docs/index.html", "Documentation"], CODE], keep: true })}\n${offline()}`,
 };
 /** What the front page takes from the branch assets-only: the film beside the name, with a small copy of it for the page, and what its transcript leads to.
  *  The Navigator's card has a picture of its map there. The three clips further down keep the addresses that they have always had, in clips/. */
@@ -136,6 +137,7 @@ export function write(out) {
     writeFileSync(join(out, file), text);
   };
   put("lab/style.css", `${sheet(join(labs, "style.css"))}\n${shared()}`);
+  put("sw.js", worker());
   put("index.html", front(readFileSync(join(labs, "../site/index.html"), "utf8")));
   take({ root: join(labs, ".."), files: FILMS, out });
   put("lab/index.html", `<!DOCTYPE html>

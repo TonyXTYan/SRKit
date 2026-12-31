@@ -18,7 +18,8 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { changes } from "./dates.mjs";
-import { about, abstract, bar, barScript, base, checks, css, dress, dressed, finder, fonts, foot, intro, introScript, kits, known, list, listScript, look, proved, readMore, related } from "./parts.mjs";
+import { fresh } from "./fresh.mjs";
+import { about, abstract, bar, barScript, base, checks, css, dress, dressed, finder, fonts, foot, intro, introScript, kits, known, list, listScript, offline, worker, look, proved, readMore, related } from "./parts.mjs";
 
 const safe = (text) => String(text).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -86,12 +87,14 @@ ${finder({ kit, names, links: links.slice(0, 1), look, dates })}
 <main>
 ${list({ kit, names, card: card(""), dates })}
 </main>
-${foot({ kit, links })}
+${foot({ kit, links, keep: names.length > 0 })}
 ${listScript()}
+${offline()}
 ${film ? introScript() : ""}
 </body>
 </html>
 `);
+  put("sw.js", worker());
   if (names.length) cpSync(join(root, "js"), join(out, "js"), { recursive: true });
   for (const name of names) {
     const from = join(root, "labs", name);
@@ -110,10 +113,12 @@ ${readMore(read)}
 ${related({ kit, name, card: card("../../") })}
 ${foot({ kit, links })}
 ${barScript()}
+${offline("../../")}
 <script type="module" src="lab.js"></script>
 </body>
 </html>
 `);
   }
+  fresh(out, [], (file) => /^(?:index\.html|pages\.css|(?:js|lab)\/.*)$/.test(file)); // worker.js counts on it
   return names;
 }

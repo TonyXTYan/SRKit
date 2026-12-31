@@ -583,6 +583,10 @@ Oracle: SR-169 (the lead) and SR-170 (the time to the meeting).
 
 Settings: `speed`, `way` (`straight`, `round`, `back`), `help` (`no`, `yes`).
 
+## Without a network
+
+A lab that you opened once on the site works again without a network, on a train or in a lecture hall. A button at the bottom of the front page keeps all of them on your device, in about 5 MB. With a network you always get the labs as they are now.
+
 <a id="use-one"></a>
 
 ## Put a lab in your own page or slides

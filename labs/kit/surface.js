@@ -1,7 +1,7 @@
 // Draws a complex field with WebGL2: as a lit surface with the obstacles standing in it, or as a flat map.
 // Takes a context and sizes, and knows nothing about the page.
 
-import { GLSL_COLOUR } from "./colour.js";
+import { GLSL_COLOUR, wheel } from "./colour.js";
 import { Gathered } from "./gathered.js";
 import { themes } from "./style.js";
 
@@ -365,6 +365,7 @@ export class Surface {
     gl.uniform2f(surface.at("hue"), Math.cos(hue), Math.sin(hue));
     gl.uniform1f(surface.at("lines"), this.lines);
     gl.uniform3fv(surface.at("paper"), look.paper);
+    gl.uniform1f(surface.at("safeWheel"), wheel() === "safe" ? 1 : 0);
     gl.uniform3f(surface.at("on"), look.light ? 1 : 0, look.strength, look.shadow);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.corners);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);

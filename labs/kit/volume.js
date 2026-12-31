@@ -2,7 +2,7 @@
 // state, or two superposed, from two small tables, one along r and one along cos θ. Fog reads any ψ from a block of values.
 // Both take a context, data and sizes, and know nothing about the page.
 
-import { GLSL_COLOUR } from "./colour.js";
+import { GLSL_COLOUR, wheel } from "./colour.js";
 import { themes } from "./style.js";
 import { buffer, program } from "./surface.js";
 
@@ -133,6 +133,7 @@ class Volume {
     gl.uniform1f(at("cut"), cut);
     gl.uniform1i(at("steps"), coarse ? COARSE : STEPS);
     gl.uniform3fv(at("paper"), look.paper);
+    gl.uniform1f(at("safeWheel"), wheel() === "safe" ? 1 : 0);
     gl.uniform2f(at("on"), look.light ? 1 : 0, look.strength);
     gl.enableVertexAttribArray(0);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.quad);

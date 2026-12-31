@@ -13,7 +13,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const COMMIT = "5638cfd79bd0932a2d8f2ff0002451866a25bbf8";
+export const COMMIT = "491fddf4bb3579879ae892ee869e77025c5d989d";
 const labs = fileURLToPath(new URL("..", import.meta.url));
 
 const kit = (names) => names.split(" ").map((name) => [`demos/kit/${name}.js`, `kit/${name}.js`]);
@@ -39,7 +39,15 @@ const CHANGES = {
   ],
   "kit/film.js": [['import { settle } from "./define.js";\n', `import { settle } from "./define.js";\n${name("./brand.js")}`], ["`qmkit-${demo.name}", "`${NAME}-${demo.name}", "all"]],
   "kit/saving.js": [['import { SPEEDS, form, part } from "./advanced.js";\n', `import { SPEEDS, form, part } from "./advanced.js";\n${name("./brand.js")}`], ["`qmkit-${demo.name}", "`${NAME}-${demo.name}", "all"]],
-  "page.js": [['import { movable, style } from "./apart.js";\n', `import { movable, style } from "./apart.js";\n${name("./kit/brand.js")}`], ["`qmkit-${name}`", "`${NAME}-${name}`", "all"], ['remembered("QMKit"', 'remembered("SRKit"'], ['keep("QMKit"', 'keep("SRKit"']], // both sites share one store
+  "page.js": [
+    // no lab here colours by a phase, so the menu needs no choice of a wheel for it
+    ['import { turnTo } from "./kit/colour.js";\n', ""],
+    ["  globalThis.labWheel = true; // the menu then has a choice of two wheels of phases\n" +
+      "  addEventListener(\"physics-kits-wheel\", ({ detail }) => {\n" +
+      "    turnTo(detail);\n" +
+      "    view.theme = style(); // which draws every picture once more\n" +
+      "  });\n", ""],
+    ['import { movable, style } from "./apart.js";\n', `import { movable, style } from "./apart.js";\n${name("./kit/brand.js")}`], ["`qmkit-${name}`", "`${NAME}-${name}`", "all"], ['remembered("QMKit"', 'remembered("SRKit"'], ['keep("QMKit"', 'keep("SRKit"']], // both sites share one store
   "kit/share.js": [['const KIT = "QMKit";\n', 'const KIT = "SRKit";\n']],
   "embed.js": [['import { advanced } from "./kit/advanced.js";\n', `import { advanced } from "./kit/advanced.js";\n${name("./kit/brand.js")}`], ["`QMKit, ${demo.name}", "`${NAME}, ${demo.name}"]],
   // Another folder.
