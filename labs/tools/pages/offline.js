@@ -27,7 +27,7 @@
       for (const card of all) card.classList.toggle("away", away && (bound(card) || !has(card)));
       if (button) button.hidden = away || n === cards.length;
       say(away ? `There is no network. ${n ? `${n === all.length ? "All" : n} of these labs ${n === 1 ? "works" : "work"} without it.` : "None of these labs is kept on this device."}`
-        : n === cards.length ? `All labs${rest.length ? ` but ${rest.length}` : ""} are kept on this device and work without a network.` : n ? `${n} of ${cards.length} labs work without a network. A lab that you open is kept.` : "A lab that you open is kept, and works without a network.");
+        : n === cards.length ? `All labs${rest.length ? ` but ${rest.length}` : ""} are kept on this device and work without a network.` : n ? `${n} of ${cards.length} labs ${n === 1 ? "works" : "work"} without a network. A lab that you open is kept.` : "A lab that you open is kept, and works without a network.");
     };
     // A lab that is open is kept. The list of labs, with all its pictures, only once there is a lab to go with it. Neither where somebody saves data.
     const me = document.querySelector('meta[name="offline"][content="none"]') ? [] : [location.href.replace(/[?#].*$/, "")], frugal = navigator.connection?.saveData;
