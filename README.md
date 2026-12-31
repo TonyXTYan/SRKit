@@ -22,6 +22,10 @@ Contains information from the SIMBAD database, operated at CDS, Strasbourg, Fran
 
 The `media/sr-*` videos and posters show the sky at one gravity, the twin paradox and the apparent turn of a passing cube. The renderer lives in `tools/clips/` on the source branches.
 
+## The Relativistic Navigator's card
+
+`media/navigator.webp`, 800 × 500, is the map of the [Navigator](https://tonyxtyan.github.io/demo_SRKit_Navigator/) halfway through "Cross the galaxy in 22 years", with the labels of the selected places alone, cut from a screenshot of 31 December 2026. The bright points are its seeded model of the Milky Way. Its measured stars contain information from the SIMBAD database, under the ODbL as above.
+
 ## `thumbs/`
 
 The pictures of the labs on the [page of all kits](https://tonyxtyan.github.io/PhysicsKits/), which takes them from here at the commit in `assets-only.lock` on `main`. Each lab has a picture and a clip for dark and for light: `LAB-dark.webp`, `LAB-dark.mp4`, `LAB-light.webp` and `LAB-light.mp4`, drawn by the lab itself, frame by frame. Each is 480 by 300 pixels, and its clip, where it has one, is 640 by 400 at 30 frames a second, with no sound. A picture may be larger, 8 by 5: that page makes its own smaller one. SRKit's own site doesn't use them: its front page runs the labs.
