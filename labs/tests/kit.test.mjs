@@ -304,7 +304,7 @@ test("a stop, a comma or a bracket after a formula is held to it", () => {
 });
 
 test("in SI a lab says the same with other words, and its settings stay", () => {
-  const natural = /\\,c\$|\d light-|light time/;
+  const natural = /\\,c\$|\d light-|light time|\d years?\b|of a year/;
   for (const demo of demos) {
     if (!demo.units) continue;
     const { say, systems } = new Units(demo, { system: "si" });
@@ -313,14 +313,16 @@ test("in SI a lab says the same with other words, and its settings stay", () => 
       if (!p.of) continue;
       for (const v of [p.min, p.value, p.max]) assert.doesNotMatch(new Units(demo, { system: "si" }).text(p, v, defaults(demo)), natural, `${demo.name}: a setting`);
     }
-    const run = new Run(demo, settle(demo, {}), { random: randomFrom(1) });
-    for (const share of [0, 0.3, 0.7, 1]) {
-      run.seek(share * Math.min(run.end, 5));
-      const { story, figure, rows } = demo.tell(run.frame, run.params, say);
-      for (const text of [story, ...figure, ...rows.map(([, it]) => it)]) {
-        if (typeof text !== "string") continue;
-        assert.doesNotMatch(text, WRONG, demo.name);
-        assert.doesNotMatch(text, natural, `${demo.name}, in SI`);
+    for (const preset of [{}, ...Object.values(demo.presets ?? {})]) {
+      const run = new Run(demo, settle(demo, preset), { random: randomFrom(1) });
+      for (const share of [0, 0.3, 0.7, 1]) {
+        run.seek(share * Math.min(run.end, 12));
+        const { story, figure, rows } = demo.tell(run.frame, run.params, say);
+        for (const text of [story, ...figure, ...rows.map(([, it]) => it)]) {
+          if (typeof text !== "string") continue;
+          assert.doesNotMatch(text, WRONG, demo.name);
+          assert.doesNotMatch(text, natural, `${demo.name}, in SI`);
+        }
       }
     }
   }
