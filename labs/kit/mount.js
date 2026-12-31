@@ -245,7 +245,6 @@ class Shown {
     if (!w || !h) return; // nothing to see yet, so it stays due
     this.dirty = false;
     this.drew = true;
-    this.draws++;
     if (this.waits) {
       this.waits = !(this.notice.hidden = true);
       canvas.style.visibility = "";
@@ -257,6 +256,7 @@ class Shown {
       state.angle = this.angle = table.angles(state.home); // a hand is told the one that it sees
     }
     const pins = this.drawn.draw(state) ?? [];
+    if (!this.drawn.lost) this.draws++;
     if (this.drawn.failed && this.notice.hidden) this.#say("This picture's graphics did not start in this browser.");
     const size = `${this.units ? (canvas.clientWidth / this.units).toFixed(4) : 1} ${view.theme.name}`;
     if (size !== this.#size) {

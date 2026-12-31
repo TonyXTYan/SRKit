@@ -128,11 +128,12 @@
 
   /** New pictures a second: those of the lab where it counts them, and otherwise as many as the browser could draw. */
   const rate = ({ fps = -1, pictures }) => Math.min(fps, pictures ?? Infinity);
+  const good = (it) => !it.error && !it.errors.length && rate(it) >= GOOD;
   const words = (it) => (it.error ? ["", it.error] : [it.pictures == null ? `up to ${it.fps}` : String(rate(it)), `${it.slow} ms`]);
   function table(results) {
     const rows = [...results].sort((a, b) => rate(a) - rate(b)).map((it) => {
       const [fps, slow] = words(it);
-      return make("tr", { className: it.error || it.errors.length || rate(it) < GOOD ? "low" : "" }, make("td", { textContent: it.title }), make("td", { textContent: fps }), make("td", { textContent: slow }), make("td", { textContent: it.level ?? "" }));
+      return make("tr", { className: good(it) ? "" : "low" }, make("td", { textContent: `${it.title}${it.errors.length ? `: ${it.errors.length} ${it.errors.length === 1 ? "error" : "errors"}, ${it.errors[0].slice(0, 160)}` : ""}` }), make("td", { textContent: fps }), make("td", { textContent: slow }), make("td", { textContent: it.level ?? "" }));
     });
     const head = make("tr", {}, ...["Lab", "Pictures a second", "Slowest twentieth", "Graphics"].map((it) => make("th", { textContent: it, scope: "col" })));
     return make("table", {}, make("thead", {}, head), make("tbody", {}, ...rows));
@@ -189,8 +190,7 @@
     }
     state.done = true;
     clearInterval(joke);
-    const good = results.filter((it) => rate(it) >= GOOD).length;
-    title.textContent = `${good} of ${results.length} had ${GOOD} new pictures a second or more`;
+    title.textContent = `${results.filter(good).length} of ${results.length} had no error and ${GOOD} new pictures a second or more`;
     const kept = make("button", { type: "button", textContent: "Save the results" });
     kept.addEventListener("click", () => save(state));
     stop.textContent = "Close";
