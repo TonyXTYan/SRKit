@@ -75,7 +75,7 @@ async function keep(page) {
     const type = answer.headers.get("content-type") ?? "";
     if (!TEXT.test(type)) return;
     const text = await answer.clone().text();
-    if (url === page && ONLINE.test(tagsOf(text))) { await store.delete({ url }); throw new Error(`${url} needs the network`); }
+    if (url === page && ONLINE.test(tagsOf(text))) { await store.delete(url); throw new Error(`${url} needs the network`); }
     if (url === page && text === had) return;
     const its = new Map();
     for (const [it, must] of parts(url, type, text)) its.set(it, must || its.get(it));

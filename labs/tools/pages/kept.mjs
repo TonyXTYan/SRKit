@@ -8,12 +8,16 @@ import vm from "node:vm";
 const AT = "https://kits.example/Kit/";
 const TYPES = { js: "text/javascript", mjs: "text/javascript", css: "text/css", html: "text/html; charset=utf-8", svg: "image/svg+xml", webp: "image/webp", wasm: "application/wasm" };
 
+/** A request as a cache gives it back. A cache takes such a one or an address, and reads anything else as text. */
+class Asked { constructor(url) { this.url = url; } }
+const address = (it) => (it instanceof Asked ? it.url : String(it));
+
 /** `site` is the folder of the built site. Addresses here are the way from its top: "lab/orbits/", and "" for the front page. */
 export function kept(site) {
   const its = new Map(), heard = {};
   const store = {
-    match: async (it) => its.get(it.url ?? it)?.clone(), put: async (it, answer) => void its.set(it.url ?? it, answer),
-    keys: async () => [...its.keys()].map((url) => ({ url })), delete: async ({ url }) => its.delete(url),
+    match: async (it) => its.get(address(it))?.clone(), put: async (it, answer) => void its.set(address(it), answer),
+    keys: async () => [...its.keys()].map((url) => new Asked(url)), delete: async (it) => its.delete(address(it)),
   };
   const fetch = async (it) => {
     const url = it.url ?? it;
