@@ -3,6 +3,7 @@
 
 import { STORY, choice, define, range } from "./kit/define.js";
 import { SANS, disc, polyline } from "./kit/draw.js";
+import { gentle } from "./kit/gentle.js";
 import { canvas } from "./kit/pictures.js";
 import { arrow, inside, label } from "./parts/draw.js";
 import { doubt, percent, verdict } from "./parts/trust.js";
@@ -98,12 +99,17 @@ export default define({
   pictures: { stage: canvas(draw, {
     label: "On the left a clock on its orbit round the Earth, and one on the ground. On the right, how much the one in orbit gains in a day for every distance: a part below zero for its speed, one above for its height, and their sum, which crosses zero at one and a half radii, or a little nearer round a neutron star.",
     cursor: "default",
-    hand: {
-      scroll: "free",
+    hand: gentle({
       down(p, state, view) { state.keep.held = false; return pull(p, state, view); },
       move: pull,
       up(p, state) { state.keep.held = false; },
-    },
+    }, {
+      takes: (p, state) => p.x >= place(state).left - 30,
+      near(p, state) {
+        const { left, right } = place(state);
+        return Math.abs(p.x - (left + ((right - left) * (state.params.out - 1)) / (FURTHEST - 1))) < 20;
+      },
+    }),
   }) },
   words: [
     STORY,

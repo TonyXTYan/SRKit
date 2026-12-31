@@ -3,6 +3,7 @@
 
 import { STORY, choice, define, range } from "./kit/define.js";
 import { disc, polyline } from "./kit/draw.js";
+import { gentle } from "./kit/gentle.js";
 import { canvas } from "./kit/pictures.js";
 import { arrow, label, names } from "./parts/draw.js";
 import SR from "./srkit.js";
@@ -69,8 +70,7 @@ export default define({
   pictures: { stage: canvas(draw, {
     label: "A disc of all speeds, with rest in the middle and the speed of light for its rim. A point is the ship, a ring round it what the ship can throw at one speed. The ring is flattened against the rim. The ship's point can be dragged.",
     cursor: "default",
-    hand: {
-      scroll: "free",
+    hand: gentle({
       over(p, state) {
         const near = Boolean(nearShip(p, state));
         if (near === Boolean(state.keep.near)) return false;
@@ -89,7 +89,7 @@ export default define({
       },
       up(p, state) { state.keep.held = null; },
       cancel(p, state) { state.keep.held = null; },
-    },
+    }, { takes: (p, state) => size(place(state).from(p.x, p.y)) <= 1.05 && !nearShip(p, state) }),
   }) },
   words: [
     STORY,

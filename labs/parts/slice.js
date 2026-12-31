@@ -184,7 +184,6 @@ export function railHand(where, set) {
     if (settings) view.set(settings);
   };
   return {
-    scroll: "free",
     cursor: "default",
     over(p, state) {
       const now = near(p, state);

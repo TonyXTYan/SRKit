@@ -5,6 +5,7 @@
 
 import { STORY, choice, define, range } from "./kit/define.js";
 import { SANS, disc, polyline } from "./kit/draw.js";
+import { gentle } from "./kit/gentle.js";
 import { canvas } from "./kit/pictures.js";
 import { arrow, inside, label, names } from "./parts/draw.js";
 import { pitch, shift } from "./parts/doppler.js";
@@ -223,7 +224,7 @@ export default define({
 
   pictures: { stage: canvas(draw, {
     label: "A map with you in the middle and rings a light-second apart. A ship shows where its light left it. A press sends a pulse of light that way.",
-    hand: {
+    hand: gentle({
       over(p, state) { state.keep.aim = [p.x, p.y]; },
       leave(p, state) { state.keep.aim = null; },
       down(p, state) { state.keep.aim = [p.x, p.y]; },
@@ -235,7 +236,7 @@ export default define({
         view.play();
       },
       cancel(p, state) { state.keep.aim = null; },
-    },
+    }, { takes: () => true }),
   }) },
   shape: "tall",
 

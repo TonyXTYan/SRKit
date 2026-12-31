@@ -3,6 +3,7 @@
 
 import { STORY, choice, define, range } from "./kit/define.js";
 import { SANS, disc, polyline } from "./kit/draw.js";
+import { gentle } from "./kit/gentle.js";
 import { canvas } from "./kit/pictures.js";
 import { inside, label } from "./parts/draw.js";
 import * as exact from "./parts/exact.js";
@@ -135,7 +136,7 @@ export default define({
   pictures: { stage: canvas(draw, {
     label: "Light comes in from the left in level rays and passes a star. Each ray is turned towards the star, those near it most, and after it they cross. One ray is marked, with where general relativity, Newton's pull alone and a straight line would have it.",
     cursor: "ns-resize",
-    hand: { scroll: "free", down: pull, move: pull },
+    hand: gentle({ down: pull, move: pull }, { takes: () => true, near: nearRay }),
   }) },
   words: [
     STORY,
@@ -164,6 +165,12 @@ export default define({
     ["What is left out", "The star is round and doesn't spin, and has no air or glow that would bend or drown the light. The Sun's own corona does, which is why it took an eclipse, and later radio waves."],
   ],
 });
+/** Whether a finger is on the height that the ray comes in at. */
+function nearRay(p, state) {
+  const { y0, scale } = place(state);
+  const { R, touch } = state.frame;
+  return Math.abs(p.y - (y0 - (state.params.pass * scale * touch) / R)) < 24;
+}
 function pull(p, state, view) {
   const { y0, scale } = place(state);
   const { R, touch } = state.frame;

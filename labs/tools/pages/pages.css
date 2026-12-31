@@ -92,7 +92,7 @@
 }
 @media (pointer: coarse) { #intro .over :is(button, a) { min-height: 44px; } }
 
-/* The menu behind the circle: colours and style. */
+/* The menu behind the circle: colours, contrast and style. */
 .view { position: fixed; z-index: 9; padding: 14px 16px 4px; font: 15px/1.4 var(--sans, sans-serif); color: var(--ink); background: var(--paper); border: 1px solid var(--edge); border-radius: var(--corner); box-shadow: 0 12px 32px rgb(0 0 0 / 0.35); }
 .view[hidden] { display: none; }
 .view .row { display: grid; grid-template-columns: 70px auto; margin: 0 0 12px; }

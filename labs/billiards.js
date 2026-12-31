@@ -91,7 +91,6 @@ export default define({
     label: "A table seen from above. A ball comes in from the left and hits another that is at rest. They part at less than a right angle; dashed lines show where Newton's rules would send them. The first ball can be dragged up or down.",
     cursor: "default",
     hand: {
-      scroll: "free",
       over(p, state) {
         const near = nearFirst(p, state);
         if (near === Boolean(state.keep.near)) return false;

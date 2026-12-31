@@ -1,6 +1,7 @@
 // The grid on the front page. Over the still of each card runs the lab itself, small, for as long as it is on the screen, so there are no films
 // to record or to fetch. Someone who asked their system for less motion keeps the stills. The button is for everyone else, or to change that.
 
+import { style } from "./apart.js";
 import { mount } from "./kit/mount.js";
 import { open } from "./open.js";
 
@@ -19,7 +20,7 @@ const start = async (card) => {
     box.setAttribute("aria-hidden", "true");
     card.append(box);
     const { params, speed = 1, units = 440 } = demo.thumb;
-    const view = mount(box, demo, { params, speed, units, theme: document.documentElement.dataset.theme, hands: false, sound: false, play: moving, time: null });
+    const view = mount(box, demo, { params, speed, units, theme: style(), hands: false, sound: false, play: moving, time: null });
     if (!moving) box.hidden = true;
     views.set(card, view);
   } catch (e) {
@@ -48,8 +49,8 @@ const turn = () => {
 };
 button.addEventListener("click", turn);
 less.addEventListener("change", () => { if (less.matches && moving) turn(); });
-addEventListener("qmkit-theme", ({ detail }) => { // from the button for the style: tools/look.mjs
-  for (const view of views.values()) if (view) view.theme = detail;
+for (const its of ["qmkit-theme", "physics-kits-contrast"]) addEventListener(its, () => { // from the menu for the style: tools/look.mjs
+  for (const view of views.values()) if (view) view.theme = style();
 });
 show();
 button.hidden = false;

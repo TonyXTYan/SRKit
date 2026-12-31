@@ -7,6 +7,12 @@ import { make, put } from "./kit/controls.js";
 const SVG = "http://www.w3.org/2000/svg";
 const [WIDTH, HEIGHT] = [440, 860];
 
+/** The style of the page, as its menu has it: dark or light, and with more contrast or not. */
+export const style = () => {
+  const { theme, contrast } = document.documentElement?.dataset ?? {};
+  return theme && contrast === "true" ? `${theme}-contrast` : theme;
+};
+
 /**
  * Puts the button in `place`, a part of `side`, which is what moves. `section` is the demo, and has the class "apart" while they are away.
  * They come back when the button is pressed again, when their window is closed or loaded again, and when this page is left.
@@ -74,9 +80,9 @@ export function movable(section, side, place) {
     window.addEventListener("pagehide", back);
     watch = setInterval(() => window.closed && back(), 500); // for a browser that closes a window without a word
   };
-  const dress = () => there && (there.document.documentElement.dataset.theme = document.documentElement.dataset.theme);
+  const dress = () => there && (there.document.documentElement.dataset.theme = style());
   button.addEventListener("click", () => (there ? back() : go()));
-  addEventListener("qmkit-theme", dress);
+  for (const its of ["qmkit-theme", "physics-kits-contrast"]) addEventListener(its, dress);
   addEventListener("pagehide", back);
   show();
   return button;
