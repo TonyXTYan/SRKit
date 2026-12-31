@@ -29,7 +29,10 @@
     // Whether there are levels is settled when the menu opens. While it is open nothing in it comes, goes or moves, or a press could land beside what it was meant for.
     const tell = (opens) => {
       check(); // the choice may come from another tab while the menu is open
-      if (opens === true) its.hidden = Boolean(why = lab.why?.() ?? "");
+      if (opens === true) {
+        its.hidden = Boolean(why = lab.why?.() ?? "");
+        menu.classList.toggle("levels", !its.hidden); // the widest row, which a phone needs its own layout for
+      }
       menu.querySelector(".level").textContent = why || (lab.get() === "auto" ? `Drawn on ${(GRAPHICS[lab.now()] ?? lab.now()).toLowerCase()} now, by how fast this computer is.` : "For every lab, until you choose another.");
     };
     lab.on(() => tell());
