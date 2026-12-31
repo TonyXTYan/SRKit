@@ -179,7 +179,7 @@ export default define({
   params: {
     which: choice("Whose orbit", [["mercury", "Mercury"], ["s2", "S2, round our galaxy's black hole"], ["pulsar", "Two neutron stars"], ["own", "One of my own"]], "own"),
     size: range("How wide it is, $a(1 - e^2)$", [30, 3000, 1], 120, { log: true, text: (v) => `$${Math.round(v).toLocaleString("en-AU")}\\,GM/c^2$`, when: (p) => p.which === "own" }),
-    ecc: range("How long it is, e", [0.05, 0.8, 0.01], 0.6, { text: (v) => v.toFixed(2), when: (p) => p.which === "own" }),
+    ecc: range("How long it is, $e$", [0.05, 0.8, 0.01], 0.6, { text: (v) => v.toFixed(2), when: (p) => p.which === "own" }),
     law: choice("Gravity is", [["patch", "Newton's and SRKit's correction"], ["newton", "Newton's alone"]], "patch"),
     also: choice("General relativity", [["yes", "Shown"], ["no", "Hidden"]], "yes", { look: true, when: (p) => p.which !== "pulsar" }),
   },

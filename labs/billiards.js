@@ -79,7 +79,7 @@ export default define({
   },
   presets: {
     "At $0.8\\,c$": { speed: 0.8, off: 0.6, heavy: 1 },
-    "At a tenth of c": { speed: 0.1, off: 0.6, heavy: 1 },
+    "At a tenth of $c$": { speed: 0.1, off: 0.6, heavy: 1 },
     "At $0.98\\,c$": { speed: 0.98, off: 0.75, heavy: 1 },
   },
   clock: { unit: "s", pace: (p, run) => run.end / 7, rest: 1.5, step: 0.25 },

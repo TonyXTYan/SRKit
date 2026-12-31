@@ -103,7 +103,7 @@ export default define({
         : "Newton's gravity: the pull is there at once, whatever the distance, and the orbit closes.",
     figure: [Math.abs(f.each) < 5e-6 ? "0%" : percent(f.each), "of the energy that holds them is gained in the first lap"],
     rows: [
-      ...(pull === "retarded" ? [["At the rate it starts with, 4πv/c", percent(f.rule)]] : []),
+      ...(pull === "retarded" ? [["At the rate it starts with, $4\\pi v/c$", percent(f.rule)]] : []),
       ["The pull is on its way for", pull === "instant" ? "no time" : `${((100 / f.c) / TURN).toFixed(2)}% of a lap`],
       ["They are apart by", `${f.apart.toFixed(3)} of the first distance`],
       ["Gravitational waves would take", `${percent(f.waves).slice(1)} a lap`],

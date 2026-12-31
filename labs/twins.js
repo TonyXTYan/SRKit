@@ -125,8 +125,8 @@ export default define({
   },
   presets: {
     "The textbook trip": { way: "sharp", distance: 4, speed: 0.8 },
-    "Proxima at one g": { way: "burn", distance: 4.2, speed: 0.95, pull: 1 },
-    "At a tenth of c": { way: "sharp", distance: 4, speed: 0.1 },
+    "Proxima at one $g$": { way: "burn", distance: 4.2, speed: 0.95, pull: 1 },
+    "At a tenth of $c$": { way: "sharp", distance: 4, speed: 0.1 },
   },
   clock: { unit: "years aboard", pace: (p, run) => run.end / 11, rest: 2.5 },
   still: (p) => trip(p).tau * 0.68,

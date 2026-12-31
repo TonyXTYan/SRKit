@@ -113,7 +113,7 @@ export default define({
     ],
   }),
   notes: [
-    ["What is computed", "SRKit sends a ray, a body of no mass at the speed of light, from the Earth to the planet in flat space, under Newton's pull and the first post-Newtonian terms. It is aimed so that it gets there. What it takes beyond the distance over c, twice, is how late the echo is. The curve is 51 such rays."],
+    ["What is computed", "SRKit sends a ray, a body of no mass at the speed of light, from the Earth to the planet in flat space, under Newton's pull and the first post-Newtonian terms. It is aimed so that it gets there. What it takes beyond the distance over $c$, twice, is how late the echo is. The curve is 51 such rays."],
     ["A correction, not general relativity", "Near the Sun $GM/(rc^2)$ is at most two millionths, so what the correction leaves out is less than a billionth of a second here. Next to a neutron star it would not do. That is for the other labs."],
     ["What late means", "Nobody can put a ruler from here to Venus past the Sun. What is measured is how the echo's time changes over months, against the orbits. How late it is on any one day depends on how distances are counted. Here they are harmonic ones, and by Schwarzschild's it would be 20 µs less on every day."],
     ["What is left out", "Both planets stand still while the beam is under way, and their orbits are circles. The gas around the Sun delays radio waves as well, by more than this at low frequencies, and has to be taken out. The Earth's clock runs slow by a hundred-millionth, which is not counted."],

@@ -119,7 +119,7 @@ export default define({
   notes: [
     ["What is computed", "Each ship is an SRKit worldline: rest, a burn of constant pull, and coasting. The strip on top cuts both at your now. How long the string has to be is the distance by the now of the rear ship, whose speed changes all the way."],
     ["When it breaks", "The string is taken to break when that distance is more than it can be stretched. A real one would break first where it is most strained, and the news of the pull would run along it more slowly than light."],
-    ["The size of it", "A string a light-year long is only there because one g needs about a year to get near the speed of light. A string of ten metres would be stretched just as much, over the same year."],
+    ["The size of it", "A string a light-year long is only there because one $g$ needs about a year to get near the speed of light. A string of ten metres would be stretched just as much, over the same year."],
   ],
 });
 

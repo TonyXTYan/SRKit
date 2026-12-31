@@ -268,7 +268,7 @@ test("formulas in what the labs say are LaTeX, and it can be read", () => {
     for (const text of sayings(demo)) {
       if (typeof text !== "string") continue;
       const words = html(text).replace(/<math.*?<\/math>|<bdi.*?<\/bdi>/gs, ""); // an error in a formula throws
-      assert.doesNotMatch(words, /[$\\²³√γ]|\d c\b|GM/, `${demo.name}: typed, or left over, in "${text}"`);
+      assert.doesNotMatch(words, /[$\\²³√αβγδθλπρτφψωΔΩ∝≈=]|\d c\b|GM|(?:^|\s)(?!a\b|h\b)[a-z](?=[\s.,;:)]|$)/, `${demo.name}: typed, or left over, in "${text}"`);
     }
   }
 });

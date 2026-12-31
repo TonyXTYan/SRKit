@@ -74,7 +74,7 @@ export default define({
   words: [
     STORY,
     "The cloud nearly keeps up with its own light. What it sends in the tenth year has far less of the way left to go, and gets here soon after what it sent in the first. So we see ten years of flight in a few months, or a year or two.",
-    "Jets from galaxies do look like this: M87's has knots that seem to go at up to six times c. Martin Rees worked it out in 1966, before anybody had seen one.",
+    "Jets from galaxies do look like this: M87's has knots that seem to go at up to six times $c$. Martin Rees worked it out in 1966, before anybody had seen one.",
   ],
   tell: ({ across, D, last, X, angle, t }, { speed }) => ({
     story: t < YEARS

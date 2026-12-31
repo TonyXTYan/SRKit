@@ -84,7 +84,7 @@ export default define({
   presets: {
     "At $0.6\\,c$": { speed: 0.6, shrink: "yes" },
     "What if it did not shrink": { speed: 0.6, which: "both", shrink: "no" },
-    "At a tenth of c": { speed: 0.1 },
+    "At a tenth of $c$": { speed: 0.1 },
   },
   clock: { unit: "m of light time", pace: (p, run) => run.end / 12, rest: 1.5, step: 1 },
   still: (p) => tick(p.speed, false)[2].t * 2.72,
