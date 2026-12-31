@@ -48,5 +48,5 @@ TeXCast (LPPL 1.3c)
 https://github.com/TonyXTYan/TeXCast/blob/b253f0e6ea4f94a457e3460a4bcb55aa1086287d/LICENSE
 
 Source, credits and catalogue terms
-https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/670340e1db3c9cddffe380b9f6d13076b1e84402/intro
-https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/670340e1db3c9cddffe380b9f6d13076b1e84402/intro/GALAXY.md
+https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/65554ffa34e03d5b2d61aeb8f06afa93239b8857/intro
+https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/65554ffa34e03d5b2d61aeb8f06afa93239b8857/intro/GALAXY.md

@@ -2181,7 +2181,7 @@ function size(k){
  unit=k;w=1280/k;h=720/k;sw=w/div;sh=h/div;
  pixels=new Uint8ClampedArray(w*h*4);light=new Float32Array(w*h*3);small=new Float32Array(sw*sh*3);
  toned=new Float32Array(sw*sh*3);line=new Float64Array(sw*3);done='';
- shading=Float32Array.from({length:sw*sh},(_,j)=>1-.7*mask((j%sw+.5)*div*k,(floor(j/sw)+.5)*div*k,900,585,350,82));
+ shading=Float32Array.from({length:sw*sh},(_,j)=>1-.7*mask((j%sw+.5)*div*k,(floor(j/sw)+.5)*div*k,713,597,370,82));
  Object.assign(M,{small,sw,sh,width:w,height:h});
 }
 // The glow is turned down against the stars, so that points carry the picture. A choice
@@ -2812,7 +2812,7 @@ function svg(params,box={width:160,height:90},paint=null){
   // Two glowing plumes, wide and soft outside, narrow and white inside. From the cockpit
   // they show only while braking, as they then reach out ahead of the ship.
   function plume(h){
-    const d=turned?1:-1,from=turned?-68:-164,length=(turned?mix(980,1500,inside):430)*fire,shape=[];
+    const d=turned?1:-1,from=turned?-68:-164,length=(turned?mix(980,1500,inside):burning?210:430)*fire,shape=[];
     for(let j=0;j<=24;j++){
       const q=j/24,l=from+d*length*q,c=project([l,-9,h*160]);
       const depth=distance+basis(l,-9,h*160)[2];
@@ -2909,23 +2909,24 @@ function svg(params,box={width:160,height:90},paint=null){
   },pending);
   group(()=>{
     // The widths are those of Latin Modern, so that a wider serif in its place can't make the words touch.
-    text(970,599,'SRKit',105,I,'end','Latin Modern Roman, serif',400,287.4);
-    text(1232,599,'with gravity',46,'#efe6d3','end','Latin Modern Roman, serif',400,248.1);
-    text(826,664,'https://github.com/TonyXTYan/SRKit',33,'#c4d9ed','middle');
+    // SRKit and the address stand on the middle line of the picture.
+    text(640,611,'SRKit',105,I,'middle','Latin Modern Roman, serif',400,287.4);
+    text(798,611,'with gravity',46,'#efe6d3','start','Latin Modern Roman, serif',400,248.1);
+    text(640,676,'https://github.com/TonyXTYan/SRKit',33,'#c4d9ed','middle');
   },e(32.1,32.95));
   if(star)group(()=>{
     // Level with the top of the title, above its second part.
-    text(1232,541,'Neutron star SGR 1806−20',20.2,'#cdefff','end','Latin Modern Roman, serif',400,244.7);
+    text(1046,553,'Neutron star SGR 1806−20',20.2,'#cdefff','end','Latin Modern Roman, serif',400,244.7);
     const x=optics.sx+.62*optics.radius,y=optics.sy+.78*optics.radius;
-    poly([[1108,519],[1108,500],[x,y]],'#bfe3f0',1.1);
+    poly([[924,531],[924,512],[x,y]],'#bfe3f0',1.1);
     circle(x,y,2.8,'#a9e9ff');
   },.5*e(32.95,33.3));
   // The orbit seen from above, to scale with the star. Only the live version gets here.
   if(live&&params.radius==null&&params.orbit==null){
-    const o=View.live,{apoapsisKm:far}=o.orbit.elements,k=72/far,mx=136,my=606;
+    const o=View.live,{apoapsisKm:far}=o.orbit.elements,k=72/far,mx=104,my=584;
     const spot=(r,a)=>[mx-k*r*cos(a),my-k*r*sin(a)];
     group(()=>{
-      put('<ellipse cx="250" cy="610" rx="250" ry="105" fill="url(#dim)"/>');
+      put('<ellipse cx="215" cy="586" rx="250" ry="105" fill="url(#dim)"/>');
       const past=now-View.film-o.turnSeconds,steps=96,trail=repeat(steps+1,j=>{
         const q=o.at(o.turnSeconds+Math.max(0,past-(1-j/steps)*.97*o.revolutionSeconds));
         return spot(q.radiusKm,q.azimuthRad);
@@ -2939,9 +2940,9 @@ function svg(params,box={width:160,height:90},paint=null){
       circle(mx,my,12*k,'#103757','#a9e9ff',1.4);
       circle(...spot(live.radiusKm,live.azimuthRad),4.6,'#f3ede2',B,2);
       const v=live.beta,words=live.phase==='orbit'?'Elliptical orbit':live.phase==='insertion'?'Orbit insertion':'Parked';
-      text(236,588,words,27,'#c2ced8','start','Latin Modern Roman, serif');
-      text(236,618,num(live.radiusKm,0)+' km from the centre',22,'#9aa6b8','start','Latin Modern Roman, serif');
-      text(236,645,burning?num(o.burnG/1e9,1)+' billion g':num(v,3)+' c, coasting',22,burning?A:'#9aa6b8','start','Latin Modern Roman, serif');
+      text(196,564,words,27,'#c2ced8','start','Latin Modern Roman, serif');
+      text(196,594,num(live.radiusKm,0)+' km from the centre',22,'#9aa6b8','start','Latin Modern Roman, serif');
+      text(196,621,burning?num(o.burnG/1e9,1)+' billion g':num(v,3)+' c, coasting',22,burning?A:'#9aa6b8','start','Latin Modern Roman, serif');
     },ease((now-View.film-.4)/1.2));
   }
   group(()=>{
@@ -4029,6 +4030,6 @@ TeXCast (LPPL 1.3c)
 https://github.com/TonyXTYan/TeXCast/blob/b253f0e6ea4f94a457e3460a4bcb55aa1086287d/LICENSE
 
 Source, credits and catalogue terms
-https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/670340e1db3c9cddffe380b9f6d13076b1e84402/intro
-https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/670340e1db3c9cddffe380b9f6d13076b1e84402/intro/GALAXY.md
+https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/65554ffa34e03d5b2d61aeb8f06afa93239b8857/intro
+https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/65554ffa34e03d5b2d61aeb8f06afa93239b8857/intro/GALAXY.md
 -->
