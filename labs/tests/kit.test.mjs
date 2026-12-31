@@ -272,3 +272,31 @@ test("formulas in what the labs say are LaTeX, and it can be read", () => {
     }
   }
 });
+
+/** A formula's text, with a stroke wherever a line may end. */
+const lines = (text) => html(text).replaceAll("\u200b", "|").replace(/<[^>]*>/g, "");
+const LONG = "$f = (a + b) + (c + d) + (e - f) + (g - h)$";
+test("a long formula can end a line after a sign that compares or adds, and a short one nowhere", () => {
+  assert.equal(lines("$a = b + c$"), "a=b+c");
+  assert.equal(lines("$d\\rho/dt = -(i/\\hbar)[H, \\rho] + \\kappa(a\\rho a^\\dagger - n\\rho)$"), "dρ/dt=|−(i/ℏ)[H,ρ]+|κ(aρa†−nρ)");
+  assert.equal(lines(LONG), "f=|(a+b)+|(c+d)+|(e−f)+|(g−h)", "between brackets and not inside them");
+  assert.doesNotMatch(html(`$${LONG}$`), /\u200b/, "on a line of its own it stays whole");
+});
+
+test("within brackets a line ends only where there is no other place", () => {
+  assert.equal(lines("$x = (a, b, c, d, e, f, g, h, k, l, m, n, p, q, r, s, t)$"), "x=|(a,b,c,d,e,f,g,|h,k,l,m,n,p,q,|r,s,t)");
+});
+
+test("a minus in front of a letter stays with it, and one between two keeps its room at the end of a line", () => {
+  const long = html("$E = -a - b - c - d - e - f - g - h - k = -m$");
+  assert.ok(long.startsWith('<math><mi>E</mi><mo form="infix">=</mo></math>\u200b<math><mo form="prefix">−</mo><mi>a</mi><mo form="infix">−</mo></math>\u200b<math><mi>b</mi>'), long);
+  assert.ok(long.endsWith('<mo>=</mo><mo form="prefix">−</mo><mi>m</mi></math>'), "nor does a line start with the last two signs");
+  assert.equal(lines("$x = (a, b, c, d, e, f, -g, h, k, l)$"), "x=|(a,b,c,d,e,f,−g,|h,k,l)", "nor does one end between a sign and its letter");
+});
+
+test("a stop, a comma or a bracket after a formula is held to it", () => {
+  assert.match(html("so $a = b$, and"), /^so <bdi class="held"><math>.*<\/math>,<\/bdi> and$/);
+  assert.match(html(`It is ${LONG}. Next`), /\u200b<bdi class="held"><math>(?:(?!<math).)*<\/math>\.<\/bdi> Next$/, "to its last part alone");
+  assert.match(html("(as $c$); then"), /<\/math>\);<\/bdi> then$/);
+  assert.doesNotMatch(html("$c$ and"), /held/);
+});
