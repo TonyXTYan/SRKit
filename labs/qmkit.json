@@ -1,6 +1,6 @@
 {
  "source": "https://github.com/TonyXTYan/QMKit",
- "commit": "33e05b60279a55e1e43386fe5b8014bea44c3b73",
+ "commit": "fbb247c315c7321dd6be3bb20b701461b911881e",
  "licence": "MIT",
  "files": {
   "fonts/physics-kits-math.woff2": {
@@ -21,7 +21,7 @@
   "kit/advanced.js": {
    "from": "demos/kit/advanced.js",
    "changed": true,
-   "sha256": "6b3e7ebc198a031c372190e0a4cbc8fae76280960b29a7c897e9a0cdd6288282"
+   "sha256": "7751837e90bbd3b1d0c0088056d465c53f83f1e355c3d26243b1e717aa3ab5e4"
   },
   "kit/axes.js": {
    "from": "demos/kit/axes.js",
@@ -126,12 +126,12 @@
   "kit/saving.js": {
    "from": "demos/kit/saving.js",
    "changed": true,
-   "sha256": "e0cbdca6a1a2cb0abf9049d21dfba419e2540e3262e84b03f3c4a1fcc2d0947a"
+   "sha256": "b04d060d411b66903a990c2868e0b96a08b3822bbf16f0639cd9e03bc9d11b08"
   },
   "kit/share.js": {
    "from": "demos/kit/share.js",
    "changed": true,
-   "sha256": "d501f9ad32cda2888bf1690ccbb9e0d60a91861a784dcf706ac6feafcf80aff3"
+   "sha256": "64c228146854a573608b88eb54f1718e3eadac7ca70f840a375c112842161b19"
   },
   "kit/soft.js": {
    "from": "demos/kit/soft.js",
@@ -161,7 +161,7 @@
   "kit/tex.js": {
    "from": "demos/kit/tex.js",
    "changed": false,
-   "sha256": "f4eafe7fe1ce55a8875f10d806517bd44159aeb416718bf281875498132e56bb"
+   "sha256": "04d44bef86f06f1f77f30c1acde3f8f96b8b65da65bdcbe73f7ac8364bda96da"
   },
   "kit/thread.js": {
    "from": "demos/kit/thread.js",

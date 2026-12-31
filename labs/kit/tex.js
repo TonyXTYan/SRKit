@@ -239,6 +239,12 @@ export function write(e, text) {
   }
 }
 
+/** The same for words that are not a lab's own, such as those of an error or of a file: letters, in which nothing is looked for. */
+export function letters(e, text) {
+  said.delete(e);
+  e.textContent = String(text);
+}
+
 /** A formula in one line of text. */
 function line(it) {
   if (typeof it === "string") return it;

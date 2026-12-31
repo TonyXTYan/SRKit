@@ -5,6 +5,7 @@ import { controls, make, put, typing } from "./controls.js";
 import { choice, usual } from "./define.js";
 import { DEFAULT, themes } from "./style.js";
 import { SITE } from "./brand.js";
+import { letters } from "./tex.js";
 
 const DEGREE = Math.PI / 180;
 const tidy = (v) => (typeof v === "number" ? +v.toPrecision(6) : v);
@@ -154,7 +155,7 @@ export function advanced(view, parent) {
         field.value = all();
       } catch (e) {
         wrong = true;
-        put(said, e.message);
+        letters(said, e.message);
       }
     });
     const copies = make("div", "buttons inline", text);
@@ -162,7 +163,7 @@ export function advanced(view, parent) {
     code.hidden = true;
     const copy = (what) => async () => {
       const line = what(view);
-      put(code, line);
+      letters(code, line);
       code.hidden = false;
       try {
         await (code.ownerDocument?.defaultView ?? globalThis).navigator.clipboard.writeText(line); // of the window that it is in

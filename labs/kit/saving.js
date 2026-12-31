@@ -6,6 +6,7 @@ import { controls, make, put } from "./controls.js";
 import { choice, range } from "./define.js";
 import { within } from "./pictures.js";
 import { DEFAULT, themes } from "./style.js";
+import { letters } from "./tex.js";
 
 const SIZES = [["here", "As it shows"], ["1280x720", "1280 × 720"], ["1920x1080", "1920 × 1080"], ["3840x2160", "3840 × 2160"], ["1080x1080", "Square"], ["1080x1920", "Upright"]];
 const WORDS = { film: "Make the film", frames: "Save the frames", picture: "Save the picture", numbers: "Save the numbers" };
@@ -105,7 +106,7 @@ export function saving(view, parent, title = "Save a picture or a film") {
       try {
         done(await what(cancel.signal));
       } catch (e) {
-        put(said, cancel.signal.aborted ? "Cancelled." : `It did not work: ${e.message}`);
+        letters(said, cancel.signal.aborted ? "Cancelled." : `It did not work: ${e.message}`);
       }
       cancel = doing = null;
       show();
@@ -122,7 +123,7 @@ export function saving(view, parent, title = "Save a picture or a film") {
         // One that stays at a time goes on doing so: then the film is of what the settings change.
         if (!demo.pictures.stage.hand && !view.playing && view.probing === null) view.play();
       } catch (e) {
-        put(said, `It did not work: ${e.message}`);
+        letters(said, `It did not work: ${e.message}`);
       }
       starting = false;
       show();
@@ -134,7 +135,7 @@ export function saving(view, parent, title = "Save a picture or a film") {
       try {
         done(await it.stop());
       } catch (e) {
-        put(said, `It did not work: ${e.message}`);
+        letters(said, `It did not work: ${e.message}`);
       }
     };
 

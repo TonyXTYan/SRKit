@@ -8,10 +8,11 @@
 // file is such a thing, and `act`, what its simulation is told with it.
 
 import { asLink, others, pairs } from "./advanced.js";
-import { make, put } from "./controls.js";
+import { make } from "./controls.js";
 import { defaults } from "./define.js";
 import { read } from "./given.js";
 import { saving } from "./saving.js";
+import { letters } from "./tex.js";
 import { lendUnits } from "./units.js";
 
 const KIT = "SRKit";
@@ -56,15 +57,15 @@ export function fromFile(view, text) {
   const { [demo.sound?.setting]: heard } = view.params; // a file that says nothing of its sound turns none on
   view.set({ ...defaults(demo), ...(heard !== undefined && { [demo.sound.setting]: heard }), ...params });
   if (demo.units) lendUnits(view, { system: system ?? demo.units.own.id, scale });
+  const plays = time === undefined && !matchMedia("(prefers-reduced-motion: reduce)").matches; // as it would from a link
   view.probe(null); // it no longer stays at a time of its own
+  if (!plays) view.pause();
   view.reset({ seed: seed ?? null });
   view.look({ yaw, pitch, above });
   if (demo.byHand?.fits(hand)) view.act(demo.byHand.act, hand);
   else if (hand !== undefined) wrong.push("hand");
-  if (time !== undefined) {
-    view.pause();
-    view.set({}, { time }); // and not seek(), which knows only how long the run was before
-  } else if (!matchMedia("(prefers-reduced-motion: reduce)").matches) view.play();
+  if (plays) view.play();
+  else view.set({}, { time: time ?? (typeof demo.still === "function" ? demo.still(view.params) : demo.still) }); // and not seek(), which knows only how long the run was before
   return wrong;
 }
 
@@ -80,11 +81,11 @@ export function sharing(view, parent, { more = true } = {}) {
   let quiet = 0;
   const say = (words, back = null) => {
     clearTimeout(quiet);
-    put(said, words);
+    letters(said, words);
     if (back) {
       undo.onclick = () => (fromFile(view, back), say("Back to what was here."));
       said.append(undo);
-    } else quiet = setTimeout(() => put(said, ""), 5000);
+    } else quiet = setTimeout(() => letters(said, ""), 5000);
   };
   const button = (words, title, press) => {
     const b = Object.assign(make("button", "", row, words), { type: "button", title });
