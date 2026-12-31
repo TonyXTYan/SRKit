@@ -115,8 +115,8 @@ export const FRONT = {
   foot: () => `${listScript()}\n${introScript()}\n${foot({ kit: "SRKit", links: [["#library", "The library"], ["docs/index.html", "Documentation"], CODE] })}`,
 };
 /** What the front page takes from the branch assets-only: the film beside the name, with a small copy of it for the page, and what its transcript leads to.
- *  The three clips further down keep the addresses that they have always had, in clips/. */
-export const FILMS = ["intro-960.mp4", "intro-960.webp", "intro.html", "intro.mp4", "intro.pdf", "intro.png", "transcript.html", "licences.txt"].map((name) => [`media/${name}`])
+ *  The Navigator's card has a picture of its map there. The three clips further down keep the addresses that they have always had, in clips/. */
+export const FILMS = ["intro-960.mp4", "intro-960.webp", "intro.html", "intro.mp4", "intro.pdf", "intro.png", "transcript.html", "licences.txt", "navigator.webp"].map((name) => [`media/${name}`])
   .concat(["sr-sky-one-gravity", "sr-twins-simultaneity", "sr-cube-terrell"].flatMap((name) => ["mp4", "webp"].map((end) => [`media/${name}.${end}`, `clips/${name}.${end}`])));
 export function front(html) {
   const text = html.replace(/<!-- labs: (\w+) -->/g, (_, what) => {
