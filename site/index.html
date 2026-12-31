@@ -9,8 +9,11 @@
 <style>
   /* The labs' style sheet, lab/style.css, dresses the whole page. This is what the rest of it needs besides. */
   :root { --panel: var(--well); --muted: var(--soft); }
-  .moved { margin: 0 var(--gutter) 20px; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--corner); color: var(--soft); font-size: 15px; }
-  .moved strong { color: var(--ink); font-weight: 500; }
+  /* The Navigator has a page of its own, so its card stands over the list of this site's labs. */
+  .moved { max-width: 1500px; margin: 0 auto 24px; padding: 0 var(--gutter); }
+  .moved .card { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 0 clamp(18px, 2.5vw, 36px); align-items: center; height: auto; }
+  .moved .card h3 { margin-top: 0; }
+  @media (max-width: 520px) { .moved .card { grid-template-columns: minmax(0, 1fr); } .moved .card h3 { margin-top: 14px; } }
   .library { max-width: calc(900px + 2 * var(--gutter)); margin: 0 auto; padding: 0 var(--gutter) 64px; }
   .library > section { padding: 40px 0 0; scroll-margin-top: 40px; }
   .library > section > h2, .library > section > p { max-width: none; margin-inline: 0; padding: 0; }
@@ -63,7 +66,11 @@
 </header>
 
 <div class="moved" id="navigator-moved">
-  <strong>Looking for the Relativistic Navigator?</strong> It has <a href="https://tonyxtyan.github.io/demo_SRKit_Navigator/">a page of its own</a> now.
+  <a class="card" href="https://tonyxtyan.github.io/demo_SRKit_Navigator/">
+    <span class="picture"><img src="media/navigator.webp" width="800" height="500" alt="" decoding="async"></span>
+    <div><h3>Relativistic Navigator</h3>
+    <p>Ride at a constant 1 g to a real star, across the Galaxy or to Andromeda, and see the clocks, the sky, the maps and spacetime as the traveller would.</p></div>
+  </a>
 </div>
 
 <!-- labs: finder -->
