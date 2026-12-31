@@ -55,7 +55,7 @@ export default define({
   line: "This cloud crosses the sky at five times the speed of light. Nothing in it does.",
   backends: ["js"],
   params: {
-    speed: range("Speed of the cloud", [0.3, 0.99, 0.01], 0.98, { text: (v) => `${v.toFixed(2)} c` }),
+    speed: range("Speed of the cloud", [0.3, 0.99, 0.01], 0.98, { text: (v) => `$${v.toFixed(2)}\\,c$` }),
     angle: range("Its way, off the way to us", [2, 120, 1], 12, { text: (v) => `${v}°` }),
   },
   presets: {
@@ -78,21 +78,21 @@ export default define({
   ],
   tell: ({ across, D, last, X, angle, t }, { speed }) => ({
     story: t < YEARS
-      ? `The cloud goes at ${speed.toFixed(2)} c, ${angle}° off the way to us, and flashes once a year.`
+      ? `The cloud goes at $${speed.toFixed(2)}\\,c$, ${angle}° off the way to us, and flashes once a year.`
       : across > 1
         ? `${YEARS} years of flight reach us within ${last.toFixed(1)} years. In that time we see it go ${X[0].toFixed(1)} light-years across, which looks like ${across.toFixed(1)} times the speed of light.`
-        : `${YEARS} years of flight reach us within ${last.toFixed(1)} years, and it seems to cross the sky at ${across.toFixed(2)} c.`,
-    figure: [`${across.toFixed(2)} c`, "is how fast it seems to cross the sky"],
+        : `${YEARS} years of flight reach us within ${last.toFixed(1)} years, and it seems to cross the sky at $${across.toFixed(2)}\\,c$.`,
+    figure: [`$${across.toFixed(2)}\\,c$`, "is how fast it seems to cross the sky"],
     rows: [
-      ["It goes across at", `${(speed * Math.sin(angle * DEGREE)).toFixed(2)} c`],
+      ["It goes across at", `$${(speed * Math.sin(angle * DEGREE)).toFixed(2)}\\,c$`],
       ["Its years are seen in", `${(last / YEARS).toFixed(2)} of a year each`],
-      ["Most, at this speed", `${(speed / Math.sqrt(1 - speed * speed)).toFixed(2)} c, at ${(Math.acos(speed) / DEGREE).toFixed(0)}°`],
+      ["Most, at this speed", `$${(speed / Math.sqrt(1 - speed * speed)).toFixed(2)}\\,c$, at ${(Math.acos(speed) / DEGREE).toFixed(0)}°`],
       ["Pitch of its light", `${D.toFixed(2)}×`],
     ],
   }),
   notes: [
     ["What is computed", "SRKit has the cloud as a worldline and the Doppler factor of its light. When a flash gets to somebody ten million light-years away is its time and its distance, and what counts is the difference between flashes."],
-    ["The best angle", "At a speed v the cloud seems fastest at an angle of arccos(v/c), and then goes at γv. Straight towards us it doesn't seem to move at all, and it is brightest."],
+    ["The best angle", "At a speed $v$ the cloud seems fastest at an angle of $\\mathrm{arccos}(v/c)$, and then goes at $\\gamma v$. Straight towards us it doesn't seem to move at all, and it is brightest."],
     ["What is left out", "The jet on the other side goes away from us. Its light is redder and so much fainter that often it can't be seen."],
   ],
 });

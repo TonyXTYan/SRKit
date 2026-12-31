@@ -64,7 +64,7 @@ export default define({
   line: "They live long enough to fall 660 metres. They fall 15 kilometres.",
   backends: ["js"],
   params: {
-    speed: range("Their speed", [0.9, 0.9995, 0.0005], 0.998, { text: (v) => `${v.toFixed(4)} c`, exact: true, unit: "c" }),
+    speed: range("Their speed", [0.9, 0.9995, 0.0005], 0.998, { text: (v) => `$${v.toFixed(4)}\\,c$`, exact: true, unit: "c" }),
     height: range("Made at a height of", [2, 20, 0.5], 15, { text: (v) => `${v.toFixed(1)} km` }),
     clocks: choice("Their clocks", [["slow", "Run slow, as they do"], ["same", "What if they did not"]], "slow"),
   },
@@ -106,7 +106,7 @@ export default define({
   },
   notes: [
     ["What is computed", "SRKit gives the proper time of the fall. Each of the 400 muons then has a life drawn at random, as radioactive decay has it with a mean of 2.197 µs, and lives it by its own clock."],
-    ["Why these numbers", "Muons are made by cosmic rays, mostly at around 15 km. A typical one at the ground has an energy of 4 GeV, a γ of nearly 40. At 0.998 c γ is 16."],
+    ["Why these numbers", "Muons are made by cosmic rays, mostly at around 15 km. A typical one at the ground has an energy of 4 GeV, a γ of nearly 40. At $0.998\\,c$ γ is 16."],
     ["What is left out", "Real muons are made at many heights and speeds and lose some 2 GeV in the air, so that they slow down on the way. All of these fall straight down at one speed."],
   ],
 });

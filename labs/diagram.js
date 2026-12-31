@@ -58,7 +58,7 @@ export default define({
   line: "Drag two events about, and find out who may say which came first.",
   backends: ["js"],
   params: {
-    speed: range("Your speed", [-TOP, TOP, 0.01], 0, { text: (v) => (Math.abs(v) < 0.005 ? "at rest" : `${Math.abs(v).toFixed(2)} c to the ${v > 0 ? "right" : "left"}`), when: (p) => p.swing === "no" }),
+    speed: range("Your speed", [-TOP, TOP, 0.01], 0, { text: (v) => (Math.abs(v) < 0.005 ? "at rest" : `$${Math.abs(v).toFixed(2)}\\,c$ to the ${v > 0 ? "right" : "left"}`), when: (p) => p.swing === "no" }),
     swing: choice("Your speed changes", [["yes", "To and fro"], ["no", "By hand"]], "yes"),
     curves: choice("Behind the events", [["both", "Grid and curves"], ["grid", "Their grid"], ["none", "Nothing"]], "both", { look: true }),
     at: spot("Time of A", 0), ax: spot("Place of A", 0), bt: spot("Time of B", 1), bx: spot("Place of B", 2.5),
@@ -112,7 +112,7 @@ export default define({
   }) },
   words: [
     STORY,
-    "Distance and time both change with the speed of whoever measures. One thing made of both does not: (Δt)² − (Δx/c)², the interval. An event keeps to the curve on which that is the same, a hyperbola.",
+    "Distance and time both change with the speed of whoever measures. One thing made of both does not: $(\\Delta t)^2 - (\\Delta x/c)^2$, the interval. An event keeps to the curve on which that is the same, a hyperbola.",
     "The light lines cut the diagram in parts that no change of speed can mix. If light has time enough to get from A to B, then A is first for everybody, and that is what makes cause and effect safe.",
   ],
   tell: ({ u, mine, kind, size, level, dt }) => {
@@ -121,7 +121,7 @@ export default define({
     const flat = Math.abs(mineDt) < 0.02;
     return {
       story: kind === "space"
-        ? `${flat ? "For you they are at one time." : `For you ${first}, by ${Math.abs(mineDt).toFixed(2)} s.`} Not even light gets from one to the other in time, so that is nobody's business but yours. At ${Math.abs(level).toFixed(2)} c to the ${level > 0 ? "right" : "left"} they are at one time.`
+        ? `${flat ? "For you they are at one time." : `For you ${first}, by ${Math.abs(mineDt).toFixed(2)} s.`} Not even light gets from one to the other in time, so that is nobody's business but yours. At $${Math.abs(level).toFixed(2)}\\,c$ to the ${level > 0 ? "right" : "left"} they are at one time.`
         : kind === "time"
           ? `For you ${first}, by ${Math.abs(mineDt).toFixed(2)} s, and it is so for everybody. A clock that is at both reads ${size.toFixed(2)} s between them, the least that anyone finds.`
           : "Light can go from the one to the other. That is so for everybody, whatever times and distances they find.",
@@ -130,7 +130,7 @@ export default define({
         ["Distance between them, for you", `${Math.abs(mine[1][1] - mine[0][1]).toFixed(2)} light-seconds`],
         ["For somebody at rest", `${Math.abs(dt).toFixed(2)} s`],
         [kind === "time" ? "On a clock that is at both" : kind === "space" ? "Apart, when they are at one time" : "The interval", kind === "light" ? "0" : `${size.toFixed(3)} ${kind === "time" ? "s" : "light-seconds"}`],
-        ["You go at", `${Math.abs(u).toFixed(2)} c`],
+        ["You go at", `$${Math.abs(u).toFixed(2)}\\,c$`],
       ],
     };
   },

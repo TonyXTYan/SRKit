@@ -21,6 +21,7 @@ import { randomFrom, Run } from "../kit/run.js";
 import { stillTime } from "../kit/still.js";
 import { themeOf } from "../kit/style.js";
 import { inTurn, mix } from "../kit/effects.js";
+import { html } from "../kit/tex.js";
 
 const labs = fileURLToPath(new URL("..", import.meta.url));
 const WRONG = /NaN|undefined|Infinity|\[object/;
@@ -242,5 +243,32 @@ test("every lab saves a setup and opens it again", () => {
       assert.equal(linked(), link, demo.name);
     }
     view.destroy();
+  }
+});
+
+/** What a lab says before it runs: its words and notes, its settings at both ends and at each preset, and what it says of a run. */
+function* sayings(demo) {
+  yield* [demo.words, demo.notes].flat(2);
+  yield* Object.keys(demo.presets);
+  const plays = [{}, ...Object.values(demo.presets)].map((it) => settle(demo, it));
+  for (const params of plays) {
+    for (const p of Object.values(demo.params)) {
+      yield* [typeof p.label === "function" ? p.label(params) : p.label, p.note, ...(p.options ?? []).map(([, text]) => text)];
+      if (p.kind === "range") for (const v of [p.min, p.value, p.max]) yield p.text(v, params);
+    }
+    const run = new Run(demo, params, { seed: 1 });
+    run.seek(stillTime(demo, params));
+    const { story, key, figure = [], rows = [] } = demo.tell(run.frame, run.params);
+    yield* [story, key, figure, rows].flat(2);
+  }
+}
+
+test("formulas in what the labs say are LaTeX, and it can be read", () => {
+  for (const demo of demos) {
+    for (const text of sayings(demo)) {
+      if (typeof text !== "string") continue;
+      const words = html(text).replace(/<math.*?<\/math>|<bdi.*?<\/bdi>/gs, ""); // an error in a formula throws
+      assert.doesNotMatch(words, /[$\\²³√γ]|\d c\b|GM/, `${demo.name}: typed, or left over, in "${text}"`);
+    }
   }
 });

@@ -99,7 +99,7 @@ export default define({
   },
   words: [
     STORY,
-    "Light is always faster than the ship, and yet it needn't catch it. The ship has a head start, and gains speed so that the gap closes by less and less. With a pull of g the head start that is enough is c²/g, a bit under a light-year at one g.",
+    "Light is always faster than the ship, and yet it needn't catch it. The ship has a head start, and gains speed so that the gap closes by less and less. With a pull of $g$ the head start that is enough is $c^2/g$, a bit under a light-year at one g.",
     "It works one way only. Home goes on seeing the ship for as long as it likes, though redder all the time. And the horizon is there only for as long as the engine is to run.",
   ],
   tell: ({ tau, t, seen, D, V, edge, off, reach, watched, flashes }) => {
@@ -119,7 +119,7 @@ export default define({
       rows: [
         [off === null ? "Home will never look older than" : "Behind the ship while it pulls", off === null ? `${edge.toFixed(3)} years` : `a horizon ${edge.toFixed(2)} light-years back`],
         ["Aboard, and at home", `${tau.toFixed(2)} and ${t.toFixed(2)} years`],
-        ["Speed", `${V.toFixed(4)} c`],
+        ["Speed", `$${V.toFixed(4)}\\,c$`],
         ["Flashes that have come", String(got)],
         ["Sent, and never to come", String(never)],
         ["The ship, as home sees it", `${watched.toFixed(2)} years on`],

@@ -72,15 +72,15 @@ export default define({
   line: "Two equal balls part at a right angle. Not when they are this fast.",
   backends: ["js"],
   params: {
-    speed: range("Speed of the first ball", [0.1, 0.98, 0.01], 0.8, { text: (v) => `${v.toFixed(2)} c` }),
+    speed: range("Speed of the first ball", [0.1, 0.98, 0.01], 0.8, { text: (v) => `$${v.toFixed(2)}\\,c$` }),
     off: range("How far off the middle it hits", [-0.95, 0.95, 0.01], 0.6, { text: (v) => (Math.abs(v) < 0.005 ? "straight on" : `${Math.round(Math.abs(v) * 100)}% ${v > 0 ? "above" : "below"}`) }),
     heavy: range("Its mass, against the other's", [0.25, 4, 0.25], 1, { text: (v) => `${v}×` }),
     old: choice("Newton's way for them", [["yes", "Shown"], ["no", "Hidden"]], "yes", { look: true }),
   },
   presets: {
-    "At 0.8 c": { speed: 0.8, off: 0.6, heavy: 1 },
+    "At $0.8\\,c$": { speed: 0.8, off: 0.6, heavy: 1 },
     "At a tenth of c": { speed: 0.1, off: 0.6, heavy: 1 },
-    "At 0.98 c": { speed: 0.98, off: 0.75, heavy: 1 },
+    "At $0.98\\,c$": { speed: 0.98, off: 0.75, heavy: 1 },
   },
   clock: { unit: "s", pace: (p, run) => run.end / 7, rest: 1.5, step: 0.25 },
   still: (p) => hit(p).eb.t + 3.6,
@@ -116,31 +116,31 @@ export default define({
   },
   words: [
     STORY,
-    "Newton's right angle is Pythagoras: with equal masses the squares of the speeds add up, and so do the arrows. At high speed energy goes as √(1 + p²), not as p², and the triangle closes to less than a right angle.",
+    "Newton's right angle is Pythagoras: with equal masses the squares of the speeds add up, and so do the arrows. At high speed energy goes as $\\sqrt{1 + p^2}$, not as $p^2$, and the triangle closes to less than a right angle.",
     "Particle physicists saw this in cloud chambers in 1932, with fast electrons that hit electrons at rest. It was one of the first direct looks at how energy and momentum really go together.",
   ],
   tell: ({ angle, speeds, hitB, energy }, { speed, heavy, off }) => {
     const deg = angle === null ? null : angle / DEGREE;
     return {
       story: !hitB
-        ? `A ball comes in at ${speed.toFixed(2)} c. The other is at rest.`
+        ? `A ball comes in at $${speed.toFixed(2)}\\,c$. The other is at rest.`
         : deg === null
           ? "Straight on, with equal masses: the first ball stops and the other goes on in its place. That is so at any speed."
           : heavy === 1
             ? `They part at ${deg.toFixed(1)}°. Newton has 90° for two equal balls, however they hit.`
-            : `They part at ${deg.toFixed(1)}°, the first at ${speeds[0].toFixed(3)} c and the other at ${speeds[1].toFixed(3)} c.`,
+            : `They part at ${deg.toFixed(1)}°, the first at $${speeds[0].toFixed(3)}\\,c$ and the other at $${speeds[1].toFixed(3)}\\,c$.`,
       figure: [deg === null ? "one stops" : `${deg.toFixed(1)}°`, deg === null ? "and the other takes over" : "between the two, once they have parted"],
       rows: [
-        ["The first ball, afterwards", `${speeds[0].toFixed(3)} c`],
-        ["The other, afterwards", `${speeds[1].toFixed(3)} c`],
+        ["The first ball, afterwards", `$${speeds[0].toFixed(3)}\\,c$`],
+        ["The other, afterwards", `$${speeds[1].toFixed(3)}\\,c$`],
         ["Hits off the middle by", `${Math.round(Math.abs(off) * 100)}%`],
-        ["Energy, before and after", `${energy.toFixed(3)} mc²`],
+        ["Energy, before and after", `$${energy.toFixed(3)}\\,mc^2$`],
       ],
     };
   },
   notes: [
     ["What is computed", "SRKit finds when the two touch, in the frame where their momenta cancel, and turns the momenta there about the line between the middles. Energy and momentum are the same before and after, to the last digits."],
-    ["Not at one time", "A ball on the move is flat, 0.6 as thick at 0.8 c. In this frame the kinks in the two ways come at slightly different times, as each is put at its own ball's middle."],
+    ["Not at one time", "A ball on the move is flat, 0.6 as thick at $0.8\\,c$. In this frame the kinks in the two ways come at slightly different times, as each is put at its own ball's middle."],
     ["What is left out", "No ball could take this. Think of electrons or protons: the rule needs only that nothing is lost to heat or to new particles."],
   ],
 });
