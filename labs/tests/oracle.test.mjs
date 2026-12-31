@@ -351,6 +351,34 @@ test("sky: where a star is seen, how bright and how hot, are the oracle's", asyn
   near(it.frame.ahead, 0.95, 0.03);
 });
 
+test("sky: speed, rapidity and instantaneous clock rate agree", async () => {
+  const still = run("sky", { top: 0.9 }, { seed: 4 }).frame;
+  near(still.phi, 0);
+  near(still.clockRate, 1);
+  near(still.home, 0);
+  const it = run("sky", { top: 0.9 }, { seed: 4 });
+  it.seek(it.end);
+  near(it.frame.speed, 0.9, 1e-12);
+  near(it.frame.phi, Math.atanh(0.9), 1e-12);
+  near(it.frame.clockRate, Math.sqrt(1 - 0.9 ** 2), 1e-12);
+  const linked = run("sky", { top: 0.9, count: "links" }, { seed: 4 });
+  linked.seek(linked.end);
+  assert.equal(linked.params.count, "links");
+  const { default: sky } = await import("../sky.js");
+  // A velocity of beta gives sinh(phi) = beta / sqrt(1-beta²).
+  near(it.frame.home / it.frame.t, 0.9 / (Math.sqrt(1 - 0.9 ** 2) * Math.atanh(0.9)), 1e-12);
+  assert.ok(it.frame.home > it.frame.t);
+  const rail = sky.pictures.stage.hand;
+  const view = { end: it.end, pause() {}, seek: (t) => it.seek(t) };
+  assert.equal(rail.key("Home", { frame: it.frame }, view), true);
+  near(it.frame.home, 0);
+  rail.key("ArrowRight", { frame: it.frame }, view);
+  near(it.frame.phi, 0.01 * Math.atanh(0.9));
+  rail.key("End", { frame: it.frame }, view);
+  const rate = sky.tell(it.frame, it.params).rows.find(([name]) => name === "Ship-clock rate at this instant");
+  assert.equal(rate[1], `${Math.sqrt(1 - 0.9 ** 2).toFixed(3)} of the home-clock rate`);
+});
+
 test("speeds: thrown forwards, sideways, and in either order, as the oracle has it", async () => {
   const { thrown } = await import("../speeds.js");
   oracle("SR-143", at("speeds", { speed: 0.8, thrown: 0.6 }, 0).frame.speed);
