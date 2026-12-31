@@ -28,7 +28,7 @@ const kept = async (url) => (await open()).match(plain(url), { ignoreVary: true 
 
 const ONLINE = /<meta name="offline" content="none">/; // a lab that says so fetches too much as it runs, and is never kept
 /** The tags of a page, without what is inside its scripts, whose words may look like tags. */
-const tagsOf = (text) => text.replace(/(<script\b[^>]*>)[\s\S]*?(?=<\/script>)/g, "$1");
+const tagsOf = (text) => text.replace(/(<script\b[^>]*>)[\s\S]*?(?=<\/script\b[^>]*>)/gi, "$1");
 
 /** What a file asks for, as [whole address, whether nothing works without it]: the styles, scripts and pictures of a page, what a script imports or runs beside itself, and what a
  *  style names. A page says itself what can't be seen in that: a script whose name is put together in <link rel="modulepreload">, and other files that its lab
@@ -47,7 +47,7 @@ function parts(url, type, text) {
     if (/^<link/.test(tag) && !/\brel="(?:stylesheet|modulepreload|preload|icon|manifest)"/.test(tag)) continue;
     for (const [, it] of tag.matchAll(/\b(?:href|src|poster)="([^"#]+)"/g)) add(it);
   }
-  const script = type.includes("html") ? [...text.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(([, it]) => it).join("\n") : type.includes("javascript") ? text : "";
+  const script = type.includes("html") ? [...text.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\b[^>]*>/gi)].map(([, it]) => it).join("\n") : type.includes("javascript") ? text : "";
   for (const [, it] of script.matchAll(/["'](\.\.?\/[\w./-]+\.(?:js|mjs|wasm|json|webp|png|jpg|svg|bin|woff2)(?:\?v=[0-9a-f]{10})?)["']/g)) add(it);
   if (type.includes("css")) for (const [, it] of text.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)) if (!it.startsWith("data:")) add(it);
   return found.filter(([it]) => (here(it) && !isPage(it) && !/\.(?:mp4|webm|pdf)$/.test(it)) || FONTS.test(it));

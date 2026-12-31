@@ -21,7 +21,7 @@ export function fresh(folder, more = [], only = () => true) {
   const mark = `?v=${hash.digest("hex").slice(0, 10)}`;
   const put = (file, change) => writeFileSync(file, change(readFileSync(file, "utf8")));
   const script = (text) => text.replace(IN_SCRIPTS, `$1${mark}`);
-  const page = (text) => text.replace(IN_PAGES, `$1${mark}`).replace(/(<script\b[^>]*>)([\s\S]*?)(?=<\/script>)/g, (_, tag, its) => tag + script(its));
+  const page = (text) => text.replace(IN_PAGES, `$1${mark}`).replace(/(<script\b[^>]*>)([\s\S]*?)(?=<\/script\b[^>]*>)/gi, (_, tag, its) => tag + script(its));
   for (const file of files) {
     if (/\.m?js$/.test(file)) put(join(folder, file), script);
     if (file.endsWith(".html")) put(join(folder, file), page);
