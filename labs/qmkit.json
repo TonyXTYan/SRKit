@@ -1,6 +1,6 @@
 {
  "source": "https://github.com/TonyXTYan/QMKit",
- "commit": "589aab52a83f2fe88f4419dade8ed57caf825d12",
+ "commit": "e72a853e0ea3c01b4235e16dd4ad416c9cbe4e2f",
  "licence": "MIT",
  "files": {
   "fonts/physics-kits-math.woff2": {
@@ -221,7 +221,7 @@
   "page.js": {
    "from": "demos/page.js",
    "changed": true,
-   "sha256": "221861bd571c67ac21589c761794ed1438ee2309b157ad67a8f1f14a09be8dd8"
+   "sha256": "0117ee63e3bf1c27cd0b0894d39a568a31d5ceefb11e1373a3e2bce315b57042"
   },
   "main.js": {
    "from": "demos/main.js",

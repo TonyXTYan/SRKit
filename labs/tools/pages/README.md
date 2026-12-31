@@ -42,7 +42,7 @@ A copy from before 30 December 2026 still has `labs.json`, and its `take.mjs` ca
 `kit.json` at the top of the kit with what `labs.json` and `kits.json` had about it, and then run the new `take.mjs`.
 
 A page has `data-kit="QMKit"` on `<html>`, and `pages.css` after the kit's sheet. Its lab sends `lab-ready` to the window once it is there, with `link()` in `detail`, which
-gives the lab's settings as they stand in an address. It may have `drawn()` there too, how many pictures there have been so far, `playing()`, whether it plays now, which `loading.js` and `speed.js` ask, and `how()`, a word for
+gives the lab's settings as they stand in an address. It may have `drawn()` there too, how many pictures there have been so far, `playing()`, whether it plays and its time goes on, which `loading.js` and `speed.js` ask, and `how()`, a word for
 what works the lab out. A lab that `kit.json` doesn't have still gets its page and its card, under "More labs", and the kit's tests say that it is missing.
 
 ## What a kit says about itself

@@ -102,6 +102,6 @@ export function place(demo, section) {
     unlink();
   });
   // For the bar over the lab, the one while it loads and the test of all labs: lab.js, loading.js and speed.js in tools/pages.
-  dispatchEvent(new CustomEvent("lab-ready", { detail: { link: () => asLink(view), why: () => demo.unlinked?.(view.params) ?? "", drawn: () => view.main.draws, playing: () => view.playing, how: () => view.using?.backend ?? null } }));
+  dispatchEvent(new CustomEvent("lab-ready", { detail: { link: () => asLink(view), why: () => demo.unlinked?.(view.params) ?? "", drawn: () => view.main.draws, playing: () => view.playing && view.pace > 0, how: () => view.using?.backend ?? null } }));
   return view;
 }

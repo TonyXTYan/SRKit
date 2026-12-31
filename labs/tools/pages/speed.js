@@ -38,7 +38,7 @@
   });
   const sleep = (ms, signal) => stoppable(signal, (done) => setTimeout(done, ms));
   /** The times between the frames of a window, in ms, over so many ms. A window that stands still gives what it had. */
-  const frames = (win, ms, signal) => stoppable(signal, (done) => {
+  const frames = (win, ms, signal, each = () => {}) => stoppable(signal, (done) => {
     const times = [];
     let first = null, last = 0;
     const late = setTimeout(() => done(times), ms + 5000);
@@ -46,6 +46,7 @@
       if (first === null) first = t;
       else times.push(t - last);
       last = t;
+      each(t);
       if (t - first < ms) return win.requestAnimationFrame(step);
       clearTimeout(late);
       done(times);
@@ -58,6 +59,9 @@
     const all = [...times].sort((a, b) => a - b), at = (share) => all[Math.min(Math.floor(share * all.length), all.length - 1)] ?? null;
     return all.length ? { fps: Math.round(1000 / at(0.5)), middle: round(at(0.5)), slow: round(at(0.95)), longest: round(at(1)), frames: all.length } : { fps: 0, frames: 0 };
   };
+  /** How many new pictures a second a lab had, from the times when each came, over `ms`. The middle time between two is what counts, so the pause that many a lab makes before it starts over is no
+   *  part of it. Too few to say that from are counted. */
+  const newer = (at, ms) => (at.length < 4 ? Math.round((1000 * at.length) / ms) : Math.round(1000 / told(at.slice(1).map((t, i) => t - at[i])).middle));
   const card = () => {
     try {
       const gl = document.createElement("canvas").getContext("webgl"), more = gl?.getExtension("WEBGL_debug_renderer_info");
@@ -92,12 +96,22 @@
       [...page.querySelectorAll(".demo button")].find((it) => it.textContent.trim() === "Play")?.click(); // one that waits, or has been asked for less motion
       for (const level of all) {
         if (all.length > 1) graphics.set(level);
-        await sleep(WARM, signal);
-        while (document.visibilityState === "hidden") await sleep(200, signal); // a page that is put away draws nothing
-        const plays = () => ready.playing?.() ?? false, from = performance.now(), drawn = plays() ? ready.drawn?.() : null;
-        const found = told(await frames(win, SECONDS * 1000, signal));
-        // A lab that stands still, or came to its end meanwhile, has nothing new to draw and says nothing about the computer.
-        const pictures = drawn != null && plays() ? Math.round((1000 * (ready.drawn() - drawn)) / (performance.now() - from)) : null;
+        const plays = () => ready.playing?.() ?? false;
+        let found, news, plain, away, tries = 0;
+        const left = () => (away = true);
+        document.addEventListener("visibilitychange", left, { signal });
+        do { // a page that is put away draws nothing, so what was seen up to then is thrown away
+          while (document.visibilityState === "hidden") await sleep(200, signal);
+          away = false;
+          await sleep(WARM, signal);
+          step();
+          news = [];
+          plain = !ready.drawn || !plays(); // one that stands still has nothing new to draw, and says nothing about the computer
+          let had = ready.drawn?.();
+          found = told(await frames(win, SECONDS * 1000, signal, (t) => { if (!plain && had !== (had = ready.drawn())) news.push(t); }));
+        } while (away || (!plain && plays() && news.length < 4 && ++tries < 3)); // it may only have been about to start over
+        document.removeEventListener("visibilitychange", left);
+        const pictures = plain || (!plays() && news.length < 4) ? null : newer(news, SECONDS * 1000);
         const canvas = [...page.querySelectorAll(".demo canvas")].sort((a, b) => b.width * b.height - a.width * a.height)[0];
         lines.push({ ...it, opened, asked: level, level: graphics?.now() ?? null, ...found, pictures, pixels: canvas ? [canvas.width, canvas.height] : null, how: ready.how?.() ?? null });
         step();
