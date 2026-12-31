@@ -14,7 +14,7 @@ page for each lab, and nothing dresses it up again after it has loaded.
 | `base.css` | The page itself, for a site that hasn't QMKit's sheet |
 | `site.mjs` | Builds the whole site of a kit that has no builder of its own, from its folder `labs/` |
 | `docs.mjs` | The documentation of a kit in the same look: a kit makes the text of its pages, and this puts the bar, the list of pages and the row of kits round it. `docs.css` and `docs.js` are its style and its script |
-| `dates.mjs` | When each lab was last changed, from the history of its own files in git, for the order "Last updated". It has no dates without the whole history, so the Pages workflow fetches it, without the files: `fetch-depth: 0` and `filter: blob:none` |
+| `dates.mjs` | When each lab was last changed, from the history of its own files in git, for the order "Last updated". It has no dates without the whole history, so the Pages workflow fetches it, without the files: `fetch-depth: 0` and `filter: blob:none`. `version(root)` is the commit that a page is built from, for `cited()` in `parts.mjs`: the line that says how to cite a lab |
 | `academic.css` | What Academic changes, on every page |
 | `view.js` | The menu behind the circle: colours and style, and graphics in a lab that can be set |
 | `front.js` | Search, filters, order and size of the pictures, all of it in the address |

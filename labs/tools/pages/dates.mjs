@@ -5,7 +5,14 @@
 // It is the time of the newest commit that changed one of the lab's own files. A commit that went through many labs at once, new words for all of them say, or that
 // took a new version of these shared pages into the kit, is no change to any one lab, so it counts only for a lab that it brought in. Without the whole history, as in a shallow clone, there are no dates and the list doesn't offer that order: a wrong date is worse.
 
+//
+//     version(root)     gives { commit, date, by } of what a page is built from, for the line that says how to cite a lab
+//
+// `by` is whom the kit's LICENSE names. Without git, or without that name, there is no version and no such line.
+
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 /** A commit that touches this many labs is a sweep. */
 const SWEEP = 8;
@@ -34,4 +41,18 @@ export function changes({ root, files }) {
     }
   }
   return dates;
+}
+
+const versions = new Map(); // git is asked once for all labs of a kit
+export function version(root) {
+  if (!versions.has(root)) {
+    let it = null;
+    try {
+      const [commit, time] = execFileSync("git", ["-C", root, "log", "-1", "--format=%H %ct"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim().split(" ");
+      const by = /^Copyright \(c\) [\d, -]+ (.+)$/m.exec(readFileSync(join(root, "LICENSE"), "utf8"))?.[1].trim();
+      if (commit && by) it = { commit, by, date: new Date(time * 1000).toISOString() };
+    } catch { /* no git, no history or no licence */ }
+    versions.set(root, it);
+  }
+  return versions.get(root);
 }

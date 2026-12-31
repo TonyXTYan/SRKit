@@ -3,8 +3,10 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import { demos } from "../all.js";
 import { FILMS, front, page, reading } from "../tools/pages.mjs";
+import { version } from "../tools/pages/dates.mjs";
 import { about, known } from "../tools/pages/parts.mjs";
 import { changed } from "../tools/pages/take.mjs";
 
@@ -34,6 +36,12 @@ test("every lab leads to its part of the documentation, and to what Lean has pro
     assert.doesNotMatch(bar, /\bLean\b/, "it is told once, under the lab");
     for (const { to } of lean) assert.match(to, /^https:\/\/github\.com\/TonyXTYan\/SRKit\/blob\/main\/lean\/SRKitChecks\/\w+\.lean#L\d+$/);
   }
+});
+
+test("every lab's page says how to cite it, with the commit that it was built from", () => {
+  const made = version(fileURLToPath(new URL("../..", import.meta.url)));
+  assert.match(made.commit, /^[0-9a-f]{40}$/);
+  for (const demo of demos) assert.ok(page(demo).includes(`SRKit, version ${made.commit.slice(0, 7)} of `) && page(demo).includes(`<a href="https://github.com/TonyXTYan/SRKit/tree/${made.commit}">`), demo.name);
 });
 
 test("the front page has every lab once, and nothing left to fill in", () => {
