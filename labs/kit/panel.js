@@ -51,7 +51,7 @@ export function numbers(view, parent) {
     input.addEventListener("pointerdown", () => view.hold(true));
     for (const end of ["pointerup", "pointercancel", "change"]) input.addEventListener(end, () => view.hold(false));
     time = () => {
-      const text = demo.scrub.text(view.t, view.params);
+      const text = demo.scrub.text(view.t, view.params, view.units.say);
       put(output, text);
       input.max = view.end;
       input.value = view.t;

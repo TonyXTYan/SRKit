@@ -1,12 +1,12 @@
 {
  "source": "https://github.com/TonyXTYan/QMKit",
- "commit": "846f8e7c35bdb2b6d60481b87792d49c7695159c",
+ "commit": "f8dd73c42df38fbbde3615095dc6baa6ea8bb41b",
  "licence": "MIT",
  "files": {
   "fonts/physics-kits-math.woff2": {
    "from": "demos/fonts/physics-kits-math.woff2",
    "changed": false,
-   "sha256": "9b0278c7a7eb6d6e46c99ab10d5e1d96c7eb99cf5bd1506b89c9b1306cca8019"
+   "sha256": "910bee0c35e76afbf538bcf608fa76fd55f67e96f38b333abc432df9135b8110"
   },
   "fonts/GUST-FONT-LICENSE.txt": {
    "from": "demos/fonts/GUST-FONT-LICENSE.txt",
@@ -16,7 +16,7 @@
   "fonts/README.md": {
    "from": "demos/fonts/README.md",
    "changed": false,
-   "sha256": "1fcee8bb74a1c9ec29b322f6143283737641dea2c4b4bed21fc38e28c3464b41"
+   "sha256": "1a16677b18dd438572eacf26bb378b7bb10a2aa19537f90f094e1e542832aad9"
   },
   "kit/advanced.js": {
    "from": "demos/kit/advanced.js",
@@ -41,7 +41,7 @@
   "kit/define.js": {
    "from": "demos/kit/define.js",
    "changed": false,
-   "sha256": "16cf27ddee8e1d3bfa3261187c50095910926f23988b65e77e86a3d4c4d1993e"
+   "sha256": "abf8c1183edbf69b960c540e6c9ec8556d87040411fa7318fa909cc7b1fc6d04"
   },
   "kit/draw.js": {
    "from": "demos/kit/draw.js",
@@ -56,7 +56,7 @@
   "kit/film.js": {
    "from": "demos/kit/film.js",
    "changed": true,
-   "sha256": "5cfe104177d3aa09b5cda32a154f0822174df913bcf41635689d274c127f89c0"
+   "sha256": "b5d6bb4fb3d11d27dbaea510fa412c614a0ce8f343f70ec2191194054c8d3203"
   },
   "kit/gathered.js": {
    "from": "demos/kit/gathered.js",
@@ -101,7 +101,7 @@
   "kit/panel.js": {
    "from": "demos/kit/panel.js",
    "changed": false,
-   "sha256": "173b25731b0dc1f744c299c15fdfcfc9d3eadbd4ba62f23f7d863c0baeea5047"
+   "sha256": "82ceea9b00172fff9e8321d106c032a13d0f902720d998b70a75a0262f99f915"
   },
   "kit/pictures.js": {
    "from": "demos/kit/pictures.js",
@@ -161,7 +161,7 @@
   "kit/tex.js": {
    "from": "demos/kit/tex.js",
    "changed": false,
-   "sha256": "04d44bef86f06f1f77f30c1acde3f8f96b8b65da65bdcbe73f7ac8364bda96da"
+   "sha256": "3ae60c5b64d47c4668b61770142835a3ce966758f2321fc944a4eae6a150a6f4"
   },
   "kit/thread.js": {
    "from": "demos/kit/thread.js",
@@ -171,7 +171,7 @@
   "kit/units.js": {
    "from": "demos/kit/units.js",
    "changed": false,
-   "sha256": "d7975ba441e4bbf8c8ea6e011382bd9caa53fba5d42551343b611a564b5f6585"
+   "sha256": "de85f835aff2a0a152b5f56612d2e4a91b1e41d8d770f4d06a4572a6502c46df"
   },
   "kit/volume.js": {
    "from": "demos/kit/volume.js",
@@ -216,7 +216,7 @@
   "style.css": {
    "from": "demos/style.css",
    "changed": false,
-   "sha256": "a1da7827a351059c4c851ff168b771bae80250b637ec697d3e42884dbf398c88"
+   "sha256": "8286078c33cf1356f5c17cc51247dc3fd727e4266b8e44f7459c8485fb6c5365"
   },
   "tools/look.mjs": {
    "from": "tools/look.mjs",

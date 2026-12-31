@@ -10,6 +10,7 @@ import { connect } from "./line.js";
 import { mp4 } from "./mp4.js";
 import { LARGEST, Turntable, letter } from "./pictures.js";
 import { Zip } from "./zip.js";
+import { plain } from "./tex.js";
 
 const MOST = 20000; // frames
 const LONGEST = 600; // seconds of a recording, which would otherwise go on in a page that was left alone
@@ -156,7 +157,7 @@ export async function film(demo, options = {}) {
       progress(done);
     }
     const about = { frames: rows.length, seconds: rows.length / fps };
-    const numbers = csv(rows, demo.clock.unit);
+    const numbers = csv(rows, plain(demo.clock.unit));
     const name = (end) => `${NAME}-${demo.name}${easel ? `-${width}x${height}` : ""}.${end}`;
     if (as === "numbers") return { blob: new Blob([numbers], { type: "text/csv" }), name: name("csv"), type: "text/csv", ...about };
     if (as === "frames") {

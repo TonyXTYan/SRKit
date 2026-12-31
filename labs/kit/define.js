@@ -11,7 +11,7 @@ import { checked, plainly } from "./units.js";
  *   look: true            it changes only what is drawn, never the simulation
  *   limits(params)        [least, most] for now, where another setting leaves only a part of the range
  *   exact: true           its value can be typed too, any number in range; `unit` is what stands after it
- *   of: "length"          what kind of quantity it is, for a demo with `units`: its value then reads in the units that somebody picks
+ *   of: "length"          what kind of quantity it is, for a demo with `units`: its value then reads in the units that somebody picks. `is(value, params)` is how much of it that comes to, where the slider moves something else
  *   log: true             the slider goes by ratios. Its least value must be above 0
  *   advanced: true        it is for those who want more: a control for it is only in the advanced part of a panel. For everything else
  *                         it is a setting like any other. `note` is a sentence on what it does
