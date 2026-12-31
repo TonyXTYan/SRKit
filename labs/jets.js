@@ -4,7 +4,7 @@ import { STORY, define, range } from "./kit/define.js";
 import { SANS, disc, polyline } from "./kit/draw.js";
 import { canvas } from "./kit/pictures.js";
 import { arrow, inside, label } from "./parts/draw.js";
-import { shift } from "./parts/doppler.js";
+import { shift } from "./kit/shift.js";
 import SR from "./srkit.js";
 
 const DEGREE = Math.PI / 180;

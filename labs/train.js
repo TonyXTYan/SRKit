@@ -4,7 +4,7 @@ import { STORY, choice, define, range } from "./kit/define.js";
 import { SANS, disc, polyline } from "./kit/draw.js";
 import { canvas } from "./kit/pictures.js";
 import { inside } from "./parts/draw.js";
-import { pitch, shift } from "./parts/doppler.js";
+import { pitch, shift } from "./kit/shift.js";
 import { Slice, diagram, layout, pitchIn, rail, railHand, riding, round, straight } from "./parts/slice.js";
 
 const ENDS = ["on the platform", "on the train"];
