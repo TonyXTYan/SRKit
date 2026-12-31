@@ -20,6 +20,10 @@ page for each lab, and nothing dresses it up again after it has loaded.
 | `view.js` | The menu behind the circle: colours, contrast and style, and graphics in a lab that can be set |
 | `front.js` | Search, filters, order and size of the pictures, all of it in the address |
 | `lab.js` | The buttons of the bar: a link to the lab as it stands, hiding the settings, full screen |
+| `worker.js` | The labs without a network: a site's service worker, which a builder writes to the top of the site as `sw.js` with `worker()`. It keeps a page only once all of its styles and scripts have arrived, and brings every kept page to a new version whole or not at all. A lab that fetches much as it runs, films or saved runs, is left out: its card has `data-online` and its page `<meta name="offline" content="none">`. A lab that can't do without a file which no script names whole, a `.wasm` say, names it in `<meta name="offline" content="../a.wasm?v=…">` |
+| `fresh.mjs` | Gives every style and script of a built site the mark of its version, `?v=` and ten digits. `worker.js` counts on it, so a kit runs it as the last step of its builder |
+| `kept.mjs` | For the tests of a kit: runs that worker on a built site and says what is kept, how much it is, and what a kept page names that is missing |
+| `offline.js` | The page's side of it: `offline(up)` at the end of a lab's page and of a front page. A lab that is opened is kept, and the button that `foot({ keep: true })` has on a front page keeps them all |
 | `kits.json` | The kits: the name of each, its subject, its code, and its `site` once it has one. Until then every page leads to its code |
 | `kit.mjs` | Reads what the kit says about itself, its `kit.json`, and says in words what is wrong with one |
 | `take.mjs` | Takes these files into a kit at one commit, and checks them there |
@@ -71,6 +75,11 @@ another page goes by its address alone: dark, unless that has `?theme=light`.
 `dressed()` also sets `data-contrast` on `<html>`: `"true"` where the visitor's device asks for more contrast, or where the visitor chose so in the menu, on any page of any kit. `contrast.css` then has
 other greys for the page: words at 10 to 1 or more against the paper, lines at 3 to 1. A lab's pictures have colours of their own, so its script reads `data-contrast` when it starts and hears of a change by the
 event `physics-kits-contrast`, whose `detail` is true or false.
+
+## Phases that the colour-blind can read
+
+A lab whose colours are phases sets `window.labWheel` to true, and the menu then has a row Phase: Usual, or Colour-blind safe. `dressed()` keeps the choice for every page of every kit as `data-wheel` on `<html>`,
+"usual" or "safe", and sends `physics-kits-wheel` when it changes. The lab reads the one when it starts, and draws itself again when it hears the other.
 
 ## Modern or Academic
 

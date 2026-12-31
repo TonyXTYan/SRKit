@@ -1,6 +1,6 @@
 // The look of everything here, in one place: the colours of each style and the fonts, for the pictures, the pages and the documentation.
 // A new style is one more entry in `styles`, and docs/demos.md says what else to look at. No other file names a colour, but for the hues
-// of a phase in colour.js and of real light in spectra.js, which mean something. tests/js/style.test.mjs sees to that.
+// of a phase in colour.js and of real light in light.js, which mean something. tests/js/style.test.mjs sees to that.
 
 // A canvas and an SVG take the first two. The pages have longer lists, and what mount() writes on a page that is not ours has a short one.
 export const SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
@@ -56,15 +56,16 @@ export const DEFAULT = "dark";
  *   apart   three hues for a picture that has to tell three things apart and says that they are no phases
  *   matter, carriers   three hues and four more, for a picture that needs seven, those of one group further apart than the two groups are
  *   colours the three charges of the strong force, which physicists call red, green and blue
+ *           The hues of each of these are as far apart as their number allows for the colour-blind too, mostly by being lighter or darker.
  *   steps   three steps of one hue, for how much there is of something, the most of it furthest from the paper
  */
 const usual = (light, { paper, ink, soft, bar, rule, line, well }) => ({
   text: ink, panel: well, code: line, mid: bar, trough: line, cover: light ? 0.7 : 0.55,
   grain: light ? rule : ink, plate: light ? soft : line, opening: light ? paper : soft,
-  apart: light ? ["#166b9b", "#ae531b", "#187943"] : ["#67c5ed", "#ed9c65", "#71d9a1"],
-  matter: light ? ["#1d3c92", "#9c0c00", "#008576"] : ["#0696e3", "#d57809", "#2bd1b5"],
-  carriers: light ? ["#976b00", "#c04b79", "#7765c8", "#2c530e"] : ["#d0c415", "#e84f9a", "#c29bfe", "#499f25"],
-  colours: light ? ["#c62f36", "#1d7d38", "#2f55c9"] : ["#ff655f", "#55d46b", "#6c90ff"],
+  apart: light ? ["#0370a1", "#b06415", "#1d4f3b"] : ["#65b4dc", "#e89450", "#90efbb"],
+  matter: light ? ["#23368c", "#75000e", "#007a66"] : ["#2a7cd6", "#af6500", "#34d6b2"],
+  carriers: light ? ["#9a7819", "#d04399", "#8266d7", "#4c6200"] : ["#e3d428", "#eb4589", "#cb94f7", "#76b520"],
+  colours: light ? ["#a80d0e", "#1f9d69", "#364dc0"] : ["#e55353", "#75ed7c", "#6c8bf9"],
   steps: light ? ["#3a7fd6", "#1a50ac", "#0a2a80"] : ["#2b6fd0", "#5ba3f6", "#a4dcff"],
 });
 /** Linear light of what a 3D picture has besides its wave, and how strong colours, shadows and brightness are on its paper. */

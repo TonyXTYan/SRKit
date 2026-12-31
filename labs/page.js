@@ -4,6 +4,7 @@
 import { movable, style } from "./apart.js";
 import { NAME } from "./kit/brand.js";
 import { asLink } from "./kit/advanced.js";
+import { turnTo } from "./kit/colour.js";
 import { read } from "./kit/given.js";
 import { keep, remembered } from "./kit/graphics.js";
 import { mount } from "./kit/mount.js";
@@ -68,6 +69,11 @@ export function place(demo, section) {
     view = mount(stage, demo, { ...options, ...chosenUnits(demo) });
   }
   for (const its of ["qmkit-theme", "physics-kits-contrast"]) addEventListener(its, () => (view.theme = style())); // the menu in the row of demos: tools/look.mjs
+  globalThis.labWheel = true; // the menu then has a choice of two wheels of phases
+  addEventListener("physics-kits-wheel", ({ detail }) => {
+    turnTo(detail);
+    view.theme = style(); // which draws every picture once more
+  });
   keep("SRKit", view);
   keepUnits(view);
   view.on("sound", () => (muted.now = !view.sound));

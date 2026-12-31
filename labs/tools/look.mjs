@@ -42,5 +42,5 @@ export const dressed = dress();
 /** The circle, whose menu has the colours and the style: the same as on the pages of every other kit. */
 export { look as button } from "./pages/parts.mjs";
 
-/** For a page in a frame, which goes by its address alone: ?theme=light. The first script on it, for the same reason as above. */
-export const asked = `<script>/* before anything is drawn, so that a light page never flashes */ { const it = /[?&;]theme=(${Object.keys(themes).filter((name) => name !== DEFAULT).join("|")})(?![^&;])/.exec(location.search); if (it) document.documentElement.dataset.theme = it[1]; }</script>`;
+/** For a page in a frame, which goes by its address alone: ?theme=light, and ?wheel=safe for phases that the colour-blind can read. The first script on it, for the same reason as above. */
+export const asked = `<script>/* before anything is drawn, so that a light page never flashes */ { const it = /[?&;]theme=(${Object.keys(themes).filter((name) => name !== DEFAULT).join("|")})(?![^&;])/.exec(location.search); if (it) document.documentElement.dataset.theme = it[1]; if (/[?&;]wheel=safe(?![^&;])/.test(location.search)) document.documentElement.dataset.wheel = "safe"; }</script>`;

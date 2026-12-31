@@ -3,13 +3,15 @@
 // A lab whose graphics can be set gives `window.labGraphics`, and the menu then has a row for that too: `levels`, of which "auto" is one, get() for the one that was chosen, now() for
 // the one that it is drawn on, set(level), and on(f), which calls f when any of this changes. The lab keeps the choice. why(), if it has that, says in a sentence why no level would help
 // just now, or gives "". It is asked when the menu opens, which then has that sentence in place of the levels.
+// A lab whose colours are phases sets `window.labWheel` to true, and the menu has a row for the wheel that the colour-blind can read. The lab draws itself again when it hears of a choice, by the event
+// "physics-kits-wheel".
 {
   const ROWS = [["colours", "Colours", [["system", "System"], ["light", "Light"], ["dark", "Dark"]]], ["contrast", "Contrast", [["system", "System"], ["usual", "Usual"], ["more", "More"]]], ["look", "Style", [["modern", "Modern"], ["academic", "Academic"]]]];
   const root = document.documentElement;
   const says = () => (window.labGraphics ? "View: colours, contrast, style and graphics" : "View: colours, contrast and style");
   let menu = null, button = null;
   const GRAPHICS = { auto: "Automatic", lowest: "Lowest", low: "Low", medium: "Medium", high: "High" };
-  const now = (name) => name === "graphics" ? window.labGraphics.get() : window.viewChoices?.get(name) ?? root.dataset[{ look: "look", contrast: "contrasts" }[name] ?? "colours"];
+  const now = (name) => name === "graphics" ? window.labGraphics.get() : window.viewChoices?.get(name) ?? root.dataset[{ look: "look", contrast: "contrasts", wheel: "wheel" }[name] ?? "colours"];
   // Under the circle, or over it where there is no room below. The menu is a child of the page itself, since a bar may cut off what stands out of it.
   const place = () => {
     const at = button.getBoundingClientRect(), high = menu.offsetHeight + 6;
@@ -38,9 +40,15 @@
     lab.on(() => tell());
     menu.tell = tell;
   };
+  const wheel = () => {
+    if (window.labWheel && !menu.querySelector('[data-row="wheel"]')) menu.querySelector('[data-row="look"]').insertAdjacentHTML("beforebegin", row(["wheel", "Phase", [["usual", "Usual"], ["safe", "Colour-blind safe"]]]));
+  };
   const check = () => { for (const it of menu.querySelectorAll("input")) it.checked = it.value === now(it.name); };
   const show = (on) => {
-    if (on) graphics();
+    if (on) {
+      graphics();
+      wheel();
+    }
     menu.hidden = !on;
     button.setAttribute("aria-expanded", String(on));
     if (!on) return;
@@ -53,7 +61,10 @@
     menu.setAttribute("role", "group");
     menu.setAttribute("aria-label", "View");
     menu.innerHTML = ROWS.filter(([name]) => name !== "contrast" || root.dataset.contrasts).map(row).join(""); // a workbench that dresses itself has no contrast to choose
-    menu.addEventListener("change", ({ target: { name, value } }) => (name === "graphics" ? window.labGraphics.set(value) : window.viewChoices?.set(name, value)));
+    menu.addEventListener("change", ({ target: { name, value } }) => {
+      if (name === "graphics") window.labGraphics.set(value);
+      else if (name !== "wheel") window.viewChoices?.set(name, value);
+    });
     document.body.append(menu);
     for (const type of ["scroll", "resize"]) addEventListener(type, () => { if (!menu.hidden) place(); }, { passive: true });
   };
