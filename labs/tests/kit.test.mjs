@@ -169,6 +169,30 @@ for (const demo of demos) {
   });
 }
 
+test("each lab's page has the setting for graphics, and a level that is chosen in one holds in the next", async () => {
+  const kept = {};
+  globalThis.localStorage = { getItem: (key) => kept[key] ?? null, setItem: (key, text) => (kept[key] = text) };
+  const { place } = await import("../page.js");
+  let view = null;
+  const open = async (name) => {
+    view?.destroy();
+    parse('<body><section class="demo"></section></body>');
+    view = place(find(name), document.querySelector(".demo"));
+    watch([document.querySelector(".demo")]);
+    await pass(2);
+  };
+  await open("twins");
+  assert.deepEqual([labGraphics.levels, labGraphics.get()], [["auto", "lowest", "low", "medium", "high"], "auto"]);
+  labGraphics.set("low");
+  for (const demo of demos) {
+    await open(demo.name);
+    assert.deepEqual([labGraphics.get(), labGraphics.now(), view.level], ["low", "low", "low"], demo.name);
+  }
+  labGraphics.set("auto");
+  view.destroy();
+  delete globalThis.localStorage;
+});
+
 test("the files that are QMKit's are as labs/tools/from_qmkit.mjs made them", () => {
   execFileSync(process.execPath, [`${labs}tools/from_qmkit.mjs`, "--sums"]);
   const known = new Set([...Object.keys(JSON.parse(readFileSync(`${labs}qmkit.json`, "utf8")).files), "kit/brand.js", "kit/qm.js", "kit/backends.js"]);

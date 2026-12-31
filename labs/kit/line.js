@@ -27,7 +27,7 @@ function atOnce(give) {
     if (!busy) go();
   };
 }
-/** The run at the other end: in a worker for a demo that says it is heavy, where workers can be had, and otherwise right here. */
+/** The run at the other end, `apart()` from the page's thread or not: in a worker for a demo that says it is heavy, where workers can be had, and otherwise right here. */
 export function connect(demo, receive, allowed) {
   const here = engine(() => demo, receive);
   let closed = false;
@@ -51,5 +51,5 @@ export function connect(demo, receive, allowed) {
   return Object.assign((message) => {
     if (message.open) first = message;
     to(message);
-  }, { close: () => (thread.terminate(), later.close()) });
+  }, { close: () => (thread.terminate(), later.close()), apart: () => to !== later });
 }

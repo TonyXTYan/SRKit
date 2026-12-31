@@ -18,7 +18,8 @@ export const range = (label, [min, max, step], value, more = {}) => ({ kind: "ra
 
 /**
  * A setting picked from a few: `[[value, words], …]`, then its starting value. Takes `off`, `when` and `look` as a slider does, and
- * `brings(value)`: other settings that start anew with each pick, by name.
+ * `brings(value)`: other settings that start anew with each pick, by name. With `preview(c, w, h, value, theme)`, which draws on a small canvas, each stands in a panel as a small
+ * picture with its words under it, however many there are.
  */
 export const choice = (label, options, value, more = {}) => ({
   kind: "choice", label, options, value, ...more, text: (v) => options.find(([o]) => o === v)?.[1] ?? String(v),
@@ -30,6 +31,14 @@ export const choice = (label, options, value, more = {}) => ({
  */
 export const several = (label, options, value, more = {}) => ({
   kind: "several", label, options, value, ...more, text: (v) => chosen(v).map((one) => options.find(([o]) => o === one)?.[1] ?? one).join(", ") || "none",
+});
+/**
+ * One of a few for each of several things, whose number a run decides: a spin for every line of a diagram that somebody draws. `[[letter, words], …]`, then what it starts with:
+ * a letter for each thing in turn, "LR0R", or "auto" while the lab picks. `places(params, frame)` says what there is now, as [[name, [[letter, words], …], letter now], …], and
+ * `auto` how a button for that is called. A thing with one letter only has no control.
+ */
+export const letters = (label, options, value, more = {}) => ({
+  kind: "letters", label, options, value, auto: "Let the lab pick", ...more, text: (v) => (v === "auto" ? "picked by the lab" : [...v].map((one) => options.find(([o]) => o === one)[1]).join(", ")),
 });
 export const chosen = (text) => (text === "none" ? [] : String(text).split("+"));
 
@@ -53,7 +62,7 @@ export const KINDS = {
   educational: ["Educational", "Watch an effect happen, change what causes it, and read how it is worked out."],
   games: ["Games and sandboxes", "Throw, trap, sculpt and catch a wavefunction."],
   research: ["Research", "Questions from the research literature that have no ready formula, worked out in real units. Each says which model it solves, what it was checked against and where it stops."],
-  utilities: ["Utilities", "Calculators for an experiment, and a check of your graphics card."],
+  utilities: ["Utilities", "Calculators for experiments and problems, and a check of your graphics card."],
 };
 
 /** Whether a time means the same from one setting to the next, so that a run can stay at it. A game's does not, where a hand decides what happens. */
@@ -78,6 +87,9 @@ export function define(demo) {
   }
   for (const [name, { group }] of Object.entries(demo.params)) {
     if (group && !demo.groups?.some(([id]) => id === group)) throw new TypeError(`lab ${demo.name}: ${name} is in a group called ${group}, which is not one of its groups`);
+  }
+  for (const [words, settings] of demo.calculation ?? []) {
+    for (const [name, value] of Object.entries(settings)) if (settleOne(demo, name, value) !== value) throw new TypeError(`lab ${demo.name}: its calculation "${words}" cannot set ${name} to ${value}`);
   }
   const { sound, notes = [] } = demo;
   if (sound?.hear && (!sound.says || demo.params.sound)) {
@@ -105,6 +117,11 @@ function settleOne(demo, name, given) {
     const strange = all.find((o) => !p.options.some(([v]) => v === o));
     if (strange) throw wrong(`can be any of ${p.options.map(([o]) => o).join(", ")} with + between them, or none, not "${given}"`);
     return p.options.map(([o]) => o).filter((o) => all.includes(o)).join("+") || "none";
+  }
+  if (p.kind === "letters") {
+    const all = String(given);
+    if (all === "auto" || (all && all.length < 13 && [...all].every((one) => p.options.some(([o]) => o === one)))) return all;
+    throw wrong(`can be auto, or a letter for each in turn out of ${p.options.map(([o]) => o).join(", ")}, not "${given}"`);
   }
   const found = p.options.find(([o]) => String(o) === String(given));
   if (found) return found[0];

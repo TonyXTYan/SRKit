@@ -133,9 +133,11 @@ class Element {
 class Context {
   constructor(canvas) {
     Object.assign(this, { canvas, rects: 0, images: [], put: null, words: [] });
-    for (const f of ["setTransform", "transform", "save", "restore", "beginPath", "closePath", "moveTo", "lineTo", "arc", "fill", "stroke", "clearRect", "rect", "clip", "ellipse", "translate", "rotate", "setLineDash", "strokeRect"]) this[f] = () => {};
+    for (const f of ["transform", "save", "restore", "beginPath", "closePath", "moveTo", "lineTo", "arc", "fill", "stroke", "clearRect", "rect", "clip", "ellipse", "translate", "rotate", "scale", "quadraticCurveTo", "bezierCurveTo", "setLineDash", "strokeRect"]) this[f] = () => {};
     for (const f of ["createLinearGradient", "createRadialGradient"]) this[f] = () => ({ addColorStop() {} });
   }
+  setTransform(...how) { this.how = how; }
+  getTransform() { return Object.fromEntries([..."abcdef"].map((k, i) => [k, (this.how ?? [1, 0, 0, 1, 0, 0])[i]])); }
   fillRect() { this.rects++; }
   strokeRect() {}
   fillText(text) { this.words.push(text); }
@@ -178,6 +180,10 @@ set("document", {
   querySelectorAll: (s) => top.querySelectorAll(s),
   querySelector: (s) => top.querySelector(s),
   get body() { return top.querySelector("body"); },
+  addEventListener(type, f, { signal } = {}) {
+    (heard[type] ??= []).push(f);
+    signal?.addEventListener("abort", () => heard[type].splice(heard[type].indexOf(f), 1));
+  },
 });
 set("devicePixelRatio", 1);
 set("matchMedia", (query) => ({ matches: query.includes("reduced-motion") && process.env.QMKIT_STILL === "1" }));

@@ -247,20 +247,28 @@ export class Surface {
         corners[q++] = j / my;
       }
     }
-    const index = new Uint32Array(6 * mx * my);
-    for (let i = 0, q = 0; i < mx; i++) {
-      for (let j = 0; j < my; j++) {
-        const a = i * (my + 1) + j;
-        const b = a + my + 1;
-        index.set([a, b, a + 1, a + 1, b, b + 1], q);
-        q += 6;
-      }
-    }
     this.corners = buffer(gl, corners);
-    this.index = buffer(gl, index, gl.ELEMENT_ARRAY_BUFFER);
-    this.count = index.length;
+    this.meshes = {}; // by how many of the corners are left out: see #mesh
+    this.mesh = mesh;
     this.solids = [];
     this.dots = { buffer: gl.createBuffer(), count: 0, room: 0, gathered: new Gathered() };
+  }
+  /** The triangles between every corner, or between every other one with a `stride` of 2, which are a quarter as many. */
+  #mesh(stride) {
+    return (this.meshes[stride] ??= (() => {
+      const { gl, mesh: [mx, my] } = this;
+      const index = new Uint32Array(6 * Math.ceil(mx / stride) * Math.ceil(my / stride));
+      let q = 0;
+      for (let i = 0; i < mx; i += stride) {
+        for (let j = 0; j < my; j += stride) {
+          const [a, b] = [i, Math.min(i + stride, mx)].map((k) => k * (my + 1));
+          const up = Math.min(j + stride, my);
+          index.set([a + j, b + j, a + up, a + up, b + j, b + up], q);
+          q += 6;
+        }
+      }
+      return { index: buffer(gl, index, gl.ELEMENT_ARRAY_BUFFER), count: index.length };
+    })());
   }
   setField(grid, data) {
     this.grid = grid;
@@ -331,7 +339,7 @@ export class Surface {
     gl.uniform1i(solid.at("round_"), round);
     gl.drawArrays(mode, 0, count);
   }
-  draw({ width, height, view, relief, gain = 2.2, dotSize = 3, hue = 0, look = themes.dark.look }) {
+  draw({ width, height, view, relief, gain = 2.2, dotSize = 3, hue = 0, look = themes.dark.look, coarse = false }) {
     const { gl, grid, surface, solid } = this;
     gl.viewport(0, 0, width, height);
     gl.clearColor(...look.back, 1);
@@ -360,8 +368,9 @@ export class Surface {
     gl.uniform3f(surface.at("on"), look.light ? 1 : 0, look.strength, look.shadow);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.corners);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.index);
-    gl.drawElements(gl.TRIANGLES, this.count, gl.UNSIGNED_INT, 0);
+    const { index, count } = this.#mesh(coarse ? 2 : 1);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, index);
+    gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0);
 
     // Glass and light on top: tested against the surface, but not hiding one another.
     gl.useProgram(solid.p);

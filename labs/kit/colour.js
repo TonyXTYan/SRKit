@@ -43,3 +43,6 @@ export function css(linear, gain = 1) {
   };
   return `rgb(${f(linear[0])} ${f(linear[1])} ${f(linear[2])})`;
 }
+
+/** For the notes of a lab that draws a wave this way. */
+export const COLOUR = ["Colour", "Colour is the phase of ψ, and brightness its size. The colours run once round the wheel as the phase turns by 2π, so stripes that lie closer together mean a shorter wavelength."];

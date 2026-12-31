@@ -83,6 +83,25 @@ dd { text-align: right; }
 .qmkit-buttons button { font: inherit; font-size: 15px; background: var(--veil); border: 1px solid var(--edge); }
 button { font: inherit; font-size: 15px; color: var(--ink); background: var(--veil); border: 1px solid var(--edge); border-radius: var(--corner); min-height: 44px; padding: 0 16px; cursor: pointer; }
 .qmkit-buttons .qmkit-sound { padding: 0; }
+.qmkit-buttons.qmkit-line { flex-wrap: nowrap; }
+@media (max-width: 560px) {
+  .qmkit-buttons.qmkit-line { gap: 3px; }
+  .qmkit-buttons.qmkit-line button:not(.qmkit-sound) { padding: 0 3px; font-size: 13px; }
+}
+@media (max-width: 410px) {
+  .qmkit-buttons.qmkit-line { left: 10px; right: 10px; }
+  .qmkit-buttons.qmkit-line button:not(.qmkit-sound) { padding: 0 2px; font-size: 12px; }
+}
+/* Two rows of buttons that belong together: what a lab has on its shelves, and what is on the open one. */
+.qmkit-shelves { gap: 6px 28px; }
+.qmkit-shelves .qmkit-inner button { background: none; border-color: transparent; border-bottom-color: var(--edge); border-radius: 0; color: var(--soft); }
+.qmkit-shelves .qmkit-inner button[aria-pressed="true"] { background: none; color: var(--ink); border-color: transparent; border-bottom: 3px solid var(--ink); padding-top: 2px; }
+.qmkit-shelves .qmkit-inner button:hover { color: var(--ink); border-color: transparent; border-bottom-color: var(--strong); }
+@media (max-width: 560px) {
+  .qmkit-shelves { gap: 0; }
+  .qmkit-shelf { gap: 6px; width: 100%; }
+  .qmkit-shelf button { flex: 1 1 0; min-height: 40px; padding: 0 6px; }
+}
 .qmkit-hint { right: var(--gutter); }
 button:disabled { opacity: 0.4; cursor: default; }
 button:hover, .qmkit-buttons button:hover { border-color: var(--strong); }
@@ -134,21 +153,24 @@ button[aria-pressed="true"], .qmkit-buttons button[aria-pressed="true"], .qmkit-
 .alone { min-height: 100vh; }
 .alone .beside { padding: 16px 20px 28px; }
 
-/* A demo with many settings has them in groups, one at a time. On a wide window those that do not fit scroll by themselves, so that the figures stay. */
-.groups { display: flex; gap: 2px; border-bottom: 1px solid var(--line); }
-.groups button { flex: 1 1 auto; min-height: 38px; padding: 0 6px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--soft); }
+/* A demo with many settings has them in groups, one at a time. On a wide window those that do not fit scroll by themselves, so that the figures stay. If that leaves too little of them, the panel gets longer and goes with the page. */
+.groups { display: flex; flex-wrap: wrap; gap: 1px 0; padding-bottom: 1px; }
+.groups button { flex: 1 1 auto; min-height: 38px; padding: 0 6px; font-size: 14px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--soft); box-shadow: 0 1px var(--line); }
+/* Too narrow for one row, four tabs or six stand in two rows of as many. The product is far below 0 while there is room, and far above the share else. */
+.groups:has(> :nth-child(4):last-child) button { min-width: clamp(0px, (290px - 100%) * 999, 50%); }
+.groups:has(> :nth-child(6):last-child) button { min-width: clamp(0px, (350px - 100%) * 999, 33.33%); }
 .groups button[aria-selected="true"] { color: var(--ink); border-color: var(--ink); }
 .groups button:hover { color: var(--ink); }
 .groups button:focus-visible { outline-offset: -3px; }
 .group { display: grid; gap: 9px; align-content: start; padding: 4px 6px 8px 0; scrollbar-width: thin; }
 .group[hidden] { display: none; }
-.group .pick { display: grid; justify-content: stretch; gap: 4px; margin: 0; font-size: 14px; color: var(--soft); }
-.group .pick[hidden] { display: none; }
+.controls .pick { display: grid; justify-content: stretch; gap: 4px; margin: 0; font-size: 14px; color: var(--soft); }
+.controls .pick[hidden] { display: none; }
 select { width: 100%; min-height: 38px; padding: 0 10px; font: inherit; font-size: 15px; color: var(--ink); background: var(--well); border: 1px solid var(--edge); border-radius: var(--corner); }
 @media (min-width: 1000px) {
-  .split:not(.apart) .grouped { display: flex; flex-direction: column; gap: 10px; align-items: stretch; height: max(520px, calc(100svh - var(--head) - 14px)); }
-  .split:not(.apart) .grouped .controls { display: flex; flex-direction: column; flex: 1 1 0; min-height: 200px; }
-  .split:not(.apart) .grouped .group { flex: 1 1 0; min-height: 0; overflow-y: auto; }
+  .split:not(.apart) .grouped { display: flex; flex-direction: column; gap: 10px; align-items: stretch; min-height: max(520px, calc(100svh - var(--head) - 14px)); }
+  .split:not(.apart) .grouped .controls { display: flex; flex-direction: column; flex: 1 0 auto; }
+  .split:not(.apart) .grouped .group { flex: 1 1 0; min-height: 96px; overflow-y: auto; }
 }
 
 /* Settings a little closer together than elsewhere, so that more of them show at once. */
@@ -175,6 +197,33 @@ select { width: 100%; min-height: 38px; padding: 0 10px; font: inherit; font-siz
   .column .buttons button, .groups button, select { min-height: 44px; }
   select { font-size: 16px; }
 }
+/* Controls of a demo's own for a list of things, each with a few properties: the forces and particles of a universe. */
+.bench { display: grid; gap: 18px; }
+.bench h3 { margin: 0 0 8px; }
+.bench .rows { display: grid; gap: 8px; }
+.bench .line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 8px; font-size: 14px; color: var(--soft); }
+.bench .rows .line { margin-top: 0; flex-wrap: nowrap; }
+.bench .name { flex: 1 1 0; min-width: 0; color: var(--ink); }
+.bench select { width: auto; flex: 0 1 auto; min-width: 0; min-height: 36px; }
+.bench button { min-height: 36px; padding: 0 12px; font-size: 14px; }
+.bench .out-of, .bench .exact button { flex: none; width: 36px; padding: 0; }
+.bench .fixed { padding: 0 10px; color: var(--ink); }
+.bench .force { display: grid; gap: 4px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.bench .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.bench .chips button { min-width: 44px; font-family: var(--serif); font-size: 16px; }
+.bench .editor { margin-top: 10px; }
+.bench .exact input { width: 4.6em; height: 36px; padding: 0 6px; font: inherit; text-align: center; color: var(--ink); background: var(--well); border: 1px solid var(--edge); border-radius: var(--corner); }
+.bench .exact output { min-width: 2.2em; text-align: center; color: var(--ink); }
+.bench[hidden], .bench [hidden] { display: none; }
+.bench .sheet { display: grid; gap: 20px; padding-bottom: 16px; }
+.bench .sideways { overflow-x: auto; }
+.bench .readings { font-size: 13px; }
+.bench .readings td, .bench .readings thead th { padding-right: 10px; text-align: left; overflow-wrap: normal; white-space: nowrap; }
+@media (pointer: coarse) {
+  .bench button, .bench select, .bench .exact input { min-height: 44px; }
+  .bench .out-of, .bench .exact button { width: 44px; }
+  .bench .exact input { font-size: 16px; }
+}
 .panel { padding: 24px var(--gutter) 0; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 0.9fr); gap: 28px clamp(28px, 4vw, 64px); max-width: 1500px; margin: 0 auto; align-items: start; }
 
 .controls { display: grid; gap: 10px; }
@@ -186,6 +235,22 @@ select { width: 100%; min-height: 38px; padding: 0 10px; font: inherit; font-siz
 .choice label:hover span { border-color: var(--soft); }
 .choice input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .choice input:focus-visible + span { outline: 2px solid var(--strong); outline-offset: 3px; }
+/* A choice shown by small pictures, each with its words under it, and one with a row of its own for each of several things. */
+.choice.looks { display: grid; grid-template-columns: repeat(auto-fit, minmax(50px, 1fr)); }
+.choice.looks span { display: flex; flex-direction: column; align-items: center; justify-content: start; gap: 3px; height: 100%; padding: 6px 1px 5px; font-size: 11px; letter-spacing: -0.01em; line-height: 1.2; white-space: normal; text-align: center; }
+.looks canvas { width: 56px; max-width: 100%; aspect-ratio: 56 / 34; }
+.looks i { font-style: normal; color: var(--soft); }
+.choice.looks input:checked + span { background: none; color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.looks input:checked + span i { color: var(--ink); }
+.choice.each legend { display: flex; align-items: center; justify-content: space-between; width: 100%; }
+.choice.each legend span { display: inline; min-height: 0; padding: 0; border: 0; font-size: inherit; }
+.choice.each legend button { min-height: 28px; padding: 0 10px; font-size: 13px; }
+.each-of { flex: 1 1 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: 6px 14px; }
+.each-of > div { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
+.each-of b { flex: 1 1 auto; font-weight: 400; font-size: 14px; white-space: nowrap; }
+.each-of label { flex: 0 0 auto; }
+.choice.each .each-of span { min-height: 32px; min-width: 28px; padding: 2px 3px; font-size: 14px; }
+@media (pointer: coarse) { .choice.each .each-of span { min-height: 42px; min-width: 40px; } }
 .slide { display: grid; grid-template-columns: minmax(0, 1fr) auto; font-size: 15px; color: var(--soft); }
 .slide output { color: var(--ink); font-variant-numeric: tabular-nums; }
 .slide input { grid-column: 1 / -1; width: 100%; height: 32px; margin: 0; background: none; -webkit-appearance: none; appearance: none; cursor: pointer; }
@@ -237,6 +302,7 @@ progress { width: 100%; height: 6px; margin-top: 14px; accent-color: var(--ink);
 .saving a { font-size: 15px; }
 .inside [hidden] { display: none; }
 
+.numbers { font-variant-numeric: tabular-nums; } /* a figure that changes takes the room it had */
 .figure { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
 .figure b { font-size: 2.9rem; font-variant-numeric: tabular-nums lining-nums; }
 .figure > span { color: var(--soft); }
@@ -279,7 +345,7 @@ dd { margin: 0; font-variant-numeric: tabular-nums; }
 .embed .stage { flex: 1 1 0; height: auto; min-height: 120px; }
 .embed .qmkit-caption { padding: 0 var(--gutter); max-width: none; font-size: 14px; }
 .embed .buttons.inline { padding: 0 var(--gutter) 4px; }
-.embed .controls { flex: 0 1 auto; max-height: 50%; overflow-y: auto; padding: 12px var(--gutter); grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px 28px; }
+.embed .controls { flex: 0 1 auto; max-height: 50%; overflow-y: auto; padding: 12px var(--gutter); grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px 28px; align-items: start; }
 .embed .more { flex: 0 1 auto; max-height: 50%; overflow-y: auto; padding: 0 var(--gutter); }
 .embed .inside .controls { max-height: none; padding: 0; overflow: visible; }
 .embed footer { padding: 4px var(--gutter) 6px; font-size: 13px; line-height: 1.4; }

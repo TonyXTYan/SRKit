@@ -7,6 +7,8 @@ throughout: times in years go with light-years, seconds with light-seconds.
 **Colour** is the Doppler factor D, by which the pitch of light has gone up on its way: blue above 1, red below, grey at 1. It goes by the
 logarithm of D, so twice and half are equally strong. It is a scale and not what an eye would see. White and grey are what is measured.
 
+The menu behind the circle has **Graphics**: how finely every lab is drawn, on automatic by how fast this computer is. It changes only the drawing. [QMKit's guide](https://github.com/TonyXTYan/QMKit/blob/main/docs/demos.md#how-finely-it-is-drawn) says how it finds its level.
+
 - [Twin paradox](#twins)
 - [A die at nearly the speed of light](#flyby)
 - [The pole in the barn](#barn)

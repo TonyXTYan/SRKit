@@ -69,8 +69,8 @@ export function saving(view, parent) {
     let doing = null; // what is being made, whatever is picked meanwhile
 
     const size = () => {
-      const { canvas } = view.main;
-      if (given.size === "here") return { ...within(canvas.width, canvas.height), points: canvas.clientWidth };
+      const { canvas, usual } = view.main;
+      if (given.size === "here") return { ...within(...usual), points: canvas.clientWidth };
       const [width, height] = given.size.split("x").map(Number);
       return { width, height };
     };

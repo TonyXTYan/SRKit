@@ -28,7 +28,7 @@ export class Run {
   #sim;
   #frame = null;
   #past = [];
-  ready = null;
+  #ready = null;
   constructor(demo, given = {}, { seed = null, on = JS, grid = "usual" } = {}) {
     Object.assign(this, { demo, seed, on, grid });
     this.params = settle(demo, given);
@@ -39,7 +39,7 @@ export class Run {
     this.sample = this.seed ?? Math.floor(Math.random() * 2 ** 32);
     this.close();
     this.#sim = this.#do(() => this.demo.simulate(this.#own, { random: randomFrom(this.sample), gpu: this.on.device, rows: this.on.rows, by: this.on.id }));
-    this.ready = this.#sim.ready ?? null;
+    this.#ready = this.#sim.ready ?? null;
     this.#frame = null;
     this.#past = [{ params: this.params }];
   }
@@ -84,6 +84,13 @@ export class Run {
   }
   get t() {
     return this.#sim.t;
+  }
+  /**
+   * A promise of all that was asked for so far, or null where there is nothing to wait for. A simulation that goes anywhere at once, and works on a card, begins
+   * on what its next frame needs when it is asked for `pending`.
+   */
+  get ready() {
+    return this.#do(() => this.#sim.pending) ?? this.#ready;
   }
   /** What does the work if it is not what was picked, `{ backend, why }`: a simulation can have settings that a graphics card is no good for. */
   get instead() {
@@ -130,7 +137,7 @@ export class Run {
   advance(by) {
     const to = Math.min(this.t + by, this.end);
     if (to > this.t) {
-      this.ready = this.#do(() => this.#sim.advance(to - this.t)) ?? this.ready;
+      this.#ready = this.#do(() => this.#sim.advance(to - this.t)) ?? this.#ready;
       this.#frame = null;
     }
   }
@@ -199,6 +206,7 @@ export function engine(find, send) {
   let run = null;
   let fixed = false;
   let best = null; // the backend that a trial has found, for a demo without a card
+  let idle = false; // whether a trial found that these settings leave Rust nothing to do
   let fitted = null; // the grid that the card is good for
   let taken = []; // milliseconds for each of the last frames
   let start = 0; // and for the start
@@ -213,7 +221,7 @@ export function engine(find, send) {
   function* chosen(demo, { backend: wish = "js" }) {
     if (wish !== "auto") return yield* had(demo, wish);
     if (fixed) return JS;
-    if (demo.backends.includes("webgpu")) {
+    if (demo.backends.includes("webgpu") && !demo.easy) {
       const card = yield* had(demo, "webgpu");
       if (card.id === "webgpu" && !card.soft) return card;
     }
@@ -269,12 +277,15 @@ export function engine(find, send) {
         void it.frame;
       }
       const took = now() - t;
+      idle = Boolean(it.instead);
       it.close();
       return took;
     };
     const js = time(JS);
     try {
-      if (Math.min(time(rust), time(rust)) > 0.8 * js) return;
+      const [one, two] = [time(rust), time(rust)];
+      if (idle) best = null; // other settings may give it some
+      if (idle || Math.min(one, two) > 0.8 * js) return;
     } catch (e) { // it is only a trial: JavaScript goes on as it was
       broken.set("rust", e.message);
       return;
@@ -334,14 +345,14 @@ export function engine(find, send) {
       fresh ||= run.t === 0;
       yield* fit();
     }
-    if (fresh) [touched, taken] = [false, []];
+    if (fresh) [touched, taken, idle] = [false, [], false];
     if (acts.length) touched = true;
     for (const [name, ...rest] of acts) run.act(name, ...rest);
     if (seek !== undefined) run.seek(seek);
     if (step) run.step(step);
     if (advance) {
       const own = run.params.backend === "auto" && !fixed;
-      if (own && best === null && run.on.id === "js" && (start > SLOW.start || (taken.length > 9 && median(taken) > SLOW.frame))) yield* race();
+      if (own && best === null && !idle && run.on.id === "js" && (start > SLOW.start || (taken.length > 9 && median(taken) > SLOW.frame))) yield* race();
       const t = now();
       run.advance(advance);
       yield run.ready;
