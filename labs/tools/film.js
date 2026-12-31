@@ -12,7 +12,7 @@
     const less = matchMedia("(prefers-reduced-motion: reduce)");
     film.controls = false; // they are for a page without scripts
     let wanted = !less.matches, seen = false, over = false;
-    let frame = null, scene = null, recorded = less.matches, watch = 0, waiting = 0;
+    let frame = null, scene = null, recorded = less.matches, watch = 0, waiting = 0, arriving = false;
     const at = () => (scene ? scene.time : film.currentTime);
     const show = () => { button.textContent = wanted ? "Pause" : over ? "Play again" : "Play"; };
     const rest = () => { wanted = false; over = true; follow(); };
@@ -24,9 +24,12 @@
       recorded = true; scene = null;
       frame?.remove(); frame = null;
       film.removeAttribute("aria-hidden");
-      const go = () => { film.currentTime = Math.min(time, film.duration || time); };
-      if (time > 0) { if (film.readyState > 0) go(); else film.addEventListener("loadedmetadata", go, { once: true }); film.preload = "auto"; }
-      follow();
+      const go = () => { arriving = false; if (time > 0) film.currentTime = Math.min(time, film.duration || time); follow(); };
+      if (time === 0 || film.readyState > 0) { go(); return; }
+      arriving = true; // it plays only once it can start at that moment
+      film.addEventListener("loadedmetadata", go, { once: true });
+      film.preload = "auto";
+      film.load();
     }
     /** Two slow stretches of two seconds in a row, on screen and playing, and the scene gives way. In the orbit it stays, since the recording has none. */
     function measure() {
@@ -61,7 +64,7 @@
     function follow() {
       const go = wanted && seen && !document.hidden;
       if (recorded) {
-        if (go) film.play().catch((e) => { if (e.name === "NotAllowedError") { wanted = false; show(); } });
+        if (go && !arriving) film.play().catch((e) => { if (e.name === "NotAllowedError") { wanted = false; show(); } });
         else film.pause();
       } else if (scene) {
         if (go && !scene.playing) scene.play();
