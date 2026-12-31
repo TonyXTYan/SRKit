@@ -51,7 +51,7 @@
 .labbar + .own { flex: 1 1 auto; flex-wrap: wrap; padding: 0 calc(var(--gutter) - 10px); border-bottom: 1px solid var(--line); }
 .labbar :focus-visible, .own :focus-visible, .find :focus-visible { outline-offset: -3px; }
 /* Where to read more, under a lab. */
-.read-more { max-width: 1500px; margin: 0 auto; padding: 24px var(--gutter) 4px; font-size: 16px; }
+.read-more { max-width: 1500px; margin: 0 auto; padding: 24px var(--gutter); font-size: 16px; }
 .read-more dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 28px; margin: 0; }
 .read-more dt { color: var(--soft); }
 .read-more dd { margin: 0; max-width: 78ch; text-align: left; }

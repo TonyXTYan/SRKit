@@ -70,14 +70,22 @@ const PAGE = "M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"; // a page: a book is wha
 /** The way to the documentation, in the bar of a lab: `docs` is `{ to, words, near }`, the part about this lab, or with `near` the closest one. What Lean has proved is under the lab. */
 export const reads = ({ docs } = {}) => (docs
   ? `<a class="read" href="${docs.to}" title="${safe(`Documentation${docs.near ? ", the closest part" : ""}: ${docs.words}`)}">${icon(PAGE)}<span>Documentation</span></a>` : "");
+/** How to cite a lab, as one line to copy: who made it, its title, its kit, and the commit that the page was built from, which says everything about the page. `made` is what version()
+ *  in dates.mjs gives, and without it there is no line. */
+export const cited = (kit, title, made) => {
+  if (!made) return "";
+  const { code } = kits.find((it) => it.name === kit), day = new Date(made.date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Australia/Sydney" });
+  return `${safe(made.by)}, “${safe(title)}”, ${safe(kit)}, version ${made.commit.slice(0, 7)} of ${day}, <a href="${code}/tree/${made.commit}">${code.replace("https://", "")}</a>`;
+};
 const way = ([to, words]) => `<a href="${to}">${safe(words)}</a>`;
 /** What there is to read, in words, on every lab's page under the lab. `lean` is what proved() gives, and a lab that has no theorem says nothing of Lean. `docs.all` leads to all of the
- *  kit's documentation and `proofs` to all that is proved for it, and `links` are the kit's own, each `[address, words]`. */
-export const readMore = ({ docs, lean = [], proofs, links = [] } = {}) => `<section class="read-more" aria-label="Read more">
+ *  kit's documentation and `proofs` to all that is proved for it, `links` are the kit's own, each `[address, words]`, and `cite` is what cited() gives. */
+export const readMore = ({ docs, lean = [], proofs, links = [], cite = "" } = {}) => `<section class="read-more" aria-label="Read more">
 <dl>
 ${docs ? `<dt>Documentation</dt><dd><a href="${docs.to}">${safe(docs.words)}</a>${docs.near ? " is the closest part. None is about this lab alone." : ""}${docs.all ? `<br>\n${way(docs.all)}` : ""}</dd>` : ""}
 ${lean.length ? `<dt>Supported by Lean</dt><dd>${[...lean.map(({ to, words }) => [to, words[0].toUpperCase() + words.slice(1)]), ...(proofs ? [proofs] : [])].map(way).join("<br>\n")}<br>\n<small>Lean proves the formulas, in exact arithmetic. Tests check that the program follows them.</small></dd>` : ""}
 ${links.length ? `<dt>Use it</dt><dd>${links.map(way).join("<br>\n")}</dd>` : ""}
+${cite && `<dt>Cite</dt><dd>${cite}</dd>`}
 </dl>
 </section>`;
 

@@ -14,9 +14,9 @@ import { html, plain } from "../kit/tex.js";
 import { ahead } from "./ahead.mjs";
 import { fresh } from "./fresh.mjs";
 import { asked, fonts, sheet } from "./look.mjs";
-import { abstract, bar, barScript, checks, css as shared, dress, dressed, finder, foot, intro, list, listScript, look, proved, readMore, related } from "./pages/parts.mjs";
+import { abstract, bar, barScript, checks, cited, css as shared, dress, dressed, finder, foot, intro, list, listScript, look, proved, readMore, related } from "./pages/parts.mjs";
 import { take } from "./pages/assets.mjs";
-import { changes } from "./pages/dates.mjs";
+import { changes, version } from "./pages/dates.mjs";
 import { proofs } from "./proofs.mjs";
 
 const labs = fileURLToPath(new URL("..", import.meta.url));
@@ -36,6 +36,7 @@ export const reading = (demo) => ({
   proofs: ["https://github.com/TonyXTYan/SRKit/blob/main/lean/README.md", "What is proved for SRKit, and how it is used"],
   lean: proved(new URL("../../lean/SRKitChecks/", import.meta.url), "https://github.com/TonyXTYan/SRKit/blob/main/lean/SRKitChecks/", proofs[demo.name]),
   links: [["../../docs/labs.html#use-one", "Put this lab in your own page or slides"]],
+  cite: cited("SRKit", demo.title, version(join(labs, ".."))),
 });
 
 /** The page of one lab. Everything but its picture and panel is here already, so main.js only has to start it. */
