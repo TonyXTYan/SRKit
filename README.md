@@ -10,7 +10,7 @@ A source branch pins one commit in `assets-only.lock`. Pages copies the files in
 - [Small film](media/intro-960.mp4) and [poster](media/intro-960.webp) for the front page, 960 × 540, made from the film with ffmpeg (libx264, CRF 30).
 - [Explore](media/intro.html) uses the adjacent `intro.mp4` and switches to a live TeXCast scene on pause. [Transcript and credits](media/transcript.html).
 - [Offline film and sandbox](downloads/SRKit-Watch.html), [live sandbox](downloads/SRKit-Gravity.html) and [native deck](downloads/SRKit-Native.html). Download an HTML file and open it in a browser. These standalone copies stay outside the Pages build.
-- [TeXCast source and checks](https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/66178011f20e7c97fcd1f61cf4f0e8ea59fb18f6/intro), [catalogue terms](https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/66178011f20e7c97fcd1f61cf4f0e8ea59fb18f6/intro/GALAXY.md), [software licences](media/licences.txt) and [SHA-256 checksums](SHA256SUMS).
+- [TeXCast source and checks](https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/c8fb392f03d0dfbb61c6f610942a9819a7a314a3/intro), [catalogue terms](https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/c8fb392f03d0dfbb61c6f610942a9819a7a314a3/intro/GALAXY.md), [software licences](media/licences.txt) and [SHA-256 checksums](SHA256SUMS).
 
 Every scene draws one map of the Milky Way: measured stars where Earth can see them, and a model of the Galaxy for the rest. The version before, with two lists of stars, is at [`01a5aa6`](https://github.com/TonyXTYan/SRKit/tree/01a5aa61fc151bfd5f065ad512555eda312b5fbf/media).
 

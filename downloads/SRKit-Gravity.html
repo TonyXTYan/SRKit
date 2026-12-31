@@ -1816,12 +1816,15 @@ const shading=Float32Array.from({length:sw*sh},(_,j)=>{
  const x=(j%sw+.5)*div,y=(floor(j/sw)+.5)*div;
  return (1-.72*mask(x,y,990,567,210,60)-.66*mask(x,y,543,215,175,63))*(1-.62*mask(x,y,614,560,207,70));
 });
+// The glow is turned down against the stars, so that points carry the picture. A choice
+// of style: at 1 the frame holds all the light.
+const GLOW=.1;
 // Surface brightness seen by the camera, times the solid angle of one pixel.
-function surface({state,cam,optics:o,top,bottom}){
+function surface({state,cam,optics:o}){
  const g=o.probe,map=glow(g?Target[0]:state.x,g?0:state.phi),invert=g?inverse(o.r):null;
  const {lens,wide,R,U,V}=cam,ep=exp(state.phi),em=1/ep,K=wide/2,J=1-K,zoom=g?o.f:lens;
  const cx=g?o.cx:cam.cx,cy=g?o.cy:cam.cy;
- for(let j=floor(top/div);j<Math.ceil(bottom/div);j++){
+ for(let j=0;j<sh;j++){
   const b=((j+.5)*div-cy)/zoom;
   for(let i=0;i<sw;i++){
    const a=((i+.5)*div-cx)/zoom,rr=a*a+b*b,k=3*(j*sw+i);
@@ -1843,7 +1846,7 @@ function surface({state,cam,optics:o,top,bottom}){
     const plus=em*(1+x),minus=ep*(x>.9?(y*y+d*d)/(1+x):1-x),m=1/(plus+minus),D=2*m;
     X=(plus-minus)*m;Y=2*y*m;Z=2*d*m;size=p*p*p/(J+K*z)*D**4;
    }
-   const c=read(map,X,Y,Z),s=size/(zoom*zoom);
+   const c=read(map,X,Y,Z),s=GLOW*size/(zoom*zoom);
    // fourth roots, which stay smooth between samples where speed squeezes the sky
    small[k]=sqrt(sqrt(c[0]*s));small[k+1]=sqrt(sqrt(c[1]*s));small[k+2]=sqrt(sqrt(c[2]*s));
   }
@@ -1884,10 +1887,10 @@ function wholeSky(map){
  }
  whole={map,level:split(hist,.5)};return whole.level;
 }
-function expose({state,cam,optics:o,top,bottom}){
+function expose({state,cam,optics:o}){
  const lit=new Float64Array(1024),area=new Float64Array(1024);
- for(let j=floor(top/div);j<floor(bottom/div);j++)for(let i=0;i<sw;i++){
-  const v=small[3*(j*sw+i)+1]**4;
+ for(let j=0;j<sh;j++)for(let i=0;i<sw;i++){
+  const v=small[3*(j*sw+i)+1]**4/GLOW;
   if(v>0){const k=bin(v);lit[k]+=v;area[k]++}
  }
  const half=split(lit,.5),most=split(area,.03),zoom=o.probe?o.f:cam.lens;
@@ -1896,14 +1899,14 @@ function expose({state,cam,optics:o,top,bottom}){
 }
 const gold=[1,.8,.58],rear=[.51,.95,1];
 function points(view,gain,out){
- const {state,cam,optics:o,top,bottom}=view,g=o.probe;
+ const {state,cam,optics:o}=view,g=o.probe;
  const {stars,rays,flux}=field(g?Target[0]:state.x,g?0:state.phi),{n,data}=stars;
  const {cx,cy,lens,wide,R,U,V}=cam,pose=[0,0,0];
  function point(u,v,f,col,k){
-  if(!(u>-3&&v>top-3&&u<w+3&&v<bottom+3))return;
+  if(!(u>-3&&v>-3&&u<w+3&&v<h+3))return;
   const c=f*gain;if(c<.02)return;
   const r=c<30?1:c<3000?2:3,i0=floor(u),j0=floor(v);
-  for(let j=max(top,j0-r);j<=min(bottom-1,j0+r);j++)for(let i=max(0,i0-r);i<=min(w-1,i0+r);i++){
+  for(let j=max(0,j0-r);j<=min(h-1,j0+r);j++)for(let i=max(0,i0-r);i<=min(w-1,i0+r);i++){
    const a=i+.5-u,b=j+.5-v,q=f*.36*exp(-1.13*(a*a+b*b)),m=3*(j*w+i);
    light[m]+=q*col[k];light[m+1]+=q*col[k+1];light[m+2]+=q*col[k+2];
   }
@@ -1933,41 +1936,40 @@ function points(view,gain,out){
 // Nothing to do again where neither the camera nor the ship has moved. In the opening
 // they move by light-seconds, which no star shows: 1e-3 ly is 0.01 degrees at 4 ly.
 let done='';
-function render(views){
- const key=JSON.stringify(views.map(v=>[Math.round(v.state.x*1000),v.state.phi,v.cam,v.optics.probe?v.optics:0,v.top,v.bottom,v.amount]));
+function render(view){
+ const {state,cam,optics:o,amount,edge}=view,{blend}=o;
+ const key=JSON.stringify([Math.round(state.x*1000),state.phi,cam,o.probe?o:0,amount,edge]);
  if(key===done)return pixels;
  done=key;
  light.fill(0);small.fill(0);
  const seen={primary:0,secondary:0,rear:0};
- for(const v of views)surface(v);
- const gain=expose(views[0]);
- for(const v of views)points(v,gain,seen);
- for(const {top,bottom,amount,optics:{blend}} of views){
-  const lo=floor(top/div),hi=Math.ceil(bottom/div)-1,A=255*amount;
-  // The glow alone, at a quarter of the resolution. Pixels with a star are done in full.
-  for(let j=lo;j<=hi;j++)for(let i=0;i<sw;i++){
-   const k=3*(j*sw+i),d=tint(small[k]**4,small[k+1]**4,small[k+2]**4,gain);
-   for(let c=0;c<3;c++)toned[k+c]=d[c];
-  }
-  for(let j=top;j<bottom;j++){
-   const v=max(lo,min(hi,(j+.5)/div-.5)),y=v|0,b=v-y,y0=3*y*sw,y1=3*min(y+1,hi)*sw,n=3*sw-3;
-   const fade=A*(views.length>1?1:.3+.7*clamp(min((j-60)/150,(700-j)/150)));
-   for(let i=0;i<w;i++){
-    const u=max(0,min(sw-1,(i+.5)/div-.5)),x=u|0,a=u-x,x0=3*x,x1=min(x0+3,n),m=3*(j*w+i),o=4*(j*w+i);
-    const e=(1-a)*(1-b),f=a*(1-b),g=(1-a)*b,h=a*b,p=y0+x0,q=y0+x1,r=y1+x0,s=y1+x1;
-    const z=blend?fade*(1+blend*(shading[(j>>2)*sw+(i>>2)]-1)):fade;
-    if(light[m+1]===0){
-     pixels[o]=DARK[0]+z*(e*toned[p]+f*toned[q]+g*toned[r]+h*toned[s]);
-     pixels[o+1]=DARK[1]+z*(e*toned[p+1]+f*toned[q+1]+g*toned[r+1]+h*toned[s+1]);
-     pixels[o+2]=DARK[2]+z*(e*toned[p+2]+f*toned[q+2]+g*toned[r+2]+h*toned[s+2]);
-    }else{
-     const P=(e*small[p]+f*small[q]+g*small[r]+h*small[s])**2,Q=(e*small[p+1]+f*small[q+1]+g*small[r+1]+h*small[s+1])**2,
-      S=(e*small[p+2]+f*small[q+2]+g*small[r+2]+h*small[s+2])**2;
-     const d=tint(light[m]+P*P,light[m+1]+Q*Q,light[m+2]+S*S,gain);
-     pixels[o]=DARK[0]+z*d[0];pixels[o+1]=DARK[1]+z*d[1];pixels[o+2]=DARK[2]+z*d[2];
-    }
-    pixels[o+3]=255;
+ surface(view);
+ const gain=expose(view);
+ points(view,gain,seen);
+ const n=3*sw-3;
+ // The glow alone, at a quarter of the resolution. Pixels with a star are done in full.
+ for(let k=0;k<3*sw*sh;k+=3){
+  const d=tint(small[k]**4,small[k+1]**4,small[k+2]**4,gain);
+  for(let c=0;c<3;c++)toned[k+c]=d[c];
+ }
+ for(let j=0;j<h;j++){
+  const v=max(0,min(sh-1,(j+.5)/div-.5)),y=v|0,b=v-y,y0=3*y*sw,y1=3*min(y+1,sh-1)*sw;
+  const fade=255*amount*(1-.7*edge*(1-clamp(min((j-60)/150,(700-j)/150))));
+  for(let i=0;i<w;i++){
+   const u=max(0,min(sw-1,(i+.5)/div-.5)),x=u|0,a=u-x,x0=3*x,x1=min(x0+3,n),m=3*(j*w+i),q4=4*(j*w+i);
+   const e=(1-a)*(1-b),f=a*(1-b),g=(1-a)*b,h=a*b,p=y0+x0,q=y0+x1,r=y1+x0,s=y1+x1;
+   const z=blend?fade*(1+blend*(shading[(j>>2)*sw+(i>>2)]-1)):fade;
+   if(light[m+1]===0){
+    pixels[q4]=DARK[0]+z*(e*toned[p]+f*toned[q]+g*toned[r]+h*toned[s]);
+    pixels[q4+1]=DARK[1]+z*(e*toned[p+1]+f*toned[q+1]+g*toned[r+1]+h*toned[s+1]);
+    pixels[q4+2]=DARK[2]+z*(e*toned[p+2]+f*toned[q+2]+g*toned[r+2]+h*toned[s+2]);
+   }else{
+    const P=(e*small[p]+f*small[q]+g*small[r]+h*small[s])**2,Q=(e*small[p+1]+f*small[q+1]+g*small[r+1]+h*small[s+1])**2,
+     S=(e*small[p+2]+f*small[q+2]+g*small[r+2]+h*small[s+2])**2;
+    const d=tint(light[m]+P*P,light[m+1]+Q*Q,light[m+2]+S*S,gain);
+    pixels[q4]=DARK[0]+z*d[0];pixels[q4+1]=DARK[1]+z*d[1];pixels[q4+2]=DARK[2]+z*d[2];
    }
+   pixels[q4+3]=255;
   }
  }
  M.last=seen;return pixels;
@@ -2070,8 +2072,8 @@ function svg(params,box={width:160,height:90},paint=null){
     <linearGradient id="shade" x2="0%" y2="100%">
     <stop stop-color="#08090b"/><stop offset=".66" stop-color="#08090b" stop-opacity=".86"/><stop offset="1" stop-color="#08090b" stop-opacity="0"/></linearGradient>
     <linearGradient id="skin" x2="0%" y2="100%"><stop stop-color="#27607a"/><stop offset=".3" stop-color="#194259"/><stop offset="1" stop-color="#164055"/></linearGradient>
-    <radialGradient id="glow"><stop stop-color="#ffd367"/><stop offset="1" stop-color="#ffb547" stop-opacity="0"/></radialGradient>
-    <radialGradient id="sun"><stop stop-color="${shine}"/><stop offset=".29" stop-color="${hue}"/><stop offset=".32" stop-color="${hue}" stop-opacity=".6"/><stop offset="1" stop-color="${hue}" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glow"><stop stop-color="#ffd367" stop-opacity=".7"/><stop offset="1" stop-color="#ffb547" stop-opacity="0"/></radialGradient>
+    <radialGradient id="sun"><stop stop-color="${shine}"/><stop offset=".29" stop-color="${hue}"/><stop offset=".32" stop-color="${hue}" stop-opacity=".35"/><stop offset="1" stop-color="${hue}" stop-opacity="0"/></radialGradient>
   </defs>`);
   const enter=e(13.95,16.95),leave=e(26,30.6),inside=enter-leave;
   const orbit=.43*reveal+.57*e(13.45,16.65),away=e(26.95,30.6);
@@ -2107,14 +2109,13 @@ function svg(params,box={width:160,height:90},paint=null){
   const divider=360+365*e(10.75,12.35);
   const passingX=589,passingY=divider+104+230*scale,lowerFocus=3000;
   const passWorld=speed*Ck.source*gamma;
-  const lowerState={x:gamma*passWorld*tick/120/SRKit.units.YEAR,v:P.beta,phi:Math.atanh(P.beta)};
-  // Every pane shows the same map from its own ship, through the same exposure.
+  // One sky fills the frame, behind both panes of the opening too: the one that the camera
+  // sees, which stays with Blue. Violet's own view would be aberrated against it.
   let bg='<rect width="1280" height="720" fill="#08090b"/>';
   if(paint!==false){
-    const {ceil,min}=Math,cut=min(720,ceil(divider)),amount=.42+.58*e(10.9,14.6);
-    const views=[{state:F,cam:{cx:X,cy:Y,lens,wide,R:basis(1,0,0),U:basis(0,1,0),V:basis(0,0,1)},optics,top:0,bottom:cut,amount}];
-    if(cut<720)views.push({state:lowerState,cam:{cx:passingX,cy:passingY,lens:lowerFocus,wide:0,R:[1,0,0],U:[0,1,0],V:[0,0,1]},optics,top:cut,bottom:720,amount});
-    const data=paint?.cached?null:Milky.render(views);
+    const turned=e(10.9,14.6);
+    const view={state:F,cam:{cx:X,cy:Y,lens,wide,R:basis(1,0,0),U:basis(0,1,0),V:basis(0,0,1)},optics,amount:.42+.58*turned,edge:turned};
+    const data=paint?.cached?null:Milky.render(view);
     if(paint){paint(data);bg=''}
     else bg='<image width="1280" height="720" href="'+Milky.png()+'"/>';
   }
@@ -2122,7 +2123,7 @@ function svg(params,box={width:160,height:90},paint=null){
     const [sx,sy]=optics.probe?[optics.ax,optics.cy]:star;
     const spin=2*PI*((Ck.home-View.epoch-P.homeYears*year-F.remaining*year-3.85)/7.7703);
     group(()=>{
-      circle(sx,sy,32,'url(#sun)');
+      circle(sx,sy,30,'url(#sun)');
       circle(sx,sy,10,'#cbeefe',shine,1.8);
     },1-ease(optics.radius/12));
     if(optics.probe)put(Optical.surface(optics,spin));
@@ -2156,7 +2157,7 @@ function svg(params,box={width:160,height:90},paint=null){
     },beam);
     group(()=>{
 
-    circle(...pos,25*radiusScale,'url(#glow)');
+    circle(...pos,17*radiusScale,'url(#glow)');
     circle(...pos,7.1*radiusScale,A);
     circle(...pos,4.1*radiusScale,'#fffde1');
     },1-beam);
@@ -3218,7 +3219,7 @@ globalThis.TeXCast.component('srkit-intro',component);
   <p>Radius measures distance from the star’s centre. Azimuth turns the view around the star. The final camera places the star 55° off axis. GRKit traces Schwarzschild rays outside an opaque sphere with assumed mass 1.4 solar masses and radius 12 km. The colour of the poles, angular framing and point brightness are illustrative.</p>
   <p>Choose Direct to see primary images. Behind isolates secondary point images arriving from the front from sources more than 90° off the camera axis. The count includes all such images within the frame before brightness and label masking. Trace a rear ray sets up a 100 km example with a 112° azimuth. The two angles measure source and image directions relative to the camera axis. The quoted clearance is the closest radial coordinate minus 12 km.</p>
   <h3>Milky Way and credits</h3>
-  <p>Every scene draws one map of the Milky Way. Its measured part is 9,715 stars: those that Earth sees without a telescope and the nearest ones. Beyond them no list of single stars reaches this far, so the rest comes from a model of the Galaxy: discs, a bar and dust, with published star counts. A model star has a fixed place in space, and none stands in for a measured star. At each point of the flight the map shows about 28,000 of the brightest stars, and the light of all the fainter ones as a glow.</p>
+  <p>Every scene draws one map of the Milky Way. Its measured part is 9,715 stars: those that Earth sees without a telescope and the nearest ones. Beyond them no list of single stars reaches this far, so the rest comes from a model of the Galaxy: discs, a bar and dust, with published star counts. A model star has a fixed place in space, and none stands in for a measured star. At each point of the flight the map shows about 28,000 of the brightest stars, and the light of all the fainter ones as a glow, turned down to a tenth so that single stars stand out. In the opening one sky, seen from Blue, lies behind both ships.</p>
   <p>Close to Earth most of the bright stars are measured. At the destination they are all modelled. The map is drawn as a camera at 1.65 µm, in the near infrared, would record it, because dust hides most of the way in visible light. Colours stand for temperature, shifted by the Doppler factor. One exposure and one curve serve stars and glow alike. Positions are held fixed.</p>
   <p>Contains information from the SIMBAD database, operated at CDS, Strasbourg, France, which is made available under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>. See <a href="https://github.com/TonyXTYan/demo_SRKit_Navigator/blob/38ed45894b5bae9ac892215fe1f9cecbafc0c7e4/STAR-DATA.md">Relativistic Navigator</a> for the original selection and terms. We rotate catalogue distances and directions to the flight axes and omit names.</p>
   <p>The star followed in Star angles, and the check of the model's shape, use Mira variables from OGLE, University of Warsaw, <a href="https://doi.org/10.5281/zenodo.7472598">Iwanek et al. (2023), Table 1</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. See the <a href="https://github.com/TonyXTYan/GRKit/blob/72eb4771d8b1689bc2a89bcca076a0595140350f/crates/grkit-web/src/lens.rs">GRKit solver</a> for the light bending calculation.</p>
@@ -3592,6 +3593,6 @@ TeXCast (LPPL 1.3c)
 https://github.com/TonyXTYan/TeXCast/blob/b253f0e6ea4f94a457e3460a4bcb55aa1086287d/LICENSE
 
 Source, credits and catalogue terms
-https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/66178011f20e7c97fcd1f61cf4f0e8ea59fb18f6/intro
-https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/66178011f20e7c97fcd1f61cf4f0e8ea59fb18f6/intro/GALAXY.md
+https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/c8fb392f03d0dfbb61c6f610942a9819a7a314a3/intro
+https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/c8fb392f03d0dfbb61c6f610942a9819a7a314a3/intro/GALAXY.md
 -->
