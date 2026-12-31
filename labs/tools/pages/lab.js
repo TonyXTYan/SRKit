@@ -18,7 +18,11 @@
   const label = (button, words) => { button.title = words; button.setAttribute("aria-label", words); };
   const isBare = () => (bench ? document.documentElement.dataset.panel === "hidden" : section.classList.contains("bare"));
   // A lab with a place of its own for its link, `.share` in its panel, has the button for it here only while that is hidden.
-  const linked = () => (link.hidden = Boolean(document.querySelector(".share")) && !isBare());
+  const linked = () => {
+    const was = link.hidden;
+    link.hidden = Boolean(document.querySelector(".share")) && !isBare();
+    if (own && was !== link.hidden) fit(); // the bar has more or less room now
+  };
   const tell = () => {
     linked();
     side.setAttribute("aria-pressed", String(isBare()));
