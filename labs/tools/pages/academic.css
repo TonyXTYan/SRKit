@@ -8,6 +8,8 @@
 [data-kit][data-look="academic"][data-look], [data-look="academic"][data-look] [data-kit] { --accent: var(--ink); } /* ThermoKit's labs have the colour of heat under that name */
 :root[data-look="academic"][data-look] { --chosen: #d0d0d0; --button: #f4f4f4; --rule: #9a9a9a; --link: #0033bb; --seen: #61308f; }
 :root[data-look="academic"][data-look][data-theme="dark"] { --chosen: #5a5a5a; --button: #262626; --rule: #6a6a6a; --link: #8fb6f2; --seen: #c0a6e2; }
+:root[data-look="academic"][data-look][data-contrast="true"] { --chosen: #d0d0d0; --button: #f4f4f4; --rule: #6a6a6a; --link: #00268a; --seen: #4a1f73; }
+:root[data-look="academic"][data-look][data-theme="dark"][data-contrast="true"] { --chosen: #404040; --button: #262626; --rule: #9a9a9a; --link: #b5d0ff; --seen: #d9c6f5; }
 :root[data-look="academic"][data-look]:not([data-contrast="true"]) { --paper: #ffffff; --ink: #000000; --text: #000000; --strong: #000000; --soft: #444444; --line: #d8d8d8; --edge: #8a8a8a; --well: #ffffff; --panel: #ffffff; --code: #f2f2f2; }
 :root[data-look="academic"][data-look][data-theme="dark"]:not([data-contrast="true"]) { --paper: #000000; --ink: #dedede; --text: #dedede; --strong: #ffffff; --soft: #a8a8a8; --line: #333333; --edge: #757575; --well: #000000; --panel: #000000; --code: #242424; }
 [data-look="academic"][data-look] :is(body, .below, h1, h2, h3, button, input, select, textarea, .figure b, .slide b) { font-family: var(--prose); }
