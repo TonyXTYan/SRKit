@@ -81,9 +81,9 @@ export default define({
     pull: range("Pull of the engine", [0.5, 3, 0.1], 1, { text: (v) => `${v.toFixed(1)} g` }),
   },
   presets: {
-    "For ever at one g": { engine: "on", pull: 1 },
+    "For ever at one $g$": { engine: "on", pull: 1 },
     "Engine off after 1.8 years": { engine: "off", stop: 1.8, pull: 1 },
-    "At three g": { engine: "on", pull: 3 },
+    "At three $g$": { engine: "on", pull: 3 },
   },
   clock: { unit: "years aboard", pace: (p, run) => run.end / 12, rest: 2, step: 0.1 },
   still: (p) => (2.35 / (p.pull * SR.units.G_PER_YEAR)),
@@ -99,7 +99,7 @@ export default define({
   },
   words: [
     STORY,
-    "Light is always faster than the ship, and yet it needn't catch it. The ship has a head start, and gains speed so that the gap closes by less and less. With a pull of g the head start that is enough is c²/g, a bit under a light-year at one g.",
+    "Light is always faster than the ship, and yet it needn't catch it. The ship has a head start, and gains speed so that the gap closes by less and less. With a pull of $g$ the head start that is enough is $c^2/g$, a bit under a light-year at one $g$.",
     "It works one way only. Home goes on seeing the ship for as long as it likes, though redder all the time. And the horizon is there only for as long as the engine is to run.",
   ],
   tell: ({ tau, t, seen, D, V, edge, off, reach, watched, flashes }) => {
@@ -119,7 +119,7 @@ export default define({
       rows: [
         [off === null ? "Home will never look older than" : "Behind the ship while it pulls", off === null ? `${edge.toFixed(3)} years` : `a horizon ${edge.toFixed(2)} light-years back`],
         ["Aboard, and at home", `${tau.toFixed(2)} and ${t.toFixed(2)} years`],
-        ["Speed", `${V.toFixed(4)} c`],
+        ["Speed", `$${V.toFixed(4)}\\,c$`],
         ["Flashes that have come", String(got)],
         ["Sent, and never to come", String(never)],
         ["The ship, as home sees it", `${watched.toFixed(2)} years on`],
@@ -129,7 +129,7 @@ export default define({
   notes: [
     ["What is computed", "The ship is an SRKit worldline of constant pull, and coasting if the engine is turned off. Whether and when a flash gets to it is where the flash's light cone meets that line. SRKit says never for the ones past the horizon, and that is what is drawn."],
     ["No gravity in it", "There is nothing at the horizon, and home notices nothing as the ship's horizon goes by. It is a matter of what the ship is going to do. The horizon of a black hole looks much the same to somebody who hovers just outside it, and there it is a matter of the place."],
-    ["What is left out", "No engine could do this. One g for three years aboard needs about 21 times the ship's mass in fuel, even with light for exhaust."],
+    ["What is left out", "No engine could do this. One $g$ for three years aboard needs about 21 times the ship's mass in fuel, even with light for exhaust."],
   ],
 });
 

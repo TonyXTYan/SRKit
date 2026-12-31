@@ -96,13 +96,13 @@ export default define({
   backends: ["js"],
   params: {
     way: choice("The ship goes", [["square", "Four pushes"], ["circle", "Round a circle"]], "square"),
-    push: range("Each push is worth", [0.1, 1.5, 0.05], 1, { text: (v) => `${Math.tanh(v).toFixed(2)} c from rest`, when: (p) => p.way === "square" }),
-    speed: range("Speed on the circle", [0.1, 0.9, 0.01], 0.6, { text: (v) => `${v.toFixed(2)} c`, when: (p) => p.way === "circle" }),
+    push: range("Each push is worth", [0.1, 1.5, 0.05], 1, { text: (v) => `$${Math.tanh(v).toFixed(2)}\\,c$ from rest`, when: (p) => p.way === "square" }),
+    speed: range("Speed on the circle", [0.1, 0.9, 0.01], 0.6, { text: (v) => `$${v.toFixed(2)}\\,c$`, when: (p) => p.way === "circle" }),
   },
   presets: {
     "Four pushes": { way: "square", push: 1 },
     "Four small pushes": { way: "square", push: 0.2 },
-    "A gyroscope at 0.6 c": { way: "circle", speed: 0.6 },
+    "A gyroscope at $0.6\\,c$": { way: "circle", speed: 0.6 },
   },
   clock: { unit: "quarters of the way", pace: () => 0.42, rest: 2, step: 0.25 },
   still: 3.4,
@@ -123,23 +123,23 @@ export default define({
     return {
       story: way === "square"
         ? leg === null
-          ? `The four pushes should cancel, by its own measure. The ship is left going at ${speed.toFixed(2)} c, and pointing ${deg.toFixed(0)}° to the right of where it did. It never turned.`
+          ? `The four pushes should cancel, by its own measure. The ship is left going at $${speed.toFixed(2)}\\,c$, and pointing ${deg.toFixed(0)}° to the right of where it did. It never turned.`
           : `Push ${leg + 1} of 4, ${names[leg]} by the ship's own axes. ${leg === 0 ? "One push turns nothing." : `The ship points ${deg.toFixed(0)}° off by now.`}`
         : leg === null
-          ? `Once round, and the gyroscope points ${deg.toFixed(0)}° backwards of where it did, against the way the ship went round. It is (γ − 1) of a whole turn, with nothing to turn it.`
+          ? `Once round, and the gyroscope points ${deg.toFixed(0)}° backwards of where it did, against the way the ship went round. It is $(\\gamma - 1)$ of a whole turn, with nothing to turn it.`
           : `Always pushed towards the middle and never turned, by its own gyroscopes. For the world the arrow has gone ${deg.toFixed(0)}° backwards.`,
       figure: [`${deg.toFixed(1)}°`, "is how far it has turned"],
       rows: [
         ["At the end", `${Math.abs(total / DEGREE).toFixed(2)}°`],
-        ["Speed now", `${speed.toFixed(3)} c`],
-        [way === "square" ? "Each push" : "γ − 1, in whole turns", way === "square" ? `rapidity ${push.toFixed(2)}, or ${Math.tanh(push).toFixed(3)} c from rest` : ((1 / Math.sqrt(1 - v * v) - 1) * 360).toFixed(1) + "°"],
+        ["Speed now", `$${speed.toFixed(3)}\\,c$`],
+        [way === "square" ? "Each push" : "$\\gamma - 1$, in whole turns", way === "square" ? `rapidity ${push.toFixed(2)}, or $${Math.tanh(push).toFixed(3)}\\,c$ from rest` : ((1 / Math.sqrt(1 - v * v) - 1) * 360).toFixed(1) + "°"],
       ],
     };
   },
   notes: [
     ["What is computed", "SRKit holds the ship's state as a boost and a rotation, and each push is one more boost along the ship's own axes. The rotation that the picture shows is what then comes out. On the circle each small push is what takes the ship from one point's velocity to the next one's."],
     ["What the arrow is", "An arrow kept by gyroscopes aboard, drawn after the ship's speed is taken off by a plain boost, so that it can be held against the world's directions. While the ship moves, a camera would see the arrow slanted and shortened besides."],
-    ["The size of it", "For slow things the turn is v²/2c² of what goes round. On an airliner that is about a third of a millionth of a millionth."],
+    ["The size of it", "For slow things the turn is $v^2/2c^2$ of what goes round. On an airliner that is about a third of a millionth of a millionth."],
   ],
 });
 

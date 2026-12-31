@@ -31,7 +31,7 @@ test("every lab leads to its part of the documentation, and to what Lean has pro
     const [bar] = /<div class="head labbar">.*?<\/div>/s.exec(page(demo));
     assert.ok(bar.includes(`class="read" href="../../docs/labs.html#${demo.name}"`) && docs.includes(`<a id="${demo.name}"></a>`), demo.name);
     const { lean } = reading(demo);
-    assert.equal(bar.includes('class="read lean"'), lean.length > 0, demo.name);
+    assert.doesNotMatch(bar, /\bLean\b/, "it is told once, under the lab");
     for (const { to } of lean) assert.match(to, /^https:\/\/github\.com\/TonyXTYan\/SRKit\/blob\/main\/lean\/SRKitChecks\/\w+\.lean#L\d+$/);
   }
 });

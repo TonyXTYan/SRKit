@@ -71,6 +71,7 @@ class Element {
   }
   replaceChildren(...them) {
     for (const e of [...this.children]) e.remove();
+    this.words = "";
     this.append(...them);
   }
   *walk() {

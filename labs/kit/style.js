@@ -11,6 +11,7 @@ export const PAGE_FONTS = Object.freeze({
   sans: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
   mono: 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
   maths: '"STIX Two Math", "STIXTwoMath", "Cambria Math", math',
+  tex: '"Physics Kits Math", "Latin Modern Math", "STIX Two Math", "Cambria Math", math, serif',
 });
 
 /**

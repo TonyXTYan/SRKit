@@ -51,13 +51,13 @@ export default define({
   line: "0.8 c and 0.6 c make 0.946 c. Every speed there is fits on this disc.",
   backends: ["js"],
   params: {
-    speed: range("Speed of the ship", [LEAST, MOST, 0.01], 0.8, { text: (v) => `${v.toFixed(2)} c` }),
-    thrown: range("It throws a ball at", [0.05, 0.95, 0.01], 0.6, { text: (v) => `${v.toFixed(2)} c` }),
+    speed: range("Speed of the ship", [LEAST, MOST, 0.01], 0.8, { text: (v) => `$${v.toFixed(2)}\\,c$` }),
+    thrown: range("It throws a ball at", [0.05, 0.95, 0.01], 0.6, { text: (v) => `$${v.toFixed(2)}\\,c$` }),
     order: choice("The other way round too", [["no", "No"], ["yes", "Yes"]], "no", { look: true }),
     plain: choice("If speeds just added", [["yes", "Shown"], ["no", "Hidden"]], "yes", { look: true }),
   },
   presets: {
-    "0.8 c and 0.6 c": { speed: 0.8, thrown: 0.6, order: "no" },
+    "$0.8\\,c$ and $0.6\\,c$": { speed: 0.8, thrown: 0.6, order: "no" },
     "In which order?": { speed: 0.76, thrown: 0.76, order: "yes", plain: "no" },
     "Slow enough for Newton": { speed: 0.1, thrown: 0.1, order: "no", plain: "yes" },
   },
@@ -93,18 +93,18 @@ export default define({
   }) },
   words: [
     STORY,
-    "What adds up is not the speed but the rapidity, artanh(v/c). Along one line two rapidities just add, and since every speed below c has a finite one, no number of throws gets anything to c.",
-    "Sideways there is one thing more. The ship's clock runs slow and its sideways lengths don't shrink, so the sideways part of a throw is slower for the world by √(1 − v²/c²).",
+    "What adds up is not the speed but the rapidity, $\\mathrm{artanh}(v/c)$. Along one line two rapidities just add, and since every speed below $c$ has a finite one, no number of throws gets anything to $c$.",
+    "Sideways there is one thing more. The ship's clock runs slow and its sideways lengths don't shrink, so the sideways part of a throw is slower for the world by $\\sqrt{1 - v^2/c^2}$.",
   ],
   tell: ({ angle, speed, sum, turn, rapidity }, { speed: v, thrown: w, order }) => {
     const way = angle < 8 || angle > 352 ? "forwards" : Math.abs(angle - 180) < 8 ? "backwards" : Math.abs(angle - 90) < 8 || Math.abs(angle - 270) < 8 ? "sideways" : `${angle.toFixed(0)}° off its way`;
     return {
       story: order === "yes"
-        ? `The ship's ${v.toFixed(2)} c and then the ball's ${w.toFixed(2)} c, or the other way round: both come to ${speed.toFixed(3)} c, but ${Math.abs(turn / DEGREE).toFixed(1)}° apart. That angle is the Wigner rotation.`
-        : `Thrown ${way} at ${w.toFixed(2)} c from a ship at ${v.toFixed(2)} c, the ball goes at ${speed.toFixed(3)} c. Adding would have given ${sum.toFixed(2)} c${sum >= 1 ? ", which is no speed at all" : ""}.`,
-      figure: [`${speed.toFixed(3)} c`, "is how fast the ball goes for the world"],
+        ? `The ship's $${v.toFixed(2)}\\,c$ and then the ball's $${w.toFixed(2)}\\,c$, or the other way round: both come to $${speed.toFixed(3)}\\,c$, but ${Math.abs(turn / DEGREE).toFixed(1)}° apart. That angle is the Wigner rotation.`
+        : `Thrown ${way} at $${w.toFixed(2)}\\,c$ from a ship at $${v.toFixed(2)}\\,c$, the ball goes at $${speed.toFixed(3)}\\,c$. Adding would have given $${sum.toFixed(2)}\\,c$${sum >= 1 ? ", which is no speed at all" : ""}.`,
+      figure: [`$${speed.toFixed(3)}\\,c$`, "is how fast the ball goes for the world"],
       rows: [
-        ["If speeds just added", `${sum.toFixed(3)} c`],
+        ["If speeds just added", `$${sum.toFixed(3)}\\,c$`],
         ["Thrown at, from the ship's way", `${angle.toFixed(0)}°`],
         ["The ball's rapidity", rapidity.toFixed(3)],
         ["The ship's and the throw's", `${Math.atanh(v).toFixed(3)} and ${Math.atanh(w).toFixed(3)}`],
@@ -114,7 +114,7 @@ export default define({
   },
   notes: [
     ["What is computed", "SRKit puts the ship's velocity and the throw together, at 90 angles for the ring and at one for the ball. The dashed ring is what adding the two as arrows gives, which was right for Galileo and is nearly right for anything slow."],
-    ["The disc", "A place on it is a velocity: its direction, and its share of c as the distance from the middle. The thin circles are half a unit of rapidity apart. There is no end of them inside the rim, and each is as far from the last for whoever is there."],
+    ["The disc", "A place on it is a velocity: its direction, and its share of $c$ as the distance from the middle. The thin circles are half a unit of rapidity apart. There is no end of them inside the rim, and each is as far from the last for whoever is there."],
     ["Which came first", "The ship's push and then the ball's is not the same as the ball's and then the ship's. The speeds agree and the directions don't. The lab where four pushes turn a ship shows what that does to a ship."],
   ],
 });

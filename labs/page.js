@@ -8,6 +8,7 @@ import { read } from "./kit/given.js";
 import { keep, remembered } from "./kit/graphics.js";
 import { mount } from "./kit/mount.js";
 import { panel } from "./kit/panel.js";
+import { chosenUnits, keepUnits } from "./kit/units.js";
 
 /** Settings survive a reload, and a look at another demo, in this tab of the browser. */
 const store = {
@@ -56,15 +57,19 @@ export function place(demo, section) {
   const { [demo.sound?.setting]: was, ...before } = store.read(name); // a sound of the demo's own goes by the tab too
   // A link to a lab as somebody set it up wins over what this tab has kept. The style stays the reader's own.
   const { theme, sound, params, ...linked } = read(demo, globalThis.location?.search ?? "").options;
-  const given = Object.keys(params).length > 0 || Object.keys(linked).length > 0;
+  // An address that names units alone is no setup, and leaves the settings of this tab as they are.
+  // Only of the view's own options: "system" is also a setting of the density matrix and of perturbation theory.
+  const given = Object.keys(params).length > 0 || Object.keys(linked).some((it) => it !== "system" && it !== "scale");
   try {
-    view = mount(stage, demo, { ...options, ...linked, params: given ? params : before });
+    // The units that a link names stand by themselves: what this browser keeps would give them another particle.
+    view = mount(stage, demo, { ...options, ...(linked.system ? {} : chosenUnits(demo)), ...linked, params: given ? params : before });
   } catch {
     stage.replaceChildren(); // settings kept from another version of the page
-    view = mount(stage, demo, options);
+    view = mount(stage, demo, { ...options, ...chosenUnits(demo) });
   }
   addEventListener("qmkit-theme", (e) => (view.theme = e.detail)); // the button in the row of demos: tools/look.mjs
   keep("SRKit", view);
+  keepUnits(view);
   view.on("sound", () => (muted.now = !view.sound));
   const side = box(section, "beside");
   const column = panel(view, side, { heading: "h1", column: true });
@@ -80,13 +85,20 @@ export function place(demo, section) {
   more.addEventListener("toggle", () => store.write("/advanced", { open: more.open }));
   // Whatever changed them: a control, a preset, or something of the demo's own.
   let kept = view.params;
-  let link = given;
+  let link = given || Boolean(linked.system || linked.scale);
+  const unlink = () => {
+    if (link) history.replaceState(history.state, "", location.pathname); // or a reload would bring back what the link had
+    link = false;
+  };
   addEventListener("lab-linked", () => (link = true)); // the bar has put a link in the address, where it could not copy it
   view.on("frame", () => {
     if (view.params === kept) return;
     store.write(name, (kept = view.params));
-    if (link) history.replaceState(history.state, "", location.pathname); // or a reload would bring back what the link had
-    link = false;
+    unlink();
+  });
+  view.on("units", () => {
+    if (link) store.write(name, (kept = view.params));
+    unlink();
   });
   dispatchEvent(new CustomEvent("lab-ready", { detail: { link: () => asLink(view), why: () => demo.unlinked?.(view.params) ?? "" } })); // for the bar over the lab: tools/pages/lab.js
   return view;

@@ -37,7 +37,7 @@ export default define({
   backends: ["js"],
   params: {
     ride: range("You go", [0, 1, 0.01], 0, riding((p) => p.speed, ENDS)),
-    speed: range("Speed of the pole", [0.3, 0.95, 0.01], 0.8, { text: (v) => `${v.toFixed(2)} c` }),
+    speed: range("Speed of the pole", [0.3, 0.95, 0.01], 0.8, { text: (v) => `$${v.toFixed(2)}\\,c$` }),
     pole: range("Length of the pole at rest", [10, 40, 1], 25, { text: (v) => `${v} m` }),
     show: choice("Under it", [["all", "Spacetime diagram"], ["doors", "Only the doors in it"]], "all", { look: true }),
   },
@@ -71,7 +71,7 @@ export default define({
     const told = events.entry.done && events.exit.done;
     return {
       story: !ok
-        ? `At ${p.speed.toFixed(2)} c this pole is still ${(p.pole * Math.sqrt(1 - p.speed ** 2)).toFixed(1)} m long to the barn, so the doors come down on it. They do for every rider, at the same two events.`
+        ? `At $${p.speed.toFixed(2)}\\,c$ this pole is still ${(p.pole * Math.sqrt(1 - p.speed ** 2)).toFixed(1)} m long to the barn, so the doors come down on it. They do for every rider, at the same two events.`
         : events.exit.done && !events.entry.done
           ? "The far door has shut and opened again, before the front of the pole gets to it. The near door waits until the back of the pole is in."
           : told
@@ -79,7 +79,7 @@ export default define({
             : `By your now the barn is ${barn.toFixed(1)} m long and the pole ${pole.toFixed(1)} m.${held ? " All of the pole is inside." : ""}`,
       figure: [`${early < 0.005 ? "0" : early.toFixed(1)} m`, "of light time from the far door's shutting to the near one's"],
       rows: [
-        ["You go at", `${u.toFixed(2)} c`],
+        ["You go at", `$${u.toFixed(2)}\\,c$`],
         ["The barn, by your now", `${barn.toFixed(2)} m`],
         ["The pole, by your now", `${pole.toFixed(2)} m`],
         ["The pole is all inside", held ? "yes" : "no"],
@@ -89,7 +89,7 @@ export default define({
   },
   notes: [
     ["What is computed", "SRKit carries the two events, each a door shutting, into your frame, and cuts the four worldlines, of the doors and of the pole's ends, at your now. The strip on top is that cut through the diagram, and nothing else."],
-    ["The order of the doors", "Two events at one time for the barn, L apart, are γvL/c² apart for the pole. No signal could go from one to the other, so no rider's order can upset what caused what."],
+    ["The order of the doors", "Two events at one time for the barn, $L$ apart, are $\\gamma vL/c^2$ apart for the pole. No signal could go from one to the other, so no rider's order can upset what caused what."],
     ["What is left out", "If the far door stayed shut the front of the pole would hit it, and the rest would go on until the news came from the front, at the speed of light at best. The pole would be squeezed for real. The doors here open again at once."],
   ],
 });

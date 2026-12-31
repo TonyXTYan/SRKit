@@ -118,15 +118,15 @@ export default define({
   params: {
     way: choice("The ship turns", [["sharp", "At once"], ["burn", "With its engine"]], "sharp"),
     distance: range("Distance of the star", [1, 12, 0.1], 4, { text: (v) => `${v.toFixed(1)} light-years` }),
-    speed: range((p) => (p.way === "sharp" ? "Speed" : "Speed at which it stops the engine"), [LEAST, MOST, 0.01], 0.8, { text: (v) => `${v.toFixed(2)} c` }),
+    speed: range((p) => (p.way === "sharp" ? "Speed" : "Speed at which it stops the engine"), [LEAST, MOST, 0.01], 0.8, { text: (v) => `$${v.toFixed(2)}\\,c$` }),
     pull: range("Pull of the engine", [0.5, 6, 0.1], 2, { text: (v) => `${v.toFixed(1)} g`, when: (p) => p.way === "burn" }),
     show: choice("Between the two", [["both", "Both lines"], ["now", "The ship's now"], ["seen", "What it sees"], ["none", "Neither"]], "both", { look: true }),
     flashes: choice("A flash every birthday, from", [["home", "Home"], ["ship", "The ship"], ["none", "Nobody"]], "home", { look: true }),
   },
   presets: {
     "The textbook trip": { way: "sharp", distance: 4, speed: 0.8 },
-    "Proxima at one g": { way: "burn", distance: 4.2, speed: 0.95, pull: 1 },
-    "At a tenth of c": { way: "sharp", distance: 4, speed: 0.1 },
+    "Proxima at one $g$": { way: "burn", distance: 4.2, speed: 0.95, pull: 1 },
+    "At a tenth of $c$": { way: "sharp", distance: 4, speed: 0.1 },
   },
   clock: { unit: "years aboard", pace: (p, run) => run.end / 11, rest: 2.5 },
   still: (p) => trip(p).tau * 0.68,
@@ -196,7 +196,7 @@ export default define({
   },
   notes: [
     ["What is computed", "SRKit builds the trip as a worldline and gives its proper time, the light between ship and home as the crossing of a light cone with a worldline, and the ship's line of now from a boost. Nothing is stepped, so any time can be gone to at once."],
-    ["Where the years are", "Turning at once at speed v and distance x, the ship's now at home moves on by 2vx/c². With an engine the same years go by during the burn, in no jump. Neither is something that happens at home: it is the ship that changes what it calls now."],
+    ["Where the years are", "Turning at once at speed $v$ and distance $x$, the ship's now at home moves on by $2vx/c^2$. With an engine the same years go by during the burn, in no jump. Neither is something that happens at home: it is the ship that changes what it calls now."],
     ["What is left out", "A turn at once would need no time and no end of force. It is the limit of a hard burn, and the clocks go to the same values. The star and home are at rest with each other, and nothing here has gravity."],
   ],
 });

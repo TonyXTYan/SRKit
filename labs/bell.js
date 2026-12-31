@@ -64,7 +64,7 @@ export default define({
   params: {
     ride: range("You are", [0, 1, 0.01], 0, riding((p) => p.speed, ENDS)),
     engines: choice("Their engines", [["alike", "Pull alike"], ["rigid", "The front one pulls less"]], "alike"),
-    speed: range("They stop the engines at", [0.3, 0.95, 0.01], 0.9, { text: (v) => `${v.toFixed(2)} c` }),
+    speed: range("They stop the engines at", [0.3, 0.95, 0.01], 0.9, { text: (v) => `$${v.toFixed(2)}\\,c$` }),
     gap: range("Distance at the start", [0.4, 2, 0.1], 1, { text: (v) => `${v.toFixed(1)} light-years` }),
     pull: range("Pull of the rear engine", [0.6, 2, 0.1], 1, { text: (v) => `${v.toFixed(1)} g` }),
     give: range("The string can be stretched by", [0.05, 1.5, 0.05], 0.5, { text: (v) => `${Math.round(100 * v)}%` }),
@@ -94,7 +94,7 @@ export default define({
   words: [
     STORY,
     "To those left behind, nothing seems to pull the string: the ships are as far apart as ever. But a string on the move is shorter than at rest. To span the same distance it has to be stretched, by γ, and at last it breaks.",
-    "The riders tell it another way, and agree that it breaks. By their now the front ship sets off first and stops its engine first, and so gets away from the rear one. To keep their distance the front ship has to pull less, a/(1 + aL/c²), and its clock then runs ahead of the rear one's.",
+    "The riders tell it another way, and agree that it breaks. By their now the front ship sets off first and stops its engine first, and so gets away from the rear one. To keep their distance the front ship has to pull less, $a/(1 + aL/c^2)$, and its clock then runs ahead of the rear one's.",
   ],
   tell: ({ distance, string, broken, final, lines, events, u }, { engines, gap, give }) => {
     const early = events.rearOn.s - events.frontOn.s;
@@ -119,7 +119,7 @@ export default define({
   notes: [
     ["What is computed", "Each ship is an SRKit worldline: rest, a burn of constant pull, and coasting. The strip on top cuts both at your now. How long the string has to be is the distance by the now of the rear ship, whose speed changes all the way."],
     ["When it breaks", "The string is taken to break when that distance is more than it can be stretched. A real one would break first where it is most strained, and the news of the pull would run along it more slowly than light."],
-    ["The size of it", "A string a light-year long is only there because one g needs about a year to get near the speed of light. A string of ten metres would be stretched just as much, over the same year."],
+    ["The size of it", "A string a light-year long is only there because one $g$ needs about a year to get near the speed of light. A string of ten metres would be stretched just as much, over the same year."],
   ],
 });
 

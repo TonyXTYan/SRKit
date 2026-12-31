@@ -13,12 +13,15 @@ import SR from "../srkit.js";
 import { demos, find } from "../all.js";
 import { mount } from "../index.js";
 import { panel } from "../kit/panel.js";
+import { asLink } from "../kit/advanced.js";
+import { asFile, fromFile } from "../kit/share.js";
 import { defaults, settle } from "../kit/define.js";
 import { draw } from "../kit/pictures.js";
 import { randomFrom, Run } from "../kit/run.js";
 import { stillTime } from "../kit/still.js";
 import { themeOf } from "../kit/style.js";
 import { inTurn, mix } from "../kit/effects.js";
+import { html } from "../kit/tex.js";
 
 const labs = fileURLToPath(new URL("..", import.meta.url));
 const WRONG = /NaN|undefined|Infinity|\[object/;
@@ -222,4 +225,50 @@ test("no lab asks a worldline for anything once it has let go of it: SRKit then 
     }
   } finally { SR.Worldline.from = from; }
   assert.ok(freed > 0);
+});
+
+test("every lab saves a setup and opens it again", () => {
+  for (const demo of demos) {
+    parse('<body><div id="a"></div><div id="b"></div></body>');
+    const view = mount($("a"), demo, { seed: 3, time: 0, worker: false });
+    panel(view, $("b"));
+    assert.equal($("b").querySelectorAll(".share .ways button").length, 4, demo.name);
+    const linked = () => asLink(view).replace(/&?seed=[^&]*/, ""); // it has none before its first frame
+    for (const params of [{}, ...Object.values(demo.presets ?? {})]) {
+      view.set({ ...view.params, ...params });
+      const [text, link] = [asFile(view), linked()];
+      assert.match(text, /"kit": "SRKit"/);
+      view.set(defaults(demo));
+      assert.deepEqual(fromFile(view, text), [], demo.name);
+      assert.equal(linked(), link, demo.name);
+    }
+    view.destroy();
+  }
+});
+
+/** What a lab says before it runs: its words and notes, its settings at both ends and at each preset, and what it says of a run. */
+function* sayings(demo) {
+  yield* [demo.words, demo.notes].flat(2);
+  yield* Object.keys(demo.presets);
+  const plays = [{}, ...Object.values(demo.presets)].map((it) => settle(demo, it));
+  for (const params of plays) {
+    for (const p of Object.values(demo.params)) {
+      yield* [typeof p.label === "function" ? p.label(params) : p.label, p.note, ...(p.options ?? []).map(([, text]) => text)];
+      if (p.kind === "range") for (const v of [p.min, p.value, p.max]) yield p.text(v, params);
+    }
+    const run = new Run(demo, params, { seed: 1 });
+    run.seek(stillTime(demo, params));
+    const { story, key, figure = [], rows = [] } = demo.tell(run.frame, run.params);
+    yield* [story, key, figure, rows].flat(2);
+  }
+}
+
+test("formulas in what the labs say are LaTeX, and it can be read", () => {
+  for (const demo of demos) {
+    for (const text of sayings(demo)) {
+      if (typeof text !== "string") continue;
+      const words = html(text).replace(/<math.*?<\/math>|<bdi.*?<\/bdi>/gs, ""); // an error in a formula throws
+      assert.doesNotMatch(words, /[$\\²³√αβγδθλπρτφψωΔΩ∝≈=]|\d c\b|GM|(?:^|\s)(?!a\b|h\b)[a-z](?=[\s.,;:)]|$)/, `${demo.name}: typed, or left over, in "${text}"`);
+    }
+  }
 });

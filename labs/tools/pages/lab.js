@@ -1,5 +1,5 @@
-// What the bar over a lab does: copy a link to it as it stands, hide its settings, and full screen. The page's own script sends "lab-ready" once
-// the lab is there, with `link()`, which writes its settings as they stand in an address.
+// What the bar over a lab does: hide its settings, full screen, and copy a link to it as it stands, unless its panel
+// has a place for that. The page's own script sends "lab-ready" once the lab is there, with `link()`, which writes its settings as they stand in an address.
 // A workbench, which over() in parts.mjs gives this bar, keeps its own ways: it sends `url()`, the whole address, `side()`, which hides or shows its panel and
 // leaves data-panel="hidden" on the root of the page while it is hidden, and in `keys` those of S and F that it hears itself.
 {
@@ -17,7 +17,14 @@
   };
   const label = (button, words) => { button.title = words; button.setAttribute("aria-label", words); };
   const isBare = () => (bench ? document.documentElement.dataset.panel === "hidden" : section.classList.contains("bare"));
+  // A lab with a place of its own for its link, `.share` in its panel, has the button for it here only while that is hidden.
+  const linked = () => {
+    const was = link.hidden;
+    link.hidden = Boolean(document.querySelector(".share")) && !isBare();
+    if (own && was !== link.hidden) fit(); // the bar has more or less room now
+  };
   const tell = () => {
+    linked();
     side.setAttribute("aria-pressed", String(isBare()));
     label(side, isBare() ? "Show the settings (S)" : "Hide the settings (S)");
   };
@@ -84,7 +91,8 @@
       filled();
     } else settings = detail.link;
     why = detail.why ?? why;
-    link.hidden = side.hidden = false;
+    linked();
+    side.hidden = false;
     full.hidden = !document.fullscreenEnabled;
     if (own) fit();
     if (!bench && new URLSearchParams(location.search).get("panel") === "off") bare(true);

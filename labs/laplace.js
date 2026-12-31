@@ -72,7 +72,7 @@ export default define({
   backends: ["js"],
   params: {
     pull: choice("Each star is pulled to where the other", [["retarded", "Was, when the pull left it"], ["extrapolated", "Has got to since, going by that"], ["instant", "Is, at once"]], "retarded"),
-    speed: range("How fast each goes", [0.002, 0.15, 0.001], 0.03, { log: true, text: (v) => `${v.toFixed(3)} c` }),
+    speed: range("How fast each goes", [0.002, 0.15, 0.001], 0.03, { log: true, text: (v) => `$${v.toFixed(3)}\\,c$` }),
     arrows: choice("The pull", [["yes", "Shown"], ["no", "Hidden"]], "yes", { look: true }),
   },
   presets: {
@@ -103,7 +103,7 @@ export default define({
         : "Newton's gravity: the pull is there at once, whatever the distance, and the orbit closes.",
     figure: [Math.abs(f.each) < 5e-6 ? "0%" : percent(f.each), "of the energy that holds them is gained in the first lap"],
     rows: [
-      ...(pull === "retarded" ? [["At the rate it starts with, 4πv/c", percent(f.rule)]] : []),
+      ...(pull === "retarded" ? [["At the rate it starts with, $4\\pi v/c$", percent(f.rule)]] : []),
       ["The pull is on its way for", pull === "instant" ? "no time" : `${((100 / f.c) / TURN).toFixed(2)}% of a lap`],
       ["They are apart by", `${f.apart.toFixed(3)} of the first distance`],
       ["Gravitational waves would take", `${percent(f.waves).slice(1)} a lap`],
@@ -111,10 +111,10 @@ export default define({
     ],
   }),
   notes: [
-    ["What is computed", "SRKit moves both stars by Newton's force, which travels at c. It finds when the pull that arrives now set out, from the other star's own past. Then it points the pull either to where that star was, or to where its place, speed and acceleration at that time would have brought it by now."],
-    ["A rule put on special relativity", "In general relativity this cancelling comes out of Einstein's equations (Carlip, 2000). Here it is put in by hand, and only the force is Newton's. Without the first corrections of the other labs the orbit doesn't turn, and what is left of the delay changes its energy by about 29 (v/c)⁵ a lap."],
-    ["What is left out", "A real pair sends out gravitational waves, loses 643 (v/c)⁵ of the energy that holds it each lap and spirals in. That is not in SRKit's correction. The panel has it, because from a tenth of c on it can't be left out."],
-    ["How it is checked", "What a pair gains in one lap at v/c = 0.0005 is a row of SRKit's oracle, 0.63%, and comes out as 0.62%."],
+    ["What is computed", "SRKit moves both stars by Newton's force, which travels at $c$. It finds when the pull that arrives now set out, from the other star's own past. Then it points the pull either to where that star was, or to where its place, speed and acceleration at that time would have brought it by now."],
+    ["A rule put on special relativity", "In general relativity this cancelling comes out of Einstein's equations (Carlip, 2000). Here it is put in by hand, and only the force is Newton's. Without the first corrections of the other labs the orbit doesn't turn, and what is left of the delay changes its energy by about $29\\,(v/c)^5$ a lap."],
+    ["What is left out", "A real pair sends out gravitational waves, loses $643\\,(v/c)^5$ of the energy that holds it each lap and spirals in. That is not in SRKit's correction. The panel has it, because from a tenth of $c$ on it can't be left out."],
+    ["How it is checked", "What a pair gains in one lap at $v/c = 0.0005$ is a row of SRKit's oracle, 0.63%, and comes out as 0.62%."],
   ],
 });
 

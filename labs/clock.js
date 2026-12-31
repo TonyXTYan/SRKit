@@ -77,14 +77,14 @@ export default define({
   line: "A clock with one moving part, which goes at the speed of light. Set it moving and it ticks late.",
   backends: ["js"],
   params: {
-    speed: range("Speed of the clocks", [0, MOST, 0.01], 0.6, { text: (v) => `${v.toFixed(2)} c` }),
+    speed: range("Speed of the clocks", [0, MOST, 0.01], 0.6, { text: (v) => `$${v.toFixed(2)}\\,c$` }),
     which: choice("On the move", [["both", "Both clocks"], ["up", "The upright one"], ["lying", "The lying one"]], "both", { look: true }),
     shrink: choice("The lying clock, by your measure", [["yes", "Is shorter, as it is"], ["no", "What if it were not"]], "yes"),
   },
   presets: {
-    "At 0.6 c": { speed: 0.6, shrink: "yes" },
+    "At $0.6\\,c$": { speed: 0.6, shrink: "yes" },
     "What if it did not shrink": { speed: 0.6, which: "both", shrink: "no" },
-    "At a tenth of c": { speed: 0.1 },
+    "At a tenth of $c$": { speed: 0.1 },
   },
   clock: { unit: "m of light time", pace: (p, run) => run.end / 12, rest: 1.5, step: 1 },
   still: (p) => tick(p.speed, false)[2].t * 2.72,
@@ -103,7 +103,7 @@ export default define({
   },
   words: [
     STORY,
-    "The light in the upright clock has a longer way to go, and light does not go faster for being in a clock that moves. So each tick takes longer. The sides of the triangle give by how much: γ = 1/√(1 − v²/c²).",
+    "The light in the upright clock has a longer way to go, and light does not go faster for being in a clock that moves. So each tick takes longer. The sides of the triangle give by how much: $\\gamma = 1/\\sqrt{1 - v^2/c^2}$.",
     "The lying clock has to agree, or its owner could tell by comparing the two that they move. It takes light longer to chase the front mirror than it saves on the way back, so it agrees only if the clock is shorter, by the same γ. That is where the contraction of lengths comes from.",
   ],
   tell: ({ gamma, one, length, rest, up, lying }, { speed, shrink, which }) => {

@@ -51,7 +51,7 @@ export default define({
   backends: ["js"],
   params: {
     look: choice("Round the rim", [["light", "Light, both ways"], ["clocks", "Clocks"], ["rulers", "Rulers"]], "light"),
-    speed: range("Speed of the rim", [0, 0.9, 0.01], 0.5, { text: (v) => `${v.toFixed(2)} c` }),
+    speed: range("Speed of the rim", [0, 0.9, 0.01], 0.5, { text: (v) => `$${v.toFixed(2)}\\,c$` }),
   },
   presets: {
     "Light both ways": { look: "light", speed: 0.5 },
@@ -81,7 +81,7 @@ export default define({
       : look === "light"
         ? home[0]
           ? `Both are back. The pulse that went with the ring came ${late.toFixed(2)} s after the other one.`
-          : home[1] ? "The pulse against the ring is back at the lamp. The other one is still chasing it." : "Both pulses go at c, as seen from the middle. The lamp goes to meet one of them."
+          : home[1] ? "The pulse against the ring is back at the lamp. The other one is still chasing it." : "Both pulses go at $c$, as seen from the middle. The lamp goes to meet one of them."
         : look === "clocks"
           ? `Each clock agrees with its neighbours, as light between them shows. Yet once round the last is ${gap.toFixed(2)} s behind the first, and those two stand side by side.`
           : `${RULERS} rulers go round the ring at rest. Now each is shorter, as it moves along its length, and there is room for ${(RULERS * gamma).toFixed(1)}. The way across is not shorter. So the rim is more than π times as long as it is wide, for those who ride it.`,
@@ -95,7 +95,7 @@ export default define({
     ],
   }),
   notes: [
-    ["What is computed", "SRKit gives the rim's γ and by how much clocks set round the rim fail to close. Light led along the rim meets a lamp at speed v after 2πr/(c − v) or 2πr/(c + v), by the clock in the middle, and the tests check that against SRKit and its oracle."],
+    ["What is computed", "SRKit gives the rim's γ and by how much clocks set round the rim fail to close. Light led along the rim meets a lamp at speed $v$ after $2\\pi r/(c - v)$ or $2\\pi r/(c + v)$, by the clock in the middle, and the tests check that against SRKit and its oracle."],
     ["Getting it to turn", "The ring is taken as turning already, with a radius of one light-second. To spin up a solid disc without straining it is not possible: its rim would have to stretch, as the rulers show. Ehrenfest asked about that in 1909."],
     ["The Earth", "It turns as well. Clocks set from one to the next round the equator would be out by 207 billionths of a second, and satellite navigation has to put that right."],
   ],
