@@ -20,6 +20,9 @@ page for each lab, and nothing dresses it up again after it has loaded.
 | `view.js` | The menu behind the circle: colours, contrast and style, and graphics in a lab that can be set |
 | `front.js` | Search, filters, order and size of the pictures, all of it in the address |
 | `lab.js` | The buttons of the bar: a link to the lab as it stands, hiding the settings, full screen |
+| `loading.js` | The bar while a lab is on its way, by the files that have come, with a line from `lines.json`. It comes after half a second and goes with the first picture |
+| `lines.json` | Those lines: some for every kit, and some for one |
+| `speed.js` | The button "Test all labs on this device" on a front page: opens every lab for a moment and tells its frames a second and its errors. Automatic graphics learns from it. `tools/devices.mjs` on the branch `labs-shared` has it done on a Mac's browsers and on a phone, with one command |
 | `worker.js` | The labs without a network: a site's service worker, which a builder writes to the top of the site as `sw.js` with `worker()`. It keeps a page only once all of its styles and scripts have arrived, and brings every kept page to a new version whole or not at all. A lab that fetches much as it runs, films or saved runs, is left out: its card has `data-online` and its page `<meta name="offline" content="none">`. A lab that can't do without a file which no script names whole, a `.wasm` say, names it in `<meta name="offline" content="../a.wasm?v=…">` |
 | `fresh.mjs` | Gives every style and script of a built site the mark of its version, `?v=` and ten digits. `worker.js` counts on it, so a kit runs it as the last step of its builder |
 | `kept.mjs` | For the tests of a kit: runs that worker on a built site and says what is kept, how much it is, and what a kept page names that is missing |
@@ -39,7 +42,8 @@ A copy from before 30 December 2026 still has `labs.json`, and its `take.mjs` ca
 `kit.json` at the top of the kit with what `labs.json` and `kits.json` had about it, and then run the new `take.mjs`.
 
 A page has `data-kit="QMKit"` on `<html>`, and `pages.css` after the kit's sheet. Its lab sends `lab-ready` to the window once it is there, with `link()` in `detail`, which
-gives the lab's settings as they stand in an address. A lab that `kit.json` doesn't have still gets its page and its card, under "More labs", and the kit's tests say that it is missing.
+gives the lab's settings as they stand in an address. It may have `drawn()` there too, how many pictures there have been so far, `playing()`, whether it plays now, which `loading.js` and `speed.js` ask, and `how()`, a word for
+what works the lab out. A lab that `kit.json` doesn't have still gets its page and its card, under "More labs", and the kit's tests say that it is missing.
 
 ## What a kit says about itself
 

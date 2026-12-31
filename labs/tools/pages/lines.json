@@ -1,0 +1,9 @@
+{
+  "all": ["Crunching the physics", "Deriving the equations", "Crossing out terms by hand", "Assuming a spherical cow", "Losing a minus sign, finding it again", "Checking the units once more", "Neglecting air resistance", "Expanding to first order", "Setting c to 1", "Leaving the proof to the reader"],
+  "QMKit": ["Asking the cat", "Normalising the wave", "Collapsing something, gently"],
+  "SRKit": ["Synchronising the clocks", "Contracting some rulers", "Waiting for the light to arrive"],
+  "GRKit": ["Parallel transporting a vector", "Raising an index, lowering another", "Falling freely for a moment"],
+  "EMKit": ["Looking for a magnetic monopole", "Fixing the gauge", "Untangling the field lines"],
+  "ThermoKit": ["Counting the microstates", "Paying the demon", "Waiting for equilibrium"],
+  "CMKit": ["Looking for a frictionless plane", "Varying the action", "Balancing a top"]
+}

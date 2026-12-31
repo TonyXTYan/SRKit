@@ -118,7 +118,7 @@ export function over({ page, kit, home, read, look = "", own = [], id = "all" })
     .replace('class="all"', `class="all" id="${id}"`)}\n</header>\n${barScript()}`);
 }
 /** Goes at the end of a lab's page. The page's own script says when its lab is there: page.js in each kit. */
-export const barScript = () => script("lab.js");
+export const barScript = () => `${script("lab.js")}\n<script data-lines="${safe(JSON.stringify(JSON.parse(file("lines.json"))))}">\n${file("loading.js").trim()}\n</script>`;
 
 /** The labs that go with this one, at the very bottom of its page. `card(name)` is the kit's own card for one of its labs, as in its list. */
 export function related({ kit, name, card = () => "" }) {
@@ -142,7 +142,11 @@ ${others.length ? `<ul class="elsewhere">\n${others.join("\n")}\n</ul>` : ""}
 export const offline = (up = "") => `<script data-up="${up}">\n${file("offline.js").trim()}\n</script>`;
 export const worker = () => file("worker.js");
 
-/** The row of kits at the bottom of every page. `links` are the kit's own: [address, words]. With `keep`, on a front page, a button keeps all labs on the device. */
+/** Words to wait by, of no use but to smile at: lines.json has some for every kit and some for one. */
+export const lines = (kit) => { const { all, [kit]: own = [] } = JSON.parse(file("lines.json")); return [...own, ...all]; };
+const speed = (kit) => `<script data-kit="${kit}" data-lines="${safe(JSON.stringify(lines(kit)))}">\n${file("speed.js").trim()}\n</script>`;
+
+/** The row of kits at the bottom of every page. `links` are the kit's own: [address, words]. With `keep`, on a front page, a button keeps all labs on the device, and another tests them there: speed.js. */
 export const foot = ({ kit, links = [], keep = false }) => `<footer class="kits">
 <nav aria-label="Physics Kits">
 <a class="hub" href="${HUB}">Physics Kits</a>
@@ -151,7 +155,9 @@ ${kits.map((k) => `<li>${k.name === kit ? `<b aria-current="true">${k.name}</b>`
 </ul>
 </nav>
 ${links.length ? `<p>${links.map(([to, words]) => `<a href="${to}">${safe(words)}</a>`).join("\n")}</p>` : ""}
-${keep ? `<p><button class="keep" type="button" hidden>Keep all labs on this device</button> <span class="kept" role="status"></span></p>` : ""}
+${keep ? `<p><button class="keep" type="button" hidden>Keep all labs on this device</button> <span class="kept" role="status"></span></p>
+<p><button class="speed" type="button" hidden>Test all labs on this device</button></p>
+${speed(kit)}` : ""}
 </footer>`.replace("\n\n", "\n");
 
 /** The bottom of a lab's page that has a style sheet of its own: related labs and the row of kits. belowCss() is its sheet, with that of the bar, and nothing else of css() is needed there. */

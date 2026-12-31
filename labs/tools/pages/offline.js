@@ -1,5 +1,5 @@
 // Keeps this page for a time without a network, once it has loaded, and on a front page all labs where somebody asks for that. worker.js does the work. Where a
-// browser has no service worker, or a page is opened from a file, nothing of this is there and nothing else changes.
+// browser has no service worker, or a page is in a frame or opened from a file, nothing of this is there and nothing else changes.
 {
   const up = document.currentScript.dataset.up;
   const button = document.querySelector(".kits .keep"), told = document.querySelector(".kits .kept");
@@ -46,7 +46,7 @@
       });
     });
   };
-  if ("serviceWorker" in navigator && isSecureContext && location.protocol !== "file:") {
+  if (globalThis.top === globalThis.self && "serviceWorker" in navigator && isSecureContext && location.protocol !== "file:") {
     const begin = () => setTimeout(() => start().catch(() => {}), 1500); // after the lab itself, which is what somebody came for
     if (document.readyState === "complete") begin();
     else addEventListener("load", begin);
