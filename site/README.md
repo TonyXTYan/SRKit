@@ -2,8 +2,8 @@
 
 [`index.html`](index.html) is the front page without its labs: the build puts the grid, the film and the row of kits where it has a mark for them. `labs/tools/pages.mjs` does that.
 
-The film at the top follows a ship to SGR 1806−20 with light clocks aboard, and **Play with it** opens the same scene, live, at the moment that the film has reached. Every scene draws one map of the Milky Way: measured stars where Earth can see them, and a model of the Galaxy for the rest. The scene and its checks are in the
-[TeXCast source](https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/88f1e58d82d1623510c1c8f99ae16012eaa3478d/intro), with [how the map is built, its data and their licences](https://github.com/TonyXTYan/demo_TeXCast_SRKit/blob/88f1e58d82d1623510c1c8f99ae16012eaa3478d/intro/GALAXY.md).
+The film at the top follows a ship to SGR 1806−20 with light clocks aboard, and **Play with it** opens the same scene, live, at the moment that the film has reached. Every scene draws one map of the Milky Way: measured stars where Earth can see them, and a model of the Galaxy for the rest. [`labs/tools/film.js`](../labs/tools/film.js) runs that scene live, small, in the film's place. The recording takes over in a browser that is too slow for it, and serves whoever asked for less motion or has scripts off. It ends with the ship parked beside the neutron star, while the star turns once. The live scene goes on into an elliptical orbit. The scene and its checks are in the
+[TeXCast source](https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/2cc3c27130f77cf48a0cf50bf50bb1f10be61dcf/intro), with [how the map is built, its data and their licences](https://github.com/TonyXTYan/demo_TeXCast_SRKit/blob/2cc3c27130f77cf48a0cf50bf50bb1f10be61dcf/intro/GALAXY.md).
 The card of the [Relativistic Navigator](https://github.com/TonyXTYan/demo_SRKit_Navigator), which has a site of its own, shows its map halfway through the ride to the far side of the Galaxy at 1 g.
 The three clips further down come from [`tools/clips`](../tools/clips/README.md).
 

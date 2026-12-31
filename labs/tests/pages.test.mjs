@@ -43,6 +43,16 @@ test("the front page has every lab once, and nothing left to fill in", () => {
   assert.match(html, /<section id="gravity"/, "an address that was there before");
 });
 
+test("the film at the top runs live, over a recording that has controls without scripts", () => {
+  const html = front(readFileSync(new URL("../../site/index.html", import.meta.url), "utf8"));
+  const [figure] = /<figure id="intro".*?<\/figure>/s.exec(html);
+  const [, live] = /data-live="([^"]+)"/.exec(figure);
+  assert.ok(FILMS.some(([from]) => from === live), live);
+  assert.match(figure, /<video controls muted/);
+  assert.match(figure, /<a href="media\/intro\.html" data-at>/);
+  assert.match(html, /box\.dataset\.live\}\?bare/, "film.js is in the page");
+});
+
 test("the films of the front page come from one commit of assets-only, and none is in the source", () => {
   const html = readFileSync(new URL("../../site/index.html", import.meta.url), "utf8");
   const made = new Set(FILMS.map(([from, to = from]) => to));

@@ -14,7 +14,7 @@ import { html, plain } from "../kit/tex.js";
 import { ahead } from "./ahead.mjs";
 import { fresh } from "./fresh.mjs";
 import { asked, fonts, sheet } from "./look.mjs";
-import { abstract, bar, barScript, checks, css as shared, dress, dressed, finder, foot, intro, introScript, list, listScript, look, proved, readMore, related } from "./pages/parts.mjs";
+import { abstract, bar, barScript, checks, css as shared, dress, dressed, finder, foot, intro, list, listScript, look, proved, readMore, related } from "./pages/parts.mjs";
 import { take } from "./pages/assets.mjs";
 import { changes } from "./pages/dates.mjs";
 import { proofs } from "./proofs.mjs";
@@ -109,12 +109,13 @@ export const FRONT = {
   abstract: () => safe(abstract("SRKit", demos.length)),
   checks: () => checks("SRKit"),
   finder: () => finder({ kit: "SRKit", names, links: [["#library", "The library"], ["docs/index.html", "Documentation"]], look, dates }),
+  // The scene itself runs over the film, small and live: film.js. Without scripts the recording has its own controls.
   intro: () => intro({
     film: "media/intro-960.mp4", still: "media/intro-960.webp", more: { to: "media/intro.html", words: "Play with it", at: true },
-    label: "Two clocks to a neutron star, 34 seconds, without sound. Two ships carry light clocks past each other. One then speeds up and slows down at one g on its way to SGR 1806−20, while the clocks of the Earth, the ship and the other ship are compared.",
-  }),
+    label: "Two clocks to a neutron star, without sound. Two ships carry light clocks past each other. One then speeds up and slows down at one g on its way to SGR 1806−20, while the clocks of the Earth, the ship and the other ship are compared. It stops beside the neutron star, and in the live picture it goes on into an elliptical orbit.",
+  }).replace('<figure id="intro">', '<figure id="intro" data-live="media/intro.html">').replace(/<video muted.*?<\/video>/s, (video) => `<div class="screen">${video.replace("muted", "controls muted")}</div>`),
   grid: () => list({ kit: "SRKit", names, card: (name) => card(find(name)), dates }),
-  foot: () => `${listScript()}\n${introScript()}\n${foot({ kit: "SRKit", links: [["#library", "The library"], ["docs/index.html", "Documentation"], CODE] })}`,
+  foot: () => `${listScript()}\n<script>\n${readFileSync(new URL("film.js", import.meta.url), "utf8").trim()}\n</script>\n${foot({ kit: "SRKit", links: [["#library", "The library"], ["docs/index.html", "Documentation"], CODE] })}`,
 };
 /** What the front page takes from the branch assets-only: the film beside the name, with a small copy of it for the page, and what its transcript leads to.
  *  The Navigator's card has a picture of its map there. The three clips further down keep the addresses that they have always had, in clips/. */
