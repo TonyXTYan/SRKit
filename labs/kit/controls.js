@@ -1,16 +1,20 @@
 // A demo's settings as a form, and the small things that it shares with the rest of a panel.
 
 import { chosen, holds } from "./define.js";
+import { plain, write } from "./tex.js";
 
 export const make = (tag, name, parent, text) => {
   const e = document.createElement(tag);
   if (name) e.className = name;
-  if (text !== undefined) e.textContent = text;
+  if (text !== undefined && tag === "option") e.textContent = plain(text); // a list that opens can only have letters
+  else if (text !== undefined) put(e, text);
   parent?.append(e);
   return e;
 };
-/** Sets a text only where it changed, so that a selection in it survives. */
-export const put = (e, text) => e.textContent !== text && (e.textContent = text);
+/** Sets a text where it changed, with its numbers and formulas as tex.js sets them. */
+export const put = write;
+/** A unit that stands without its number, set as one. */
+const alone = (unit) => (/^[\p{L}µ]{1,3}$/u.test(unit) ? `$\\text{${unit}}$` : unit);
 /** Whether somebody is typing in a field, which then keeps what they have so far. It may have been moved to another window. */
 export const typing = (field) => (field.ownerDocument ?? document).activeElement === field;
 
@@ -25,7 +29,7 @@ function box(parent, p) {
   const wrap = make("span", "exact", parent);
   const field = make("input", "", wrap);
   Object.assign(field, { type: "number", min: p.min, max: p.max, step: "any", inputMode: p.min < 0 ? "text" : "decimal" });
-  if (p.unit) make("span", "", wrap, p.unit);
+  if (p.unit) field.unit = make("span", "", wrap, alone(p.unit));
   return field;
 }
 /** How large the small picture of a choice is, in points of a page. */
@@ -45,7 +49,7 @@ function listed(pick, all, chapters = {}) {
   all.filter(([value]) => !own.has(value)).forEach((it) => put(pick, it));
   for (const [heading, values] of Object.entries(chapters)) {
     const group = make("optgroup", "", pick);
-    group.label = heading;
+    group.label = plain(heading);
     all.filter(([value]) => values.includes(value)).forEach((it) => put(group, it));
   }
 }
@@ -118,7 +122,7 @@ export function controls(view, parent, { advanced = false } = {}) {
             if (options.length < 2) return [];
             const row = make("div", "", list);
             row.setAttribute("role", "radiogroup");
-            row.setAttribute("aria-label", words);
+            row.setAttribute("aria-label", plain(words));
             make("b", "", row, words);
             return options.map(([value, text]) => {
               const l = make("label", "", row);
@@ -213,11 +217,12 @@ export function controls(view, parent, { advanced = false } = {}) {
       const v = view.params[name];
       put(words, label());
       // The label around them names the first of the two, which is what shows the value, so the slider has to be told its own name.
-      input.setAttribute("aria-label", label());
-      input.setAttribute("aria-valuetext", p.text(v, view.params));
+      input.setAttribute("aria-label", plain(label()));
+      const text = view.units?.text(p, v, view.params) ?? p.text(v, view.params);
+      input.setAttribute("aria-valuetext", plain(text));
       const [min, max] = p.limits?.(view.params) ?? [p.min, p.max];
       if (scale === p && (Number(input.max) !== max || Number(input.min) !== min)) Object.assign(input, { min, max });
-      if (output) output.value = p.text(v, view.params);
+      if (output) put(output, text);
       else if (!typing(field)) field.value = tidy(v);
       if (+input.value !== to(v)) input.value = to(v);
       input.disabled = off();
@@ -252,9 +257,11 @@ export function controls(view, parent, { advanced = false } = {}) {
     }
   }
   if (demo.calculation && !advanced) rows.push(calculation(view, form, `${id}-calculation`, change));
+  if (demo.units && !advanced && view.units) rows.push(measured(view, form, `${id}-units`));
   if (advanced === Boolean(demo.compact) && demo.clock && holds(demo)) rows.push(staying(view, form));
   show();
   view.on("frame", show);
+  if (demo.units) view.on("units", show);
   return form;
 }
 
@@ -277,6 +284,36 @@ function calculation(view, form, name, change) {
     const now = all.find(({ settings }) => Object.entries(settings).every(([k, v]) => view.params[k] === v));
     for (const it of all) it.input.checked = it === now;
     put(note, now ? (typeof now.says === "function" ? now.says(view.using, view.params) : now.says) : "As set under Advanced.");
+  };
+}
+
+/** The units that a demo's numbers are shown in, as a row of buttons, and what a 1 of the demo stands for in them. */
+function measured(view, form, name) {
+  const { units } = view.demo;
+  const set = make("fieldset", "choice", form);
+  make("legend", "", set, "Units");
+  const all = view.units.systems.map((system) => {
+    const l = make("label", "", set);
+    const input = Object.assign(make("input", "", l), { type: "radio", name });
+    const words = make("span", "", l);
+    input.addEventListener("input", () => (view.units = { ...view.units.asked, system }));
+    return { system, input, words };
+  });
+  const note = make("small", "", set, units.own.says);
+  const row = make("label", "field pick", form); // not among the buttons, whose styles are for theirs
+  make("span", "", row, units.label ?? "Shown for");
+  const pick = make("select", "", row);
+  listed(pick, units.scales.map(({ id, words }) => [id, words.says, id]));
+  pick.addEventListener("change", () => (view.units = { ...view.units.asked, scale: pick.value }));
+  return () => {
+    const now = view.units;
+    for (const { system, input, words } of all) {
+      input.checked = system === now.system;
+      put(words, now.name(system));
+    }
+    note.hidden = !now.own;
+    row.hidden = now.own || units.scales.length < 2;
+    if (pick.value !== now.scale.id) pick.value = now.scale.id;
   };
 }
 
@@ -324,24 +361,28 @@ function staying(view, form) {
   const row = make("div", "stay", form);
   const label = make("label", "", row);
   const on = Object.assign(make("input", "", label), { type: "checkbox" });
-  make("span", "", label, "Stay at t =");
+  make("span", "", label, "Stay at $t =$");
   const field = box(row, { min: 0, unit: clock.real?.unit ?? clock.unit });
   field.setAttribute("aria-label", "The time to stay at");
   const note = make("small", "", row);
   note.setAttribute("role", "status");
   const now = () => view.probing ?? view.t * (clock.real ? view.real : 1);
+  /** The unit that times are shown in, where that is not the clock's: one that suits ten of the clock's, so that it stays the same whatever the time. */
+  const unit = () => view.units?.of(clock.real?.of, 10);
+  const by = () => unit()?.by ?? 1;
   on.addEventListener("input", () => (view.probe(on.checked ? undefined : null), show()));
   field.addEventListener("change", () => {
-    if (field.value !== "" && Number(field.value) >= 0) view.probe(Number(field.value), { real: true });
+    if (field.value !== "" && Number(field.value) >= 0) view.probe(Number(field.value) / by(), { real: true });
     show();
   });
   const show = () => {
     const held = view.probing !== null;
     if (on.checked !== held) on.checked = held;
-    if (!typing(field)) field.value = tidy(held ? now() : Number(now().toPrecision(3)));
+    if (!typing(field)) field.value = tidy(held ? by() * now() : Number((by() * now()).toPrecision(3)));
+    if (field.unit) put(field.unit, alone(unit()?.unit ?? clock.real?.unit ?? clock.unit));
     const short = held && now() > view.end * view.real * (1 + 1e-9);
     put(note, !held ? "" : view.progress < 1 ? `Working it out: ${Math.floor(100 * view.progress)}%`
-      : short ? `With these settings the run ends at ${tidy(view.end * view.real)}, so this is its end.` : "Change any setting, and the picture still shows this moment.");
+      : short ? `With these settings the run ends at ${tidy(by() * view.end * view.real)}, so this is its end.` : "Change any setting, and the picture still shows this moment.");
   };
   view.on("way", show);
   view.on("play", show);

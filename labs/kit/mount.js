@@ -10,6 +10,8 @@ import { CHOICES, LEVELS, Load, Pace, START, drawn } from "./quality.js";
 import { stepOf } from "./run.js";
 import { device, wake } from "./sound.js";
 import { DEFAULT, PLAIN, SERIF, themeOf } from "./style.js";
+import { plain, write } from "./tex.js";
+import { Units } from "./units.js";
 
 // :where() has no weight of its own, so any rule of the page's wins over these.
 const STYLE = `
@@ -289,6 +291,8 @@ class Shown {
  *   picture    which of the demo's pictures; "stage", the main one, if left out
  *   units      how many points wide the picture is laid out, so that its words grow and shrink with it. Without it a point is a CSS
  *              pixel and words keep their size
+ *   system     the units that its numbers are shown in, for a demo that has a choice: "natural", "usual", "si" or "atomic", which units.js explains
+ *   scale      what a 1 of the demo stands for in them, one of `demo.units.scales` by its id
  *   yaw, pitch, above   where a picture that can be turned is seen from, in radians, and from straight above
  *   hands      false to leave pointers and keys alone
  *   buttons    true for the demo's own buttons on the picture
@@ -340,15 +344,17 @@ export class View {
   #choice; // of the levels of quality.js, or "auto"
   #pace = null; // what finds the level where that is left to the computer
   #known; // and what it found last, here or on another visit
+  #units;
   #load = new Load(); // whether the sums are what takes the time
   #news = null; // when the last frame of a run that plays came
   #busiest = 0; // milliseconds since the last frame with something new in it
   #leapt = false; // whether the frame on its way is of a time that was gone to, and not played up to
-  constructor(element, demo, { params = {}, time = null, play, seed = null, speed = 1, theme = DEFAULT, picture = "stage", watch = element, worker: off = true, sound: loud = null, hint = false, quality = "auto", known = {}, ...look } = {}) {
+  constructor(element, demo, { params = {}, time = null, play, seed = null, speed = 1, theme = DEFAULT, picture = "stage", watch = element, worker: off = true, sound: loud = null, hint = false, quality = "auto", known = {}, system, scale, ...look } = {}) {
     this.demo = demo;
     const { hear, needed, setting } = demo.sound ?? {};
     this.params = settle(demo, setting ? { [setting]: loud ? "on" : "off", ...params } : params);
     this.theme_ = themeOf(theme);
+    this.#units = new Units(demo, { system, scale });
     this.playing = time === null && (play ?? !matchMedia("(prefers-reduced-motion: reduce)").matches);
     this.shown = null;
     this.t = 0;
@@ -381,7 +387,7 @@ export class View {
       this.main.box.style.flex = "1 1 0";
       const was = element.style.cssText;
       Object.assign(element.style, { display: "flex", flexDirection: "column" });
-      this.on("frame", () => p.textContent !== this.caption && (p.textContent = this.caption));
+      for (const type of ["frame", "units"]) this.on(type, () => write(p, this.story));
       this.#gone.signal.addEventListener("abort", () => (p.remove(), (element.style.cssText = was)));
     }
     // A browser lets nothing sound before a press, so until then it only waits for one.
@@ -560,6 +566,17 @@ export class View {
     this.resize();
     this.#tell("theme");
   }
+  /** The units that its numbers are shown in: a Units of units.js. It takes `{ system, scale }`, by their ids. */
+  get units() {
+    return this.#units;
+  }
+  set units(choice) {
+    const next = new Units(this.demo, choice);
+    const { asked } = this.#units;
+    if (next.asked.system === asked.system && next.asked.scale === asked.scale) return;
+    this.#units = next;
+    this.#tell("units");
+  }
   /** How finely it is drawn, as the option of that name has it. `level` is the level that it has now. */
   get quality() {
     return this.#choice;
@@ -652,7 +669,11 @@ export class View {
   }
   /** One or two sentences on what is going on. */
   get caption() {
-    return (this.shown && this.demo.tell(this.shown.frame, this.shown.params).story) || this.demo.title;
+    return plain(this.story);
+  }
+  /** The same as the lab has it, with LaTeX between dollar signs where it has formulas. */
+  get story() {
+    return (this.shown && this.demo.tell(this.shown.frame, this.shown.params, this.#units.say).story) || this.demo.title;
   }
   /** What shows now as SVG text, at any size and on either theme. */
   still({ theme = this.theme, ...rest } = {}) {
@@ -702,7 +723,7 @@ export class View {
     return { picture: this.#pictured, ...within(...this.main.usual), ...(table && { yaw: table.yaw, pitch: table.pitch, above: table.above }), ...rest, theme: themeOf(theme) };
   }
   /**
-   * Calls `f(view)` on each "frame", on each "play" for starts and stops, on "way" while it works towards a time, on "sound", "theme" and "quality" when
+   * Calls `f(view)` on each "frame", on each "play" for starts and stops, on "way" while it works towards a time, on "sound", "theme", "units" and "quality" when
    * those are changed, and on "gone" when it is destroyed. Returns what stops the calls.
    */
   on(type, f) {

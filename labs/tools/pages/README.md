@@ -56,7 +56,7 @@ here or in PhysicsKits.
 
 `node take.mjs --check` says what is wrong with it, and so do the kit's own tests.
 
-The bar over a lab is `bar()` on every page: the way back, Documentation and Lean, then the tools, which copy a link, hide the settings and fill the screen, then the circle. A lab that is a
+The bar over a lab is `bar()` on every page: the way back and Documentation, then the tools, which hide the settings, fill the screen and, in a lab whose panel has no `.share` for that, or is hidden, copy a link, then the circle. A lab that is a
 workbench, with a page and style sheet of its own, gets the same bar from `over()` in place of its own header, and its style from `belowCss()`. What only that lab has, a guide or scenes say, stands
 as words before the tools, and on a narrow screen in a row under the bar. Its script sends `lab-ready` with `url()`, `side()` and `keys`: `lab.js` says what they are.
 

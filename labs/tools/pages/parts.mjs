@@ -67,18 +67,17 @@ export const proved = (dir, at, its = []) => its.map(([name, theorem, words]) =>
   return { to: `${at}${name}.lean#L${n + 1}`, words };
 });
 const PAGE = "M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"; // a page: a book is what the guide of a workbench has
-/** The two ways to read more, in the bar of a lab. `docs` is `{ to, words, near }`: the part of the documentation about this lab, or with `near` the closest one.
- *  `lean` is what proved() gives. A lab that has no theorem has no link to one. */
-export const reads = ({ docs, lean = [] } = {}) => [
-  docs && `<a class="read" href="${docs.to}" title="${safe(`Documentation${docs.near ? ", the closest part" : ""}: ${docs.words}`)}">${icon(PAGE)}<span>Documentation</span></a>`,
-  lean.length && `<a class="read lean" href="${lean[0].to}" title="${safe(`Proved in Lean: ${lean[0].words}`)}"><span>Lean</span></a>`,
-].filter(Boolean).join("\n");
-/** The same in words, on every lab's page under the lab. `links` are the kit's own: `[address, words]`. */
-export const readMore = ({ docs, lean = [], links = [] } = {}) => `<section class="read-more" aria-label="Read more">
+/** The way to the documentation, in the bar of a lab: `docs` is `{ to, words, near }`, the part about this lab, or with `near` the closest one. What Lean has proved is under the lab. */
+export const reads = ({ docs } = {}) => (docs
+  ? `<a class="read" href="${docs.to}" title="${safe(`Documentation${docs.near ? ", the closest part" : ""}: ${docs.words}`)}">${icon(PAGE)}<span>Documentation</span></a>` : "");
+const way = ([to, words]) => `<a href="${to}">${safe(words)}</a>`;
+/** What there is to read, in words, on every lab's page under the lab. `lean` is what proved() gives, and a lab that has no theorem says nothing of Lean. `docs.all` leads to all of the
+ *  kit's documentation and `proofs` to all that is proved for it, and `links` are the kit's own, each `[address, words]`. */
+export const readMore = ({ docs, lean = [], proofs, links = [] } = {}) => `<section class="read-more" aria-label="Read more">
 <dl>
-${docs ? `<dt>Documentation</dt><dd><a href="${docs.to}">${safe(docs.words)}</a>${docs.near ? " is the closest part. None is about this lab alone." : ""}</dd>` : ""}
-${lean.length ? `<dt>Proved in Lean</dt><dd>${lean.map(({ to, words }) => `<a href="${to}">${safe(words[0].toUpperCase() + words.slice(1))}</a>`).join("<br>\n")}<br>\n<small>Lean proves the formulas, in exact arithmetic. Tests check that the program follows them.</small></dd>` : ""}
-${links.length ? `<dt>Use it</dt><dd>${links.map(([to, words]) => `<a href="${to}">${safe(words)}</a>`).join("<br>\n")}</dd>` : ""}
+${docs ? `<dt>Documentation</dt><dd><a href="${docs.to}">${safe(docs.words)}</a>${docs.near ? " is the closest part. None is about this lab alone." : ""}${docs.all ? `<br>\n${way(docs.all)}` : ""}</dd>` : ""}
+${lean.length ? `<dt>Supported by Lean</dt><dd>${[...lean.map(({ to, words }) => [to, words[0].toUpperCase() + words.slice(1)]), ...(proofs ? [proofs] : [])].map(way).join("<br>\n")}<br>\n<small>Lean proves the formulas, in exact arithmetic. Tests check that the program follows them.</small></dd>` : ""}
+${links.length ? `<dt>Use it</dt><dd>${links.map(way).join("<br>\n")}</dd>` : ""}
 </dl>
 </section>`;
 

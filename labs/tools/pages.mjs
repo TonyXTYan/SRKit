@@ -10,6 +10,7 @@ import { demos } from "../all.js";
 import { STORY } from "../kit/define.js";
 import { still } from "../kit/still.js";
 import { themes } from "../kit/style.js";
+import { html, plain } from "../kit/tex.js";
 import { ahead } from "./ahead.mjs";
 import { fresh } from "./fresh.mjs";
 import { asked, fonts, sheet } from "./look.mjs";
@@ -20,7 +21,7 @@ import { proofs } from "./proofs.mjs";
 
 const labs = fileURLToPath(new URL("..", import.meta.url));
 const safe = (text) => String(text).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
-export const lineOf = (demo) => demo.line || demo.words.find((w) => w !== STORY) || demo.title;
+export const lineOf = (demo) => plain(demo.line || demo.words.find((w) => w !== STORY) || demo.title);
 
 const names = demos.map((d) => d.name);
 const find = (name) => demos.find((d) => d.name === name);
@@ -31,7 +32,8 @@ const failed = (title) => `<p class="use failed" role="alert" hidden>${safe(titl
 
 /** Where to read more about a lab: its part of the documentation, and what Lean has proved. */
 export const reading = (demo) => ({
-  docs: { to: `../../docs/labs.html#${demo.name}`, words: demo.title },
+  docs: { to: `../../docs/labs.html#${demo.name}`, words: demo.title, all: ["../../docs/index.html", "All of SRKit's documentation"] },
+  proofs: ["https://github.com/TonyXTYan/SRKit/blob/main/lean/README.md", "What is proved for SRKit, and how it is used"],
   lean: proved(new URL("../../lean/SRKitChecks/", import.meta.url), "https://github.com/TonyXTYan/SRKit/blob/main/lean/SRKitChecks/", proofs[demo.name]),
   links: [["../../docs/labs.html#use-one", "Put this lab in your own page or slides"]],
 });
@@ -60,7 +62,7 @@ ${readMore(reading(demo))}
 <section class="notes">
 <h2>What is computed, and what is drawn</h2>
 <div class="columns">
-${demo.notes.map(([title, text]) => `<div><h3>${safe(title)}</h3><p>${safe(text)}</p></div>`).join("\n")}
+${demo.notes.map(([title, text]) => `<div><h3>${safe(title)}</h3><p>${html(text)}</p></div>`).join("\n")}
 </div>
 </section>
 </main>
