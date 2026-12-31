@@ -7,6 +7,8 @@ import { themes } from "./style.js";
 import { buffer, program } from "./surface.js";
 
 export const GAIN = 20;
+const STEPS = 72; // along each ray
+const COARSE = 40;
 
 const VERTEX = `#version 300 es
 in vec2 corner;
@@ -22,6 +24,7 @@ uniform vec2 lens;         // half the picture's width and height at a distance 
 uniform float gain;
 uniform float cut;         // density below this does not show
 uniform vec3 paper;        // the background, in linear light
+uniform int steps;         // along the ray, 72 of them unless the computer is slow
 uniform vec2 on;           // 1 if that is light and 0 if it is dark, and how strong colours are on it
 in vec2 at;
 out vec4 colour;
@@ -34,12 +37,11 @@ void main() {
   vec3 light = vec3(0.0);
   float clear = 1.0;           // the share of what lies behind that still shows
   if (d > 0.0) {
-    const int STEPS = 72;
     float half_ = sqrt(d);
-    float stride = 2.0 * half_ / float(STEPS);
+    float stride = 2.0 * half_ / float(steps);
     // Starting each ray at its own depth trades bands for fine grain.
     float s = -b - half_ + stride * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-    for (int i = 0; i < STEPS && clear > 0.01; i++, s += stride) {
+    for (int i = 0; i < steps && clear > 0.01; i++, s += stride) {
       vec3 p = eye + s * ray;
       if (dot(p, p) > 1.0) continue;
       vec2 z = psi(p);
@@ -111,7 +113,7 @@ class Volume {
     this.quad = buffer(gl, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]));
   }
   /** `own(at)` sets what is particular to the kind of volume. */
-  render({ width, height, yaw, pitch, gain = GAIN, cut = 0, look = themes.dark.look }, own) {
+  render({ width, height, yaw, pitch, gain = GAIN, cut = 0, look = themes.dark.look, coarse = false }, own) {
     const { gl, program: { p, at } } = this;
     gl.viewport(0, 0, width, height);
     const back = [Math.sin(yaw) * Math.cos(pitch), -Math.cos(yaw) * Math.cos(pitch), Math.sin(pitch)];
@@ -129,6 +131,7 @@ class Volume {
     gl.uniform2fv(at("lens"), lens);
     gl.uniform1f(at("gain"), gain);
     gl.uniform1f(at("cut"), cut);
+    gl.uniform1i(at("steps"), coarse ? COARSE : STEPS);
     gl.uniform3fv(at("paper"), look.paper);
     gl.uniform2f(at("on"), look.light ? 1 : 0, look.strength);
     gl.enableVertexAttribArray(0);

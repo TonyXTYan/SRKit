@@ -23,6 +23,15 @@ export function polyline(c, points, style, width = 2, dash = []) {
   c.stroke();
   c.setLineDash([]);
 }
+/** Many lines as one: a canvas needs a tenth of the time for that. Where they cross they do not add up. */
+export function polylines(c, lines, style, width = 2) {
+  if (!lines.length) return;
+  c.beginPath();
+  for (const points of lines) points.forEach(([x, y], i) => c[i ? "lineTo" : "moveTo"](x, y));
+  c.strokeStyle = style;
+  c.lineWidth = width;
+  c.stroke();
+}
 export function disc(c, x, y, r, fill, edge = null, width = 1.5) {
   c.beginPath();
   c.arc(x, y, r, 0, 2 * Math.PI);
@@ -71,6 +80,50 @@ export function pixels(c, { width, height, fill, at: [x, y, w, h], smooth = true
   c.imageSmoothingEnabled = smooth;
   c.drawImage(keep.canvas, x, y, w, h);
   c.imageSmoothingEnabled = true;
+}
+
+/**
+ * Part of a picture that is drawn once and then only copied, for as long as `key` stays the same: `paint(c)` draws on a canvas of its own, in the coordinates of the whole picture, and nothing of it
+ * shows more than `spill` points outside `at`. `keep` is an object of the caller's. For a still it simply draws.
+ */
+export function layer(c, { at: [x, y, w, h], spill = 8, keep, key, theme }, paint) {
+  if (c instanceof Recorder || typeof document === "undefined") return void paint(c);
+  const { a, d, e, f } = c.getTransform();
+  const [left, top] = [Math.floor((x - spill) * a + e), Math.floor((y - spill) * d + f)];
+  const [width, height] = [Math.ceil((x + w + spill) * a + e) - left, Math.ceil((y + h + spill) * d + f) - top];
+  if (width < 1 || height < 1) return;
+  const whole = [key, left, top, width, height, a, d].join(" ");
+  prepared(c, keep, theme, whole, width, height, [a, 0, 0, d, e - left, f - top], paint);
+  c.save();
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.drawImage(keep.canvas, left, top);
+  c.restore();
+}
+/**
+ * The same small thing at many places: drawn once, then stamped. `paint(c, x, y)` draws it around a point, and none of it is further from there than `half`, [across, down]. A canvas on a graphics card
+ * does hundreds of these in the time of a few strokes.
+ */
+export function stamps(c, places, { half: [across, down], keep, key, theme }, paint) {
+  if (c instanceof Recorder || typeof document === "undefined") {
+    for (const [x, y] of places) paint(c, x, y);
+    return;
+  }
+  const { a, d } = c.getTransform();
+  const [width, height] = [Math.ceil(2 * across * a), Math.ceil(2 * down * d)];
+  prepared(c, keep, theme, [key, width, height, a, d].join(" "), width, height, [a, 0, 0, d, 0, 0], (on) => paint(on, across, down));
+  for (const [x, y] of places) c.drawImage(keep.canvas, x - across, y - down, width / a, height / d);
+}
+function prepared(c, keep, theme, key, width, height, how, paint) {
+  if (keep.key === key && keep.theme === theme) return;
+  const canvas = (keep.canvas ??= document.createElement("canvas"));
+  if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
+  const on = canvas.getContext("2d");
+  on.setTransform(1, 0, 0, 1, 0, 0);
+  on.clearRect(0, 0, width, height);
+  on.setTransform(...how);
+  for (const name of ["lineJoin", "lineCap", "textAlign", "textBaseline", "font"]) on[name] = c[name];
+  paint(on);
+  Object.assign(keep, { key, theme });
 }
 
 // --- SVG ----------------------------------------------------------------------------------------------------------------------

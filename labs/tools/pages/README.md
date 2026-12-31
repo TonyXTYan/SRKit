@@ -16,7 +16,7 @@ page for each lab, and nothing dresses it up again after it has loaded.
 | `docs.mjs` | The documentation of a kit in the same look: a kit makes the text of its pages, and this puts the bar, the list of pages and the row of kits round it. `docs.css` and `docs.js` are its style and its script |
 | `dates.mjs` | When each lab was last changed, from the history of its own files in git, for the order "Last updated". It has no dates without the whole history, so the Pages workflow fetches it, without the files: `fetch-depth: 0` and `filter: blob:none` |
 | `academic.css` | What Academic changes, on every page |
-| `view.js` | The menu behind the circle: colours and style |
+| `view.js` | The menu behind the circle: colours and style, and graphics in a lab that can be set |
 | `front.js` | Search, filters, order and size of the pictures, all of it in the address |
 | `lab.js` | The buttons of the bar: a link to the lab as it stands, hiding the settings, full screen |
 | `kits.json` | The kits: the name of each, its subject, its code, and its `site` once it has one. Until then every page leads to its code |
@@ -74,6 +74,13 @@ left and its labs at the right, in cells that share their lines. Arial, black on
 tints. It has to differ from Modern in its layout and not in polish: its sizes, its steps of space and what a link looks like are at the top of `academic.css`. The film beside a kit's name and the pictures of the labs move as they do in Modern. In a lab nothing
 moves, and the picture keeps its colours. Every rule in `academic.css` waits for `data-look="academic"` on `<html>`. EMKit's and ThermoKit's workbenches take part by `share()`, `viewScript()` and
 `window.viewChoices`. `?look=academic` in an address holds for that page alone.
+
+## Graphics
+
+A lab that can be drawn more finely or more coarsely gives the page `window.labGraphics`, and the menu behind the circle then has a row for it: Automatic, Lowest, Low, Medium and High. The top of `view.js`
+says what the object has. A choice holds for every lab of every kit, so it is kept under `physics-kits-graphics` in the browser's storage, by the lab and not by the page: `demos/kit/quality.js` and
+`demos/kit/graphics.js` in QMKit are the ones to copy. A lab without that object has no such row. Where no level would help, because
+the calculation is what takes the time, a lab says so by `why()`, and the menu, which asks when it opens, has that sentence in place of the levels.
 
 ## The address of a front page
 

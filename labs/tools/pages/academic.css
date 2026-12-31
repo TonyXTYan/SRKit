@@ -40,6 +40,10 @@
 [data-look="academic"][data-look] :is(.filters, .view) label span { min-height: 0; margin: 0; padding: 0; color: var(--ink); background: none; border: 0; outline: 0; }
 [data-look="academic"][data-look] :is(.filters, .view) .which { color: var(--ink); }
 @media (pointer: coarse) { [data-look="academic"][data-look] :is(.filters, .view) label { min-height: 40px; } }
+@media (max-width: 500px) { /* the five levels of graphics in one row */
+  [data-look="academic"][data-look] .view { padding: 14px 10px 4px; }
+  [data-look="academic"][data-look] .view .its { gap: 2px 6px; }
+}
 [data-look="academic"][data-look] .filters .clear { padding: 0 14px !important; text-decoration: none; }
 /* A front page: its name, what the kit does and what checks it, with the film at the right. */
 [data-look="academic"][data-look] body:not([data-demo]) { --gutter: 20px; font-size: 16px; line-height: 1.4; }

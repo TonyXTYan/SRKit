@@ -6,6 +6,7 @@ import { play as sound } from "./effects.js";
 import { connect } from "./line.js";
 import { film } from "./later.js";
 import { Turntable, draw as drawStill, within } from "./pictures.js";
+import { CHOICES, LEVELS, Load, Pace, START, drawn } from "./quality.js";
 import { stepOf } from "./run.js";
 import { device, wake } from "./sound.js";
 import { DEFAULT, PLAIN, SERIF, themeOf } from "./style.js";
@@ -19,6 +20,12 @@ const STYLE = `
 :where(.qmkit-buttons) { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; }
 :where(.qmkit-buttons button) { pointer-events: auto; min-height: 44px; padding: 0 16px; font: 15px ${PLAIN}; color: inherit; background: none; border: 1px solid currentcolor; border-radius: 6px; cursor: pointer; }
 :where(.qmkit-buttons.qmkit-tools) { top: 12px; bottom: auto; }
+:where(.qmkit-buttons.qmkit-line) { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+:where(.qmkit-line button) { flex: none; white-space: nowrap; }
+:where(.qmkit-shelves) { flex-wrap: wrap; column-gap: 28px; }
+:where(.qmkit-shelf) { display: flex; gap: 8px; pointer-events: none; max-width: 100%; }
+:where(.qmkit-shelf button) { white-space: nowrap; }
+@media (max-width: 560px) { :where(.qmkit-buttons.qmkit-line) { gap: 3px; } :where(.qmkit-line button) { flex: 1 0 auto; padding: 0 3px; font-size: 13px; } }
 :where(.qmkit-buttons button[aria-pressed="true"], .qmkit-buttons button.qmkit-main) { color: var(--qmkit-paper); background: var(--qmkit-ink); }
 :where(.qmkit-buttons button:disabled) { opacity: 0.4; cursor: default; }
 :where(.qmkit-buttons button.qmkit-hold) { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -73,6 +80,7 @@ class Shown {
     if (!this.notice.hidden) return;
     this.#say("Working it out…");
     this.waits = true;
+    this.canvas.style.visibility = "hidden"; // one for WebGL is black until it is drawn on, also on a light page
   }
   #dress() {
     const { theme } = this.view;
@@ -140,7 +148,7 @@ class Shown {
     canvas.style.touchAction = hand.scroll ? "pan-y" : "none";
     const tell = (name, what) => {
       if (!hand[name] || !view.shown) return false;
-      const state = { ...view.shown, params: view.params, ...this.#points(), room: this.room, head: this.head, keep: this.keep, floor: (x, y) => this.#floor(x, y) };
+      const state = { ...view.shown, params: view.params, ...this.#points(), hands: this.hands, room: this.room, head: this.head, angle: this.angle, keep: this.keep, floor: (x, y) => this.#floor(x, y) };
       const took = hand[name](what, state, view);
       if (took !== false) this.dirty = true;
       return took === "loose" ? took : took !== false;
@@ -196,28 +204,49 @@ class Shown {
     const w = this.units ?? cw;
     return { w, h: (w * ch) / Math.max(cw, 1) };
   }
+  /** How this picture is drawn on a level of quality.js, on the screen that the page is on now. */
+  fineness(level) {
+    const { picture: { dense, words } } = this;
+    return drawn(level, { screen: devicePixelRatio || 1, dense, words });
+  }
+  /** Its width and height in pixels, by how finely it is drawn. */
+  #across({ pixels }) {
+    return [this.canvas.clientWidth, this.canvas.clientHeight].map((v) => Math.max(1, Math.round(v * pixels)));
+  }
+  /** The size that it has on the screen of a computer that keeps up, which is what a picture or a film of it gets, whatever the level is here. */
+  get usual() {
+    return this.#across(this.fineness(START));
+  }
   tick(seconds) {
     const { canvas, table, picture, view } = this;
-    const ratio = Math.min(devicePixelRatio || 1, picture.dense ?? 2);
-    const [width, height] = [canvas.clientWidth, canvas.clientHeight].map((v) => Math.max(1, Math.round(v * ratio)));
+    const fine = this.fineness(view.level);
+    this.coarse = fine.coarse;
+    const [width, height] = this.#across(fine);
     if (canvas.width !== width || canvas.height !== height) {
       Object.assign(canvas, { width, height });
       this.dirty = true;
+      view.resized();
     }
     if (table?.advance(seconds)) this.dirty = true;
     if (view.playing && this.turns && picture.spin && table.yaw !== null) this.turn(seconds * picture.spin, 0);
     if (this.dirty && view.shown) this.draw();
+    else this.drew = false;
   }
   draw() {
     const { canvas, view, table, picture } = this;
     const { w, h } = this.#points();
     if (!w || !h) return; // nothing to see yet, so it stays due
     this.dirty = false;
-    if (this.waits) this.waits = !(this.notice.hidden = true);
-    const state = { ...view.shown, w, h, theme: view.theme, keep: this.keep, still: false, hands: this.hands, room: this.room, head: this.head, ratio: canvas.width / w };
+    this.drew = true;
+    if (this.waits) {
+      this.waits = !(this.notice.hidden = true);
+      canvas.style.visibility = "";
+    }
+    if (this.bar) this.head = Math.min(this.bar.offsetHeight + 6, 0.4 * h); // one row of buttons or two, as they fit
+    const state = { ...view.shown, w, h, theme: view.theme, keep: this.keep, still: false, hands: this.hands, room: this.room, head: this.head, ratio: canvas.width / w, coarse: this.coarse };
     if (table) {
       state.home = picture.home(w / h, state);
-      state.angle = table.angles(state.home);
+      state.angle = this.angle = table.angles(state.home); // a hand is told the one that it sees
     }
     const pins = this.drawn.draw(state) ?? [];
     if (this.drawn.failed && this.notice.hidden) this.#say("This picture's graphics did not start in this browser.");
@@ -269,6 +298,8 @@ class Shown {
  *   hint       true for a few words, soon gone, that a demo which needs its sound is best with the sound on
  *   watch      the element whose being on screen keeps it running, if not `element`
  *   worker     false to keep heavy work on the page's own thread
+ *   quality    how finely it is drawn: "lowest", "low", "medium" or "high", which quality.js explains, or "auto", which goes by how fast the frames come on this computer
+ *   known      what "auto" found here before, `{ level, vain }`: see `view.found`
  */
 export function mount(element, demo, options = {}) {
   return new View(element, demo, options);
@@ -306,8 +337,14 @@ export class View {
   #held = false;
   #waiting = [];
   #sounds = false;
+  #choice; // of the levels of quality.js, or "auto"
+  #pace = null; // what finds the level where that is left to the computer
+  #known; // and what it found last, here or on another visit
+  #load = new Load(); // whether the sums are what takes the time
+  #news = null; // when the last frame of a run that plays came
+  #busiest = 0; // milliseconds since the last frame with something new in it
   #leapt = false; // whether the frame on its way is of a time that was gone to, and not played up to
-  constructor(element, demo, { params = {}, time = null, play, seed = null, speed = 1, theme = DEFAULT, picture = "stage", watch = element, worker: off = true, sound: loud = null, hint = false, ...look } = {}) {
+  constructor(element, demo, { params = {}, time = null, play, seed = null, speed = 1, theme = DEFAULT, picture = "stage", watch = element, worker: off = true, sound: loud = null, hint = false, quality = "auto", known = {}, ...look } = {}) {
     this.demo = demo;
     const { hear, needed, setting } = demo.sound ?? {};
     this.params = settle(demo, setting ? { [setting]: loud ? "on" : "off", ...params } : params);
@@ -322,14 +359,19 @@ export class View {
     this.took = 0; // milliseconds that the last frame took to work out
     this.worked = false; // whether something has been done to this run by hand, which its settings and seed do not tell
     this.element = element;
+    this.#choice = named(quality);
+    this.#known = LEVELS.includes(known.level) ? known : { level: START };
+    this.level = quality === "auto" ? this.#known.level : quality;
     this.#seed = seed;
     this.#off = off;
     this.#pinned = time;
     this.#post = connect(demo, (m) => this.#receive(m), off);
     this.main = this.show(element, picture, look);
+    if (quality === "auto") this.#follow();
     if (look.buttons) {
-      const { row } = buttons(this, this.main.box, this.#gone.signal, loud !== false);
+      const { row, bar } = buttons(this, this.main.box, this.#gone.signal, loud !== false);
       this.main.row = row;
+      if (demo.shelves) this.main.bar = bar;
       this.main.room = 50;
       if (demo.modes) this.main.head = 50;
     }
@@ -351,6 +393,7 @@ export class View {
     this.#due.open = { name: demo.name, params: this.params, seed, fixed: seed !== null };
     this.#ask();
     this.#watch(watch);
+    if (look.buttons) tellOfLevel(this, this.#gone.signal);
     if (!this.shown && look.notices !== false) {
       const late = setTimeout(() => this.shown || this.main.wait(), SOON);
       this.#gone.signal.addEventListener("abort", () => clearTimeout(late));
@@ -372,8 +415,18 @@ export class View {
     const now = settle(this.demo, params, this.params);
     const changed = Object.keys(now).filter((name) => now[name] !== this.params[name]);
     this.params = now;
-    if (changed.length) this.#due.set = { ...this.#due.set, ...Object.fromEntries(changed.map((name) => [name, now[name]])) };
-    if (changed.length) this.#turned = performance.now();
+    if (changed.length) {
+      // The run settles these changes again. Send the final values of settings that a changed pick brings,
+      // even if they did not change here: a preset may explicitly keep the previous value instead.
+      const sent = new Set(changed);
+      for (const name of changed) for (const brought of Object.keys(this.demo.params[name].brings?.(now[name]) ?? {})) sent.add(brought);
+      this.#due.set = { ...this.#due.set, ...Object.fromEntries([...sent].map((name) => [name, now[name]])) };
+    }
+    if (changed.length) {
+      this.#turned = performance.now();
+      this.#news = null;
+      this.#pace?.pause(400); // what a new setting takes to work out says nothing about the picture
+    }
     if (changed.includes(this.demo.sound?.setting)) this.#tell("sound");
     if (time !== null) this.#goal = this.#pinned = Math.max(time, 0);
     this.#ask();
@@ -507,6 +560,73 @@ export class View {
     this.resize();
     this.#tell("theme");
   }
+  /** How finely it is drawn, as the option of that name has it. `level` is the level that it has now. */
+  get quality() {
+    return this.#choice;
+  }
+  set quality(name) {
+    this.#choice = named(name);
+    this.#pace = null;
+    this.level = name === "auto" ? this.#known.level : name;
+    if (name === "auto") this.#follow();
+    this.resize();
+    this.#tell("quality");
+  }
+  /** What "auto" has found on this computer, for the option `known` of another visit, or null while it hasn't yet. */
+  get found() {
+    const { settled, level, vain } = this.#pace ?? {};
+    return settled ? { level, ...(vain && { vain: Math.round(vain) }) } : null;
+  }
+  /**
+   * Why no other level would help here, or null: "one" where all levels are the same on this screen, "sums" where working it out takes the time and not drawing it, and "tried" where coarser pictures
+   * came no faster. A level that somebody has chosen can always be changed, so then it is null but for the first.
+   */
+  get settledBy() {
+    const all = this.#shown.map((it) => new Set(LEVELS.map((level) => JSON.stringify(it.fineness(level)))));
+    if (all.every(({ size }) => size === 1)) return "one";
+    if (this.#choice !== "auto") return null;
+    return this.#load.sums ? "sums" : this.#pace?.settled && this.#pace.vain ? "tried" : null;
+  }
+  #follow() {
+    const same = (a, b) => JSON.stringify(this.main.fineness(a)) === JSON.stringify(this.main.fineness(b));
+    this.#pace = new Pace({ ...this.#known, same });
+  }
+  /** A picture has another size: its first frames say nothing. */
+  resized() {
+    this.#pace?.pause(300);
+  }
+  /** Lets the frames say whether the level is right, while there is something new in them and nobody records them. */
+  #measure(ms) {
+    if (!this.playing) {
+      this.#news = null; // the time that it stands still is none that it takes
+      this.#load.clear();
+    } else if (this.#news !== null) this.#load.turn(ms);
+    this.#busiest = this.main.drew ? 0 : this.#busiest + ms;
+    if (!this.#pace) return;
+    if (this.#busiest > 250 || this.main.seen || this.#load.sums) return this.#pace.pause(100); // and what came before that is no part of what comes after
+    const { settled, vain } = this.#pace;
+    const moved = this.#pace.frame(ms);
+    if (moved) {
+      this.level = this.#pace.level;
+      this.resize();
+    }
+    this.#known = this.found ?? this.#known;
+    if (moved || this.#pace.settled !== settled || this.#pace.vain !== vain) this.#tell("quality");
+  }
+  /** Notes how long a new frame of the run took, against the time since the last one, while it plays. */
+  #weigh(took, plays) {
+    const [was, now] = [this.#news, performance.now()];
+    this.#news = plays ? now : null;
+    if (!plays || was === null || this.main.seen) return this.#load.clear(); // a film keeps the size that it began with
+    if (!this.#load.news(now - was, took, Boolean(this.#post.apart?.()))) return;
+    if (this.#load.sums && this.#pace && this.level !== START) { // no level helps, so it gets neither the plainest picture nor the dearest
+      this.#known = { level: START };
+      this.level = START;
+      this.#follow();
+      this.resize();
+    }
+    this.#tell("quality");
+  }
   /** Whether it is heard. Switch it on from a press of the reader's, because browsers let nothing sound before one. */
   get sound() {
     const { setting } = this.demo.sound ?? {};
@@ -578,11 +698,11 @@ export class View {
     return Object.keys(this.demo.pictures).find((name) => this.demo.pictures[name] === this.main.picture);
   }
   #looks({ theme = this.theme, ...rest } = {}) {
-    const { main: { table, canvas } } = this;
-    return { picture: this.#pictured, ...within(canvas.width, canvas.height), ...(table && { yaw: table.yaw, pitch: table.pitch, above: table.above }), ...rest, theme: themeOf(theme) };
+    const { main: { table } } = this;
+    return { picture: this.#pictured, ...within(...this.main.usual), ...(table && { yaw: table.yaw, pitch: table.pitch, above: table.above }), ...rest, theme: themeOf(theme) };
   }
   /**
-   * Calls `f(view)` on each "frame", on each "play" for starts and stops, on "way" while it works towards a time, on "sound" and "theme" when
+   * Calls `f(view)` on each "frame", on each "play" for starts and stops, on "way" while it works towards a time, on "sound", "theme" and "quality" when
    * those are changed, and on "gone" when it is destroyed. Returns what stops the calls.
    */
   on(type, f) {
@@ -698,6 +818,7 @@ export class View {
     this.#real = real;
     this.took = took;
     this.using = using;
+    this.#weigh(took, this.playing && !fresh && !this.#leapt && !this.#acts && Boolean(was));
     if (this.#acts) this.worked = !(t === 0 && this.#acts.every(([name]) => name === this.demo.again?.act));
     else if (fresh) this.worked = false;
     if (this.#probe !== null) {
@@ -739,13 +860,18 @@ export class View {
       id = requestAnimationFrame(loop);
       // Time is counted from the first frame: a frame's own clock can read earlier than the moment that asked for it.
       // An element that has just been hidden can get a frame or two before the observer hears of it.
-      if (!element.hidden) this.#tick(Math.min((now - (last ?? now)) / 1000, 0.1));
+      if (!element.hidden) {
+        this.#measure(now - (last ?? now));
+        this.#tick(Math.min((now - (last ?? now)) / 1000, 0.1));
+      }
       last = now;
     };
     const observer = new IntersectionObserver((entries) => {
       const on = entries.at(-1).isIntersecting; // several can arrive together, oldest first
       if (on && !id) {
         last = undefined;
+        this.#news = null;
+        this.#pace?.pause(300);
         id = requestAnimationFrame(loop);
       } else if (!on) {
         cancelAnimationFrame(id);
@@ -753,6 +879,12 @@ export class View {
       }
     });
     observer.observe(element);
+    // A hidden page has no frames. The time until the next one is no slow frame, and one that is only slow has to count.
+    document.addEventListener("visibilitychange", () => {
+      last = undefined;
+      this.#news = null;
+      this.#pace?.pause(300);
+    }, { signal: this.#gone.signal });
     this.#gone.signal.addEventListener("abort", () => {
       observer.disconnect();
       cancelAnimationFrame(id);
@@ -777,7 +909,8 @@ export class View {
 /** The buttons a demo has, on its picture. */
 function buttons(view, box, signal, heard) {
   const { demo } = view;
-  const row = make("div", "qmkit-buttons", box);
+  const line = demo.compact || demo.oneRow ? " qmkit-line" : ""; // always one row, which scrolls sideways if it has to
+  const row = make("div", `qmkit-buttons${line}`, box);
   const add = (text, press, parent = row) => {
     const b = make("button", "", parent, text);
     b.type = "button";
@@ -787,7 +920,7 @@ function buttons(view, box, signal, heard) {
   let top = null;
   const bar = () => {
     if (!top) {
-      top = make("div", "qmkit-buttons qmkit-tools", box);
+      top = make("div", `qmkit-buttons qmkit-tools${demo.shelves ? " qmkit-shelves" : line}`, box);
       top.setAttribute("role", "group");
       top.setAttribute("aria-label", demo.params[demo.modes].label);
     }
@@ -820,9 +953,21 @@ function buttons(view, box, signal, heard) {
     return [b, it];
   });
   if (heard && demo.sound?.hear) soundButton(view, add(""), signal);
-  // The setting that says what a press on the picture does, as a row of its own along the top.
-  const modes = demo.modes ? demo.params[demo.modes].options.map(([value, words]) => [add(words, () => (view.set({ [demo.modes]: value }), show()), bar()), value]) : [];
+  // The setting that says what a press on the picture does, as a row of its own along the top. Where there are many they stand on `shelves`, of which one is open.
+  const go = (value) => (view.set({ [demo.modes]: value }), show());
+  const last = {};
+  const shelves = Object.entries(demo.shelves ?? {}).map(([words, values], i) => [add(words, () => go(last[words] ?? values[0]), i ? top.children[0] : make("div", "qmkit-shelf", bar())), words, values]);
+  const place = shelves.length ? make("div", "qmkit-shelf qmkit-inner", top) : null;
+  const modes = demo.modes ? demo.params[demo.modes].options.map(([value, words]) => [add(words, () => go(value), place ?? bar()), value]) : [];
   const show = () => {
+    const now = demo.modes && view.params[demo.modes];
+    for (const [b, words, values] of shelves) {
+      const open = values.includes(now);
+      b.setAttribute("aria-pressed", String(open));
+      if (!open) continue;
+      last[words] = now;
+      for (const [it, value] of modes) it.hidden = !values.includes(value);
+    }
     for (const [b, value] of modes) b.setAttribute("aria-pressed", String(view.params[demo.modes] === value));
     for (const [b, it] of own) {
       b.hidden = Boolean(it.when && !it.when(view.params));
@@ -831,7 +976,7 @@ function buttons(view, box, signal, heard) {
   };
   view.on("frame", show);
   show();
-  return { row, play };
+  return { row, play, bar: top };
 }
 function holdButton(view, b, it, signal) {
   b.classList.add("qmkit-hold");
@@ -895,9 +1040,25 @@ function soundButton(view, b, signal) {
   view.on("sound", show);
   show();
 }
+const named = (quality) => {
+  if (!CHOICES.includes(quality)) throw new RangeError(`quality can be ${CHOICES.join(", ")}, not "${quality}"`);
+  return quality;
+};
+/** Says once that the picture has been made simpler, when that has turned out to help. */
+function tellOfLevel(view, signal) {
+  const from = LEVELS.indexOf(view.level);
+  const off = view.on("quality", () => {
+    if (view.quality !== "auto") return off();
+    if (!view.found || LEVELS.indexOf(view.level) >= from) return;
+    off();
+    tell(view.main, "Drawn more simply, to keep up on this computer. The physics is the same.", signal);
+  });
+}
 /** Says for a moment that this demo is best with the sound on. */
-function tellOfSound({ box, row }, signal) {
-  const hint = make("div", "qmkit-hint", box, "Best with sound on. It starts with your first press.");
+const tellOfSound = (main, signal) => tell(main, "Best with sound on. It starts with your first press.", signal);
+/** A few words over the buttons, soon gone. */
+function tell({ box, row }, words, signal) {
+  const hint = make("div", "qmkit-hint", box, words);
   hint.setAttribute("role", "status");
   hint.style.bottom = `${row ? row.offsetHeight + 22 : 12}px`; // over the buttons
   const gone = new AbortController();

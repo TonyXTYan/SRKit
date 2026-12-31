@@ -1,6 +1,6 @@
 // The kinds of picture a demo can have. Each one draws on a canvas in a page and writes the same picture as SVG for a still, from
-// the same state: { frame, params, t, w, h, theme, angle, keep, still, room, ratio }. None of them knows where its canvas is. `room` is
-// how much of the height buttons take up at the bottom, and `ratio` how many pixels go to a point.
+// the same state: { frame, params, t, w, h, theme, angle, keep, still, room, ratio, coarse }. None of them knows where its canvas is. `room` is
+// how much of the height buttons take up at the bottom, `ratio` how many pixels go to a point, and `coarse` is true where a slow computer needs less to draw: see quality.js.
 
 import { Recorder, SANS, SERIF, pixels } from "./draw.js";
 import { PlainSurface } from "./plain.js";
@@ -18,11 +18,13 @@ import { Cloud, Fog } from "./volume.js";
  *   hand       what a hand can do on it: functions `down`, `move`, `up`, `cancel`, `over` (no button pressed) and `leave`, each
  *              called with a point { x, y, touch } in the picture, `key` with a key's name, and
  *              `lift` with it when it comes up, or with null once the picture has lost sight of the keys. Then come the state, with
- *              `floor(x, y)` for the place on the floor of a 3D picture, and the view, to `act` on or `set`. What they return false for goes on to
+ *              `floor(x, y)` for the place on the floor of a 3D picture and the `angle` it is seen from, and the view, to `act` on or `set`. What they return false for goes on to
  *              turn the view as usual. `scroll: true` leaves a finger's up and down strokes to the page, and
  *              `scroll: "free"` does so too, but not for a stroke that `down` took hold with, unless `down` returns "loose": a
- *              press that may still become a scroll. What a hand is in the middle of belongs in `state.keep`, where `draw` finds it. `state.hands` is true there if hands are allowed at all
- *   dense      the most pixels it is drawn with for each point, 2 by default
+ *              press that may still become a scroll. What a hand is in the middle of belongs in `state.keep`, where `draw` finds it. `state.hands` is true there and for the hand if hands are allowed at all
+ *   forget     (keep) => …, for a `canvas` picture that holds something in `state.keep` to give back
+ *   dense      the most pixels it is drawn with for each point, 2 by default, on the level medium of quality.js. High has half as many again, and the levels below have fewer
+ *   words      true where words are drawn into the picture itself, as in every `canvas`: it is then never coarser than a pixel to a point
  */
 
 export const LARGEST = 4096; // pixels a side of a picture to keep: some phones draw nothing larger
@@ -40,11 +42,13 @@ const density = (fine, { w, h }) => Math.min(fine, Math.sqrt(2.2e6 / (w * h)));
  * still is made by the same function on a context that writes SVG, which has the calls listed in draw.js.
  */
 export const canvas = (draw, more = {}) => ({
-  ...more,
+  words: true, ...more,
   live(element) {
     const c = element.getContext("2d");
+    let keep = null;
     return {
       draw(state) {
+        keep = state.keep;
         const [kx, ky] = [element.width / state.w, element.height / state.h];
         c.setTransform(kx, 0, 0, ky, 0, 0);
         c.globalAlpha = 1;
@@ -53,7 +57,9 @@ export const canvas = (draw, more = {}) => ({
         begin(c);
         draw(c, state);
       },
-      destroy() {},
+      destroy() {
+        if (keep) more.forget?.(keep);
+      },
     };
   },
   still(c, state) {
@@ -157,7 +163,7 @@ export const surface = (scene, { cut, lines, signed, part, ...more }) => ({
         }
         const { view, relief } = eye(s, state);
         seen = view.matrix;
-        g.made.draw({ width, height, view, relief, gain: s.gain, hue: s.hue, dotSize, look });
+        g.made.draw({ width, height, view, relief, gain: s.gain, hue: s.hue, dotSize, look, coarse: state.coarse });
         return pinned(s.pins, view.matrix, state);
       },
       destroy: g.destroy,
@@ -242,7 +248,7 @@ export const cloud = (scene, slice, more) => ({
           g.made.setAtom(s.atom);
         }
         const { yaw, pitch } = state.angle;
-        g.made.draw({ width, height, yaw, pitch, beat: s.beat, gain: s.gain, cut: s.cut, look });
+        g.made.draw({ width, height, yaw, pitch, beat: s.beat, gain: s.gain, cut: s.cut, look, coarse: state.coarse });
         return pinned(s.pins, across(state));
       },
       destroy: g.destroy,

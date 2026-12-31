@@ -1,12 +1,12 @@
 {
  "source": "https://github.com/TonyXTYan/QMKit",
- "commit": "661d00449a188a16f9f07acab0bb455dffe37a10",
+ "commit": "8e34e019cb49c74381396ddac9835277a23b23b0",
  "licence": "MIT",
  "files": {
   "kit/advanced.js": {
    "from": "demos/kit/advanced.js",
    "changed": true,
-   "sha256": "8d82d3f6aaaf1cfb98e54eb6a508638ab3c442365e4b39a9f42eec8ac55f2ea9"
+   "sha256": "3f85d5f34f0bdb90fa675af4acf1cfba26ce42642425a877e2be54fee82fdf54"
   },
   "kit/axes.js": {
    "from": "demos/kit/axes.js",
@@ -16,22 +16,22 @@
   "kit/colour.js": {
    "from": "demos/kit/colour.js",
    "changed": false,
-   "sha256": "762872d6f8f36bb703d2d573c97ed009bdd811b09937c48f8f2fdf01fd45aee0"
+   "sha256": "a00cfd79c2c34b170278c44b3552d6201419fc0d59aab5fe395a04ad87f44642"
   },
   "kit/controls.js": {
    "from": "demos/kit/controls.js",
    "changed": false,
-   "sha256": "18c40f0e084ef8a79ee75f324687a846f5f7e5fab2219dd56026608a36052363"
+   "sha256": "231d1a9b384c73c74b5062cf9586d98458e916434bc5002bf10eb2105dd79edc"
   },
   "kit/define.js": {
    "from": "demos/kit/define.js",
    "changed": false,
-   "sha256": "c8543de59b0bc50d074708ee8fee6c414fa38ec443d51eae77032a4e70214b3e"
+   "sha256": "6e0525e38fed1671dba9489ec9fbc25336cff2073d5750db957d7168e1c14336"
   },
   "kit/draw.js": {
    "from": "demos/kit/draw.js",
    "changed": false,
-   "sha256": "80a43b8559da24f349dba3a53251fd5427b218529cf2e9d0ad2b414cc4e5342a"
+   "sha256": "e0fb818a71261f2f06fe67ab8d4e708a3e0012b9ed276c1115b1531a20958a34"
   },
   "kit/effects.js": {
    "from": "demos/kit/effects.js",
@@ -41,7 +41,7 @@
   "kit/film.js": {
    "from": "demos/kit/film.js",
    "changed": true,
-   "sha256": "638bc421e498060289a9d63dec0e23a15598cd385d8306990333639798f402f2"
+   "sha256": "5cfe104177d3aa09b5cda32a154f0822174df913bcf41635689d274c127f89c0"
   },
   "kit/gathered.js": {
    "from": "demos/kit/gathered.js",
@@ -50,8 +50,13 @@
   },
   "kit/given.js": {
    "from": "demos/kit/given.js",
-   "changed": true,
+   "changed": false,
    "sha256": "d961c57a3e90b880ae645190e4758890fddcd4e0cd984c5374e8df64c6c0491f"
+  },
+  "kit/graphics.js": {
+   "from": "demos/kit/graphics.js",
+   "changed": false,
+   "sha256": "7af491b6e32b11aa7b8a142a8d86f89b79526ac18bb3c84214e42a3c4853b7c8"
   },
   "kit/known.js": {
    "from": "demos/kit/known.js",
@@ -66,12 +71,12 @@
   "kit/line.js": {
    "from": "demos/kit/line.js",
    "changed": false,
-   "sha256": "133a4a29c44e2141a3e1d740a5d7f06a5b20d6c6f33caf8f21a2e3f86ae64005"
+   "sha256": "80cfc66c2a8775721218e3fbb58afc7daf75d9ede3d853cbb073c11c36accb14"
   },
   "kit/mount.js": {
    "from": "demos/kit/mount.js",
    "changed": false,
-   "sha256": "075eeb806f3a7e436393c245bcbc0bc11d06ef256c0eff94532adf64b0e382b3"
+   "sha256": "56eb62708343e6d16511faa79092ee778d4a5b721e87a43d5d0ba985534a7b8d"
   },
   "kit/mp4.js": {
    "from": "demos/kit/mp4.js",
@@ -86,22 +91,27 @@
   "kit/pictures.js": {
    "from": "demos/kit/pictures.js",
    "changed": false,
-   "sha256": "a205121e8f7dd5fdd353caaefc0dd9a152f5039c2ca8f2162cfd0ab123477906"
+   "sha256": "c192c7dd17511da73517aefa8a82a7b09cf3982111dfe99e0ac14b0e643e81a2"
   },
   "kit/plain.js": {
    "from": "demos/kit/plain.js",
    "changed": false,
    "sha256": "8f98ab2567995615ea8be09e87b3cbeda3a84ec4d4af01890b50ebba1a4313fc"
   },
+  "kit/quality.js": {
+   "from": "demos/kit/quality.js",
+   "changed": false,
+   "sha256": "f3a268e06682ef6865e326333dc8d3fabc0bb51cda63077d97ea8f470ad7cb7d"
+  },
   "kit/run.js": {
    "from": "demos/kit/run.js",
    "changed": false,
-   "sha256": "d2b77518b507f9d6aa8f9e0536a84a9e6252ee5850a57087cfffc2ddd1cd21b4"
+   "sha256": "4e2e7e6658f636c7df99b72697c352d9b22a69a8675df34956e8f674e52d598c"
   },
   "kit/saving.js": {
    "from": "demos/kit/saving.js",
    "changed": true,
-   "sha256": "eb7e9df4c88cdf260ebe8fec528da064abdbc87150ea299f19d539b6bd3c5b7c"
+   "sha256": "cdb35f2fa330d925e274e368afd9cb6164321a7a0ffe9f219596905e5b4590e0"
   },
   "kit/soft.js": {
    "from": "demos/kit/soft.js",
@@ -121,12 +131,12 @@
   "kit/style.js": {
    "from": "demos/kit/style.js",
    "changed": false,
-   "sha256": "6cae4ac8c4a01a5d703243d7a014b630b7831707a2281640e4e8bf3c2ea80407"
+   "sha256": "6c913ae536d37b13a96c335ba41ed8a560258bc5b852834bda76e60aa03f44bb"
   },
   "kit/surface.js": {
    "from": "demos/kit/surface.js",
    "changed": false,
-   "sha256": "02644b31eea29b1164062cbac20a5bfb4a33fc22dd4c9289817884a3f893bf1f"
+   "sha256": "d8bef728965b7aae7f89838e76e4575f73d974453726e73b907ca7fb0d5ebce7"
   },
   "kit/thread.js": {
    "from": "demos/kit/thread.js",
@@ -136,7 +146,7 @@
   "kit/volume.js": {
    "from": "demos/kit/volume.js",
    "changed": false,
-   "sha256": "5d8a116d967f8d31ca312db6534e8bfb384c871fa1242d5f0d6cb567eabfa91b"
+   "sha256": "af91609c4011e2e4eae4acf2eb7d0c275ffd330182c0ad871d5aaa0748f351e6"
   },
   "kit/worker.js": {
    "from": "demos/kit/worker.js",
@@ -156,7 +166,7 @@
   "page.js": {
    "from": "demos/page.js",
    "changed": true,
-   "sha256": "e7e7c31ba2adb6247829cae7a2ae9522aa70cf3c9ea48f2beffd84365eafc0e9"
+   "sha256": "a3636d296a1456f919cc321336bb9b5031d8bb7ebe954242f8736ccf12965321"
   },
   "main.js": {
    "from": "demos/main.js",
@@ -176,12 +186,12 @@
   "style.css": {
    "from": "demos/style.css",
    "changed": false,
-   "sha256": "f59de105267a8a459be8a84c49ce8f2355cf5eff1c87c49a7f285f711d96d4b0"
+   "sha256": "d42ca1fc7b18eaceeac1cc9fe0e77fb7867761d9b29314be35f1074b2553437f"
   },
   "tools/look.mjs": {
    "from": "tools/look.mjs",
    "changed": true,
-   "sha256": "f1c601c6cf938e1230010609ee9b7fe3454d51f3f245785cede430fece3daeb0"
+   "sha256": "08824072e5840e49bcce78febfa03979f12cb247d9a1ece482984595bfefea5b"
   },
   "tools/ahead.mjs": {
    "from": "tools/ahead.mjs",
@@ -195,8 +205,8 @@
   },
   "tests/page.mjs": {
    "from": "tests/js/page.mjs",
-   "changed": true,
-   "sha256": "1d4e9ecffe90b847d12f6c9dde8276876aa8e0b2fe645e5ade9e2f302b1c55e6"
+   "changed": false,
+   "sha256": "6a6269a7260cb285e5e5d9a712c8f52f20faeaa888eafae9a64319f6918c9990"
   }
  }
 }

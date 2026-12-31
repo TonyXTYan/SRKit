@@ -184,7 +184,7 @@ export function advanced(view, parent) {
       if (before !== null && now - before < 1000) paces = [...paces.slice(-29), now - before];
       before = now;
       const mean = paces.reduce((s, v) => s + v, 0) / paces.length;
-      put(work, `Worked out in ${view.took < 10 ? view.took.toFixed(1) : Math.round(view.took)} ms${how(view)}${view.playing && paces.length > 5 ? `, ${Math.round(1000 / mean)} frames a second` : ""}. In code these are view.readings.`);
+      put(work, `Worked out in ${view.took < 10 ? view.took.toFixed(1) : Math.round(view.took)} ms${how(view)}${view.playing && paces.length > 5 ? `, ${Math.round(1000 / mean)} frames a second` : ""}, drawn on the level ${view.level}. In code these are view.readings.`);
     };
   });
   view.on("frame", it.follow);

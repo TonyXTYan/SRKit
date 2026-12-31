@@ -28,13 +28,35 @@ function box(parent, p) {
   if (p.unit) make("span", "", wrap, p.unit);
   return field;
 }
+/** How large the small picture of a choice is, in points of a page. */
+const SMALL = [56, 34];
+function preview(canvas, { preview: draw }, value, theme) {
+  const ratio = Math.max(globalThis.devicePixelRatio || 1, 2);
+  Object.assign(canvas, { width: SMALL[0] * ratio, height: SMALL[1] * ratio });
+  const c = canvas.getContext("2d");
+  if (!c || !theme) return;
+  c.setTransform(ratio, 0, 0, ratio, 0, 0);
+  draw(c, ...SMALL, value, theme);
+}
+/** Puts [[value, words, name of the option], …] in a list that opens. `chapters` is { heading: [value, …] } for those that stand together under a heading, after all others. */
+function listed(pick, all, chapters = {}) {
+  const put = (parent, [, words, name]) => (make("option", "", parent, words).value = name);
+  const own = new Set(Object.values(chapters).flat());
+  all.filter(([value]) => !own.has(value)).forEach((it) => put(pick, it));
+  for (const [heading, values] of Object.entries(chapters)) {
+    const group = make("optgroup", "", pick);
+    group.label = heading;
+    all.filter(([value]) => values.includes(value)).forEach((it) => put(group, it));
+  }
+}
 /** From how many letters on the words of a choice are a list that opens, and no row of buttons, in a panel that has little room. */
 const LONG = 45;
 let forms = 0;
 /**
  * A form with a control for each setting. It follows the settings when something else changes them. The advanced ones are left out, or
  * with `advanced: true` they are the only ones. Where a demo has `groups`, each is a page of the form with a tab for it, and has all of its settings,
- * advanced or not. In place of a view it takes anything with `demo.params`, `params`, `set` and `on`.
+ * advanced or not. Where a demo is `compact`, long choices and the presets are lists that open, the choice that already stands on the picture as `modes` is
+ * left out, and staying at a time is among the advanced ones. In place of a view it takes anything with `demo.params`, `params`, `set` and `on`.
  */
 export function controls(view, parent, { advanced = false } = {}) {
   const { demo } = view;
@@ -42,7 +64,8 @@ export function controls(view, parent, { advanced = false } = {}) {
   const id = `qmkit${++forms}`;
   form.addEventListener("submit", (e) => e.preventDefault());
   const pages = demo.groups && !advanced ? tabs(demo, form, id) : null;
-  const rows = Object.entries(demo.params).filter(([, p]) => (p.group ? Boolean(pages) : Boolean(p.advanced) === advanced)).map(([name, p]) => {
+  const close = Boolean(pages) || Boolean(demo.compact);
+  const rows = Object.entries(demo.params).filter(([name, p]) => !(demo.compact && name === demo.modes) && (p.group ? Boolean(pages) : Boolean(p.advanced) === advanced)).map(([name, p]) => {
     const place = p.group ? pages[p.group] : form;
     const label = () => (typeof p.label === "function" ? p.label(view.params) : p.label);
     const off = () => Boolean(p.off?.(view.params));
@@ -71,12 +94,52 @@ export function controls(view, parent, { advanced = false } = {}) {
         for (const [input, value] of inputs) input.checked = now.includes(value);
       };
     }
-    if (p.kind === "choice" && pages && p.options.length > 3 && p.options.reduce((n, [, text]) => n + text.length, 0) > LONG) {
+    if (p.kind === "letters") {
+      const set = make("fieldset", "choice each", place);
+      const top = make("legend", "", set);
+      const legend = make("span", "", top, label());
+      const auto = Object.assign(make("button", "", top, p.auto), { type: "button" });
+      auto.addEventListener("click", () => change({ [name]: "auto" }));
+      const list = make("div", "each-of", set);
+      note(set);
+      let [made, inputs, now] = ["", [], []];
+      return () => {
+        put(legend, label());
+        const places = p.places(view.params, view.shown?.frame) ?? [];
+        set.disabled = off();
+        set.hidden = gone() || !places.some(([, options]) => options.length > 1);
+        auto.setAttribute("aria-pressed", String(view.params[name] === "auto"));
+        now = places.map(([, , letter]) => letter);
+        const shape = JSON.stringify(places.map(([words, options]) => [words, options]));
+        if (shape !== made) {
+          made = shape;
+          list.replaceChildren();
+          inputs = places.flatMap(([words, options], i) => {
+            if (options.length < 2) return [];
+            const row = make("div", "", list);
+            row.setAttribute("role", "radiogroup");
+            row.setAttribute("aria-label", words);
+            make("b", "", row, words);
+            return options.map(([value, text]) => {
+              const l = make("label", "", row);
+              const input = Object.assign(make("input", "", l), { type: "radio", name: `${id}-${name}-${i}`, value });
+              input.dataset.param = name;
+              make("span", "", l, text);
+              // The others stay as they are now, also where the lab picked them.
+              input.addEventListener("input", () => change({ [name]: now.map((letter, k) => (k === i ? value : letter)).join("") }));
+              return [input, i, value];
+            });
+          });
+        }
+        for (const [input, i, value] of inputs) input.checked = now[i] === value;
+      };
+    }
+    if (p.kind === "choice" && close && !p.preview && p.options.length > 3 && p.options.reduce((n, [, text]) => n + text.length, 0) > LONG) {
       const row = make("label", "field pick", place);
       const words = make("span", "", row);
       const pick = make("select", "", row);
       pick.dataset.param = name;
-      p.options.forEach(([, text], i) => (make("option", "", pick, text).value = String(i)));
+      listed(pick, p.options.map(([value, text], i) => [value, text, String(i)]), p.chapters);
       note(row);
       pick.addEventListener("change", () => change({ [name]: p.options[pick.value][0] }));
       return () => {
@@ -88,16 +151,27 @@ export function controls(view, parent, { advanced = false } = {}) {
       };
     }
     if (p.kind === "choice") {
-      const set = make("fieldset", "choice", place);
+      const set = make("fieldset", p.preview ? "choice looks" : "choice", place);
       const legend = make("legend", "", set, label());
+      const previews = [];
       const inputs = p.options.map(([value, text]) => {
         const l = make("label", "", set);
         const input = Object.assign(make("input", "", l), { type: "radio", name: `${id}-${name}`, value: String(value) });
         input.dataset.param = name;
-        make("span", "", l, text);
+        const words = make("span", "", l, p.preview ? undefined : text);
+        if (p.preview) {
+          previews.push([make("canvas", "", words), value]);
+          previews.at(-1)[0].setAttribute("aria-hidden", "true");
+          make("i", "", words, text);
+        }
         input.addEventListener("input", () => change({ [name]: value }));
         return [input, value];
       });
+      const paint = () => previews.forEach(([canvas, value]) => preview(canvas, p, value, view.theme));
+      if (previews.length) {
+        paint();
+        view.on("theme", paint);
+      }
       note(set);
       return () => {
         put(legend, label());
@@ -115,9 +189,17 @@ export function controls(view, parent, { advanced = false } = {}) {
     Object.assign(input, { type: "range", min: scale.min, max: scale.max, step: scale.step });
     input.dataset.param = name;
     note(row);
-    // On a slider that goes by ratios, three digits are as fine as a hand is.
-    const from = (s) => (p.log ? Math.min(Math.max(+(p.min * (p.max / p.min) ** (s / 1000)).toPrecision(3), p.min), p.max) : s);
-    const to = (v) => (p.log ? Math.round((1000 * Math.log(v / p.min)) / Math.log(p.max / p.min)) : v);
+    // On a slider that goes by ratios, three digits are as fine as a hand is. It runs over what the setting can be now.
+    const span = () => p.limits?.(view.params) ?? [p.min, p.max];
+    const from = (s) => {
+      if (!p.log) return s;
+      const [min, max] = span();
+      return s <= 0 ? min : s >= 1000 ? max : Math.min(Math.max(+(min * (max / min) ** (s / 1000)).toPrecision(3), min), max);
+    };
+    const to = (v) => {
+      const [min, max] = span();
+      return p.log ? Math.round((1000 * Math.log(v / min)) / Math.log(max / min)) : v;
+    };
     input.addEventListener("input", () => change({ [name]: from(+input.value) }));
     if (field) {
       field.dataset.exact = name;
@@ -150,11 +232,11 @@ export function controls(view, parent, { advanced = false } = {}) {
     show();
   };
   const presets = advanced ? [] : Object.entries(demo.presets ?? {});
-  if (presets.length && pages) {
+  if (presets.length && close) {
     const pick = make("select", "presets");
     pick.setAttribute("aria-label", "Something to try");
     make("option", "", pick, "Something to try…").value = "";
-    for (const [text] of presets) make("option", "", pick, text).value = text;
+    listed(pick, presets.map(([text]) => [text, text, text]), demo.chapters);
     pick.addEventListener("change", () => demo.presets[pick.value] && change(demo.presets[pick.value]));
     form.prepend(pick);
     rows.push(() => { // it goes on naming a preset for as long as everything is as that has it
@@ -169,10 +251,33 @@ export function controls(view, parent, { advanced = false } = {}) {
       b.addEventListener("click", () => change(params));
     }
   }
-  if (!advanced && demo.clock && holds(demo)) rows.push(staying(view, form));
+  if (demo.calculation && !advanced) rows.push(calculation(view, form, `${id}-calculation`, change));
+  if (advanced === Boolean(demo.compact) && demo.clock && holds(demo)) rows.push(staying(view, form));
   show();
   view.on("frame", show);
   return form;
+}
+
+/**
+ * How exactly a demo is worked out, as a row of buttons that each stand for a few of its advanced settings, `demo.calculation`, with what the one that holds costs and how far off it is.
+ * It has no value of its own: the settings are what a link and a slide carry. Where they are none of these, no button is down.
+ */
+function calculation(view, form, name, change) {
+  const set = make("fieldset", "choice", form);
+  make("legend", "", set, "Calculation");
+  const all = view.demo.calculation.map(([words, settings, says]) => {
+    const l = make("label", "", set);
+    const input = Object.assign(make("input", "", l), { type: "radio", name });
+    make("span", "", l, words);
+    input.addEventListener("input", () => change(settings));
+    return { input, settings, says };
+  });
+  const note = make("small", "", set);
+  return () => {
+    const now = all.find(({ settings }) => Object.entries(settings).every(([k, v]) => view.params[k] === v));
+    for (const it of all) it.input.checked = it === now;
+    put(note, now ? (typeof now.says === "function" ? now.says(view.using, view.params) : now.says) : "As set under Advanced.");
+  };
 }
 
 /** A row of tabs and a page for each of a demo's groups, of which one shows. The arrow keys go from tab to tab. */

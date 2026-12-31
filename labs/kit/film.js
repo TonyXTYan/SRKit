@@ -299,13 +299,13 @@ function taken(type, { width, height, fps }) {
 
 /**
  * Films what `view` shows from now on, whatever is done with it: `await recording(view)`, then `stop()`, which gives what film() gives. The
- * picture has the size it has on the screen, or `width` pixels at most. Buttons and the pointer are not on it, and neither is sound. It
+ * picture has the size it has on the screen of a computer that keeps up, or `width` pixels at most, however finely it is drawn here. Buttons and the pointer are not on it, and neither is sound. It
  * ends by itself after `longest` seconds, 600, or when the view does, which the signal `gone` tells.
  */
 export async function recording(view, { width: most = 1920, fps = 60, longest = LONGEST, gone } = {}) {
   const { main, demo } = view;
-  const k = Math.min(1, most / main.canvas.width);
-  const size = Object.fromEntries(["width", "height"].map((side) => [side, Math.max(16, 2 * Math.round((k * main.canvas[side]) / 2))]));
+  const [width, height] = main.usual, k = Math.min(1, most / width);
+  const size = Object.fromEntries(Object.entries({ width, height }).map(([side, v]) => [side, Math.max(16, 2 * Math.round((k * v) / 2))]));
   const to = await reel({ ...size, fps });
   if (gone?.aborted) {
     to.close();

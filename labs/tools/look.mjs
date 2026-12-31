@@ -2,6 +2,7 @@
 // changes the style. The colours themselves are in demos/kit/style.js, and a style added there is in all of this at once.
 
 import { readFileSync } from "node:fs";
+import { dressed as dress } from "./pages/parts.mjs";
 import { DEFAULT, PAGE_FONTS, PRINT, themes } from "../kit/style.js";
 
 /** The variables of the style sheets, by the names that style.js has for them. */
@@ -33,46 +34,13 @@ export const printed = `
 ${["ink", "soft", "line", "panel"].flatMap((name) => ["fill", "stroke"].map((what) => `main svg [${what}="${themes[DEFAULT][name]}"] { ${what}: var(--${name}); }`)).join("\n")}
 `;
 
-/** Runs in the head of a page, before anything is drawn, so that no page flashes in another style first. It has to stand by itself. */
-function dress(papers, usual, key) {
-  const root = document.documentElement;
-  const names = Object.keys(papers);
-  const kept = () => {
-    try {
-      return localStorage.getItem(key);
-    } catch {
-      return null; // no storage here, so it lasts for this page
-    }
-  };
-  const wear = (name) => {
-    const [was, now] = [root.dataset.theme, names.includes(name) ? name : usual];
-    if (was === now) return;
-    root.dataset.theme = now;
-    document.querySelector('meta[name="theme-color"]').content = papers[now];
-    if (was) dispatchEvent(new CustomEvent("qmkit-theme", { detail: now })); // for the pictures: demos/page.js
-  };
-  wear(kept());
-  document.addEventListener("click", ({ target }) => {
-    if (!target.closest(".look")) return;
-    wear(names[(names.indexOf(root.dataset.theme) + 1) % names.length]);
-    try {
-      localStorage.setItem(key, root.dataset.theme);
-    } catch { /* as above */ }
-  });
-  // It may be changed on another page meanwhile: in another tab, or before the reader comes back to this one.
-  addEventListener("storage", (e) => e.key === key && wear(e.newValue));
-  addEventListener("pageshow", (e) => e.persisted && wear(kept() ?? root.dataset.theme));
-}
-const papers = Object.fromEntries(Object.values(themes).map((it) => [it.name, it.paper]));
-
 /** What goes in the head of every page: the way to the fonts, with those for formulas if it has any, and the style that the reader picked. */
 export const fonts = ({ maths = false } = {}) => `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?${maths ? "family=STIX+Two+Math&amp;" : ""}family=STIX+Two+Text:ital,wght@0,400;0,500;1,400&amp;display=swap">`;
-export const dressed = `<meta name="theme-color" content="${papers[DEFAULT]}">
-<script>(${String(dress).replace(/\s*\/\/ .*$/gm, "").replace(/\n\s*/g, "\n")})(${JSON.stringify(papers)}, "${DEFAULT}", "qmkit-theme");</script>`;
+/** Dark or light, and Modern or Academic, as on the pages of every other kit. */
+export const dressed = dress();
 
-const words = `Switch between ${Object.keys(themes).join(" and ")}`;
-/** The button that goes to the next style. */
-export const button = `<button class="look" type="button" aria-label="${words}" title="${words}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></svg></button>`;
+/** The circle, whose menu has the colours and the style: the same as on the pages of every other kit. */
+export { look as button } from "./pages/parts.mjs";
 
 /** For a page in a frame, which goes by its address alone: ?theme=light. The first script on it, for the same reason as above. */
 export const asked = `<script>/* before anything is drawn, so that a light page never flashes */ { const it = /[?&;]theme=(${Object.keys(themes).filter((name) => name !== DEFAULT).join("|")})(?![^&;])/.exec(location.search); if (it) document.documentElement.dataset.theme = it[1]; }</script>`;

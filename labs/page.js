@@ -5,6 +5,7 @@ import { movable } from "./apart.js";
 import { NAME } from "./kit/brand.js";
 import { asLink } from "./kit/advanced.js";
 import { read } from "./kit/given.js";
+import { keep, remembered } from "./kit/graphics.js";
 import { mount } from "./kit/mount.js";
 import { panel } from "./kit/panel.js";
 
@@ -50,7 +51,7 @@ export function place(demo, section) {
   const stage = box(section, ["stage", demo.shape].filter(Boolean).join(" "));
   // A demo that needs its sound starts with it and says so. All others are silent until the reader presses the loudspeaker.
   const loud = Boolean(demo.sound?.needed) && !muted.now;
-  const options = { theme: document.documentElement?.dataset.theme, buttons: !demo.bare, watch: section, hint: loud, ...(loud && { sound: true }) };
+  const options = { theme: document.documentElement?.dataset.theme, buttons: !demo.bare, watch: section, hint: loud, ...remembered("SRKit", demo), ...(loud && { sound: true }) };
   let view;
   const { [demo.sound?.setting]: was, ...before } = store.read(name); // a sound of the demo's own goes by the tab too
   // A link to a lab as somebody set it up wins over what this tab has kept. The style stays the reader's own.
@@ -63,6 +64,7 @@ export function place(demo, section) {
     view = mount(stage, demo, options);
   }
   addEventListener("qmkit-theme", (e) => (view.theme = e.detail)); // the button in the row of demos: tools/look.mjs
+  keep("SRKit", view);
   view.on("sound", () => (muted.now = !view.sound));
   const side = box(section, "beside");
   const column = panel(view, side, { heading: "h1", column: true });
