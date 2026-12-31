@@ -1,5 +1,6 @@
 // A demo's settings as a form, and the small things that it shares with the rest of a panel.
 
+import { CONVENTIONS, conventionsOf, first, labelled } from "./conventions.js";
 import { chosen, holds } from "./define.js";
 import { plain, write } from "./tex.js";
 
@@ -71,7 +72,7 @@ export function controls(view, parent, { advanced = false } = {}) {
   const close = Boolean(pages) || Boolean(demo.compact);
   const rows = Object.entries(demo.params).filter(([name, p]) => !(demo.compact && name === demo.modes) && (p.group ? Boolean(pages) : Boolean(p.advanced) === advanced)).map(([name, p]) => {
     const place = p.group ? pages[p.group] : form;
-    const label = () => (typeof p.label === "function" ? p.label(view.params) : p.label);
+    const label = () => labelled(typeof p.label === "function" ? p.label(view.params) : p.label, p, view.units?.as);
     const off = () => Boolean(p.off?.(view.params));
     const gone = () => Boolean(p.when && !p.when(view.params));
     const note = (parent) => p.note && make("small", "", parent, p.note);
@@ -258,10 +259,11 @@ export function controls(view, parent, { advanced = false } = {}) {
   }
   if (demo.calculation && !advanced) rows.push(calculation(view, form, `${id}-calculation`, change));
   if (demo.units && !advanced && view.units) rows.push(measured(view, form, `${id}-units`));
+  if (!advanced && view.units) rows.push(...conventionsOf(demo).map((name) => convention(view, form, name)));
   if (advanced === Boolean(demo.compact) && demo.clock && holds(demo)) rows.push(staying(view, form));
   show();
   view.on("frame", show);
-  if (demo.units) view.on("units", show);
+  if (demo.units || conventionsOf(demo).length) view.on("units", show);
   return form;
 }
 
@@ -314,6 +316,21 @@ function measured(view, form, name) {
     note.hidden = !now.own;
     row.hidden = now.own || units.scales.length < 2;
     if (pick.value !== now.scale.id) pick.value = now.scale.id;
+  };
+}
+
+/** One convention that numbers of a demo are in, as a list: conventions.js. */
+function convention(view, form, name) {
+  const { words, options } = CONVENTIONS[name];
+  const row = make("label", "field pick", form);
+  make("span", "", row, words);
+  const pick = make("select", "", row);
+  pick.dataset.convention = name;
+  listed(pick, Object.entries(options).map(([id, it]) => [id, it.words, id]));
+  pick.addEventListener("change", () => (view.units = { ...view.units.asked, as: { ...view.units.as, [name]: pick.value } }));
+  return () => {
+    const id = view.units.as[name] ?? first(name);
+    if (pick.value !== id) pick.value = id;
   };
 }
 

@@ -1,6 +1,6 @@
 {
  "source": "https://github.com/TonyXTYan/QMKit",
- "commit": "491fddf4bb3579879ae892ee869e77025c5d989d",
+ "commit": "52b1ad38d68e28487ab657368bf56f947251ff9c",
  "licence": "MIT",
  "files": {
   "fonts/physics-kits-math.woff2": {
@@ -21,7 +21,7 @@
   "kit/advanced.js": {
    "from": "demos/kit/advanced.js",
    "changed": true,
-   "sha256": "7751837e90bbd3b1d0c0088056d465c53f83f1e355c3d26243b1e717aa3ab5e4"
+   "sha256": "623446df4eecee0b4a1dc532e1a3551859a2a7dee89dd724dca24c973b01b02d"
   },
   "kit/axes.js": {
    "from": "demos/kit/axes.js",
@@ -36,12 +36,17 @@
   "kit/controls.js": {
    "from": "demos/kit/controls.js",
    "changed": false,
-   "sha256": "8dbeb74addfdd9eeda4919bc71e707bbc7a12373f1722fbfe76b39eff5ddc735"
+   "sha256": "485776a1c77e814e9b6a97362fa9bfe715447ad36c876f086c1bc0b3669a5880"
+  },
+  "kit/conventions.js": {
+   "from": "demos/kit/conventions.js",
+   "changed": false,
+   "sha256": "87175a8405fd7e70fb5c4955743a5d2f9123f29dc04c4d557875da529d7d0933"
   },
   "kit/define.js": {
    "from": "demos/kit/define.js",
    "changed": false,
-   "sha256": "abf8c1183edbf69b960c540e6c9ec8556d87040411fa7318fa909cc7b1fc6d04"
+   "sha256": "4d785677fe7cddb7dc0c2e8b5b1f647d305b21f6642026898b2ae360aaa4e630"
   },
   "kit/draw.js": {
    "from": "demos/kit/draw.js",
@@ -71,7 +76,12 @@
   "kit/given.js": {
    "from": "demos/kit/given.js",
    "changed": false,
-   "sha256": "f2594d40687c1162af3f31f03a1d5ee95459a51896fde7e8ee085fe361968f59"
+   "sha256": "033a6a6d71f2e8fb03521cbe8a8e1c5457ffd327ba2026cfc908da8dfdb241d5"
+  },
+  "kit/glow.js": {
+   "from": "demos/kit/glow.js",
+   "changed": false,
+   "sha256": "fd55a38c73ff8bbebbebcc9c73b06a7484ad7cc9a3b619ae5ddb8fd37d1b1d40"
   },
   "kit/graphics.js": {
    "from": "demos/kit/graphics.js",
@@ -96,7 +106,7 @@
   "kit/mount.js": {
    "from": "demos/kit/mount.js",
    "changed": false,
-   "sha256": "e0f13151861527a15bc0859c6b67b81fdbc6a0238e0d1350358338bd999c01a0"
+   "sha256": "426bd907b49b4190ecee6b393c27a2ea70d598af9bbf256ee35a9b403838ad4e"
   },
   "kit/mp4.js": {
    "from": "demos/kit/mp4.js",
@@ -111,7 +121,7 @@
   "kit/pictures.js": {
    "from": "demos/kit/pictures.js",
    "changed": false,
-   "sha256": "04710c163cc4260f49fac9463ae6fbd444b6b4e0eb71bd4b19c721aca9424201"
+   "sha256": "cb4cf5ba8474c0c075b03b72ea8ffe05a9c01ee1fa40a7e7aafda78971a02901"
   },
   "kit/plain.js": {
    "from": "demos/kit/plain.js",
@@ -121,7 +131,7 @@
   "kit/quality.js": {
    "from": "demos/kit/quality.js",
    "changed": false,
-   "sha256": "f3a268e06682ef6865e326333dc8d3fabc0bb51cda63077d97ea8f470ad7cb7d"
+   "sha256": "f3ec7d6f93cb17c89a4cf56199daebea553b50c63ea7b83917db4b12d9255f86"
   },
   "kit/run.js": {
    "from": "demos/kit/run.js",
@@ -136,7 +146,7 @@
   "kit/share.js": {
    "from": "demos/kit/share.js",
    "changed": true,
-   "sha256": "64c228146854a573608b88eb54f1718e3eadac7ca70f840a375c112842161b19"
+   "sha256": "19f2ae05c9ee956f13931739a9745cb81514427c0711fa8dd4c33de73a2395e2"
   },
   "kit/soft.js": {
    "from": "demos/kit/soft.js",
@@ -176,7 +186,7 @@
   "kit/units.js": {
    "from": "demos/kit/units.js",
    "changed": false,
-   "sha256": "de85f835aff2a0a152b5f56612d2e4a91b1e41d8d770f4d06a4572a6502c46df"
+   "sha256": "db5b0041b9fa76c366dfb466240bff5b2bfeafa472329154b664fb393924527c"
   },
   "kit/volume.js": {
    "from": "demos/kit/volume.js",
@@ -201,7 +211,7 @@
   "page.js": {
    "from": "demos/page.js",
    "changed": true,
-   "sha256": "cc69872edbfc6735768bd9265527110abb46664be434802685b71c572772eb99"
+   "sha256": "b723fb8bf6430687ef57f1cfec38b1c278967313f34f3ccb01123057c0643983"
   },
   "main.js": {
    "from": "demos/main.js",

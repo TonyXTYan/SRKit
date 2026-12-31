@@ -1,7 +1,7 @@
 // A spacetime diagram to play with: put events where you like, change your speed, and see what may change its order and what may not.
 
 import { STORY, choice, define, range } from "./kit/define.js";
-import { SANS, disc, polyline } from "./kit/draw.js";
+import { SANS, disc, polyline, signed } from "./kit/draw.js";
 import { canvas } from "./kit/pictures.js";
 import { names } from "./parts/draw.js";
 import { into, rail, railHand } from "./parts/slice.js";
@@ -115,7 +115,8 @@ export default define({
     "Distance and time both change with the speed of whoever measures. One thing made of both does not: $(\\Delta t)^2 - (\\Delta x/c)^2$, the interval. An event keeps to the curve on which that is the same, a hyperbola.",
     "The light lines cut the diagram in parts that no change of speed can mix. If light has time enough to get from A to B, then A is first for everybody, and that is what makes cause and effect safe.",
   ],
-  tell: ({ u, mine, kind, size, level, dt }) => {
+  conventions: ["signature"],
+  tell: ({ u, mine, kind, size, level, dt, s2 }, params, say) => {
     const mineDt = mine[1][0] - mine[0][0];
     const first = mineDt > 0 ? "A is first" : "B is first";
     const flat = Math.abs(mineDt) < 0.02;
@@ -129,7 +130,8 @@ export default define({
       rows: [
         ["Distance between them, for you", `${Math.abs(mine[1][1] - mine[0][1]).toFixed(2)} light-seconds`],
         ["For somebody at rest", `${Math.abs(dt).toFixed(2)} s`],
-        [kind === "time" ? "On a clock that is at both" : kind === "space" ? "Apart, when they are at one time" : "The interval", kind === "light" ? "0" : `${size.toFixed(3)} ${kind === "time" ? "s" : "light-seconds"}`],
+        [kind === "space" ? "Apart, when they are at one time" : "On a clock that is at both", kind === "light" ? null : `${size.toFixed(3)} ${kind === "time" ? "s" : "light-seconds"}`],
+        [`The interval, ${say.called("signature")}`, `${signed(say.as("signature", kind === "light" ? 0 : s2), 3)} square light-seconds`],
         ["You go at", `$${Math.abs(u).toFixed(2)}\\,c$`],
       ],
     };

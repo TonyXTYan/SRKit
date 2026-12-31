@@ -1,6 +1,7 @@
 // What a demo is: settings, a simulation and pictures of it, written down as plain data and functions. docs/demos.md is the guide.
 // Nothing in here touches a page, so a demo can be loaded, run and checked anywhere JavaScript runs.
 
+import { checkedConventions, conventionsOf } from "./conventions.js";
 import { checked, plainly } from "./units.js";
 
 /**
@@ -12,6 +13,7 @@ import { checked, plainly } from "./units.js";
  *   limits(params)        [least, most] for now, where another setting leaves only a part of the range
  *   exact: true           its value can be typed too, any number in range; `unit` is what stands after it
  *   of: "length"          what kind of quantity it is, for a demo with `units`: its value then reads in the units that somebody picks. `is(value, params)` is how much of it that comes to, where the slider moves something else
+ *   as: "width"           which convention its number is in, where books differ: conventions.js. It then reads in the one that somebody picks, and its label says which
  *   log: true             the slider goes by ratios. Its least value must be above 0
  *   advanced: true        it is for those who want more: a control for it is only in the advanced part of a panel. For everything else
  *                         it is a setting like any other. `note` is a sentence on what it does
@@ -99,10 +101,11 @@ export function define(demo) {
     throw new TypeError(`lab ${demo.name}: ${sound.says ? "its sound is switched by a button, so no setting can be called sound" : "its sound needs `says`, what it stands for"}`);
   }
   checked(demo);
+  checkedConventions(demo);
   if (demo.params.backend) throw new TypeError(`lab ${demo.name}: what works it out is a setting that every lab has, so none of its own can be called backend`);
   return Object.freeze({
     kind: "educational", line: "", thumb: {}, still: 0, readings: () => ({}), tell: () => ({}), presets: {}, buttons: [], words: [STORY], ...demo, backends,
-    ...(demo.units && { tell: (frame, params, say = plainly) => demo.tell(frame, params, say) }),
+    ...(demo.tell && (demo.units || conventionsOf(demo).length) && { tell: (frame, params, say = plainly) => demo.tell(frame, params, say) }),
     params: backends.length > 1 ? { ...demo.params, backend: workers(Object.keys(WORKERS).filter((id) => backends.includes(id))) } : demo.params,
     notes: sound?.says ? [...notes, ["What you hear", sound.says]] : notes,
   });

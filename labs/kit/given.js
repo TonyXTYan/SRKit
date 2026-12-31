@@ -1,12 +1,13 @@
 // Settings given as names and text: in the params of a TeXCast slide, or in the address of a page made for a frame. Both use the
 // same names, the demo's own settings and those in OWN.
 
+import { conventionsOf, fromText, valid } from "./conventions.js";
 import { renamed, settle } from "./define.js";
 import { themes } from "./style.js";
 import { systemsOf } from "./units.js";
 
 /** What every demo can be given besides its own settings. */
-export const OWN = ["time", "play", "seed", "theme", "picture", "points", "yaw", "pitch", "above", "sound", "units", "scale", "wheel"];
+export const OWN = ["time", "play", "seed", "theme", "picture", "points", "yaw", "pitch", "above", "sound", "units", "scale", "conventions", "wheel"];
 /** What else a page made for a frame can be told: whether each of these shows, and whether the picture stays at its `time`. */
 export const PARTS = ["buttons", "caption", "controls", "advanced", "link", "stay"];
 export const yes = (v) => !["off", "false", "no", "0"].includes(String(v));
@@ -72,6 +73,9 @@ export function read(demo, search) {
   options.system = allowed("units", (v) => systems.includes(v), systems.length ? `can be ${systems.join(" or ")}` : "cannot be chosen in this lab");
   const scales = demo.units?.scales.map(({ id }) => id) ?? [];
   options.scale = allowed("scale", (v) => scales.includes(v), scales.length ? `can be ${scales.join(" or ")}` : "cannot be chosen in this lab");
+  const ways = conventionsOf(demo);
+  const picked = allowed("conventions", (v) => Object.keys(fromText(v)).every((name) => ways.includes(name)), ways.length ? `can be of ${ways.join(" and ")}` : "cannot be chosen in this lab");
+  if (picked !== undefined) options.as = valid(fromText(picked));
   for (const name of ["yaw", "pitch", "above"]) if (numeric(name) !== undefined) options[name] = angles[name];
   return {
     options: Object.fromEntries(Object.entries(options).filter(([, v]) => v !== undefined)),

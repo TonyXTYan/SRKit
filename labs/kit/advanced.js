@@ -2,6 +2,7 @@
 // reads them, and its settings as text, to take elsewhere. It is made from what every demo has, so none has to do anything for it.
 
 import { controls, make, put, typing } from "./controls.js";
+import { asText, conventionsOf, fromText, valid } from "./conventions.js";
 import { choice, usual } from "./define.js";
 import { DEFAULT, themes } from "./style.js";
 import { SITE } from "./brand.js";
@@ -39,8 +40,10 @@ const pictured = ({ demo, main }) => Object.keys(demo.pictures).slice(1).filter(
 const styled = ({ theme: { name } }) => (name !== DEFAULT && Object.hasOwn(themes, name) ? [["theme", name]] : []);
 /** The units that it is shown in, and what a 1 stands for in them, where there is a choice. */
 const measured = ({ demo, units: { own, system, scale } }) => (!system ? [] : [["units", system], ...(own || demo.units.scales.length < 2 ? [] : [["scale", scale.id]])]);
+/** The conventions that its numbers are in, where books differ. */
+const written = ({ demo, units: { as } }) => (conventionsOf(demo).length ? [["conventions", asText(as, demo)]] : []);
 /** The same for a place that starts with the demo's own units, whatever its reader has chosen on the site. */
-export const others = (view) => (view.units.own ? [] : measured(view));
+export const others = (view) => [...(view.units.own ? [] : measured(view)), ...(Object.keys(view.units.as).some((name) => conventionsOf(view.demo).includes(name)) ? written(view) : [])];
 /** What `view` shows as names and values, as an address or a slide has them. */
 export const pairs = (view) => [
   ...kept(view), ...(view.playing ? [] : [["time", tidy(view.t)]]), ["seed", view.seed], ...pictured(view),
@@ -49,7 +52,7 @@ export const pairs = (view) => [
 /**
  * What `view` shows as the part of an address after the ?, for the page of the lab itself: demos/page.js reads it. It names the units in any case, or whoever opens it would see their own choice.
  */
-export const asLink = (view) => [...pairs(view), ...measured(view)].map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&");
+export const asLink = (view) => [...pairs(view), ...measured(view), ...written(view)].map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&");
 /** A frame for a page elsewhere that shows what `view` shows: see docs/embed.md. */
 export function asFrame(view) {
   const all = [...pairs(view), ...others(view), ...styled(view), ...(view.probing === null ? [] : [["stay", "on"], ["controls", "on"]])];
@@ -66,7 +69,7 @@ export function asPage(view) {
     ...(view.speed === 1 ? [] : [`speed: ${view.speed}`]),
     ...pictured(view).map(([k, v]) => `${k}: "${v}"`),
     ...styled(view).map(([k, v]) => `${k}: "${v}"`),
-    ...others(view).map(([k, v]) => `${{ units: "system" }[k] ?? k}: "${v}"`),
+    ...others(view).map(([k, v]) => (k === "conventions" ? `as: ${JSON.stringify(valid(fromText(v)))}` : `${{ units: "system" }[k] ?? k}: "${v}"`)),
     ...seen(view).map(([k, v]) => `${k}: ${+v.toFixed(3)}`),
   ];
   return `mount(element, "${view.demo.name}", { ${more.join(", ")} });`;
