@@ -11,6 +11,8 @@
 // and for each setting, and each figure in tell(), `of` which quantity it is. A slider that moves something else, as one that sets half a distance and shows all of it, says in `is(value, params)`
 // how much it comes to in the lab's own unit. `params` is not there yet when a prefix is picked for all of a kind.
 
+import { KEY as CONVENTIONS_KEY, chosenConventions, conventionsOf, keepConventions, now, times, valid } from "./conventions.js";
+
 /** The systems in the order of their buttons. "usual" is what the field itself uses. Its button is named by the scale, as in "nm, eV". */
 export const SYSTEMS = { natural: "Natural", usual: "Usual", si: "SI", atomic: "Atomic" };
 const KEY = "physics-kits-units";
@@ -49,7 +51,7 @@ const alike = (demo) => demo.units.scales.every(({ in: { usual, si } }) => usual
 
 /** What a lab is shown in: a view has one as `units`. A `system` or `scale` that the lab does not have, or none, is its own, and its first. */
 export class Units {
-  constructor(demo, { system, scale } = {}) {
+  constructor(demo, { system, scale, as } = {}) {
     const { units } = demo;
     this.demo = demo;
     this.systems = systemsOf(demo);
@@ -59,14 +61,16 @@ export class Units {
       if (system === "usual") system = "si";
     }
     // What was asked for, which another lab may have even if this one shows something else for it.
-    this.asked = { system: asked, scale };
+    this.as = valid(as); // and in which conventions: conventions.js
+    this.asked = { system: asked, scale, ...(Object.keys(this.as).length && { as: this.as }) };
     this.system = this.systems.includes(system) ? system : units?.own.id;
     this.scale = units?.scales.find(({ id }) => id === scale) ?? units?.scales[0];
     this.own = this.system === units?.own.id;
     // One prefix for all of a kind, so that a wall and what comes at it can be compared: the one that suits the largest value that a slider has.
     this.largest = {};
     for (const p of Object.values(demo.params)) if (p.of && !p.log) this.largest[p.of] = Math.max(this.largest[p.of] ?? 0, ...[p.min, p.max].map((v) => Math.abs(p.is?.(v) ?? v)));
-    this.say = units && this.say.bind(this); // tell() gets it by itself, and nothing in a lab without units, which may have a use of its own for a third argument
+    // tell() gets it by itself, and nothing in a lab without units or conventions, which may have a use of its own for a third argument
+    this.say = units || conventionsOf(demo).length ? Object.assign(this.say.bind(this), { as: (name, value) => value * now(name, this.as).by, called: (name) => now(name, this.as).short }) : undefined;
   }
   /** What the button of a system says. */
   name(system) {
@@ -79,8 +83,9 @@ export class Units {
   }
   /** What a setting reads at `v`. A word that stands for a value, such as "none", stays. */
   text(p, v, params) {
-    const its = p.text(v, params);
-    const is = (value) => p.is?.(value, params) ?? value;
+    const by = times(p, this.as);
+    const its = p.text(p.as ? v * by : v, params);
+    const is = (value) => (p.is?.(value, params) ?? value) * by;
     const unit = p.kind === "range" && /\d/.test(its) ? this.of(p.of, is(v)) : null;
     return unit ? written(is(v), unit, is(v + p.step) - is(v)) : its;
   }
@@ -91,7 +96,7 @@ export class Units {
   }
 }
 /** What stands for `say` where nobody has a choice of units, as in a test. */
-export const plainly = (value, quantity, its = 1) => (typeof its === "string" ? its : value.toFixed(its));
+export const plainly = Object.assign((value, quantity, its = 1) => (typeof its === "string" ? its : value.toFixed(its)), { as: (name, value) => value, called: (name) => now(name).short });
 
 /** Checks `units` of a lab, and that every quantity it names can be shown in each of them. */
 export function checked(demo) {
@@ -119,10 +124,11 @@ function read() {
     return { scales: {} }; // no storage here, or something else in it
   }
 }
-/** What somebody chose in any lab of any kit in this browser, as options for mount(): the system for all labs, and the scale for those that have the same ones, which go by `units.id`. */
+/** What somebody chose in any lab of any kit in this browser, as options for mount(): the system and the conventions for all labs, and the scale for those that have the same ones, which go by `units.id`. */
 export function chosenUnits({ units }) {
   const { system, scales } = read();
-  return { system, scale: units && scales[units.id] };
+  const as = chosenConventions();
+  return { system, scale: units && scales[units.id], ...(Object.keys(as).length && { as }) };
 }
 const lent = new WeakSet();
 /** Shows `view` in the units that a setup from a file names, as a link does: they are nobody's choice for the other labs, and are not kept. */
@@ -134,7 +140,8 @@ export function lendUnits(view, choice) {
 /** Keeps what is chosen in `view` for every lab, and follows a choice on another page. */
 export function keepUnits(view) {
   const { units } = view.demo;
-  if (!units) return;
+  const has = conventionsOf(view.demo);
+  if (!units && !has.length) return;
   let last = view.units.asked;
   let known = JSON.stringify(chosenUnits(view.demo)); // what is kept, as this page last saw it
   // Only what somebody changed here is kept, and not what a link brought or the lab fell back to.
@@ -144,7 +151,8 @@ export function keepUnits(view) {
     last = asked;
     if (lent.has(view)) return;
     if (asked.system !== was.system) now.system = asked.system;
-    if (asked.scale !== was.scale) now.scales = { ...now.scales, [units.id]: asked.scale };
+    if (units && asked.scale !== was.scale) now.scales = { ...now.scales, [units.id]: asked.scale };
+    if (has.some((name) => asked.as?.[name] !== was.as?.[name])) keepConventions(asked.as ?? {}, view.demo);
     try {
       localStorage.setItem(KEY, JSON.stringify(now));
     } catch { /* no storage here */ }
@@ -154,10 +162,10 @@ export function keepUnits(view) {
     const now = JSON.stringify(chosenUnits(view.demo));
     if (view.gone || now === known) return; // nobody has chosen anything since, so the units of a link stay
     known = now;
-    const { system = view.units.asked.system, scale = view.units.asked.scale } = chosenUnits(view.demo);
-    last = { system, scale }; // it is kept already
+    const { system = view.units.asked.system, scale = view.units.asked.scale, as } = chosenUnits(view.demo);
+    last = { system, scale, as }; // it is kept already
     view.units = last;
   };
-  addEventListener("storage", ({ key }) => key === KEY && follow());
+  addEventListener("storage", ({ key }) => (key === KEY || key === CONVENTIONS_KEY) && follow());
   addEventListener("pageshow", ({ persisted }) => persisted && follow());
 }

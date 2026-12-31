@@ -35,6 +35,9 @@ const STYLE = `
 :where(.qmkit-sound svg) { width: 24px; height: 24px; fill: none; stroke: currentcolor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 :where(.qmkit-hint) { position: absolute; right: 12px; text-wrap: balance; max-width: min(300px, calc(100% - 24px)); padding: 10px 14px; font: 15px/1.4 ${PLAIN}; color: var(--qmkit-paper); background: var(--qmkit-ink); border-radius: 6px; pointer-events: none; transition: opacity 0.4s; }
 :where(.qmkit-caption) { margin: 0.5em 0 0; font: calc(14px * var(--qmkit-size, 1))/1.45 ${PLAIN}; }
+:where(.qmkit-slow) { position: absolute; inset: 0; margin: auto; height: fit-content; width: min(340px, calc(100% - 24px)); box-sizing: border-box; padding: 14px 16px; font: 15px/1.45 ${PLAIN}; text-align: center; text-wrap: balance; color: var(--qmkit-ink); background: var(--qmkit-paper); border: 1px solid var(--qmkit-ink); border-radius: 6px; }
+:where(.qmkit-slow p) { margin: 0 0 10px; }
+:where(.qmkit-slow button) { min-height: 44px; padding: 0 16px; font: inherit; color: inherit; background: none; border: 1px solid; border-radius: 6px; cursor: pointer; }
 :where(.qmkit-picture, .qmkit-buttons, .qmkit-caption) [hidden], :where(.qmkit-notice)[hidden] { display: none; }`;
 
 const make = (tag, name, parent, text) => {
@@ -295,6 +298,7 @@ class Shown {
  *              pixel and words keep their size
  *   system     the units that its numbers are shown in, for a demo that has a choice: "natural", "usual", "si" or "atomic", which units.js explains
  *   scale      what a 1 of the demo stands for in them, one of `demo.units.scales` by its id
+ *   as         { width: "fwhm" }: which convention its numbers are in, where books differ, which conventions.js explains
  *   yaw, pitch, above   where a picture that can be turned is seen from, in radians, and from straight above
  *   hands      false to leave pointers and keys alone
  *   buttons    true for the demo's own buttons on the picture
@@ -349,14 +353,16 @@ export class View {
   #units;
   #load = new Load(); // whether the sums are what takes the time
   #news = null; // when the last frame of a run that plays came
+  #slow = 0; // judgements in a row in which a new frame took longer than the demo can do with, or Infinity once the reader has said to go on
+  #judged = 0; // the last judgement that #slow has counted
   #busiest = 0; // milliseconds since the last frame with something new in it
   #leapt = false; // whether the frame on its way is of a time that was gone to, and not played up to
-  constructor(element, demo, { params = {}, time = null, play, seed = null, speed = 1, theme = DEFAULT, picture = "stage", watch = element, worker: off = true, sound: loud = null, hint = false, quality = "auto", known = {}, system, scale, ...look } = {}) {
+  constructor(element, demo, { params = {}, time = null, play, seed = null, speed = 1, theme = DEFAULT, picture = "stage", watch = element, worker: off = true, sound: loud = null, hint = false, quality = "auto", known = {}, system, scale, as, ...look } = {}) {
     this.demo = demo;
     const { hear, needed, setting } = demo.sound ?? {};
     this.params = settle(demo, setting ? { [setting]: loud ? "on" : "off", ...params } : params);
     this.theme_ = themeOf(theme);
-    this.#units = new Units(demo, { system, scale });
+    this.#units = new Units(demo, { system, scale, as });
     this.playing = time === null && (play ?? !matchMedia("(prefers-reduced-motion: reduce)").matches);
     this.shown = null;
     this.t = 0;
@@ -568,14 +574,14 @@ export class View {
     this.resize();
     this.#tell("theme");
   }
-  /** The units that its numbers are shown in: a Units of units.js. It takes `{ system, scale }`, by their ids. */
+  /** The units that its numbers are shown in: a Units of units.js. It takes `{ system, scale, as }`, by their ids. */
   get units() {
     return this.#units;
   }
   set units(choice) {
     const next = new Units(this.demo, choice);
     const { asked } = this.#units;
-    if (next.asked.system === asked.system && next.asked.scale === asked.scale) return;
+    if (JSON.stringify(next.asked) === JSON.stringify(asked)) return;
     this.#units = next;
     this.#tell("units");
   }
@@ -637,7 +643,9 @@ export class View {
     const [was, now] = [this.#news, performance.now()];
     this.#news = plays ? now : null;
     if (!plays || was === null || this.main.seen) return this.#load.clear(); // a film keeps the size that it began with
-    if (!this.#load.news(now - was, took, Boolean(this.#post.apart?.()))) return;
+    const changed = this.#load.news(now - was, took, Boolean(this.#post.apart?.()));
+    this.#tooSlow();
+    if (!changed) return;
     if (this.#load.sums && this.#pace && this.level !== START) { // no level helps, so it gets neither the plainest picture nor the dearest
       this.#known = { level: START };
       this.level = START;
@@ -645,6 +653,28 @@ export class View {
       this.resize();
     }
     this.#tell("quality");
+  }
+  /** Stops a demo that this computer is too weak for, says so and offers to go on anyway. Only one that has a `limit`, and only with its buttons. */
+  #tooSlow() {
+    const { gap, judged } = this.#load, { limit } = this.demo;
+    if (!limit || !this.main.row || judged === this.#judged) return;
+    this.#judged = judged;
+    this.#slow = gap > limit ? this.#slow + 1 : Math.max(0, this.#slow - 1);
+    if (this.#slow !== 2) return;
+    this.#slow = Infinity; // it asks once
+    this.pause();
+    const { main } = this;
+    const box = make("div", "qmkit-slow", main.box);
+    box.setAttribute("role", "status");
+    make("p", "", box, `This computer is slow for this lab: a new moment of it takes about ${gap < 1950 ? (gap / 1000).toFixed(1) : Math.round(gap / 1000)} seconds. What it shows is still right.`);
+    const go = make("button", "", box, "Go on anyway");
+    go.type = "button";
+    go.addEventListener("click", () => this.play(), { signal: this.#gone.signal });
+    const off = this.on("play", () => {
+      if (!this.playing) return;
+      off();
+      box.remove();
+    });
   }
   /** Whether it is heard. Switch it on from a press of the reader's, because browsers let nothing sound before one. */
   get sound() {

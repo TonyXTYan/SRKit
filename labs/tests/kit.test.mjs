@@ -14,6 +14,7 @@ import { demos, find } from "../all.js";
 import { mount } from "../index.js";
 import { panel } from "../kit/panel.js";
 import { asLink } from "../kit/advanced.js";
+import { conventionsOf } from "../kit/conventions.js";
 import { asFile, fromFile } from "../kit/share.js";
 import { defaults, settle } from "../kit/define.js";
 import { draw } from "../kit/pictures.js";
@@ -299,4 +300,18 @@ test("a stop, a comma or a bracket after a formula is held to it", () => {
   assert.match(html(`It is ${LONG}. Next`), /\u200b<bdi class="held"><math>(?:(?!<math).)*<\/math>\.<\/bdi> Next$/, "to its last part alone");
   assert.match(html("(as $c$); then"), /<\/math>\);<\/bdi> then$/);
   assert.doesNotMatch(html("$c$ and"), /held/);
+});
+
+test("the interval has the sign that the reader's books give it, and its size stays", () => {
+  const demo = find("diagram");
+  assert.deepEqual(conventionsOf(demo), ["signature"]);
+  const row = (as) => {
+    parse('<body><div id="a"></div></body>');
+    const view = mount($("a"), demo, { play: false, worker: false, as, params: { at: 0, ax: 0, bt: 3, bx: 1 } });
+    const found = demo.tell(view.shown.frame, view.shown.params, view.units.say).rows.filter(([name]) => name.startsWith("The interval"));
+    view.destroy();
+    return found;
+  };
+  assert.deepEqual(row({}), [["The interval, $(c\\Delta t)^2 - (\\Delta x)^2$", "8.000 square light-seconds"]]);
+  assert.deepEqual(row({ signature: "space" }), [["The interval, $-(c\\Delta t)^2 + (\\Delta x)^2$", "−8.000 square light-seconds"]]);
 });

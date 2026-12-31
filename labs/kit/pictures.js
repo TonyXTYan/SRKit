@@ -3,6 +3,7 @@
 // how much of the height buttons take up at the bottom, `ratio` how many pixels go to a point, and `coarse` is true where a slow computer needs less to draw: see quality.js.
 
 import { Recorder, SANS, SERIF, pixels } from "./draw.js";
+import { glowing } from "./glow.js";
 import { PlainSurface } from "./plain.js";
 import { softCloud, softSurface } from "./soft.js";
 import { Surface, camera, fit, project } from "./surface.js";
@@ -43,8 +44,9 @@ const density = (fine, { w, h }) => Math.min(fine, Math.sqrt(2.2e6 / (w * h)));
  */
 export const canvas = (draw, more = {}) => ({
   words: true, ...more,
-  live(element) {
+  live(element, redraw) {
     const c = element.getContext("2d");
+    const glow = more.glow ? glowing(element, redraw) : null; // light that is brighter than white: glow.js
     let keep = null;
     return {
       draw(state) {
@@ -55,9 +57,11 @@ export const canvas = (draw, more = {}) => ({
         c.fillStyle = state.theme.paper;
         c.fillRect(0, 0, state.w, state.h);
         begin(c);
-        draw(c, state);
+        draw(c, glow ? { ...state, glow: glow.begin(state) } : state);
+        glow?.show();
       },
       destroy() {
+        glow?.destroy();
         if (keep) more.forget?.(keep);
       },
     };

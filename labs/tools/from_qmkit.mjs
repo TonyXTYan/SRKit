@@ -13,13 +13,13 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const COMMIT = "491fddf4bb3579879ae892ee869e77025c5d989d";
+export const COMMIT = "52b1ad38d68e28487ab657368bf56f947251ff9c";
 const labs = fileURLToPath(new URL("..", import.meta.url));
 
 const kit = (names) => names.split(" ").map((name) => [`demos/kit/${name}.js`, `kit/${name}.js`]);
 /** `[where it is in QMKit, where it is here]`. */
 const FILES = [
-  ...kit("advanced axes colour controls define draw effects film gathered gentle given graphics known later line mount mp4 panel pictures plain quality run saving share soft sound still style surface tex thread units volume worker zip"),
+  ...kit("advanced axes colour controls conventions define draw effects film gathered gentle given glow graphics known later line mount mp4 panel pictures plain quality run saving share soft sound still style surface tex thread units volume worker zip"),
   ["demos/open.js", "open.js"], ["demos/page.js", "page.js"], ["demos/main.js", "main.js"], ["demos/embed.js", "embed.js"], ["demos/apart.js", "apart.js"], ["demos/style.css", "style.css"],
   ["tools/look.mjs", "tools/look.mjs"], ["tools/ahead.mjs", "tools/ahead.mjs"], ["tools/fresh.mjs", "tools/fresh.mjs"],
   ["tests/js/page.mjs", "tests/page.mjs"],
