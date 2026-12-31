@@ -112,7 +112,7 @@ export default define({
   }) },
   words: [
     STORY,
-    "Distance and time both change with the speed of whoever measures. One thing made of both does not: $(\\Delta t)^2 - (\\Delta x/c)^2$, the interval. An event keeps to the curve on which that is the same, a hyperbola.",
+    "Distance and time both change with the speed of whoever measures. One thing made of both does not: the interval, which is in the list of readings with the sign you pick. An event keeps to the curve on which that is the same, a hyperbola.",
     "The light lines cut the diagram in parts that no change of speed can mix. If light has time enough to get from A to B, then A is first for everybody, and that is what makes cause and effect safe.",
   ],
   conventions: ["signature"],
