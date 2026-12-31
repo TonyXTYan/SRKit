@@ -34,7 +34,6 @@
   .labbar .read { justify-content: center; min-width: 40px; padding: 0 6px; }
 }
 @media (max-width: 420px) {
-  .labbar .tool, .labbar .look { width: 40px; min-width: 40px; }
   .labbar .all { padding-right: 4px; }
 }
 .labbar .told { overflow: hidden; color: var(--soft); font-size: 14px; white-space: nowrap; text-overflow: ellipsis; }
@@ -44,6 +43,17 @@
 .labbar .tool:hover { color: var(--ink); }
 .labbar .tool[aria-pressed="true"] { color: var(--accent); background: none; }
 .labbar .look { padding: 0; width: 44px; min-height: 44px; }
+/* The return link keeps its accessible name when only the arrow fits. Keep the status out of the row
+   so copying a link never displaces a control or squeezes the message down to an ellipsis. */
+.labbar .all span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 760px) {
+  .labbar .told:not(:empty) { position: absolute; top: calc(100% + 6px); right: 8px; max-width: calc(100% - 16px); padding: 6px 10px; background: var(--paper); color: var(--ink); border: 1px solid var(--edge, var(--line)); border-radius: var(--corner); white-space: normal; overflow-wrap: anywhere; pointer-events: none; }
+}
+@media (max-width: 359px) {
+  .labbar .all { flex: none; min-width: 44px; justify-content: center; padding-inline: 8px; }
+  .labbar .all span { display: none; }
+  .labbar > .tool, .labbar > .look { width: 40px; min-width: 40px; }
+}
 /* What only some labs have, in words: a guide, scenes, files to save. It stands in the bar, before the tools, and where there is no room for it lab.js puts it in a row under the bar. */
 .own { display: flex; flex: none; align-items: center; gap: 2px; }
 .own .word { display: flex; align-items: center; flex: none; width: auto; min-width: 0; min-height: 44px; margin: 0; padding: 0 10px; color: var(--soft); background: none; border: 0; border-radius: var(--corner); font: inherit; font-size: 15px; text-decoration: none; white-space: nowrap; cursor: pointer; }

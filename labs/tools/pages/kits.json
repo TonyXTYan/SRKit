@@ -5,5 +5,5 @@
  {"name": "EMKit", "subject": "Electromagnetism", "site": "https://tonyxtyan.github.io/EMKit/", "code": "https://github.com/TonyXTYan/EMKit", "lab": "lab/*/"},
  {"name": "ThermoKit", "subject": "Heat and statistical mechanics", "site": "https://tonyxtyan.github.io/ThermoKit/", "code": "https://github.com/TonyXTYan/ThermoKit", "lab": "#*"},
  {"name": "CMKit", "subject": "Classical mechanics", "code": "https://github.com/TonyXTYan/CMKit", "lab": "lab/*/"},
- {"name": "MathKit", "subject": "Mathematics", "code": "https://github.com/TonyXTYan/MathKit", "lab": "lab/*/"}
+ {"name": "MathKit", "subject": "Mathematics", "site": "https://tonyxtyan.github.io/MathKit/", "code": "https://github.com/TonyXTYan/MathKit", "lab": "lab/*/"}
 ]
