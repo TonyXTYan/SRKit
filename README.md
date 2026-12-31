@@ -10,11 +10,13 @@ A source branch pins one commit in `assets-only.lock`. Pages copies the files in
 - [Small film](media/intro-960.mp4) and [poster](media/intro-960.webp) for the front page, 960 × 540, made from the film with ffmpeg (libx264, CRF 30).
 - [Explore](media/intro.html) uses the adjacent `intro.mp4` and switches to a live TeXCast scene on pause. [Transcript and credits](media/transcript.html).
 - [Offline film and sandbox](downloads/SRKit-Watch.html), [live sandbox](downloads/SRKit-Gravity.html) and [native deck](downloads/SRKit-Native.html). Download an HTML file and open it in a browser. These standalone copies stay outside the Pages build.
-- [TeXCast source and checks](https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/55ca5ae2cd3696a5b4b135a8884d92235f905631/intro), [catalogue terms](https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/55ca5ae2cd3696a5b4b135a8884d92235f905631/intro/GALAXY.md), [software licences](media/licences.txt) and [SHA-256 checksums](SHA256SUMS).
+- [TeXCast source and checks](https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/66178011f20e7c97fcd1f61cf4f0e8ea59fb18f6/intro), [catalogue terms](https://github.com/TonyXTYan/demo_TeXCast_SRKit/tree/66178011f20e7c97fcd1f61cf4f0e8ea59fb18f6/intro/GALAXY.md), [software licences](media/licences.txt) and [SHA-256 checksums](SHA256SUMS).
+
+Every scene draws one map of the Milky Way: measured stars where Earth can see them, and a model of the Galaxy for the rest. The version before, with two lists of stars, is at [`01a5aa6`](https://github.com/TonyXTYan/SRKit/tree/01a5aa61fc151bfd5f065ad512555eda312b5fbf/media).
 
 The movie uses flat-spacetime SRKit timing. Its final optical study uses GRKit and a virtual observer 100 km from the centre of an illustrative spherical star. The physical trip ends one astronomical unit from the star.
 
-Contains information from the SIMBAD database, operated at CDS, Strasbourg, France, which is made available under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). OGLE project, University of Warsaw, [Iwanek et al. (2023), Table 1](https://doi.org/10.5281/zenodo.7472598), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Selected positions and distances were transformed and projected. The sandbox offers the derived data under **How it works**.
+Contains information from the SIMBAD database, operated at CDS, Strasbourg, France, which is made available under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). OGLE project, University of Warsaw, [Iwanek et al. (2023), Table 1](https://doi.org/10.5281/zenodo.7472598), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The positions of the measured stars were transformed and projected, and the OGLE stars check the shape of the model. The sandbox offers the measured stars and those drawn at each moment under **How it works**.
 
 ## Three shorter clips
 
