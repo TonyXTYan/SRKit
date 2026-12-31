@@ -39,12 +39,12 @@ function parts(url, type, text) {
     try { it = plain(new URL(it.replaceAll("&amp;", "&"), url)); } catch { return; /* no address after all */ }
     found.push([it, must || (/\.(?:js|mjs|css)(?:\?|$)/.test(it) && !FONTS.test(it))]);
   };
-  if (type.includes("html")) for (const [tag] of tagsOf(text).matchAll(/<(?:link|script|img|video|source|meta)\b[^>]*>/g)) {
-    if (/^<meta/.test(tag)) {
+  if (type.includes("html")) for (const [tag] of tagsOf(text).matchAll(/<(?:link|script|img|video|source|meta)\b[^>]*>/gi)) {
+    if (/^<meta/i.test(tag)) {
       if (/\bname="offline"/.test(tag)) /\bcontent="([^"]*)"/.exec(tag)?.[1].split(/\s+/).filter(Boolean).forEach((it) => add(it, true));
       continue;
     }
-    if (/^<link/.test(tag) && !/\brel="(?:stylesheet|modulepreload|preload|icon|manifest)"/.test(tag)) continue;
+    if (/^<link/i.test(tag) && !/\brel="(?:stylesheet|modulepreload|preload|icon|manifest)"/.test(tag)) continue;
     for (const [, it] of tag.matchAll(/\b(?:href|src|poster)="([^"#]+)"/g)) add(it);
   }
   const script = type.includes("html") ? [...text.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\b[^>]*>/gi)].map(([, it]) => it).join("\n") : type.includes("javascript") ? text : "";
