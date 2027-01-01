@@ -62,6 +62,8 @@ await Promise.all(SCREENS.map(async ([engine, screen, options]) => {
   const browser = await playwright[engine].launch(), lines = [];
   const say = (line) => { lines.push(line); console.log(`${engine}, ${screen}: ${line}`); };
   say(browser.version());
+  // The computers that run this have no graphics card, and there Chromium takes up to ten times as long as WebKit for a cloud in 3D. So it has the labs on the lowest level of graphics, and WebKit as they open.
+  const lowest = () => { try { localStorage.setItem("physics-kits-graphics", '{"choice":"lowest"}'); } catch { /* not a page of the site */ } };
   /** Opens a page in a browser that has been nowhere yet, and keeps what goes wrong. */
   const visit = async (path, title, act, { before = () => {} } = {}) => {
     const context = await browser.newContext({ ...options, colorScheme: "dark", serviceWorkers: "block" }), page = await context.newPage(), wrong = [], from = Date.now();
@@ -70,6 +72,7 @@ await Promise.all(SCREENS.map(async ([engine, screen, options]) => {
     page.on("response", (r) => r.status() >= 400 && !/fonts\.g/.test(r.url()) && wrong.push(`${r.status()} ${r.url()}`));
     page.on("requestfailed", (r) => !/fonts\.g/.test(r.url()) && !/abort|cancel/i.test(r.failure()?.errorText ?? "") && wrong.push(`${r.failure()?.errorText} ${r.url()}`)); // a film that is no longer wanted is broken off
     try {
+      if (engine === "chromium") await page.addInitScript(lowest);
       await page.addInitScript(before);
       await page.goto(base + path, { waitUntil: "load" });
       await act(page);

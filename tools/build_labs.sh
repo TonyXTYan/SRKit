@@ -16,12 +16,15 @@ fi
 mkdir -p "$out/lab/kit" "$out/lab/parts" "$out/lab/fonts"
 out="$(cd "$out" && pwd)"
 cd "$root/labs"
-for f in *.js kit/*.js parts/*.js; do sed 's#"\.\./dist/srkit\.js"#"./srkit-engine.js"#' "$f" > "$out/lab/$f"; done
+for f in *.js kit/*.js parts/*.js; do
+  [[ $f == slides.js ]] || sed 's#"\.\./dist/srkit\.js"#"./srkit-engine.js"#' "$f" > "$out/lab/$f"
+done
 cp "$root/dist/srkit.js" "$out/lab/srkit-engine.js"
 [[ -e "$out/srkit.js" ]] || cp "$root/dist/srkit.js" "$out/srkit.js" # for the calculator on the front page
 cp "$root/LICENSE" "$out/lab/"
 cp fonts/* "$out/lab/fonts/"
 node tools/pages.mjs "$out"
+node tools/slides.mjs "$out/lab/srkit-labs.js"
 printf 'labs written to %s\n' "$out"
 if [[ -n "${serve:-}" ]]; then
   echo "open http://localhost:8000 (Ctrl-C stops it)"

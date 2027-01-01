@@ -5,7 +5,7 @@ import { controls, make, put, staying, typing } from "./controls.js";
 import { asText, conventionsOf, fromText, valid } from "./conventions.js";
 import { choice, holds, usual } from "./define.js";
 import { DEFAULT, themes } from "./style.js";
-import { SITE } from "./brand.js";
+import { NAME, SITE } from "./brand.js";
 import { letters } from "./tex.js";
 
 const DEGREE = Math.PI / 180;
@@ -76,7 +76,7 @@ export function asPage(view) {
 }
 /** The same as a component of a TeXCast slide. */
 export function asSlide(view) {
-  return `\\Component[in=figure,align=center,script=qmkit-demos.js,width=88,height=56,\n  params={${pairs(view).map((it) => it.join("=")).join(",")}}]{qmkit-${view.demo.name}}`;
+  return `\\Component[in=figure,align=center,script=${NAME}-labs.js,width=88,height=56,\n  params={${pairs(view).map((it) => it.join("=")).join(",")}}]{${NAME}-${view.demo.name}}`;
 }
 /** Settings as one writes them on a slide, `energy=3, shape=double`, by name. */
 export function parse(text) {
@@ -178,6 +178,7 @@ export function advanced(view, parent) {
     };
     button(copies, "Copy as a frame", copy(asFrame));
     button(copies, "Copy as JavaScript", copy(asPage));
+    button(copies, "Copy for a TeXCast slide", copy(asSlide));
 
     let [paces, before] = [[], null];
     return () => {

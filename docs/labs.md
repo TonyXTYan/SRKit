@@ -631,6 +631,21 @@ From code, as modules:
 </script>
 ```
 
+### On a TeXCast slide
+
+[TeXCast](https://github.com/TonyXTYan/TeXCast) turns LaTeX into slides, as a PDF and as a page that is alive in a browser. Every lab is a component for it, called `srkit-` and its name. Save
+[`srkit-labs.js`](https://tonyxtyan.github.io/SRKit/lab/srkit-labs.js) beside your deck. It has all the labs and SRKit itself, and asks for nothing else, so the deck works without a network:
+
+```latex
+\Component[in=figure,align=center,script=srkit-labs.js,width=88,height=56,
+  params={distance=4,speed=0.8,time=0},
+  at={2}{time=3,duration=4},
+  at={3}{time=6,duration=4}]{srkit-twins}
+```
+
+`params` has the settings to start from, and `at={2}{…}` what is different from step 2 on. `time` makes the lab stand at a time. Without one it plays by itself, and the PDF shows a typical moment.
+**Advanced** on a lab's page has a button that copies these lines as the lab stands there. [QMKit's guide](https://github.com/TonyXTYan/QMKit/blob/main/docs/demos.md#on-a-texcast-slide) has the settings that every slide takes, and a whole deck to start from.
+
 <a id="make-one"></a>
 
 ## How a lab is made

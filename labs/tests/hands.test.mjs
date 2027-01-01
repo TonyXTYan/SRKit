@@ -4,10 +4,12 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import vm from "node:vm";
 import { $, parse, run as pass, settle } from "./page.mjs";
 import { demos } from "../all.js";
 import { controls } from "../kit/controls.js";
 import { mount } from "../kit/mount.js";
+import { component } from "../texcast.js";
 import { Turntable } from "../kit/pictures.js";
 import { themeOf } from "../kit/style.js";
 import { run } from "../index.js";
@@ -142,4 +144,31 @@ test("a lab rests where the page has less motion, and plays where it has the usu
     if (was) Object.defineProperty(document, "documentElement", was);
     else delete document.documentElement;
   }
+});
+
+test("all of them as one plain script need nothing else, register with TeXCast, and draw a slide for its PDF", async () => {
+  const { made } = await import("../tools/slides.mjs"), names = new Map();
+  const bare = vm.createContext({ TeXCast: { component: (name, it) => names.set(name, it) } });
+  vm.runInContext(made(), bare);
+  assert.deepEqual([...names.keys()], demos.map(({ name }) => `srkit-${name}`));
+  assert.deepEqual(vm.runInContext("SRKitLabs.demos.map(({ name }) => name).join()", bare), demos.map(({ name }) => name).join());
+  const box = { width: 80, height: 50 };
+  for (const { name } of demos) {
+    const svg = names.get(`srkit-${name}`).svg({}, box);
+    assert.match(svg, /^<svg [^>]*width="80mm" height="50mm" viewBox="0 0 352 220"/, name);
+    assert.doesNotMatch(svg.replace(/base64,[^"]*/g, ""), /NaN|undefined/, name);
+  }
+});
+
+test("on a slide a lab stands at the time that the step says, and goes when the slide does", async () => {
+  parse('<body><div id="a"></div></body>');
+  const it = component(demos.find(({ name }) => name === "twins")).mount($("a"), { time: 0 }, { width: 80, height: 50 });
+  settle([$("a")]);
+  await pass(3);
+  assert.deepEqual([it.view.playing, it.view.t, it.view.theme.name], [false, 0, "light"]);
+  it.update({ time: 1 });
+  await pass(3);
+  assert.equal(it.view.t, 1);
+  it.destroy();
+  assert.equal($("a").children.length, 0);
 });
