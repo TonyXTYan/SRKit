@@ -168,7 +168,7 @@ export default define({
     speed: range((p) => (p.way === "sharp" ? "Speed" : "Speed at which it stops the engine"), [LEAST, MOST, 0.01], 0.8, { of: "speed", text: (v) => `$${v.toFixed(2)}\\,c$`, when: (p) => p.way !== "always" }),
     pull: range("Pull of the engine", [0.5, 6, 0.1], 1, { of: "pull", text: (v) => `${v.toFixed(1)} g`, when: (p) => p.way !== "sharp" }),
     frame: FRAME(NAMES),
-    chart: choice("The ship's frame is made of", CHARTS, "radar", { look: true }),
+    chart: choice("The ship's frame is made of", CHARTS, "radar", { look: true, waits: (p) => p.frame !== "ship" }),
     show: choice("Lines from home to the ship", [["both", "Both lines"], ["now", "The ship's now"], ["seen", "What it sees"], ["none", "Neither"]], "both", { look: true }),
     flashes: choice("A flash every birthday, from", [["home", "Home"], ["ship", "The ship"], ["both", "Both"], ["none", "Nobody"]], "home", { look: true }),
   },
