@@ -40,7 +40,7 @@ export default define({
     ride: range("You go", [0, 1, 0.01], 0, riding((p) => p.speed, ENDS)),
     speed: range("Speed of the pole", [0.3, 0.95, 0.01], 0.8, { of: "speed", text: (v) => `$${v.toFixed(2)}\\,c$` }),
     pole: range("Length of the pole at rest", [10, 40, 1], 25, { of: "length", text: (v) => `${v} m` }),
-    show: choice("Under it", [["all", "Spacetime diagram"], ["doors", "Only the doors in it"]], "all", { look: true }),
+    show: choice("The spacetime diagram shows", [["all", "The barn and the pole"], ["doors", "Only the doors"]], "all", { look: true }),
   },
   presets: {
     "With the barn": { ride: 0 },

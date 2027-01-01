@@ -117,7 +117,7 @@ export default define({
   backends: ["js"],
   params: {
     show: choice("Light goes by", [["patch", "SRKit's correction"], ["split", "Half and half"], ["exact", "General relativity"], ["none", "Special relativity alone"]], "patch"),
-    weight: range("Weight of the star, $GM/(Rc^2)$", [0, 0.2, 0.002], 0.03, { text: (v) => v.toFixed(3) }),
+    weight: range("Weight of the star, $GM/(Rc^2)$", [0, 0.2, 0.002], 0.03, { text: (v) => v.toFixed(3), note: "How strong gravity is at the star's surface, from its mass $M$ and its radius $R$. Light that grazes the star is bent by about $4GM/(Rc^2)$ radians: 7° at 0.03. The Sun has 0.000002, and a neutron star about 0.17." }),
     far: range("You are away from it by", [4, 400, 1], 40, { text: (v) => `${v.toFixed(0)} of its radii`, log: true }),
     speed: range("You fly towards it at", [0, 0.8, 0.01], 0, { of: "speed", text: (v) => (v ? `$${v.toFixed(2)}\\,c$` : "rest") }),
     off: range("The galaxy goes by", [-2, 2, 0.02], 0.14, { text: (v) => (Math.abs(v) < 0.005 ? "right behind the star" : `${Math.abs(v).toFixed(2)} ${v > 0 ? "above" : "below"}`) }),

@@ -69,7 +69,7 @@ export default define({
   params: {
     speed: range("Speed", [0.02, 0.99, 0.01], 0.9, { of: "speed", text: (v) => `$${v.toFixed(2)}\\,c$` }),
     what: choice("What goes past", [["die", "A die"], ["ball", "A ball"], ["row", "Five dice"]], "die"),
-    ghost: choice("Drawn over it, in grey", [["flat", "As it is measured"], ["turned", "At rest, but turned"], ["none", "Nothing"]], "flat", { look: true }),
+    ghost: choice("The dashed outline is", [["flat", "As it is measured"], ["turned", "At rest, but turned"], ["none", "Left out"]], "flat", { look: true }),
     paint: choice("Colour", [["shift", "Doppler shift"], ["beam", "And brightness"], ["plain", "Plain"]], "shift", { look: true }),
     follow: choice("The camera", [["yes", "Turns with it"], ["no", "Looks straight ahead"]], "yes", { look: true }),
     far: range("Distance of its track", [2, 12, 0.5], 4, { text: (v) => `${v} edges` }),
@@ -118,7 +118,7 @@ export default define({
   },
   leavesOut: "Shadows, and any light but its own: every patch shines alike. It doesn't turn, bend or speed up on its way.",
   notes: [
-    ["What is computed", "The die is cut into patches. For each corner SRKit finds the one place on its way from which light reaches the camera now, and the Doppler factor of that light. The picture is the ordinary perspective of those places. The grey outline is where all points are at one instant, moved to where the die is seen."],
+    ["What is computed", "The die is cut into patches. For each corner SRKit finds the one place on its way from which light reaches the camera now, and the Doppler factor of that light. The picture is the ordinary perspective of those places. The dashed outline is where all points are at one instant, moved to where the die is seen."],
     ["How exact “turned” is", "The rays that reach the camera are those that a die at rest would send in another direction, so a small or distant die looks exactly like one at rest that is turned (Terrell and Penrose, 1959). Near the camera its edges also bend. Pick “At rest, but turned” and move the track away to see the two agree."],
     ["Units and colours", "Lengths are in edges of the die, and light covers one edge in a second. Colour is the Doppler factor on a scale of its own. With “And brightness” each patch is as bright as D⁴ says, which is right for the whole of its light and not for one colour, on a scale of powers of ten."],
   ],

@@ -57,7 +57,7 @@ export default define({
   backends: ["js"],
   params: {
     speed: range("Speed of the cloud", [0.3, 0.99, 0.01], 0.98, { of: "speed", text: (v) => `$${v.toFixed(2)}\\,c$` }),
-    angle: range("Its way, off the way to us", [2, 120, 1], 12, { text: (v) => `${v}°` }),
+    angle: range("Angle between its path and the line to us", [2, 120, 1], 12, { text: (v) => `${v}°` }),
   },
   presets: {
     "Nearly towards us": { speed: 0.98, angle: 12 },

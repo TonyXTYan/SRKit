@@ -67,8 +67,8 @@ export default define({
     engines: choice("Their engines", [["alike", "Pull alike"], ["rigid", "The front one pulls less"]], "alike"),
     speed: range("They stop the engines at", [0.3, 0.95, 0.01], 0.9, { of: "speed", text: (v) => `$${v.toFixed(2)}\\,c$` }),
     gap: range("Distance at the start", [0.4, 2, 0.1], 1, { of: "length", text: (v) => `${v.toFixed(1)} light-years` }),
-    pull: range("Pull of the rear engine", [0.6, 2, 0.1], 1, { of: "pull", text: (v) => `${v.toFixed(1)} g` }),
-    give: range("The string can be stretched by", [0.05, 1.5, 0.05], 0.5, { text: (v) => `${Math.round(100 * v)}%` }),
+    pull: range("Pull of the rear engine", [0.6, 2, 0.1], 1, { of: "pull", text: (v) => `${v.toFixed(1)} g`, advanced: true, note: "1 g is as strong as gravity on the Earth. At that pull it takes about a year to get near the speed of light. A harder one gets there sooner, and the string breaks sooner." }),
+    give: range("The string can be stretched by", [0.05, 1.5, 0.05], 0.5, { text: (v) => `${Math.round(100 * v)}%`, advanced: true, note: "How much longer than at rest it can get before it breaks. At 50% a string of one light-year breaks when it has to reach one and a half." }),
   },
   presets: {
     "Left behind": { engines: "alike", ride: 0 },
