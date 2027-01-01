@@ -662,10 +662,22 @@ test("twins: home's line and the ship's have a mark for every year of their own,
         near(Math.hypot(...out), 1, 1e-9);
         assert.ok(side * out[0] >= 0, "away from the other line");
         const [a, b] = [place(Math.max(n - 0.01, 0)), place(Math.min(n + 0.01, long))];
-        near(out[0] * (b[0] - a[0]) + out[1] * (b[1] - a[1]), 0, 1e-9, "square to the line");
+        // To the one side or the other, since the line may bend at the mark.
+        const off = [a, b].map((q) => Math.abs(out[0] * (q[0] - p[0]) + out[1] * (q[1] - p[1])) / (Math.hypot(q[0] - p[0], q[1] - p[1]) || Infinity));
+        assert.ok(Math.min(...off.filter((_, i) => n > 0 && n < long || i === (n > 0 ? 0 : 1))) < 0.02, `square to the line at ${n}`);
       }
     }
   }
+  // Where a sharp turn tears home's line in what the ship sees, a mark stays square to the piece that it is on.
+  const sharp = run("twins", { way: "sharp", chart: "seen", speed: 0.8, distance: 4, frame: "ship" }, { seed: 1 });
+  sharp.seek(4.5);
+  const { at } = layout({ frame: sharp.frame, params: sharp.params, w: 900, h: 560, room: 0 });
+  const place = (n) => at([n, 0]);
+  const torn = ticks(place, sharp.frame.total.home, 1, -1).find((m) => m.n === 1);
+  const step = [0.99, 1.01].map(place).map((q) => [q[0] - torn.p[0], q[1] - torn.p[1]]).sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+  assert.ok(Math.hypot(...step[1]) > 10 * Math.hypot(...step[0]), "home's line is torn there");
+  near(Math.hypot(...torn.out), 1, 1e-9);
+  near((torn.out[0] * step[0][0] + torn.out[1] * step[0][1]) / Math.hypot(...step[0]), 0, 1e-9);
 });
 test("tag: the rows stay in the picture and off the ship, wherever it is", () => {
   const c = new Proxy({}, { get: (_, k) => (k === "measureText" ? (text) => ({ width: 6.3 * text.length }) : () => {}), set: () => true });

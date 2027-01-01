@@ -425,7 +425,7 @@ function draw(c, state) {
     if (row && Math.abs(py - row.y) < 3) Object.assign(row, { x: Math.min(row.x, px), to: n });
     else if (named && (!row || Math.abs(py - row.y) >= 12 || Math.abs(px - row.x) >= 24)) {
       year(row);
-      row = { x: px, y: py, nx, ny, from: n, to: n };
+      row = { x: px, y: py, ...(n > 0 ? { nx, ny } : { nx: -1, ny: 0 }), from: n, to: n }; // the first stays clear of home's name
     }
   }
   year(row);
@@ -636,10 +636,16 @@ export function folded(list, at) {
 export function ticks(place, long, step, side) {
   const list = [];
   const mark = (n, minor) => {
-    const [a, b] = [place(Math.max(n - 0.01, 0)), place(Math.min(n + 0.01, long))];
+    const p = place(n);
+    let [a, b] = [place(Math.max(n - 0.01, 0)), place(Math.min(n + 0.01, long))];
+    // Where the line is torn or bent at the mark, or ends there, go by the side that the mark is on.
+    const [before, after] = [Math.hypot(p[0] - a[0], p[1] - a[1]), Math.hypot(b[0] - p[0], b[1] - p[1])];
+    if (after > 1e-6 && (before <= 1e-6 || before > 1.5 * after)) a = p;
+    else if (before > 1e-6 && (after <= 1e-6 || after > 1.5 * before)) b = p;
     const far = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    const out = far > 1e-6 ? [side * Math.max((a[1] - b[1]) / far, 0), (side * (b[0] - a[0])) / far] : [side, 0];
-    list.push({ n, p: place(n), out, minor });
+    const on = a[1] >= b[1] ? side : -side; // also where the line runs down the page
+    const out = far > 1e-6 ? [(on * (a[1] - b[1])) / far, (on * (b[0] - a[0])) / far] : [side, 0];
+    list.push({ n, p, out, minor });
   };
   for (let i = 0; i * step <= long + 1e-9; i++) {
     const n = rounded(i * step);
