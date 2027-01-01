@@ -5,7 +5,7 @@ import { calm } from "../kit/style.js";
 const ease = (s) => s * s * (3 - 2 * s);
 
 /**
- * A picture that finds in `state.over` how far it is from one frame to another. `where(params)` gives that as a number for what is chosen, 0 for the frame that the lab opens in. A change of it
+ * A picture that finds in `state.over` how far it is from one frame to another. `where(params)` gives that as a number for what is chosen, such as 0 for the one and 1 for the other. A change of it
  * takes `seconds`. Small ones, as of a slider that it goes by as well, are taken at once, and so is every one for somebody who wants less motion. A still has what is chosen.
  */
 export const over = (picture, where, seconds = 0.9) => ({
