@@ -130,7 +130,7 @@ export default define({
         story: off && which !== "up"
           ? `You ride with the two. A lying clock that kept its ${LONG} m for the one left behind would be ${say(length, "length", `${length.toFixed(2)} m`)} long for you, and late: ${long(one.lying, 1)} for a tick, beside ${long(one.up, 1, "m")} in the upright one. That would tell you that you move.`
           : `You ride with the two, so they stand still. Their light goes straight to and fro, and they have ticked ${which === "lying" ? lying.n : up.n} times. The one left behind has ticked ${rest.n} times: for you it is that one which is slow.`,
-        figure: [`${gamma.toFixed(2)}×`, "as long for one tick of the clock left behind"],
+        figure: [`${gamma.toFixed(2)}×`, `as long for one tick of the clock left behind${off ? " as of your upright one" : ""}`],
         rows: [
           ["A tick of the one left behind", long(one.rest, 2)],
           ["Upright, beside you", long(one.up, 2, "m")],
@@ -145,7 +145,7 @@ export default define({
         : off && which !== "up"
           ? `If the lying clock kept its ${LONG} m it would need ${long(one.lying, 1)} for a tick and the upright one ${long(one.up, 1, "m")}. Somebody riding with them would see them drift apart, and know that they move. Nobody ever has.`
           : `The clock at rest has ticked ${rest.n} times and the moving ones ${which === "lying" ? lying.n : up.n}. Each tick of theirs takes ${gamma.toFixed(3)} times as long.`,
-      figure: [`${gamma.toFixed(2)}×`, "as long for one tick on the move"],
+      figure: [`${gamma.toFixed(2)}×`, `as long for one tick${off ? " of the upright clock" : ""} on the move`],
       rows: [
         ["A tick at rest", long(one.rest, 2)],
         ["Upright, on the move", long(one.up, 2, "m")],
