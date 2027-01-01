@@ -751,6 +751,11 @@ export class View {
     this.resize();
     this.#tell("quality");
   }
+  /** Forgets what "auto" has found, as on another graphics card, and lets it find its level anew. A level that somebody chose stays. */
+  forget() {
+    this.#known = { level: START };
+    this.quality = this.#choice;
+  }
   /** What "auto" has found on this computer, for the option `known` of another visit, or null while it hasn't yet. */
   get found() {
     const { settled, level, vain } = this.#pace ?? {};

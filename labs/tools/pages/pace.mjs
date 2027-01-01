@@ -1,21 +1,31 @@
 // How much work a frame of each lab takes, for the tests of a kit. A rented computer has no graphics card and is not equally fast from run to run, so this counts no frames a second: it holds the time
 // that a lab takes to work a frame out against a fixed piece of arithmetic, timed in the same run. So it finds a change that makes a lab much slower. What a real screen gets is for devices: speed.js.
 //
-//     pace(demos, Run, { more: { merger: 20 } })     `Run` is the kit's own, and `more` has the labs that may take longer than others, and how long
+//     pace(demos, Run, { more: { merger: 40 } })     `Run` is the kit's own, and `more` has the labs that may take longer than others, and how long
 
 const median = (all) => all.sort((a, b) => a - b)[all.length >> 1];
 const time = (f) => { const from = performance.now(); f(); return performance.now() - from; };
 let sink = 0;
-/** The fixed piece: two million roots and products. That is about 6 ms on a server of 2026, and two to three times as long on a computer with Intel's fourth generation. */
-const piece = () => {
-  let a = 1.1, sum = 0;
-  for (let i = 0; i < 2e6; i++) { a = a * 1.0000001 + 1e-9; sum += Math.sqrt(a) * a; }
-  sink += sum;
+const N = 4096, here = new Float64Array(N).map((_, i) => Math.sin(i)), there = new Float64Array(N);
+const row = (from, to) => {
+  let sum = 0;
+  for (let i = 1; i < N - 1; i++) { const d = from[i - 1] - 2 * from[i] + from[i + 1]; to[i] = from[i] + 0.2 * d; sum += Math.sqrt(1 + d * d); }
+  return sum;
 };
-const unit = () => median(Array.from({ length: 5 }, () => time(piece)));
+const wave = (at) => {
+  let sum = 0;
+  for (let i = 0; i < 256; i++) sum += Math.sin(at + i / 100) * Math.exp(-i / 100);
+  return sum;
+};
+/**
+ * The fixed piece: what labs do most, a row of numbers worked out from its neighbours, and waves. That is about 7.5 ms on a server of 2026. It is many short calls on purpose: one long loop took 5 or 17 ms,
+ * as the engine happened to compile it.
+ */
+const piece = () => { for (let i = 0; i < 400; i++) sink += row(here, there) + row(there, here) + wave(i); };
+const unit = () => Math.min(...Array.from({ length: 7 }, () => time(piece))); // other work only ever makes it slower
 
-/** Three pieces for a frame keep the oldest computer over 15 frames a second. A lab that says it is `heavy` calculates beside the page, which stays smooth, and may take twelve. */
-export const limitOf = (demo, more = {}) => more[demo.name] ?? (demo.heavy ? 12 : 3);
+/** Six pieces for a frame keep the oldest computer, with Intel's fourth generation, near 15 frames a second. A lab that says it is `heavy` calculates beside the page, which stays smooth, and may take 25. */
+export const limitOf = (demo, more = {}) => more[demo.name] ?? (demo.heavy ? 25 : 6);
 
 /** `[{ name, work, limit }]`, the most work first, in pieces. Other work on the same computer only ever makes a lab look slower, so one that seems too slow is timed again, and the least counts. */
 export function pace(demos, Run, { more = {}, frames = 40, ms = 400, goes = 4 } = {}) {
