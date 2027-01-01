@@ -16,7 +16,8 @@ import SR from "../srkit.js";
 export const CHARTS = [["nows", "Its nows, one on another"], ["rest", "Its rest frame now"], ["radar", "Its radar"], ["seen", "What it sees"]];
 
 const EVER = 1e12; // for the time before the first segment and after the last: a frame has to be plain numbers, so it is not without end
-const FINE = 0.15; // the most that the rapidity changes from one point of a drawn curve to the next
+const FINE = 0.15; // the most that the rapidity changes from one of the `states` to the next
+const OFF = 0.1; // the furthest, in points of the picture, that a drawn curve may be from the true one
 const { cosh, sinh, tanh, atanh, log1p, hypot, sqrt, sign, abs, min, max } = Math;
 
 // --- the one who travels ---------------------------------------------------------------------------------------------------------
@@ -135,7 +136,7 @@ export function byRadar(list, time, x) {
   const [u, v] = [a.t - a.x, b.t + b.x];
   return [(u + v) / 2, (v - u) / 2];
 }
-/** The traveller's states close enough together that straight lines between them will do for a picture, each leap in steps too. */
+/** The traveller's states all along the way, with every start and end of a pull, and each leap in steps too. */
 export const states = (list) => list.flatMap((p) => {
   const n = Math.max(1, Math.ceil(abs(p.to === undefined ? (p.g ? p.g * p.hi : 0) : p.to - p.phi) / FINE));
   if (p.to !== undefined) return Array.from({ length: n + 1 }, (_, i) => ({ tau: p.tau, t: p.t, x: p.x, phi: p.phi + ((p.to - p.phi) * i) / n }));
@@ -144,8 +145,35 @@ export const states = (list) => list.flatMap((p) => {
 
 // --- the picture -----------------------------------------------------------------------------------------------------------------
 
-/** Events on the straight way from `a` to `b` at which one of the frames of `at` may bend it, with both ends. */
-export function along(a, b, { bends: { charts, steps } }) {
+/**
+ * Events along a curve, close enough together that the straight lines between their places in the picture are nowhere further than `OFF` from the curve. `event(s)` gives the curve,
+ * and `cuts` are the values of `s`, in order and with both ends, at which it may have a corner.
+ */
+export function curve(event, cuts, at) {
+  const out = [event(cuts[0])];
+  const go = (s, p, q, r, left) => { // from s[0] to s[1], whose places are p and q, with r the event at s[1]
+    const mid = (s[0] + s[1]) / 2;
+    const e = event(mid);
+    const m = at(e);
+    const [dx, dy] = [q[0] - p[0], q[1] - p[1]];
+    const off = abs(dx * (m[1] - p[1]) - dy * (m[0] - p[0])) / max(hypot(dx, dy), 1e-9);
+    if (left && off > OFF) {
+      go([s[0], mid], p, m, e, left - 1);
+      go([mid, s[1]], m, q, r, left - 1);
+    } else out.push(r);
+  };
+  let p = at(out[0]);
+  for (let i = 1; i < cuts.length; i++) {
+    const r = event(cuts[i]);
+    const q = at(r);
+    go([cuts[i - 1], cuts[i]], p, q, r, abs(cuts[i] - cuts[i - 1]) < 1e-6 ? 0 : 6); // not across a leap
+    p = q;
+  }
+  return out;
+}
+/** Events on the straight way from `a` to `b`, with both ends: where one of the frames of `at` may bend it, and as many between as its curve needs. */
+export function along(a, b, at) {
+  const { charts, steps } = at.bends;
   const out = [0, 1];
   const mid = (s) => [a[0] + s * (b[0] - a[0]), a[1] + s * (b[1] - a[1])];
   const cut = (f) => {
@@ -159,7 +187,8 @@ export function along(a, b, { bends: { charts, steps } }) {
   }
   // What is seen leaps where the traveller's velocity does, so there it takes a place on either side.
   const all = charts.includes("seen") ? out.flatMap((s) => (s > 0 && s < 1 ? [s - 1e-7, s + 1e-7] : [s])) : out;
-  return [...new Set(all)].sort((p, q) => p - q).map(mid);
+  const cuts = [...new Set(all)].sort((p, q) => p - q);
+  return typeof at === "function" ? curve(mid, cuts, at) : cuts.map(mid);
 }
 
 const box = (points) => {

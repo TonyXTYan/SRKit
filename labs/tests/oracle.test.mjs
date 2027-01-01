@@ -42,8 +42,20 @@ test("twins: a trip with the engine is the oracle's, on both clocks, and so are 
   const turn = track.tau / 2;
   oracle("SR-155", aboard(track, turn + coast).now - aboard(track, turn - coast).now);
 });
+test("twins: with the engine on all the way it flips half way there and half way back, and both clocks are the closed form's", () => {
+  const YEAR = SR.units.G_PER_YEAR;
+  const proxima = trip({ way: "always", distance: 4.2465, pull: 1 });
+  oracle("SR-76", proxima.tau / 2);
+  oracle("SR-77", proxima.T / 2);
+  const { frame } = at("twins", {}, 1); // what the lab opens on
+  const phi = Math.acosh(1 + 2 * YEAR);
+  near(frame.total.ship, (4 * phi) / YEAR, 1e-9);
+  near(frame.total.home, (4 * Math.sinh(phi)) / YEAR, 1e-9);
+  near(frame.total.peak, Math.tanh(phi), 1e-9);
+  assert.deepEqual(frame.pieces.slice(1, -1).map(({ g, x }) => [Math.sign(g), Math.round(x * 1e6) / 1e6]), [[1, 0], [-1, 2], [-1, 4], [1, 2]], "away from home, for home from half way, and away from it again to stop");
+});
 test("twins: a turn at once is the textbook's: 10 years at home, 6 aboard, and light at a third and three times its pitch", () => {
-  const it = at("twins", { distance: 4, speed: 0.8 }, 2);
+  const it = at("twins", { way: "sharp", distance: 4, speed: 0.8 }, 2);
   const { total, t, now, seen, D, gamma } = it.frame;
   near(total.home, 10);
   near(total.ship, 6);
@@ -52,7 +64,7 @@ test("twins: a turn at once is the textbook's: 10 years at home, 6 aboard, and l
   near(D, 1 / 3);
   near(seen, 2 / 3);
   near(gamma, 1 / 0.6);
-  const back = at("twins", { distance: 4, speed: 0.8 }, 4).frame;
+  const back = at("twins", { way: "sharp", distance: 4, speed: 0.8 }, 4).frame;
   near(back.D, 3);
   near(back.now, 10 - 2 * 0.6);
   near(back.seen, 10 - 2 * 3);

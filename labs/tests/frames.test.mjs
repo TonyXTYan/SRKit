@@ -11,13 +11,14 @@ import { randomFrom } from "../kit/run.js";
 import { themeOf } from "../kit/style.js";
 import { CHARTS, along, byRadar, nows, parts, pieces, pings, place, screens, state, states, until } from "../parts/frames.js";
 import SR from "../srkit.js";
-import twins, { radarOf, trip } from "../twins.js";
+import twins, { moment, radarOf, trip } from "../twins.js";
 
 const near = (a, b, by = 1e-9, what = "") => assert.ok(Math.abs(a - b) <= by * Math.max(1, Math.abs(b)), `${what} ${a}, not ${b}`);
 const all = (a, b, by, what) => a.forEach((v, i) => near(v, b[i], by, what));
 const TRIPS = [
   { way: "sharp", distance: 4, speed: 0.8 }, { way: "sharp", distance: 12, speed: 0.1 }, { way: "sharp", distance: 2, speed: 0.95 },
   { way: "burn", distance: 4.2, speed: 0.95, pull: 1 }, { way: "burn", distance: 3, speed: 0.6, pull: 6 }, { way: "burn", distance: 12, speed: 0.95, pull: 0.5 },
+  { way: "always", distance: 4, pull: 1 }, { way: "always", distance: 12, pull: 6 },
 ];
 /** Events all round a trip, home's side and beyond the star, and before and after it. */
 const events = ({ T }, distance, n = 1500) => {
@@ -190,6 +191,46 @@ test("in home's frame every choice gives the same picture, and in all of them it
   }
 }));
 
+test("a drawn curve stays within a fifth of a point of the true one, in every frame and on the way to it", () => each((it, p, what) => {
+  const area = { top: 20, bottom: 900, wide: 900, start: () => 30 };
+  const outline = [[[0, 0], [it.T, 0]], [[0, 0], [it.turn, p.distance]], [[it.turn, p.distance], [it.T, 0]]];
+  const light = [2, Math.ceil(it.fromHome.length / 2)].map((n) => it.fromHome[n - 1]).filter(Boolean).map((f) => [[f.n, 0], [f.t, f.X[0]]]);
+  for (const [chart] of CHARTS) for (const ride of [0.5, 1]) for (const share of [0.3, 0.52, 0.9]) {
+    const at = screens({ pieces: it.pieces, now: state(it.pieces, share * it.tau), chart, ride, outline, area });
+    for (const [a, b] of [outline[0], ...light]) {
+      const line = along(a, b, at);
+      for (let i = 1; i < line.length; i++) {
+        const [e, f] = [line[i - 1], line[i]];
+        if (Math.hypot(f[0] - e[0], f[1] - e[1]) < 1e-5) continue; // the tear in what it sees
+        const [q, r] = [e, f].map(at);
+        const long = Math.hypot(r[0] - q[0], r[1] - q[1]);
+        for (const s of [0.1, 0.3, 0.5, 0.7, 0.9]) {
+          const m = at([0, 1].map((k) => e[k] + s * (f[k] - e[k])));
+          const off = long < 1e-9 ? 0 : Math.abs((r[0] - q[0]) * (m[1] - q[1]) - (r[1] - q[1]) * (m[0] - q[0])) / long;
+          assert.ok(off < 0.2, `${what}, ${chart}, ${ride}, ${share}: ${off} at ${e}`);
+        }
+      }
+    }
+  }
+}));
+
+test("nows: home's corner where the pull starts is the jump from v to v(1 + gX), and not rounding", () => {
+  const it = trip({ way: "burn", distance: 6.2, speed: 0.8, pull: 2 });
+  const [a, b] = it.swing.ends;
+  const g = 1 / it.swing.cross;
+  const far = (tau) => moment(it, tau).away; // home from the ship, from SRKit's worldline: x / γ
+  const rate = (from, by) => (far(from + by) - far(from)) / by;
+  near(rate(a.tau, -1e-6), 0.8, 1e-5);
+  near(rate(a.tau, 1e-6), 0.8 * (1 + g * far(a.tau)), 1e-4);
+  const middle = (a.tau + b.tau) / 2;
+  for (let i = 0; i <= 200; i++) {
+    const tau = a.tau + ((b.tau - a.tau) * i) / 200;
+    const X = (6.2 + 1 / g) / Math.cosh(g * (tau - middle)) - 1 / g; // home from the ship, as the turn has it in closed form
+    const s = state(it.pieces, tau);
+    all(place("nows", it.pieces, null, [s.t - s.x * Math.tanh(s.phi), 0]), [tau, -X], 1e-12);
+  }
+});
+
 test("until: what lies below the now of a diagram, up to where a line first goes above it", () => {
   assert.deepEqual(until([[0, 10], [10, 0]], 4), [[0, 10], [6, 4]]);
   assert.deepEqual(until([[0, 3], [10, 0]], 4), []);
@@ -241,7 +282,7 @@ test("twins: the key F goes over to the ship's frame and back, and the star is f
 
 test("twins: every frame draws at every moment, in any size, with no number missing", () => {
   const theme = themeOf("light");
-  for (const way of ["sharp", "burn"]) for (const [chart] of CHARTS) for (const ride of [0, 0.5, 1]) for (const show of ["both", "none"]) {
+  for (const way of ["always", "burn", "sharp"]) for (const [chart] of CHARTS) for (const ride of [0, 0.5, 1]) for (const show of ["both", "none"]) {
     const it = run("twins", { way, chart, ride, show, flashes: show === "both" ? "home" : "ship" }, { seed: 1 });
     for (const share of [0, 0.3, 0.5, 0.8, 1]) for (const [w, h] of [[320, 200], [900, 560]]) {
       it.seek(share * it.end);

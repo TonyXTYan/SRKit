@@ -58,6 +58,14 @@ Nothing happens at home then. The ship has changed what it means by now, and it 
 What the ship *sees* knows no leap. Light that arrives left home at $t-x$, and home is seen to run at $D=\sqrt{\frac{1-v}{1+v}}$ on the way out and $1/D$ on the
 way back: a third and three times, for equal times aboard. In the example one birthday arrives on the way out and nine on the way back.
 
+The lab opens on a trip with the engine on all the way: a pull of g away from home to half way, a flip, the same pull towards home past the star and on to half way back, and a flip to stop at home. Each of the four parts covers half of L, and in it the rapidity goes between 0 and φ with $\cosh\varphi=1+gL/2$, so
+
+```math
+T=\frac{4}{g}\sinh\varphi,\qquad \tau=\frac{4}{g}\varphi
+```
+
+and 4 light-years at 1 g take 11.2 years at home and 6.9 aboard, at 0.95 c half way.
+
 With an engine the leap is spread over the burn. At rapidity φ the line of now has slope tanh φ, and it swings from one tilt to the other as the ship brakes and speeds up again.
 
 <a id="frames"></a>
@@ -85,6 +93,7 @@ t=t_s(\tau)+X\sinh\varphi(\tau),\qquad x=x_s(\tau)+X\cosh\varphi(\tau)
 
 
 While the ship is pulled by g these lines turn about one event, at $X=-1/g$. The area that the map keeps, its Jacobian, is $1+gX$. So as long as $1+gX>0$ it is one to one, and beyond that event the nows run backwards. The ship pulls towards home at the turn, so home lies on the good side and the place where they cross is $c^2/|g|$ past the star: 0.97 light-years at 1 g.
+Home, at the distance X, goes away at $v(1+gX)$ by these nows, with g above 0 for a pull towards home. The lab's engine changes its pull at once, so home's line has a corner where it starts, stops or flips, and so has all light that is on its way then. With a stop of the engine at 0.8 c, 6.2 light-years and 2 g, home's rate goes from 0.8 to 6.6 light-years per year aboard in no time.
 A turn at once is the limit of a hard pull. The crossing is then at the ship itself, and the nows swing round it in no time:
 
 - Towards home they pass over $2vL/c^2$ of home's years, 6.4 in the example, all at one time aboard. Home goes out from $L/\gamma$ to L and back meanwhile, because half way through the swing the ship is at rest. The diagram draws those years as one level line, which is the darker wedge of home's frame folded up.
@@ -101,12 +110,12 @@ For `nows`, `radar` and `seen` the pictures on the way are only drawings: each p
 
 The star can be dragged in home's frame only. In the ship's it is where the ship is at the turn, wherever that is. The key F goes from one frame to the other.
 
-`labs/parts/frames.js` has the four maps and the way between them for any lab with somebody who travels along a line.
+`labs/parts/frames.js` has the four maps and the way between them for any lab with somebody who travels along a line. Its `along` takes as many points as keep a drawn curve within a tenth of a point of the true one.
 
 SRKit: `plan.line` for each leg, `Worldline.atTau`, `recv` and `send` for the light, `optics.boost` for the line of now, `optics.aberrate` for D, `Worldline.radar` for the radar's now.
 Oracle: SR-76 and SR-77 (Proxima at 1 g), SR-153 to SR-155 (both clocks of a trip with the engine, and the years that now sweeps over). The maps are closed forms of the lab's own. The tests hold them to SRKit's boost, radar and light, at thousands of events.
 
-Settings: `way` (`sharp`, `burn`), `distance` in light-years, `speed`, `pull` in g, `ride` from 0, home's frame, to 1, the ship's, `chart` (`nows`, `rest`, `radar`, `seen`), `show` (`both`, `now`, `seen`, `none`), `flashes` (`home`, `ship`, `none`).
+Settings: `way` (`always`, the engine on all the way, `burn`, with coasting between, `sharp`), `distance` in light-years, `speed`, `pull` in g, `ride` from 0, home's frame, to 1, the ship's, `chart` (`nows`, `rest`, `radar`, `seen`), `show` (`both`, `now`, `seen`, `none`), `flashes` (`home`, `ship`, `none`).
 
 <a id="flyby"></a>
 
