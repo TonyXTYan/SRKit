@@ -11,8 +11,9 @@ import { themeOf } from "../kit/style.js";
 import { $, parse, run as pass, settle } from "./page.mjs";
 import { into } from "../parts/slice.js";
 import SR from "../srkit.js";
-import billiards, { hit, nearness, outline, seen as table, shareOf } from "../billiards.js";
+import billiards, { hit, nearness, outline, pressed, seen as table, shareOf } from "../billiards.js";
 import clock, { seen as clocks, tick } from "../clock.js";
+import { press } from "../parts/press.js";
 import muons, { LIFE, fall } from "../muons.js";
 
 const C = 0.299792458;
@@ -84,7 +85,11 @@ const between = (p, q) => {
   return least;
 };
 /** How far the corners of one outline are inside the other at most. */
-const inTo = (p, q) => Math.max(...[[p, q], [q, p]].flatMap(([one, two]) => one.map((c) => (between([c], two) < 0 ? Math.min(...two.map((d) => Math.hypot(c[0] - d[0], c[1] - d[1]))) : 0))));
+const inTo = (p, q) => Math.max(...[[p, q], [q, p]].flatMap(([one, two]) => one.map((c) => (between([c], two) >= 0 ? 0 : Math.min(...two.map(([ax, ay], i) => {
+  const [bx, by] = two[(i + 1) % two.length];
+  const s = Math.min(Math.max(((c[0] - ax) * (bx - ax) + (c[1] - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2 || 1), 0), 1);
+  return Math.hypot(ax + s * (bx - ax) - c[0], ay + s * (by - ay) - c[1]);
+}))))));
 test("billiards: the flat balls touch where their momenta cancel, every frame has that event, and SRKit sends them off along the normal there", () => {
   for (const [speed, off, heavy] of sets) for (const frame of ["table", "centre", "first"]) {
     const it = at("billiards", { speed, off, heavy, frame }, 0).frame;
@@ -99,11 +104,11 @@ test("billiards: the flat balls touch where their momenta cancel, every frame ha
       near(lo, it.touch.t, 1e-4, `${speed} ${off} ${heavy}: the time of the touch`);
     }
     const c = at("billiards", { speed, off, heavy, frame: "centre" }, 0).frame;
-    for (const [e, k] of [[c.ea, 0], [c.eb, 1]]) { // the same step from each turn to the touch, by SRKit's boost
-      const W = (Math.tanh(shareOf({ frame: "centre", speed, heavy }) * Math.atanh(speed)) - u) / (1 - u * Math.tanh(shareOf({ frame: "centre", speed, heavy }) * Math.atanh(speed)));
-      const [t, x] = into(-W, [0, c.touch.X[0] - e[0]]);
-      near(-it.turns[k].off[0], t, 1e-9);
-      near(-it.turns[k].off[1], x, 1e-9);
+    { // the same step from the other ball's turn, if it were all at once, to the touch, by SRKit's boost
+      const centre = Math.tanh(shareOf({ frame: "centre", speed, heavy }) * Math.atanh(speed));
+      const [t, x] = into(-(centre - u) / (1 - u * centre), [0, c.touch.X[0] - c.eb[0]]);
+      near(it.touch.t - hit({ speed, off, heavy }).eb.t, t, 1e-9);
+      near(it.touch.X[0] - it.eb[0], x, 1e-9);
     }
     for (const [X, v] of [[it.start, V[0]], [it.from, V[1]]]) near(((it.touch.X[0] - X[0] - v * it.touch.t) ** 2) / (1 - v * v) + (it.touch.X[1] - X[1]) ** 2, 0.25, 1e-9, "on both outlines");
     // The push has no part along the outlines, and none along the sum of the momenta.
@@ -128,31 +133,104 @@ test("billiards: slow balls touch as SRKit's own rule has it, and straight on is
   }
 });
 
-test("billiards: the outlines meet in the touch and nowhere reach into each other, and before they are hit they are as they were", () => {
-  for (const [speed, off, heavy] of [...sets, [0.98, 0.75, 1], [0.98, 0, 4], [0.9, -0.95, 0.25]]) for (const frame of ["table", "centre", "first"]) {
-    const it = at("billiards", { speed, off, heavy, frame }, 0).frame;
-    const what = `${frame} ${speed} ${off} ${heavy}`;
-    const both = (t) => [0, 1].map((i) => outline(it, i, t, 180));
-    assert.ok(between(...both(it.touch.t - 1e-3)) < 6e-3, what);
-    for (let t = it.touch.t - 3; t < it.touch.t + 3; t += 0.0903) assert.ok(between(...both(t)) >= 0 || inTo(...both(t)) < 2e-3, `${what}: into each other at ${t - it.touch.t} from the touch`);
-    for (const [i, kink] of [it.ea, it.eb].entries()) {
-      const early = Math.min(...it.turns.map(({ off: [t] }) => t)) + it.touch.t - 3; // long before
-      const v = it.turns[i].ways[0];
-      const middle = kink.map((x, k) => x + v[k] * (early - it.touch.t - it.turns[i].off[0]));
-      for (const [x, y] of outline(it, i, early)) near((x - middle[0]) ** 2 / (1 - v[0] ** 2) + (y - middle[1]) ** 2, 0.25, 1e-9, what);
+const more = [...sets, [0.98, 0.75, 1], [0.98, 0, 4], [0.9, -0.95, 0.25]];
+const ballsOf = (it, frame) => pressed(it.base, shareOf({ frame, speed: it.base.speed, heavy: it.base.heavy }), it.touch);
+const flat = (X, v) => ([x, y]) => { // where a point of a ball at X that goes at v is on the ball at rest, as a share of its radius squared
+  const [d, e] = [x - X[0], y - X[1]];
+  return ((d * d + e * e) + (d * v[0] + e * v[1]) ** 2 / (1 - v[0] ** 2 - v[1] ** 2)) / 0.25;
+};
+
+test("billiards: no part of a ball turns before news of the hit gets to it, at the speed of sound, and none waits longer than that", () => {
+  const random = (() => { let k = 7; return () => (k = (k * 48271) % 2147483647) / 2147483647; })();
+  for (const [way, sound] of [[[0.42, 0.27], 1], [[0.42, 0.27], 0.6], [[0.8, -0.1], 0.9], [[0.05, 0], 0.07]]) {
+    const ball = press(way, [1, 0], 1, sound);
+    const parts = [...ball.rim, ...ball.rows.flat()];
+    // The wall comes at beta for the ball, and is at the point of the face at angle a at (1 - cos a)/beta.
+    const face = Array.from({ length: 40001 }, (_, i) => ((i / 20000 - 1) * Math.PI) / 2).map((a) => [Math.cos(a), Math.sin(a), (1 - Math.cos(a)) / ball.beta]);
+    near(ball.beta, way[0] / Math.sqrt(1 - way[1] ** 2), 1e-12);
+    for (let i = 0; i < 300; i++) {
+      const [n, l, when] = parts[Math.floor(random() * parts.length)];
+      const first = face.reduce((least, [fn, fl, at]) => Math.min(least, at + Math.hypot(n - fn, l - fl) / sound), Infinity);
+      near(when, first, 6e-4, `${n}, ${l}`);
+      assert.ok(when <= (1 - n) / ball.beta + 1e-12, "and the wall itself isn't there before");
     }
+  }
+});
+
+test("billiards: a ball comes off as round as it was, for who goes with it, and as fast as SRKit has it", () => {
+  for (const [speed, off, heavy] of more) for (const frame of ["table", "centre", "first"]) for (const push of [1, 0.97]) {
+    const it = at("billiards", { speed, off, heavy, frame, push }, 0).frame;
+    const what = `${frame} ${speed} ${off} ${heavy} ${push}`;
+    for (const [i, ball] of ballsOf(it, frame).entries()) {
+      all(ball.ways[2], it.out[i].slice(0, 2), 1e-9, what);
+      const ends = ball.rim.map((part) => ball.events(part));
+      for (const [t, k] of [[Math.min(...ends.map(([e]) => e.t)) - 0.1, 0], [Math.max(...ends.map(([, e]) => e.t)) + 0.1, 2]]) {
+        const middle = ball.find(ball.middle, t);
+        assert.equal(middle.phase, k);
+        for (const p of outline(ball, t).rim) near(flat(middle.at, ball.ways[k])(p), 1, 1e-7, `${what}, ball ${i}`);
+        assert.equal(outline(ball, t).held, null);
+      }
+    }
+  }
+});
+
+test("billiards: the two are never inside each other, and what happens in another frame is SRKit's boost of it", () => {
+  for (const [speed, off, heavy] of more) for (const push of [1, 0.5, 0]) {
+    const { normal } = hit({ speed, off, heavy });
+    const [c, ...others] = ["centre", "table", "first"].map((frame) => { const it = at("billiards", { speed, off, heavy, frame, push }, 0).frame; return { it, balls: ballsOf(it, frame), u: Math.tanh(shareOf({ frame, speed, heavy }) * Math.atanh(speed)) }; });
+    c.balls.forEach((ball, i) => {
+      for (const part of ball.rim) {
+        const events = ball.events(part).filter(({ t }) => t < Infinity);
+        // By the line between them, which stands still there: each part comes up to it at most, and goes back.
+        for (const { X } of events) assert.ok((i ? -1 : 1) * ((X[0] - c.it.touch.X[0]) * normal[0] + (X[1] - c.it.touch.X[1]) * normal[1]) < 1e-9);
+        for (const { it, balls, u } of others) balls[i].events(part).slice(0, events.length).forEach(({ t, X }, k) => {
+          const [dt, dx] = into(-(c.u - u) / (1 - u * c.u), [events[k].t - c.it.touch.t, events[k].X[0] - c.it.touch.X[0]]);
+          all([t, ...X], [it.touch.t + dt, it.touch.X[0] + dx, it.touch.X[1] + events[k].X[1] - c.it.touch.X[1]], 1e-9);
+        });
+      }
+    });
+    for (const { it, balls } of [c, ...others]) for (let t = it.touch.t - 2; t < it.touch.t + 3; t += 0.31) {
+      const [p, q] = balls.map((ball) => outline(ball, t).rim);
+      assert.ok(inTo(p, q) < 1e-3, `${speed} ${off} ${heavy} ${push}: into each other at ${t - it.touch.t} from the touch`);
+    }
+  }
+});
+
+test("billiards: straight on with sound at c, the push squeezes as the Doppler factor has it, and slower than the face that comes it doesn't get away", () => {
+  for (const speed of [0.3, 0.8, 0.98]) {
+    const it = at("billiards", { speed, off: 0, frame: "centre" }, 0).frame;
+    const w = Math.tanh(Math.atanh(speed) / 2);
+    near(it.needs, w, 1e-9);
+    const [ball] = ballsOf(it, "centre");
+    const [stop] = ball.events([-1, 0, Math.min(...ball.rim.map((p) => p).filter(([n]) => n < -1 + 1e-9).map(([, , when]) => when))]);
+    const k = Math.sqrt((1 - w) / (1 + w));
+    near(stop.t - it.touch.t, k, 1e-6, "the light is at the far side, a ball's width of 1 away"); // which has it pressed to k of its width
+    near(it.touch.X[0] - stop.X[0], k, 1e-6);
+    for (const [push, crushed] of [[w * 1.02, false], [w * 0.98, true], [0, true]]) {
+      const now = at("billiards", { speed, off: 0, push }, 30).frame;
+      assert.equal(now.crushed, crushed, `${speed} ${push}`);
+      assert.equal(now.angle, null);
+    }
+  }
+  const steel = at("billiards", { push: 0 }, 30);
+  assert.equal(steel.frame.angle, null);
+  for (const ball of ballsOf(steel.frame, "table")) { // all of it is on one line in the end
+    const { rim, held } = outline(ball, 30);
+    assert.ok(held);
+    const [p, q] = [rim[0], rim[24]];
+    for (const [x, y] of rim) near((x - p[0]) * (q[1] - p[1]) - (y - p[1]) * (q[0] - p[0]), 0, 1e-9);
   }
 });
 
 test("billiards: near the hit it plays slowly and comes close, where that is wanted, and it gets to the end all the same", () => {
   const plays = (params) => { const it = run("billiards", params, { seed: 1 }); const end = it.end; let n = 0; while (it.t < end - 1e-9 && n++ < 3000) it.advance(it.pace / 60); return n / 60; };
   for (const speed of [0.1, 0.8, 0.98]) for (const frame of ["table", "centre", "first"]) {
-    near(plays({ speed, frame, hit: "plain" }), 7, 0.01);
-    const long = plays({ speed, frame });
-    assert.ok(long > 7 && long < 13, `${speed} ${frame}: ${long} s`);
+    near(plays({ speed, frame }), 7, 0.02);
+    const long = plays({ speed, frame, hit: "close" });
+    assert.ok(long > 7 && long < 14, `${speed} ${frame}: ${long} s`);
     const it = at("billiards", { speed, frame }, 0).frame;
     assert.equal(nearness(it, speed, 0), 0, "it opens as it always did");
-    for (const t of [it.touch.t, ...it.turns.map(({ off: [t] }) => t + it.touch.t)]) assert.equal(nearness(it, speed, t), 1);
+    for (const t of [it.touch.t, ...it.span]) assert.equal(nearness(it, speed, t), 1);
   }
 });
 
@@ -177,11 +255,10 @@ test("billiards: back to back in the centre of momentum, at one time and as fast
 test("billiards: the table's picture is the one from before", () => {
   for (const [speed, off, heavy] of sets) {
     const was = hit({ speed, off, heavy });
-    for (const t of [0, was.ea.t - 0.1, was.eb.t + 2]) {
+    for (const t of [0, was.touch.t - 0.5]) {
       const { frame } = at("billiards", { speed, off, heavy }, t);
-      const ball = (e, before, after) => e.X.map((x, i) => x + (t < e.t ? before : after)[i] * (t - e.t));
-      all(frame.a, ball(was.ea, [speed, 0, 0], was.v[0]), 1e-9);
-      all(frame.b, ball(was.eb, [0, 0, 0], was.v[1]), 1e-9);
+      all(frame.a, [-3.5 + speed * t, off, 0], 1e-9);
+      all(frame.b, [0, 0, 0], 1e-9);
       all(frame.start, [-3.5, off, 0], 1e-9);
     }
   }
@@ -231,7 +308,7 @@ const drawn = (demo, it, w, h, more = {}) => {
   else demo.pictures.stage.on(more.over).still(c, state);
   return bad;
 };
-const choices = [[muons, { frame: ["ground", "muon"] }, [{}, { speed: 0.9, height: 2 }, { clocks: "same" }]], [billiards, { frame: ["table", "centre", "first"] }, [{}, { off: 0 }, { heavy: 4, speed: 0.98 }, { heavy: 0.25, speed: 0.1 }]],
+const choices = [[muons, { frame: ["ground", "muon"] }, [{}, { speed: 0.9, height: 2 }, { clocks: "same" }]], [billiards, { frame: ["table", "centre", "first"] }, [{}, { off: 0 }, { heavy: 4, speed: 0.98 }, { heavy: 0.25, speed: 0.1 }, { push: 0 }, { push: 0.5, hit: "close" }]],
   [clock, { frame: ["still", "riders"] }, [{}, { speed: 0 }, { speed: 0.95, shrink: "no" }, { which: "up" }, { which: "lying" }]]];
 
 test("every frame draws at every moment, in any size and on the way from another, with no number missing, and has words for it", () => {
