@@ -5,9 +5,8 @@
 import { STORY, choice, define, range } from "./kit/define.js";
 import { SANS, disc, polyline } from "./kit/draw.js";
 import { canvas } from "./kit/pictures.js";
-import { arrow, dial, inside, label } from "./parts/draw.js";
-import { CHARTS, along, byRadar, curve, gliding, parts, pieces, pings, screens, state as stateAt, states, switcher, until } from "./parts/frames.js";
-import { rail } from "./parts/slice.js";
+import { arrow, dial, inside, label, years } from "./parts/draw.js";
+import { CHARTS, FRAME, along, byRadar, curve, gliding, nearest, parts, pieces, pings, rideOf, screens, selecting, selector, state as stateAt, states, until } from "./parts/frames.js";
 import { pitch, shift } from "./kit/shift.js";
 import { YEARS, fast } from "./parts/units.js";
 import SR from "./srkit.js";
@@ -94,16 +93,12 @@ class Flight {
   }
 }
 
-const onRail = switcher((state) => layout(state).rail);
-const ENDS = ["home's frame", "the ship's frame"];
-/** What there is to say in the ship's frame, or on the way to it. Null in home's. */
-function aboardStory({ phi, x, D, edge, off, tau, by }, { chart, ride }, say) {
-  if (ride <= 0) return null;
+const onPick = selecting((state) => layout(state).pick);
+const NAMES = ["Home's frame", "The ship's frame"];
+/** What there is to say in the ship's frame. Null in home's. */
+function aboardStory({ x, D, edge, off, tau, by }, { chart, frame }, say) {
+  if (frame !== "ship") return null;
   const far = (it, n = 2) => say(it, "length", `${it.toFixed(n)} light-years`);
-  if (ride < 1) {
-    if (chart === "rest") return `This is a real frame too: that of somebody who goes out at ${fast(say, Math.tanh(ride * phi))}. Light goes at 45° in every one.`;
-    return `Between the two frames this is only a drawing, and nobody's frame.${chart === "radar" ? " Light keeps to 45° all the same." : ""}`;
-  }
   const pulls = off === null || tau < off;
   const { away } = by[chart === "radar" ? "radar" : "nows"];
   if (chart === "nows") {
@@ -131,28 +126,57 @@ export default define({
     engine: choice("The engine", [["on", "Is never turned off"], ["off", "Is turned off"]], "on"),
     stop: range("It is turned off after", [0.5, 3, 0.1], 1.8, { of: "time", text: (v) => `${v.toFixed(1)} years aboard`, when: (p) => p.engine === "off" }),
     pull: range("Pull of the engine", [0.5, 3, 0.1], 1, { of: "pull", text: (v) => `${v.toFixed(1)} g` }),
-    ride: range("The diagram is in", [0, 1, 0.01], 0, { look: true, text: (v) => (v <= 0 ? ENDS[0] : v >= 1 ? ENDS[1] : `between the two, ${Math.round(100 * v)}%`) }),
+    frame: FRAME(NAMES),
     chart: choice("The ship's frame is made of", CHARTS, "radar", { look: true }),
   },
   presets: {
     "For ever at one $g$": { engine: "on", pull: 1 },
     "Engine off after 1.8 years": { engine: "off", stop: 1.8, pull: 1 },
     "At three $g$": { engine: "on", pull: 3 },
-    "By the ship's radar": { engine: "on", pull: 1, ride: 1, chart: "radar" },
-    "By the ship's nows": { engine: "on", pull: 1, ride: 1, chart: "nows" },
+    "By the ship's radar": { engine: "on", pull: 1, frame: "ship", chart: "radar" },
+    "By the ship's nows": { engine: "on", pull: 1, frame: "ship", chart: "nows" },
   },
   units: YEARS,
   clock: { unit: "years aboard", real: { unit: "years aboard", of: "time", per: () => 1 }, pace: (p, run) => run.end / 12, rest: 2, step: 0.1 },
   still: (p) => (2.35 / (p.pull * SR.units.G_PER_YEAR)),
+  scrub: { label: "Time aboard", step: 0.01, text: (t, p, say) => say(t, "time", years(t)) },
   simulate: (p) => new Flight(p),
   readings: ({ tau, t, x, V, seen, D, watched, edge, by: { nows, radar } }) => ({ aboard: tau, home: t, x, V, seen, D, watched, edge, now: nows.now, away: nows.away, radar: radar.now, radar_away: radar.away }),
 
   pictures: { stage: gliding(canvas(draw, {
     numbers: true,
     hint: null,
-    label: "Home's time goes up and distance to the right. A ship speeds away on a curve that draws near a slanting line and never crosses it. Home's flashes from below that line reach the ship, later and redder each time. Those from above it run after the ship and never get there. A handle below goes over to the ship's frame, in which the ship is a straight line and home goes away behind it.",
+    label: "Home's time goes up and distance to the right. A ship speeds away on a curve that draws near a slanting line and never crosses it. Home's flashes from below that line reach the ship, later and redder each time. Those from above it run after the ship and never get there. Two names below pick the frame, and in the ship's the ship is a straight line and home goes away behind it. The ship can be dragged along its way, and a slider beside the picture does the same.",
     cursor: "default",
-    hand: onRail,
+    hand: {
+      ...onPick,
+      over(p, state) {
+        const now = Boolean(onShip(p, state));
+        const was = Boolean(state.keep.over);
+        state.keep.over = now;
+        return onPick.over(p, state) !== false || now !== was;
+      },
+      leave(p, state) {
+        state.keep.over = false;
+        onPick.leave(p, state);
+      },
+      down(p, state, view) {
+        const pull = onShip(p, state);
+        if (!pull) return onPick.down(p, state, view);
+        state.keep.grip = pull;
+        view.hold(true); // it plays on from where the ship is let go
+        view.seek(pull(p));
+      },
+      move(p, state, view) { if (state.keep.grip) view.seek(state.keep.grip(p)); },
+      up(p, state, view) {
+        if (state.keep.grip) view.hold(false);
+        state.keep.grip = null;
+      },
+      cancel(p, state, view) {
+        if (state.keep.grip) view.hold(false);
+        state.keep.grip = null;
+      },
+    },
   })) },
   sound: {
     says: "A note for each of home's flashes that reaches the ship. They come more slowly and lower each time, and there is a last one.",
@@ -161,7 +185,7 @@ export default define({
   words: [
     STORY,
     "Light is always faster than the ship, and yet it needn't catch it. The ship has a head start, and gains speed so that the gap closes by less and less. With a pull of $g$ the head start that is enough is $c^2/g$, a bit under a light-year at one $g$.",
-    "Drag the handle under the diagram to the ship's frame, or press its name or the key F. By the ship's nows home comes to hang a little short of $c^2/g$ behind. By its radar the same home goes away without end. Both are right, as they are two ways to measure a distance.",
+    "Take hold of the ship and drag it along its way to go to any moment. Pick the ship's frame under the diagram, or with the key F. By the ship's nows home comes to hang a little short of $c^2/g$ behind. By its radar the same home goes away without end. Both are right, as they are two ways to measure a distance.",
     "It works one way only. Home goes on seeing the ship for as long as it likes, though redder all the time. And the horizon is there only for as long as the engine is to run.",
   ],
   tell: (frame, params, say) => {
@@ -197,17 +221,19 @@ export default define({
   notes: [
     ["What is computed", "The ship is an SRKit worldline of constant pull, and coasting if the engine is turned off. Whether and when a flash gets to it is where the flash's light cone meets that line. SRKit says never for the ones past the horizon, and that is what is drawn."],
     ["The ship's frame", "One that speeds up has no single frame. \"Its nows, one on another\" takes each of its moments with all that is then at one time for it. While it pulls with $g$ they all go through one event, $c^2/g$ behind the ship, where time stands still by them, and home comes ever closer to that distance. What home does after the horizon is on none of them: for the ship, home has yet to send the flashes that will never come. \"Its radar\" puts an event half way between a ping and its echo. It has the same nows here and other distances: $\\ln\\cosh(g\\tau/c)\\,c^2/g$ for home, which grows without end, as echoes take longer and longer. \"Its rest frame now\" is the one frame of its velocity at the moment. It has all of spacetime in it, the horizon and what lies behind it too. \"What it sees\" puts an event back along its light by the time that the light took. The ship is taken to be at rest at home before the start."],
-    ["On the way from one frame to the other", "For the rest frame the handle goes by rapidity, and each picture is a frame that somebody has. For the others each point goes straight from its one place to its other, which is a drawing and no frame. What has no place in the ship's frame fades on the way."],
+    ["On the way from one frame to the other", "For its rest frame now the diagram goes over by rapidity, and each picture on the way is a frame that somebody has. For the others each point goes straight from its one place to its other, which is a drawing and no frame. What has no place in the ship's frame fades on the way."],
     ["No gravity in it", "There is nothing at the horizon, and home notices nothing as the ship's horizon goes by. It is a matter of what the ship is going to do. The horizon of a black hole looks much the same to somebody who hovers just outside it, and there it is a matter of the place."],
     ["What is left out", "No engine could do this. One $g$ for three years aboard needs about 21 times the ship's mass in fuel, even with light for exhaust."],
   ],
 });
 
 /** Where things stand: time goes up and distance goes right, on one scale, so that light goes at 45 degrees. */
-function layout(state) {
-  const { frame: { last, path, pieces: mine, tau, t, x, phi, edge, reach, away, off }, was, w, h, room, params: { ride, chart } } = state;
+export function layout(state) {
+  const { frame: { last, path, pieces: mine, tau, t, x, phi, edge, reach, away, off }, was, w, h, room, params } = state;
+  const { chart } = params;
+  const ride = rideOf(params);
   const small = w < 560;
-  const low = h - room - (small ? 30 : 34); // over the rail
+  const low = h - room - (small ? 30 : 34); // over the selector
   const [top, bottom] = [small ? 18 : 26, low - (small ? 20 : 26)];
   const side = small ? 92 : Math.min(190, w * 0.22);
   const left = small ? 34 : Math.max(54, w * 0.07);
@@ -223,13 +249,27 @@ function layout(state) {
     return [[time - 1.3 * behind, time + 0.6 * edge], [place - behind, place + 0.9 * edge]];
   };
   const at = screens({ pieces: mine, now: { tau, t, x, phi }, chart, was, ride, outline: [ends], shows, area });
-  return { small, low, left, side, scale: at.scale, clocks: w - side / 2 - 8, at, rail: { x0: w * 0.24, x1: w * 0.76, y: low + (small ? 13 : 15), names: small ? [34, 28] : [84, 96] } };
+  return { small, low, left, side, scale: at.scale, clocks: w - side / 2 - 8, at, pick: { x: w / 2, y: low + (small ? 13 : 15), wide: small ? Math.min(w * 0.36, 130) : 130, size: 12 } };
 }
+/**
+ * The ship can be dragged along its way, and a press on the way brings it there. This gives the time aboard for a point of the picture, or null where there is no ship to take hold of.
+ * Two of its frames change with the time, and its line with them: there the hand goes up for later, as in the twins lab.
+ */
+export function onShip(p, state) {
+  const { frame: { tau, t, x, reach, pieces: mine }, params } = state;
+  const { at, low } = layout(state);
+  const [sx, sy] = at([t, x]);
+  const held = Math.hypot(p.x - sx, p.y - sy) < (p.touch ? 34 : 20);
+  if (rideOf(params) > 0 && ["rest", "seen"].includes(params.chart)) return held ? ({ y }) => Math.min(Math.max(tau + ((p.y - y) / low) * reach, 0), reach) : null;
+  return held || nearest(mine, reach, at, p).off <= (p.touch ? 14 : 8) ? (q) => nearest(mine, reach, at, q).tau : null;
+}
+
 function draw(c, state) {
-  const { frame, params, theme, w, was } = state;
-  const { small, low, side, clocks, at, rail: below } = layout(state);
+  const { frame, params, theme, w, was, keep } = state;
+  const { small, low, side, clocks, at, pick } = layout(state);
   const { t, x, tau, seen, D, edge, flashes, last, off, reach, pieces: mine, by } = frame;
-  const { ride, chart } = params;
+  const { chart } = params;
+  const ride = rideOf(params);
   // By its nows and by radar a ship that never stops has no place for anything after the horizon.
   const covers = (it) => off !== null || it === "rest" || it === "seen";
   const whole = ride <= 0 || (covers(chart) && (!was || covers(was.chart)));
@@ -303,6 +343,7 @@ function draw(c, state) {
     arrow(c, ...line.slice(-2), shift(D, theme), 2.6, 11);
     disc(c, ...at([seen, 0]), 4.5, shift(D, theme));
   }
+  if (state.hands) disc(c, ...ship, keep.grip || keep.over ? 15 : 11, theme.sheer(0.4), keep.grip || keep.over ? theme.strong : theme.rule, 1.5);
   disc(c, ...ship, 6.5, theme.strong, theme.paper, 2);
   // Home's calendar: its years, and in the ship's frame, which stretches the first of them, when it sends its flashes.
   if (ride > 0.9) {
@@ -339,11 +380,13 @@ function draw(c, state) {
   const each = (low - (small ? 6 : 10)) / list.length;
   const r = Math.max(12, Math.min(small ? 26 : 46, (each - (small ? 38 : 44)) / 2));
   list.forEach((one, i) => dial(c, theme, [clocks, each * i + r + (small ? 10 : 18), r], { ...one, text: one.value.toFixed(one.digits ?? 2), round: 1 }));
-  rail(c, state, below, ride, small ? ["home", "ship"] : ENDS);
+  selector(c, state, pick, ride, NAMES);
 }
 /** The horizon: the first light that never gets there. By the ship's nows all of it is at one distance, c²/g behind, and by radar it is nowhere. */
 function horizon(c, state, at, { whole, room }) {
-  const { frame: { edge, last, off, reach, away, pieces: mine }, params: { ride, chart }, theme } = state;
+  const { frame: { edge, last, off, reach, away, pieces: mine }, params, theme } = state;
+  const { chart } = params;
+  const ride = rideOf(params);
   const words = off === null ? "horizon" : "horizon, if it never stops";
   const far = last - edge;
   if (whole) {

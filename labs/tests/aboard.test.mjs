@@ -14,7 +14,7 @@ import { $, parse, run as pass, settle } from "./page.mjs";
 import { CHARTS, place, state } from "../parts/frames.js";
 import SR from "../srkit.js";
 import bell, { aboard, between, build } from "../bell.js";
-import horizon, { flight } from "../horizon.js";
+import horizon, { flight, layout, onShip } from "../horizon.js";
 
 const { cosh, sinh, tanh, atanh, log, exp, hypot } = Math;
 const near = (a, b, by = 1e-9, what = "") => assert.ok(Math.abs(a - b) <= by * Math.max(1, Math.abs(b)), `${what} ${a}, not ${b}`);
@@ -203,10 +203,10 @@ const drawn = (demo, it, w, h, more = {}) => {
 
 test("every frame draws at every moment, in any size and on the way from another, with no number missing", () => {
   for (const params of [{}, { pull: 3 }, { engine: "off", stop: 0.5 }, { engine: "off", stop: 3, pull: 3 }]) for (const [chart] of CHARTS) for (const ride of [0, 0.01, 0.5, 1]) {
-    const it = run("horizon", { ...params, chart, ride }, { seed: 1 });
+    const it = run("horizon", { ...params, chart }, { seed: 1 });
     for (const share of [0, 1e-4, 0.5, 1]) for (const [w, h] of [[320, 200], [900, 560]]) for (const was of [null, { chart: "radar", share: 0.3 }, { chart: "rest", share: 0.3 }]) {
       it.seek(share * it.end);
-      assert.deepEqual(drawn(horizon, it, w, h, { was }).bad, [], `${JSON.stringify(params)}, ${chart}, ${ride}, ${share}, ${JSON.stringify(was)}`);
+      assert.deepEqual(drawn(horizon, it, w, h, { was, params: { ...it.params, ride } }).bad, [], `${JSON.stringify(params)}, ${chart}, ${ride}, ${share}, ${JSON.stringify(was)}`);
     }
   }
   for (const engines of ["alike", "rigid"]) for (const chart of ["steady", "nows", "radar"]) for (const ride of [0, 1]) {
@@ -219,7 +219,7 @@ test("every frame draws at every moment, in any size and on the way from another
 });
 
 test("the words have a number for all that they say, in every frame", () => {
-  const sets = { horizon: [{}, { engine: "off" }].flatMap((p) => CHARTS.flatMap(([chart]) => [0, 0.5, 1].map((ride) => ({ ...p, chart, ride })))),
+  const sets = { horizon: [{}, { engine: "off" }].flatMap((p) => CHARTS.flatMap(([chart]) => ["home", "ship"].map((frame) => ({ ...p, chart, frame })))),
     bell: ["alike", "rigid"].flatMap((engines) => ["steady", "nows", "radar"].map((chart) => ({ engines, chart }))) };
   for (const [name, list] of Object.entries(sets)) for (const params of list) {
     const it = run(name, params, { seed: 1 });
@@ -233,7 +233,7 @@ test("the words have a number for all that they say, in every frame", () => {
 });
 
 test("an old link shows what it showed, and a new one says its frame", () => {
-  for (const [demo, old, now] of [[horizon, "?engine=off&stop=2&time=1", { ride: 0, chart: "radar" }], [bell, "?ride=1&speed=0.8", { ride: 1, chart: "steady" }]]) {
+  for (const [demo, old, now] of [[horizon, "?engine=off&stop=2&time=1", { frame: "home", chart: "radar" }], [bell, "?ride=1&speed=0.8", { ride: 1, chart: "steady" }]]) {
     const given = settled(demo, read(demo, old).options.params);
     for (const [k, v] of Object.entries(now)) assert.equal(given[k], v, `${demo.name}: ${k}`);
   }
@@ -263,7 +263,27 @@ test("bell: to take the handle keeps to one speed again, and horizon goes over b
   const h = await open("horizon", {});
   h.main.canvas.fire("keydown", { key: "f" });
   await pass(1);
-  assert.equal(h.params.ride, 1);
-  assert.match(asLink(h), /ride=1/);
+  assert.equal(h.params.frame, "ship");
+  assert.match(asLink(h), /frame=ship/);
   h.destroy();
+});
+
+test("horizon: the ship goes where it is dragged along its line, in every frame", () => {
+  const shown = (params, t) => { const it = at("horizon", params, t); return { frame: it.frame, params: it.params, t: it.t, w: 800, h: 500, room: 0, head: 0, keep: {}, hands: true }; };
+  for (const frame of ["home", "ship"]) for (const chart of ["radar", "nows"]) for (const engine of ["on", "off"]) {
+    const it = shown({ frame, chart, engine }, 1.5);
+    const where = layout(it).at;
+    const point = (tau) => { const s = state(it.frame.pieces, tau); const [x, y] = where([s.t, s.x]); return { x, y }; };
+    const pull = onShip(point(1.5), it);
+    for (const tau of [0, 0.4, 1.2, 2, 3]) near(pull(point(tau)), tau, 2e-3, `${frame}, ${chart}`);
+    near(onShip(point(2.5), it)(point(2.5)), 2.5, 2e-3, "a press on its way takes it there");
+    assert.equal(onShip({ x: 790, y: 20 }, it), null);
+  }
+  for (const chart of ["rest", "seen"]) {
+    const it = shown({ frame: "ship", chart }, 2);
+    const [x, y] = layout(it).at([it.frame.t, it.frame.x]);
+    const pull = onShip({ x, y }, it);
+    near(pull({ x, y }), 2);
+    assert.ok(pull({ x, y: y - 50 }) > 2.2 && pull({ x, y: y + 2000 }) === 0 && pull({ x, y: y - 2000 }) === it.frame.reach);
+  }
 });

@@ -6,10 +6,12 @@
 //     const at = screens({ pieces, now, chart: "radar", ride: 0.4, outline, area });
 //     polyline(c, along([0, 0], [10, 0], at).map(at), theme.ink);
 //
-// `riding(picture)` makes each change of `ride` or `chart` glide, and `switcher(…)` is the hand for the rail. The twins lab uses all of it.
+// The reader picks one of the two frames by the setting `frame`, as `FRAME` has it, and `ride` is how far the diagram has gone over. `gliding(picture)` takes it there when either
+// `frame` or `chart` changes, `selector(c, …)` draws the two names to pick from and `selecting(…)` is the hand for them. The twins lab uses all of it.
 
+import { choice } from "../kit/define.js";
+import { SANS, polyline } from "../kit/draw.js";
 import { calm } from "../kit/style.js";
-import { railHand } from "./slice.js";
 import SR from "../srkit.js";
 
 /** The frames that a traveller can be given, as options for a setting called `chart`. */
@@ -284,12 +286,16 @@ export function parts(events, points) {
 
 // --- changing the frame ----------------------------------------------------------------------------------------------------------
 
+/** The setting for which frame the diagram is in: the traveller's goes by the name "ship". */
+export const FRAME = (names) => choice("The diagram is in", [["home", names[0]], ["ship", names[1]]], "home", { look: true });
+/** How far the diagram has gone from home's frame, 0, to the traveller's, 1: all the way to the one that is picked, unless a picture is on its way. */
+export const rideOf = ({ ride, frame }) => ride ?? (frame === "ship" ? 1 : 0);
 const ease = (s) => s * s * (3 - 2 * s);
 /**
- * A picture whose settings `ride` and `chart` glide to what they are set to, in `seconds`, whoever set them. Its `draw` finds `params.ride` as it is on the way, and in `was` the frame that it comes from.
- * Small steps, as of a hand on the rail or a slider, are taken at once, and so is everything for somebody who wants less motion. `charted(ride)` says whether the frame shows at all there.
+ * A picture that glides to the frame that its settings `frame` and `chart` pick, in `seconds`, whoever set them. Its `draw` finds in `params.ride` how far it has come, and in `was` the
+ * frame that it comes from. For somebody who wants less motion it is there at once. `where(params)` is how far it is to go.
  */
-export const gliding = (picture, seconds = 0.9, charted = (ride) => ride > 0) => ({
+export const gliding = (picture, seconds = 0.9, where = rideOf) => ({
   ...picture,
   live(element, redraw) {
     const it = picture.live(element, redraw);
@@ -297,11 +303,12 @@ export const gliding = (picture, seconds = 0.9, charted = (ride) => ride > 0) =>
     return {
       ...it,
       draw(state) {
-        const { ride, chart } = state.params;
+        const { chart } = state.params;
+        const ride = where(state.params);
         const time = performance.now() / 1000;
         at ??= { ride, chart, goal: ride, from: ride, since: -Infinity, was: chart, turned: -Infinity };
-        if (ride !== at.goal) Object.assign(at, { goal: ride, from: at.ride, since: abs(ride - at.ride) < 0.15 || state.keep.held || calm() ? -Infinity : time });
-        if (chart !== at.chart) Object.assign(at, { was: at.chart, chart, turned: charted(at.ride) && !calm() ? time : -Infinity });
+        if (ride !== at.goal) Object.assign(at, { goal: ride, from: at.ride, since: calm() ? -Infinity : time });
+        if (chart !== at.chart) Object.assign(at, { was: at.chart, chart, turned: at.ride > 0 && !calm() ? time : -Infinity });
         const [go, turn] = [at.since, at.turned].map((since) => ease(min((time - since) / seconds, 1)));
         at.ride = at.from + (at.goal - at.from) * go;
         if (go === 1) at.ride = at.goal;
@@ -312,28 +319,61 @@ export const gliding = (picture, seconds = 0.9, charted = (ride) => ride > 0) =>
     };
   },
 });
-/**
- * The hand for a rail that `where(state)` gives, as in slice.js: its handle goes from one frame to the other, a press on a name at either end goes all the way, and so does the key F. `where` also says
- * how wide the names are, as `names`.
- */
-export function switcher(where) {
-  const hand = railHand(where, (ride) => ({ ride }));
-  const named = ({ x, y, touch }, state) => {
-    const { x0, x1, y: at, names: [left, right] } = where(state);
-    if (abs(y - at) > (touch ? 24 : 16)) return null;
-    return x < x0 - 12 && x > x0 - 30 - left ? 0 : x > x1 + 12 && x < x1 + 30 + right ? 1 : null;
+/** When on the clock of the one who travels, between 0 and `end`, the way in the picture, as `at` draws it, is nearest to a point, and how far that is: for a hand that drags them along it. */
+export function nearest(list, end, at, { x, y }) {
+  const off = (tau) => { const it = state(list, tau); const [a, b] = at([it.t, it.x]); return hypot(a - x, b - y); };
+  const n = 120;
+  const all = Array.from({ length: n + 1 }, (_, i) => off((end * i) / n));
+  const best = all.indexOf(min(...all));
+  let [lo, hi] = [max(best - 1, 0), min(best + 1, n)].map((i) => (end * i) / n);
+  for (let i = 0; i < 30; i++) {
+    const [a, b] = [lo + (hi - lo) / 3, hi - (hi - lo) / 3];
+    if (off(a) < off(b)) hi = b;
+    else lo = a;
+  }
+  return { tau: (lo + hi) / 2, off: off((lo + hi) / 2) };
+}
+/** The two names to pick from, side by side round `x` with their middle at `y`, each `wide`. The bar under them goes along with `ride`. */
+export function selector(c, { theme, hands, keep }, { x, y, wide, size }, ride, names) {
+  const [x0, half] = [x - wide, size + 1];
+  c.fillStyle = theme.veil(0.07);
+  c.fillRect(x0, y - half, 2 * wide, 2 * half);
+  c.fillStyle = theme.veil(0.1);
+  c.fillRect(x0 + ride * wide, y - half, wide, 2 * half);
+  polyline(c, [[x0 + ride * wide, y + half], [x0 + (ride + 1) * wide, y + half]], theme.strong, 2);
+  c.font = `${size}px ${SANS}`;
+  c.textBaseline = "middle";
+  c.textAlign = "center";
+  names.forEach((name, i) => {
+    c.fillStyle = Math.round(ride) === i || (hands && keep.near === i) ? theme.ink : theme.soft;
+    c.fillText(name, x0 + (i + 0.5) * wide, y);
+  });
+}
+/** The hand for the selector that `where(state)` gives: a press on a name picks that frame, and the key F the other one. */
+export function selecting(where) {
+  const on = ({ x, y, touch }, state) => {
+    const { x: middle, y: at, wide, size } = where(state);
+    return Math.abs(y - at) > size + (touch ? 12 : 4) || Math.abs(x - middle) > wide ? null : x < middle ? 0 : 1;
   };
   return {
-    ...hand,
-    down(p, state, view) {
-      const end = named(p, state);
-      if (end === null) return hand.down(p, state, view);
-      view.set({ ride: end });
+    cursor: "default",
+    over(p, state) {
+      const now = on(p, state);
+      if (now === (state.keep.near ?? null)) return false;
+      state.keep.near = now;
     },
-    move(p, state, view) { if (state.keep.held) hand.move(p, state, view); },
+    leave(p, state) { state.keep.near = null; },
+    down(p, state, view) {
+      const now = on(p, state);
+      if (now === null) return false;
+      view.set({ frame: ["home", "ship"][now] });
+    },
+    move() {},
+    up() {},
+    cancel() {},
     key(name, state, view) {
       if (name !== "f" && name !== "F") return false;
-      view.set({ ride: state.params.ride < 0.5 ? 1 : 0 });
+      view.set({ frame: state.params.frame === "ship" ? "home" : "ship" });
     },
   };
 }

@@ -72,7 +72,7 @@ With an engine the leap is spread over the burn. At rapidity φ the line of now 
 
 ### From frame to frame
 
-The handle under the diagram goes from home's frame, `ride` = 0, to the ship's, `ride` = 1. Home keeps one velocity, so its frame is one thing. The ship doesn't, and `chart` is which of four things its frame is made of.
+The setting `frame` is `home` or `ship`, and the diagram goes over from the one to the other in about a second, unless you ask for less motion. Below, $s$ is how far it has come, from 0 to 1. Home keeps one velocity, so its frame is one thing. The ship doesn't, and `chart` is which of four things its frame is made of.
 Let the ship be at the event $(t_s,x_s)$ with rapidity φ when its clock shows τ. With $u=t-x$ and $w=t+x$, its worldline has
 
 ```math
@@ -83,7 +83,7 @@ Let the ship be at the event $(t_s,x_s)$ with rapidity φ when its clock shows �
 Both only grow. So for every event there is one time τ₁ at which the ship would have to send a ping to it, and one time τ₂ at which the echo is back. This needs the ship to be somewhere at every time: it is taken to be at rest at home before the trip and after it.
 
 **Its rest frame now** (`rest`) is the boost by φ about the ship's event. It is one to one, and light goes at 45° in it. It is a frame for one moment: at the turn φ changes sign, and all of the diagram changes with it. On the way from home's frame the boost is by a part of φ,
-the same part as the handle has gone, so each picture in between is the frame of somebody who goes at $\tanh(\mathrm{ride}\cdot\varphi)$.
+$s$ of it, so each picture in between is the frame of somebody who goes at $\tanh(s\varphi)$.
 
 **Its nows, one on another** (`nows`) takes the level line of each of those frames at the moment it belongs to. The event at distance X by the now of τ is
 
@@ -108,14 +108,14 @@ which is how much smaller it looks. No event is lost or doubled, but the picture
 
 For `nows`, `radar` and `seen` the pictures on the way are only drawings: each point goes straight from its one place to its other. They are nobody's frame. By radar light keeps to 45° on the way, because a mixture of two functions of u is one of u. The line of the ship's now, and the clock for it, are those of the radar when `chart` is `radar`, in home's frame as well. The lab starts with that one, because nothing leaps in it.
 
-The star can be dragged in home's frame only. In the ship's it is where the ship is at the turn, wherever that is. The key F goes from one frame to the other.
+The ship can be dragged along its line in either frame, which sets the time aboard. In `rest` and `seen` the line itself changes with the time, so there the hand counts by its height alone. The star can be dragged in home's frame only. In the ship's it is where the ship is at the turn, wherever that is. The key F goes from one frame to the other.
 
 `labs/parts/frames.js` has the four maps and the way between them for any lab with somebody who travels along a line. Its `along` puts points on a drawn curve until it is within a fifth of a point of the true one.
 
 SRKit: `plan.line` for each leg, `Worldline.atTau`, `recv` and `send` for the light, `optics.boost` for the line of now, `optics.aberrate` for D, `Worldline.radar` for the radar's now.
 Oracle: SR-76 and SR-77 (Proxima at 1 g), SR-153 to SR-155 (both clocks of a trip with the engine, and the years that now sweeps over). The maps are closed forms of the lab's own. The tests hold them to SRKit's boost, radar and light, at thousands of events.
 
-Settings: `way` (`always`, the engine on all the way, `burn`, with coasting between, `sharp`), `distance` in light-years, `speed`, `pull` in g, `ride` from 0, home's frame, to 1, the ship's, `chart` (`nows`, `rest`, `radar`, `seen`), `show` (`both`, `now`, `seen`, `none`), `flashes` (`home`, `ship`, `both`, `none`). An address with something after the `?` but no `way`, and a slide without one, are taken to be from before the lab opened on the engine, and keep their turn at once and, without a `chart`, the line of the ship's now. With `way=burn` and no `pull` they keep their 2 g.
+Settings: `way` (`always`, the engine on all the way, `burn`, with coasting between, `sharp`), `distance` in light-years, `speed`, `pull` in g, `frame` (`home`, `ship`), `chart` (`nows`, `rest`, `radar`, `seen`), `show` (`both`, `now`, `seen`, `none`), `flashes` (`home`, `ship`, `both`, `none`). An address with something after the `?` but no `way`, and a slide without one, are taken to be from before the lab opened on the engine, and keep their turn at once and, without a `chart`, the line of the ship's now. With `way=burn` and no `pull` they keep their 2 g.
 
 <a id="flyby"></a>
 
@@ -354,7 +354,7 @@ Home sees the ship for good, however late: at t it sees the ship's clock at $\ln
 
 Once the engine stops the ship coasts below the speed of light, every flash catches up, and there is no horizon. Whether there was one depends on what the ship would go on to do. The picture goes to $a\tau=3.2$, and a strong pull can get there before the engine is to stop. The lab says so then.
 
-**In the ship's frame.** The handle under the diagram goes over to it, `ride` = 1, and `chart` says what it is made of, [as for the twins](#frames). The line of the ship's now has slope tanh aτ, and meets home at
+**In the ship's frame.** The setting `frame` goes over to it, and `chart` says what it is made of, [as for the twins](#frames). The ship can be dragged along its line to any moment. The line of the ship's now has slope tanh aτ, and meets home at
 
 ```math
 t_{\mathrm{now}}=\frac{\tanh a\tau}{a},\qquad X=\frac{1-1/\cosh a\tau}{a}
@@ -371,7 +371,7 @@ On the way from home's frame what has no place in the ship's fades. Once the eng
 SRKit: `Worldline.recv` for when a flash gets there, `send` for what is seen, `seg.mk.hyp` for the ship. The maps are those of `labs/parts/frames.js`.
 Oracle: SR-139 (the ship's clock as home sees it), SR-97 (how far home looks). The tests compare every flash with the formula above, and home by the ship's nows and radar with SRKit's boost and radar.
 
-Settings: `engine` (`on`, `off`), `stop` in years aboard, `pull` in g, `ride` from 0, home's frame, to 1, the ship's, `chart` (`radar`, `nows`, `rest`, `seen`).
+Settings: `engine` (`on`, `off`), `stop` in years aboard, `pull` in g, `frame` (`home`, `ship`), `chart` (`radar`, `nows`, `rest`, `seen`).
 
 <a id="sky"></a>
 

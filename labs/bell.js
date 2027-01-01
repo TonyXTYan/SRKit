@@ -170,7 +170,7 @@ export default define({
     label: "Above, two ships with a string between them, as you measure them now. Below, the same in a spacetime diagram, with your now as a line across. A handle takes you from the frame where they started to the one where they end up. You can also keep to the rear ship, which then stands still.",
     cursor: "default",
     hand: railHand((state) => layout(state, wide).rail, (ride) => ({ ride, chart: "steady" })),
-  }), 0.9, () => true) },
+  }), 0.9, () => 1) },
   sound: {
     says: "A twang when the string breaks.",
     hear: ({ frame, t }, was) => Object.entries(frame.events).filter(([k, e]) => k === "snap" && e.s + frame.half > was.t && e.s + frame.half <= t).map(([, e]) => ({ body: "tone", pitch: 660, seconds: 0.5, loud: 0.3, t: e.s + frame.half })),
