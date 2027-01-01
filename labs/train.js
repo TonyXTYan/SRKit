@@ -70,6 +70,7 @@ export default define({
   readings: ({ s, u, train, ahead, gap }) => ({ time: s, you: u, train, ahead, gap }),
 
   pictures: { stage: canvas(draw, {
+    numbers: true,
     hint: "Drag the handle from one frame to the other.",
     label: "Above, a train beside a platform as you measure it now, with light on its way along it. Below, the same in a spacetime diagram, with your now as a line across. A handle takes you from the platform to the train.",
     cursor: "default",

@@ -136,6 +136,7 @@ export default define({
   readings: ({ tau, t, now, seen, D, gamma, V, watched, total }) => ({ aboard: tau, home: t, now, seen, D, gamma, V, watched, total_home: total.home, total_ship: total.ship }),
 
   pictures: { stage: canvas(draw, {
+    numbers: true,
     hint: null,
     label: "Home's time goes up and distance to the right. Home is a straight line, the ship goes out to a star and back. One line shows what the ship calls now at home, another the light by which it sees home.",
     cursor: "default",

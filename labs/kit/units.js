@@ -81,6 +81,17 @@ export class Units {
   of(quantity, typical = 1) {
     return this.own || !quantity ? null : suited(this.scale.in[this.system][quantity], this.largest[quantity] ?? typical);
   }
+  /** What the lab's own numbers come to for the scale that is picked, or the first one, in a sentence for someone who has picked no other system. "" where there is nothing to pick. */
+  get worth() {
+    const { units } = this.demo;
+    if (!units?.label) return "";
+    const has = new Set(measures(this.demo).map(([, of]) => of)), its = this.scale.in.usual ?? this.scale.in.si;
+    const all = Object.entries({ length: "a length", time: "a time", energy: "an energy" }).filter(([of]) => has.has(of) && its[of]).map(([of, words]) => [words, written(1, suited(its[of], 1))])
+      .filter(([words]) => !units.label.toLowerCase().includes(words.split(" ")[1])); // which the scale itself says
+    if (!all.length) return "";
+    const told = all.map(([words, text]) => `${words} of 1 is ${text}`);
+    return `If ${units.label[0].toLowerCase()}${units.label.slice(1)} ${this.scale.words.says}, ${told.slice(0, -1).join(", ")}${told.length > 1 ? " and " : ""}${told.at(-1)}.`;
+  }
   /** What a setting reads at `v`. A word that stands for a value, such as "none", stays. */
   text(p, v, params) {
     const by = times(p, this.as);

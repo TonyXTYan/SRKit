@@ -183,7 +183,7 @@ export function controls(view, parent, { advanced = false } = {}) {
     const row = make("label", "slide", place);
     const words = make("span", "", row);
     const field = p.exact ? box(row, p) : null;
-    const output = field && !p.of ? null : make("output", "", row); // a number is typed in the lab's own unit. In any other the setting is only told
+    const output = field && (!p.of || !p.is) ? null : make("output", "", row); // a number is typed in the unit that shows, but for a slider that stands for something else than it says
     const by = counting(p);
     const line = by ? make("span", "steps", row) : row;
     const less = by && stepper(line, "−");
@@ -212,12 +212,14 @@ export function controls(view, parent, { advanced = false } = {}) {
         change({ [name]: Math.min(Math.max(view.params[name] + way * by, min), max) });
       });
     }
+    /** What goes into 1 of the lab's own, where the number to type is in another unit. */
+    const typed = () => (field && !output ? view.units?.of(p.of, view.params[name]) : null);
     if (field) {
       field.dataset.exact = name;
       field.addEventListener("change", () => {
-        const v = Number(field.value);
+        const v = Number(field.value) / (typed()?.by ?? 1);
         if (field.value !== "" && Number.isFinite(v)) change({ [name]: v });
-        field.value = tidy(view.params[name]);
+        field.value = tidy(view.params[name] * (typed()?.by ?? 1));
       });
     }
     return () => {
@@ -232,7 +234,13 @@ export function controls(view, parent, { advanced = false } = {}) {
       const other = Boolean(field && output && view.units?.of(p.of, v));
       if (field && output) [field.parentElement.hidden, output.hidden] = [other, !other];
       if (output && !output.hidden) put(output, text);
-      if (field && !typing(field)) field.value = tidy(v);
+      const unit = typed();
+      if (field && !typing(field)) field.value = tidy(unit ? +(v * unit.by).toPrecision(6) : v);
+      if (field && p.of && !output) {
+        field.unit ??= make("span", "", field.parentElement);
+        put(field.unit, unit ? alone(unit.unit) : p.unit ? alone(p.unit) : "");
+        [min, max].forEach((it, i) => (field[["min", "max"][i]] = String(it * (unit?.by ?? 1))));
+      }
       if (+input.value !== to(v)) input.value = to(v);
       row.hidden = gone();
       const fixed = Boolean(p.fixed?.(view.params)); // it counts, and there is nothing to choose: its value stands by itself
@@ -325,6 +333,8 @@ function calculation(view, form, name, change) {
   };
 }
 
+/** Whether numbers in the lab's own units are written into one of its pictures, where no choice of units changes them. */
+export const keeps = ({ pictures }) => Object.values(pictures).some((it) => it.numbers);
 /** The units that a demo's numbers are shown in, as a row of buttons, and what a 1 of the demo stands for in them. */
 export function measured(view, form, name) {
   const { units } = view.demo;
@@ -337,7 +347,7 @@ export function measured(view, form, name) {
     input.addEventListener("input", () => (view.units = { ...view.units.asked, system }));
     return { system, input, words };
   });
-  const note = make("small", "", set, units.own.says);
+  const note = make("small", "", set);
   const row = make("label", "field pick", form); // not among the buttons, whose styles are for theirs
   make("span", "", row, units.label ?? "Shown for");
   const pick = make("select", "", row);
@@ -349,7 +359,9 @@ export function measured(view, form, name) {
       input.checked = system === now.system;
       put(words, now.name(system));
     }
-    note.hidden = !now.own;
+    // In its own units: what they are, and how large that would be. In others: that a picture with numbers in it keeps its own.
+    put(note, now.own ? [units.own.says, now.worth].filter(Boolean).join(" ") : keeps(view.demo) ? `The numbers in the ${Object.keys(view.demo.pictures).length > 1 ? "pictures" : "picture"} stay in the lab's own units.` : "");
+    note.hidden = !note.textContent;
     row.hidden = now.own || units.scales.length < 2;
     if (pick.value !== now.scale.id) pick.value = now.scale.id;
   };

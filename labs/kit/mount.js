@@ -38,6 +38,7 @@ const STYLE = `
 :where(.qmkit-hint) { position: absolute; right: 12px; text-wrap: balance; max-width: min(300px, calc(100% - 24px)); padding: 10px 14px; font: 15px/1.4 ${PLAIN}; color: var(--qmkit-paper); background: var(--qmkit-ink); border-radius: 6px; pointer-events: none; transition: opacity 0.4s; }
 :where(.qmkit-way) { position: absolute; left: 12px; max-width: min(340px, calc(100% - 24px)); box-sizing: border-box; padding: 5px 10px; font: 14px/1.35 ${PLAIN}; text-wrap: balance; color: var(--qmkit-ink); background: var(--qmkit-paper); border: 1px solid currentcolor; border-radius: 6px; opacity: 0.85; pointer-events: none; transition: opacity 0.4s; }
 :where(.qmkit-held) { position: absolute; padding: 3px 9px; font: 15px/1.3 ${PLAIN}; white-space: nowrap; color: var(--qmkit-paper); background: var(--qmkit-ink); border-radius: 6px; pointer-events: none; }
+:where(.qmkit-units) { position: absolute; right: 12px; padding: 3px 9px; font: 13px/1.35 ${PLAIN}; color: var(--qmkit-ink); background: var(--qmkit-paper); border: 1px solid currentcolor; border-radius: 6px; opacity: 0.75; pointer-events: none; }
 :where(.qmkit-caption) { margin: 0.5em 0 0; font: calc(14px * var(--qmkit-size, 1))/1.45 ${PLAIN}; }
 :where(.qmkit-slow) { position: absolute; inset: 0; margin: auto; height: fit-content; width: min(340px, calc(100% - 24px)); box-sizing: border-box; padding: 14px 16px; font: 15px/1.45 ${PLAIN}; text-align: center; text-wrap: balance; color: var(--qmkit-ink); background: var(--qmkit-paper); border: 1px solid var(--qmkit-ink); border-radius: 6px; }
 :where(.qmkit-slow p) { margin: 0 0 10px; }
@@ -499,6 +500,7 @@ export class View {
       this.main.row = row;
       if (bar) this.main.bar = bar;
     }
+    if (this.main.picture.numbers && demo.units) ownUnits(this); // with or without buttons, since it says what the numbers mean
     if (look.hints && look.buttons && look.hands !== false) hintOf(this, this.#gone.signal);
     if (look.caption) {
       const p = make("p", "qmkit-caption", element);
@@ -1260,6 +1262,18 @@ function tellOfLevel(view, signal) {
     off();
     tell(view.main, "Drawn more simply, to keep up on this computer. The physics is the same.", signal);
   });
+}
+/** Says on a picture that has numbers in the lab's own units which those are, while everything beside it is in others. */
+function ownUnits(view) {
+  const { main } = view;
+  const tag = make("div", "qmkit-units", main.box, `Picture in ${{ natural: "natural units" }[view.demo.units.own.id] ?? plain(view.demo.units.own.words)}`);
+  const show = () => {
+    tag.hidden = view.units.own;
+    tag.style.top = `${(main.bar ? main.bar.offsetHeight + 12 : 0) + 10}px`; // under the choices along the top
+  };
+  view.on("units", show);
+  view.on("frame", show);
+  show();
 }
 /** What a hand can do on a picture, written on it until a hand has done something: the picture's own `hint`, or what the kit does by itself. */
 function hintOf(view, signal) {

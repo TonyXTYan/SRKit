@@ -66,6 +66,7 @@ export default define({
   readings: ({ t, gamma, late, gap, round, home, there, back }) => ({ t, gamma, late, late_aboard: late / gamma, gap, round, back_with: there, back_against: back, returned: home.filter(Boolean).length }),
 
   pictures: { stage: canvas(draw, {
+    numbers: true,
     label: "A ring seen from above, turning. Two pulses of light leave a lamp on its rim and go round, one with the ring and one against it. The one against the ring meets the lamp first.",
   }) },
   sound: {

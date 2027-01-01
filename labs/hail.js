@@ -240,6 +240,7 @@ export default define({
       cancel(p, state) { state.keep.aim = null; },
     }, { takes: () => true }),
     hint: "Press where a pulse of light should go.",
+    numbers: true,
   }) },
   shape: "tall",
 

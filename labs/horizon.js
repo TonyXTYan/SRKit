@@ -93,6 +93,7 @@ export default define({
   readings: ({ tau, t, x, V, seen, D, watched, edge }) => ({ aboard: tau, home: t, x, V, seen, D, watched, edge }),
 
   pictures: { stage: canvas(draw, {
+    numbers: true,
     label: "Home's time goes up and distance to the right. A ship speeds away on a curve that draws near a slanting line and never crosses it. Home's flashes from below that line reach the ship, later and redder each time. Those from above it run after the ship and never get there.",
   }) },
   sound: {

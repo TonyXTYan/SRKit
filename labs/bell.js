@@ -85,6 +85,7 @@ export default define({
   readings: ({ s, u, distance, string, final, lines, broken }) => ({ time: s, you: u, distance, string, final, rear: lines.rear.tau, front: lines.front.tau, broken: Number(broken) }),
 
   pictures: { stage: canvas(draw, {
+    numbers: true,
     hint: "Drag the handle from one frame to the other.",
     label: "Above, two ships with a string between them, as you measure them now. Below, the same in a spacetime diagram, with your now as a line across. A handle takes you from the frame where they started to the one where they end up.",
     cursor: "default",
