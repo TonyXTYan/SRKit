@@ -225,7 +225,6 @@ export default define({
   again: { label: "New game", act: "begin", play: true },
 
   pictures: { stage: canvas(draw, {
-    hint: "Press where a pulse of light should go.",
     label: "A map with you in the middle and rings a light-second apart. A ship shows where its light left it. A press sends a pulse of light that way.",
     hand: gentle({
       over(p, state) { state.keep.aim = [p.x, p.y]; },
@@ -240,6 +239,7 @@ export default define({
       },
       cancel(p, state) { state.keep.aim = null; },
     }, { takes: () => true }),
+    hint: "Press where a pulse of light should go.",
   }) },
   shape: "tall",
 

@@ -295,7 +295,7 @@ export function controls(view, parent, { advanced = false } = {}) {
     });
     const offer = () => (back.hidden = !view.moved);
     rows.push(offer);
-    view.on("look", offer); // the picture can be turned while nothing plays
+    for (const type of ["look", "speed"]) view.on(type, offer); // both can change while nothing plays
   }
   show();
   view.on("frame", show);
