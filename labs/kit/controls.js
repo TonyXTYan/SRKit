@@ -70,7 +70,7 @@ export function controls(view, parent, { advanced = false } = {}) {
   form.addEventListener("submit", (e) => e.preventDefault());
   const pages = demo.groups && !advanced ? tabs(demo, form, id) : null;
   const close = Boolean(pages) || Boolean(demo.compact);
-  const rows = Object.entries(demo.params).filter(([name, p]) => !(name === demo.modes && (demo.compact || (view.main?.bar && !p.note))) && (p.group ? Boolean(pages) : Boolean(p.advanced) === advanced)).map(([name, p]) => {
+  const rows = Object.entries(demo.params).filter(([name, p]) => !(name === demo.modes && view.main?.bar && !p.note) && (p.group ? Boolean(pages) : Boolean(p.advanced) === advanced)).map(([name, p]) => {
     const place = p.group ? pages[p.group] : form;
     const label = () => labelled(typeof p.label === "function" ? p.label(view.params) : p.label, p, view.units?.as);
     const gone = () => Boolean((p.when && !p.when(view.params)) || p.off?.(view.params)); // what doesn't count just now has no control

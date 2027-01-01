@@ -40,6 +40,19 @@ test("a picture that a hand can use says what it does, in a sentence or two, unt
   }
 });
 
+test("a row of choices that stands on the picture is not in the settings too, unless it has a note or the picture has no buttons", async () => {
+  const [demo, name] = demos.map((it) => [it, Object.keys(it.params).find((key) => it.params[key].kind === "choice" && !it.params[key].advanced && !it.params[key].group)]).find(([, key]) => key);
+  const inPanel = () => $("c").querySelectorAll("input").some((it) => it.dataset.param === name);
+  for (const compact of [false, true]) {
+    for (const [buttons, note, there] of [[true, "", false], [true, "A word on it.", true], [false, "", true], [false, "A word on it.", true]]) {
+      const { view } = await open({ ...demo, modes: name, compact, params: { ...demo.params, [name]: { ...demo.params[name], note } } }, { buttons });
+      controls(view, $("c"));
+      assert.equal(inPanel(), there, `${compact ? "compact, " : ""}${buttons ? "with" : "without"} buttons${note && " and with a note"}`);
+      view.destroy();
+    }
+  }
+});
+
 test("Start over is there once something is changed, and brings every setting and the usual speed back, in every lab", async () => {
   for (const demo of demos) {
     const { view } = await open(demo);
