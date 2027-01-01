@@ -3,7 +3,7 @@
 //
 //     pace(demos, Run, { more: { merger: 40 } })     `Run` is the kit's own, and `more` has the labs that may take longer than others, and how long
 
-const median = (all) => all.sort((a, b) => a - b)[all.length >> 1];
+const mean = (all) => all.reduce((sum, it) => sum + it, 0) / all.length; // and not the middle one, which says nothing of a long frame now and then
 const time = (f) => { const from = performance.now(); f(); return performance.now() - from; };
 let sink = 0;
 const N = 4096, here = new Float64Array(N).map((_, i) => Math.sin(i)), there = new Float64Array(N);
@@ -38,7 +38,7 @@ export function pace(demos, Run, { more = {}, frames = 40, ms = 400, goes = 4 } 
       if (run.t >= run.end) run.seek(0);
     }
     run.close?.();
-    return median(took.slice(2)) / unit();
+    return mean(took.slice(2)) / unit();
   };
   return demos.map((demo) => {
     const limit = limitOf(demo, more);

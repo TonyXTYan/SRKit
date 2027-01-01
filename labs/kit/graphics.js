@@ -62,7 +62,15 @@ const WHY = {
 };
 /** Keeps what `view` finds, follows a choice on another page of the browser, and gives the menu of the page what it needs: `window.labGraphics`, see view.js in tools/pages. */
 export function keep(kit, view) {
+  // What the view began with was found on one card. Where a page, this one or another, has noticed a new card since, the view forgets it.
+  let { card } = read();
+  const noticed = () => {
+    const now = read().card, other = card && now && now !== card;
+    card = now ?? card;
+    if (other && !view.gone) view.forget();
+  };
   view.on("quality", () => {
+    noticed(); // another page may have said so a moment ago
     const { found, demo } = view;
     if (!found) return;
     write((it) => {
@@ -70,13 +78,11 @@ export function keep(kit, view) {
       if (!found.vain) it.last[sort(demo)] = found.level;
     });
   });
-  let { card } = read();
   const follow = () => {
     if (view.gone) return;
-    const { choice, card: now } = read();
+    const { choice } = read();
     if (choice !== view.quality) view.quality = choice;
-    if (card && now && now !== card) view.forget(); // it began with what was found on the other one
-    card = now ?? card;
+    noticed();
   };
   addEventListener("storage", ({ key }) => key === KEY && follow());
   addEventListener("pageshow", ({ persisted }) => persisted && follow()); // back on a page that the browser had put aside, which has heard nothing meanwhile
