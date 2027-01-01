@@ -118,14 +118,26 @@ For `nows`, `radar` and `seen` the pictures on the way are only drawings: each p
 The ship has two rows beside it: its speed $dx/dt$ for home, and the pull g of its engine as felt aboard, $d\varphi/d\tau$, each with an arrow, to the right for away from home in every frame. The panel has both in words, and the times aboard at which the engine changes. Triangles on the ship's line point the way the engine pulls, with a ring where it flips, starts or stops. The places where the ship's now and the light it sees leave home's line have their names beside them, and a year of the calendar makes way where it would be under one. The setting `thorns` hides the triangles and leaves the rings. The speed is green and the engine orange, because red and blue are the Doppler shift's. With the engine on all the way there are two flips, half way there and half way back. At the star there is none: the speed changes sign, and the pull doesn't.
 A turn at once has no finite pull, so it has no triangles and no row for the engine. `labs/parts/engine.js` draws all this for any lab with a ship on a line.
 
-The ship can be dragged along its line in either frame, which sets the time aboard. In `rest` and `seen` the line itself changes with the time, so there the hand counts by its height alone. The star can be dragged in home's frame only. In the ship's it is where the ship is at the turn, wherever that is. The key F goes from one frame to the other.
+The diagram can be drawn on the scales of SR Navigator, from `labs/parts/scales.js`. With the ship's event now at $(T_0,X_0)$ in the frame that is drawn, $\Delta T=T-T_0$, $\Delta X=X-X_0$ and a distance s, a function is one of $f(z)=s\,\mathrm{arsinh}(z/s)$, $s\arctan(z/s)$ and $s\tanh(z/s)$, each of them z itself for $|z|\ll s$:
+
+| `scale` | What is drawn | Light |
+|---|---|---|
+| `log` | $f(\Delta T)$ and $f(\Delta X)$, with arsinh | bends |
+| `log45` | $f(\Delta T-\Delta X)$ and $f(\Delta T+\Delta X)$, with arsinh | at 45° |
+| `penrose`, `tanh` | the same with arctan or tanh | at 45° |
+| `mixed` | one function for the time, `upwards`, and one for the distance, `across` | bends, unless both are linear |
+
+On the second kind a ray of light keeps one of the two numbers, so it is a line at 45° still wherever the frame has it at 45°, and the level line of now stays level, because f is odd. arctan and tanh end at $\pm\pi s/2$ and $\pm s$, so all of spacetime is in a diamond round the ship. A longer stretch of home's line and the star's is drawn there, and for the time before and after the trip the ship is at rest at home.
+The zoom multiplies distances in the picture from the ship, which goes towards the middle with it. On a scale of its own or enlarged the picture goes along with the ship.
+
+The ship can be dragged along its line in either frame, which sets the time aboard. In `rest` and `seen`, and on any scale but the linear one or enlarged, the line itself changes with the time, so there the hand counts by its height alone. The star can be dragged in home's frame only. In the ship's it is where the ship is at the turn, wherever that is. The key F goes from one frame to the other.
 
 `labs/parts/frames.js` has the four maps and the way between them for any lab with somebody who travels along a line. Its `along` puts points on a drawn curve until it is within a fifth of a point of the true one.
 
 SRKit: `plan.line` for each leg, `Worldline.atTau`, `recv` and `send` for the light, `optics.boost` for the line of now, `optics.aberrate` for D, `Worldline.radar` for the radar's now.
 Oracle: SR-76 and SR-77 (Proxima at 1 g), SR-153 to SR-155 (both clocks of a trip with the engine, and the years that now sweeps over). The maps are closed forms of the lab's own. The tests hold them to SRKit's boost, radar and light, at thousands of events.
 
-Settings: `way` (`always`, the engine on all the way, `burn`, with coasting between, `sharp`), `distance` in light-years, `speed`, `pull` in g, `frame` (`home`, `ship`), `chart` (`nows`, `rest`, `radar`, `seen`), `show` (`both`, `now`, `seen`, `none`), `flashes` (`home`, `ship`, `both`, `none`), `thorns` (`on`, `off`: the triangles for the engine). An address with something after the `?` but no `way`, and a slide without one, are taken to be from before the lab opened on the engine, and keep their turn at once and, without a `chart`, the line of the ship's now. With `way=burn` and no `pull` they keep their 2 g.
+Settings: `way` (`always`, the engine on all the way, `burn`, with coasting between, `sharp`), `distance` in light-years, `speed`, `pull` in g, `frame` (`home`, `ship`), `chart` (`nows`, `rest`, `radar`, `seen`), `show` (`both`, `now`, `seen`, `none`), `flashes` (`home`, `ship`, `both`, `none`), `thorns` (`on`, `off`: the triangles for the engine), `zoom` (1 to 50), `scale` (`lin`, `log`, `log45`, `penrose`, `tanh`, `mixed`, with `across` and `upwards` for the last: `lin`, `log`, `atan`, `tanh`), `core` in light-years. An address with something after the `?` but no `way`, and a slide without one, are taken to be from before the lab opened on the engine, and keep their turn at once and, without a `chart`, the line of the ship's now. With `way=burn` and no `pull` they keep their 2 g.
 
 <a id="flyby"></a>
 

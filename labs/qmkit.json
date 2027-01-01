@@ -105,8 +105,8 @@
   },
   "kit/mount.js": {
    "from": "demos/kit/mount.js",
-   "changed": false,
-   "sha256": "db0b61246b4e4e7fb9831a7dad743efadb47a6be17e7360524279215104a8c3d"
+   "changed": true,
+   "sha256": "ad859cf14e7353bd779b8bb67556acb372cb877e5427f2555b3de0668e4f6377"
   },
   "kit/mp4.js": {
    "from": "demos/kit/mp4.js",
