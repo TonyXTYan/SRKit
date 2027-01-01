@@ -63,7 +63,7 @@ export class Slice {
     this.middle = into(this.u, it.middle?.(this.u) ?? [0, 0]);
     const at = (s) => Object.fromEntries(Object.entries(it.lines).map(([k, line]) => [k, cut(line, this.u, this.middle[0] + s)]));
     this.cuts = at;
-    const n = it.bent ? 48 : 1;
+    const n = it.bent ? 240 : 1;
     const all = Array.from({ length: n + 1 }, (_, i) => [it.half * 1.3 * ((2 * i) / n - 1), at(it.half * 1.3 * ((2 * i) / n - 1))]);
     this.paths = Object.fromEntries(Object.keys(it.lines).map((k) => [k, all.map(([s, one]) => [s, one[k].x - this.middle[1]])]));
     this.events = Object.fromEntries(Object.entries(it.events).map(([k, e]) => {

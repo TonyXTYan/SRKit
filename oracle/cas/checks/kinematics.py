@@ -541,3 +541,38 @@ def frames(t):
     t.true("for 4 light-years at 0.8 c: 1, 8 and 1 years at home in 5/3, 8/3 and 5/3 aboard",
            [u1.subs(nine), w1.subs(nine), ((back(u1) + out(u1)) / 2).subs(nine), ((back(w1) + out(w1)) / 2).subs(nine), (2 * aboard).subs(nine)]
            == [1, 9, sp.Rational(5, 3), sp.Rational(13, 3), 6])
+
+
+@check("KIN-11", "Home behind a ship that pulls for good, and the ship ahead of one that pulls, in the frames of the one who pulls (the labs on the horizon and on Bell's ships)")
+def behind(t):
+    """From the hyperbola t = sinh(aτ)/a, x = (cosh(aτ) − 1)/a alone. Home is at x = 0."""
+    a, s, L, tau = sp.symbols("a s L tau", positive=True)
+    ts, xs = sp.sinh(a * tau) / a, (sp.cosh(a * tau) - 1) / a
+    tidy = lambda e: sp.simplify(sp.expand(e.rewrite(sp.exp)))
+    # The now of τ has slope tanh(aτ). Home's event on it, and how far away that is.
+    now = ts - xs * sp.tanh(a * tau)
+    t.zero("home by the ship's now is at tanh(aτ)/a", tidy(now - sp.tanh(a * tau) / a))
+    t.zero("and (1 − sech aτ)/a away", tidy(xs / sp.cosh(a * tau) - (1 - sp.sech(a * tau)) / a))
+    t.zero("which ends at 1/a", sp.limit((1 - sp.sech(a * tau)) / a, tau, sp.oo) - 1 / a)
+    # Pings: light to home keeps t + x, light from home keeps t − x.
+    sent, back = sp.log(1 + a * s) / a, -sp.log(1 - a * s) / a
+    t.zero("the ping to home's event at s leaves at ln(1 + as)/a", tidy((ts + xs).subs(tau, sent) - s))
+    t.zero("its echo is back at −ln(1 − as)/a", tidy((ts - xs).subs(tau, back) - s))
+    half = lambda sign: ((back + sign * sent) / 2).subs(s, sp.tanh(a * tau) / a)
+    grid = [(sp.Rational(p, 7), sp.Rational(q, 5)) for p, q in [(3, 2), (7, 9), (15, 4)]]
+    for p, q in grid:
+        at = {a: p, tau: q}
+        t.near(f"radar time of the event on the now of {q}", mp.mpf(str(sp.N(half(1).subs(at), 40))), mp.mpf(q.p) / q.q, 1e-30)
+        t.near(f"its radar distance is ln cosh(aτ)/a at {q}", mp.mpf(str(sp.N(half(-1).subs(at), 40))), mp.mpf(str(sp.N((sp.log(sp.cosh(a * tau)) / a).subs(at), 40))), 1e-30)
+    t.zero("home goes away by radar at tanh(aτ), which ends at c", sp.limit(sp.diff(sp.log(sp.cosh(a * tau)) / a, tau), tau, sp.oo) - 1)
+    t.zero("home looks x e^(−aτ) away, which ends at 1/2a", sp.limit((xs * sp.exp(-a * tau)).rewrite(sp.exp), tau, sp.oo) - 1 / (2 * a))
+    # A front ship kept at L: on the hyperbola of radius 1/a + L about the same event. Its radar distance from the rear one.
+    R = 1 / a + L
+    eta = sp.symbols("eta", real=True)
+    front = R * sp.sinh(eta), R * sp.cosh(eta)
+    rear = lambda q: (sp.sinh(a * q) / a, sp.cosh(a * q) / a)
+    far = sp.log(1 + a * L) / a
+    for name, q, way in [("the ping", eta / a - far, -1), ("its echo", eta / a + far, 1)]:
+        dt, dx = front[0] - rear(q)[0], front[1] - rear(q)[1]
+        t.zero(f"a rigid pair: {name} is {far} from the now", tidy(dt + way * dx))
+    t.zero("and the front clock gains 1 + aL", sp.diff(eta * R, eta) * a - (1 + a * L))

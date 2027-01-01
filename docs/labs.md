@@ -251,10 +251,24 @@ and its clock gains $(1+aL)$ for each unit of the rear one's. That is the choice
 
 How long the string has to be is taken as the distance to the front ship by the rear one's now, and it breaks when that has grown by more than it gives. A real string has its own say on where and when, as strain runs along it more slowly than light.
 
-SRKit: a `Worldline` of rest, `seg.mk.hyp` and coasting for each ship, `optics.boost` for the nows.
-Oracle: SR-156 (how far apart they end), SR-138 (the front clock when the distance is kept).
+**Aboard the rear ship.** A steady rider has one frame, and the handle has all of those from the start's to the end's. The rear ship has a new one at every moment, and `chart` makes one picture of them, [as for the twins](#frames):
 
-Settings: `ride` from 0, the frame where they started, to 1, the one where they end, `engines` (`alike`, `rigid`), `speed` at which they stop their engines, `gap` in light-years, `pull` in g, `give` as a share.
+- By its radar, which comes first, the front ship is half way between a ping and its echo. Light goes at 45° and no line has a corner. A distance that is kept at L by the nows of a ship that has pulled for long is then
+
+```math
+\frac{\ln(1+aL)}{a}
+```
+
+and L only while nobody pulls. So by radar even a kept distance changes as the engines go on and off, and the string doesn't ask for radar: what it has to span is its length at rest, by the nows of who is beside it.
+
+- By its nows, one on another, it stands still and the front ship is as far away as the string has to reach: 1 light-year, then more, and γL in the end. The front ship stops its engine first. With the front one pulling less the two lines stay side by side. These nows cross at $1/a$ behind the ship, and nothing here is there. A line away from the ship has a true corner where the rear engine goes on or off, as there the nows start or stop turning.
+
+On the way from one picture to another each thing goes straight from its one place to its other, which is nobody's frame. To take the handle is to keep to one speed again.
+
+SRKit: a `Worldline` of rest, `seg.mk.hyp` and coasting for each ship, `optics.boost` for the nows. The maps for the rear ship are those of `labs/parts/frames.js`.
+Oracle: SR-156 (how far apart they end), SR-138 (the front clock when the distance is kept), both by the steady frames and aboard. The tests also hold the rear ship's nows and radar to SRKit's boost and radar all along the way.
+
+Settings: `chart` (`steady`, `radar`, `nows`), `ride` from 0, the frame where they started, to 1, the one where they end, `engines` (`alike`, `rigid`), `speed` at which they stop their engines, `gap` in light-years, `pull` in g, `give` as a share.
 
 <a id="diagram"></a>
 
@@ -340,10 +354,24 @@ Home sees the ship for good, however late: at t it sees the ship's clock at $\ln
 
 Once the engine stops the ship coasts below the speed of light, every flash catches up, and there is no horizon. Whether there was one depends on what the ship would go on to do. The picture goes to $a\tau=3.2$, and a strong pull can get there before the engine is to stop. The lab says so then.
 
-SRKit: `Worldline.recv` for when a flash gets there, `send` for what is seen, `seg.mk.hyp` for the ship.
-Oracle: SR-139 (the ship's clock as home sees it). The tests compare every flash with the formula above.
+**In the ship's frame.** The handle under the diagram goes over to it, `ride` = 1, and `chart` says what it is made of, [as for the twins](#frames). The line of the ship's now has slope tanh aτ, and meets home at
 
-Settings: `engine` (`on`, `off`), `stop` in years aboard, `pull` in g.
+```math
+t_{\mathrm{now}}=\frac{\tanh a\tau}{a},\qquad X=\frac{1-1/\cosh a\tau}{a}
+```
+
+- By its radar, the one it opens on, home's clock nears $1/a$ and never gets there, as a ping that leaves at $\ln(1+as)/a$ is back at $-\ln(1-as)/a$ from home's event at s, and the middle of the two is artanh(as)/a. But the distance is $\ln(\cosh a\tau)/a$. That has no end, and grows at a rate that nears c. An event from $1/a$ on has no echo.
+- By its nows, one on another, home has that same clock at every moment, and never gets as far as $1/a$ behind. All the nows go through one event at that distance, where the horizon's line of light starts. What home does later is on none of them. For the ship, home has yet to send the flashes that will never come.
+- Its rest frame now is the one frame that has all of it. The horizon is light that runs after the ship, and is always $1/a$ behind by the ship's now.
+- In what it sees, home's light took $x e^{-a\tau}$ for the ship, which ends at $1/2a$: home never looks further off than 0.48 light-years at one g.
+
+Each of these is a good way to say how far away home is, and they disagree for good, as there is no one frame for a ship that never stops pulling.
+On the way from home's frame what has no place in the ship's fades. Once the engine is off every event has a place again. The ship is taken to be at rest at home before the start.
+
+SRKit: `Worldline.recv` for when a flash gets there, `send` for what is seen, `seg.mk.hyp` for the ship. The maps are those of `labs/parts/frames.js`.
+Oracle: SR-139 (the ship's clock as home sees it), SR-97 (how far home looks). The tests compare every flash with the formula above, and home by the ship's nows and radar with SRKit's boost and radar.
+
+Settings: `engine` (`on`, `off`), `stop` in years aboard, `pull` in g, `ride` from 0, home's frame, to 1, the ship's, `chart` (`radar`, `nows`, `rest`, `seen`).
 
 <a id="sky"></a>
 
