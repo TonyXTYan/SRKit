@@ -30,7 +30,7 @@
   "bell": {"title": "Bell's spaceships", "area": "Length and simultaneity", "level": "first course", "tags": ["educational"], "related": ["barn", "horizon", "twins"]},
   "speeds": {"title": "Adding speeds", "area": "Speeds and collisions", "level": "intro", "tags": ["educational"], "related": ["turn", "jets", "billiards"]},
   "turn": {"title": "Turned without turning", "area": "Speeds and collisions", "level": "second course", "tags": ["educational"], "related": ["speeds", "QMKit/bloch"]},
-  "billiards": {"title": "Billiards near the speed of light", "area": "Speeds and collisions", "level": "first course", "tags": ["educational"], "related": ["speeds", "QMKit/pool", "QMKit/noether"]},
+  "billiards": {"title": "Billiards near the speed of light", "area": "Speeds and collisions", "level": "first course", "tags": ["educational"], "related": ["speeds", "QMKit/standard-model", "QMKit/pool", "QMKit/noether"]},
   "flyby": {"title": "A die at nearly the speed of light", "area": "What one sees", "level": "first course", "tags": ["educational"], "related": ["barn", "sky", "jets"]},
   "sky": {"title": "The sky at nearly the speed of light", "area": "What one sees", "level": "first course", "tags": ["educational"], "related": ["flyby", "lens", "QMKit/starlight"]},
   "jets": {"title": "Faster than light, to look at", "area": "What one sees", "level": "first course", "tags": ["educational"], "related": ["speeds", "sky", "hail"]},
@@ -56,6 +56,7 @@
   "QMKit/pool": "Quantum pool",
   "QMKit/quantum-field": "A quantum field",
   "QMKit/reference-frames": "Reference frames",
+  "QMKit/standard-model": "Standard Model Feynman diagrams",
   "QMKit/starlight": "Name that star"
  }
 }

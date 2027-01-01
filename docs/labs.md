@@ -242,10 +242,13 @@ s=\ell\sqrt{1-v^2}
 
 The lab can also show a lying clock that does not get shorter. It then falls behind, which is what Michelson and Morley looked for and did not find.
 
+**For somebody who rides along** (`frame=riders`) the two stand still and tick every 12 m, and the first clock goes past at −v. Its light is the one with the slanting way, so it is late by the same γ: 15 m a tick at 0.6 c. The lying clock is 6 m long for its riders. One that kept 6 m for the clock at rest would be 7.5 m long for them, and late as well.
+The way from one frame to the other goes by rapidity, so each picture on it is somebody's. The tests hold every turn of the light to SRKit's boost.
+
 SRKit: `shoot.lightDirection` for the slant of the light, `shoot.lightIntercept` for where it meets a moving mirror.
 Oracle: SR-158 (the tick at 0.6 c).
 
-Settings: `speed`, `which` (`both`, `up`, `lying`), `shrink` (`yes`, `no`).
+Settings: `speed`, `which` (`both`, `up`, `lying`), `shrink` (`yes`, `no`), `frame` (`still`, `riders`).
 
 <a id="bell"></a>
 
@@ -444,10 +447,13 @@ Its clock goes slow by $\gamma=15.8$, and has 3.2 µs for the fall. So $`\exp(-3
 
 Each of the 400 muons has a life drawn from the exponential law, by its own clock.
 
+**In the muons' own frame** (`frame=muon`) each stands where it was made, when the top of the air went by. The air is $h/\gamma$ thick and goes by at v, so the ground is there after $h/(\gamma v)$, which is the 3.2 µs from before. Nothing about the muon's life has to be changed, and the same ones of the 400 are met by the ground.
+The shower is another one, though. For the ground all are made at one height, over 27 µs. For the muons that would be 130 km of them, one above the other, with hardly three in the air at a time. So their picture has a bunch, made while a fifth of the air goes by. It is enlarged to fit, and the way from one picture to the other is a drawing and nobody's frame. A world in which clocks on the move kept time has no such frame, so the choice goes away there.
+
 SRKit: `Worldline.tau` for the fall by the muon's clock.
 The tests compare that with the formula, and the count in 25 runs with what is to be expected. No oracle row is about this one.
 
-Settings: `speed`, `height` in kilometres, `clocks` (`slow`, `same`).
+Settings: `speed`, `height` in kilometres, `clocks` (`slow`, `same`), `frame` (`ground`, `muon`).
 
 <a id="ring"></a>
 
@@ -492,10 +498,47 @@ At high speed the energies $\sqrt{m^2+p^2}$ add up instead. Take the hit that sh
 
 so $2\alpha=81.8^\circ$ for 0.8 c, and it closes as the speed goes up. Uneven hits part at an angle between that and 90°.
 
-SRKit: `collide.contact` for the touch and what comes of it.
+The lab opens in that frame (`frame=centre`) and `frame=table` has the first. Its speed is $`V=\frac{m\gamma v}{m\gamma+1}`$ for a first ball of m times the other's mass. There the two part back to back at the speeds that they came with, and the middles of both are stopped at one time, while for the table the other ball's is 0.21 s later at 0.8 c. Newton has 180° there as well. All of the difference is in how to get back: he adds V to both velocities, and SRKit boosts them.
+In the first ball's frame (`frame=first`) the other one comes. Equal balls part at the same angle as for the table, as nothing tells which of them was hit. The way from one frame to another goes by rapidity, so each picture on it is somebody's. The tests let SRKit work out the hit anew in each frame.
+
+Where do they touch? In the frame where the momenta cancel both are flat along x, $`g=\sqrt{1-w^2}`$ as thick as they are wide, each by its own speed w. Where two outlines touch they have one normal n, and on an ellipse that is g as thick as wide the point with that normal is at
+
+```math
+\frac{R}{h}\left(g^2n_x,\;n_y\right),\qquad h^2=g^2n_x^2+n_y^2
+```
+
+from its middle. Their middles pass each other at the distance $`R\,n_y(1/h_1+1/h_2)`$, which has to be `off` times 2R, and that gives n. Smooth balls push each other along n. So both momenta are mirrored there, and nothing else can keep energy and momentum. What touches first is a question of whose now it is, as with any two outlines that close on each other along a line. The lab takes the centre of momentum, as SRKit does for a touch of its own, and there is a line between the balls that neither of them gets past, for anybody. Slow balls have $g=1$ and $`n_y`$ is `off` itself. At 0.8 c and 60% off it is 0.545, and the two part at 82.5°.
+Until 2 January 2027 the lab took $`n_y`$ as `off` at any speed, which is `collide.contact`'s definition of a touch, middles two radii apart. That has 82.1° there, and flat balls that turn before they meet. Newton's dashed ways are for the same n.
+
+The ways afterwards follow from energy and momentum alone. What the balls do in between depends on their stuff. Nothing in a ball can know of the hit before the push gets there at the speed of sound s (`push`), and until then it goes on as it was. `labs/parts/press.js` works that out with a flat wall between the two, which stands still in the centre of momentum and in which lies the touch. Go along the wall with a ball, and it comes straight on. For the ball itself the wall comes at $`\beta=w_n/\sqrt{1-w_l^2}`$, with $`w_n`$ its speed towards the wall and $`w_l`$ along it. The wall is at the point of the face at the angle a at $`R(1-\cos a)/\beta`$, and a part of the ball at p stops with the first push that gets there:
+
+```math
+\tau(p)=\min_a\left[\frac{R(1-\cos a)}{\beta}+\frac{|p-q(a)|}{s}\right]
+```
+
+From when the far side has stopped everything runs backwards, since a bounce that loses nothing looks the same either way in time. So the ball ends as the sphere that it was. Straight on with s = c the push is at the far side when the ball is pressed to $`\sqrt{(1-\beta)/(1+\beta)}`$ of its width at rest, which is the Doppler factor.
+
+Two balls of unlike mass meet the wall at different β, so the lighter one can go flat while the heavier one is only squeezed. Then neither bounces here. If s is below β no push outruns the wall. All of the ball is pressed flat against it, and there is no bounce. At 0.8 c and 60% off that is so below 0.44 c. Sound goes at 5.9 km/s in steel, 0.00002 c, and at 18 km/s in diamond. So no real ball could bounce like this, and the lab shows the opening hit for the stiffest stuff there can be, with s = c. `push=0` is steel. How hard the parts press on each other is not worked out, so no equation of state and no shock. Between balls of unlike mass the wall wouldn't quite stand still, and as smooth balls slide along each other, part of each face ends up with nothing in front of it.
+
+The colours say how dense a part is while it is held, against the ball before the hit and for who is held with it, so they are the same in every frame. The first news comes to it along a straight way, at an angle θ from the wall's own, so $`\partial\tau/\partial n=-\cos\theta/s`$, and parts that were dn apart end up closer by
+
+```math
+\frac{\rho_0}{\rho}=\frac{1-(\beta/s)\cos\theta}{\sqrt{1-\beta^2}}
+```
+
+Straight on with s = c the density goes up by $`\sqrt{(1+\beta)/(1-\beta)}`$. At 0.8 c and 60% off it is 1.28 to 1.60. The colour goes by the logarithm, from 1 to the most that there is in the hit.
+
+Each part is carried over to the other frames on its own, by the two events in which it stops and leaves. For the table the middle of the first ball stops before the other's.
+
+The handle under the picture goes through the time, and so does "Time" beside it. Its ticks are at equal steps, and the two ways have one at each of those times (`labs/parts/sequence.js`). `ticks` sets how many there are: every 1, 0.2 or 0.1 s at 0.8 c. The marked stretch starts when the first part of a ball is stopped, which for the table is 0.01 s before the touch at 0.8 c.
+The line of each ball follows the mean of its parts, by their mass at rest. Outside the hit that is the ball's middle. In the hit the parts stop and leave one after another, so it turns in a curve, and its ticks draw together where the ball is slowed down. It is a way to draw the ball and not its centre of energy, as nothing here says how much energy the squeeze holds.
+
+`hit=close` slows the playing down near the hit and brings the picture closer, which a wish for less motion leaves out. The ring is light from the touch.
+
+SRKit: `collide.elastic` for what comes of the touch, and `optics.boost` for the rest.
 Oracle: SR-141 (the angle at 0.8 c), SR-142 (straight on, one mass against two). The tests also add up energy and momentum before and after.
 
-Settings: `speed`, `off` the middle as a share of a graze, `heavy` for the first ball's mass against the other's, `old` (`yes`, `no`) for Newton's way.
+Settings: `speed`, `off` the middle as a share of a graze, `heavy` for the first ball's mass against the other's, `frame` (`centre`, `table`, `first`), `push`, the speed of sound in the balls against c, `hit` (`plain`, `close`), `ticks` (`few`, `some`, `many`) for the marks of the time, `old` (`yes`, `no`) for the Newtonian paths.
 
 <a id="gravity"></a>
 
