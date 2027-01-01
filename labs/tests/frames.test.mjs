@@ -218,6 +218,51 @@ test("a drawn curve stays within a fifth of a point of the true one, in every fr
   }
 }));
 
+test("what is drawn has the corners that its frame has and no others: none by radar with an engine, and one at each flip by the nows", () => {
+  const area = { top: 20, bottom: 900, wide: 900, start: () => 30 };
+  const corners = (p, chart, [a, b]) => {
+    const it = trip(p);
+    const at = screens({ pieces: it.pieces, now: state(it.pieces, it.tau * 0.6), chart, ride: 1, outline: [[[0, 0], [it.T, 0]]], area });
+    const line = along(a, b(it), at);
+    const drawn = line.map(at);
+    return line.flatMap((e, i) => {
+      if (!i || i === line.length - 1) return [];
+      const [[x, y], [x0, y0], [x1, y1]] = [drawn[i], drawn[i - 1], drawn[i + 1]];
+      const [ax, ay, bx, by] = [x - x0, y - y0, x1 - x, y1 - y];
+      if (Math.min(Math.hypot(ax, ay), Math.hypot(bx, by)) < 0.3) return [];
+      const turn = Math.abs(Math.atan2(ax * by - ay * bx, ax * bx + ay * by)) * (180 / Math.PI);
+      return turn > 5 ? [e[0]] : [];
+    });
+  };
+  const home = [[0, 0], ({ T }) => [T, 0]];
+  const star = [[0, 4], ({ T }) => [T, 4]];
+  for (const p of [{ way: "always", distance: 4, pull: 1 }, { way: "always", distance: 4, pull: 3 }, { way: "burn", distance: 4, speed: 0.8, pull: 2 }]) {
+    for (const line of [home, star]) assert.deepEqual(corners(p, "radar", line), [], JSON.stringify(p));
+  }
+  const p = { way: "always", distance: 4, pull: 1 };
+  const at = corners(p, "nows", home);
+  assert.equal(at.length, 2);
+  all(at, trip(p).swing.home, 1e-9, "home's years by the ship's now at each flip");
+});
+
+test("the light between home and the ship is that of SRKit's exact clock, settled in whole picoseconds over the whole trip", () => {
+  const clock = SR.time.clock({ bits: 768, ticksPerSecond: 1e12, gridPerMetre: 1e6 });
+  const [YEAR, LIGHT] = [31557600n, 299792458n];
+  const it = trip({ way: "always", distance: 4, pull: 1 });
+  const START = 10n ** 30n;
+  const whole = (v, by) => (BigInt(Math.round(v * 2 ** 50)) * by) >> 50n;
+  const years = (ticks) => Number(((ticks - START) << 60n) / (YEAR * 10n ** 12n)) / 2 ** 60;
+  for (let i = 1; i < 400; i++) {
+    const tau = (it.tau * i) / 400;
+    const { t, x } = state(it.pieces, tau);
+    const [sent, far] = [START + whole(t, YEAR * 10n ** 12n), whole(x, LIGHT * YEAR * 10n ** 6n)];
+    const there = clock.firstArrival(sent, [-far, 0n, 0n]);
+    assert.ok(clock.arrived(sent, there, [-far, 0n, 0n]) && !clock.arrived(sent, there - 1n, [-far, 0n, 0n]), "the first tick");
+    near(pings(it.pieces, [years(there), 0]).sent, tau, 1e-13, "the ship's ping as home gets it");
+    near(pings(it.pieces, [years(2n * sent - there), 0]).back, tau, 1e-13, "home's flash as the ship gets it");
+  }
+});
+
 test("nows: home's corner where the pull starts is the jump from v to v(1 + gX), and not rounding", () => {
   const it = trip({ way: "burn", distance: 6.2, speed: 0.8, pull: 2 });
   const [a, b] = it.swing.ends;
@@ -287,7 +332,7 @@ test("twins: the key F goes over to the ship's frame and back, and the star is f
 test("twins: every frame draws at every moment, in any size, with no number missing", () => {
   const theme = themeOf("light");
   for (const way of ["always", "burn", "sharp"]) for (const [chart] of CHARTS) for (const ride of [0, 0.5, 1]) for (const show of ["both", "none"]) {
-    const it = run("twins", { way, chart, ride, show, flashes: show === "both" ? "home" : "ship" }, { seed: 1 });
+    const it = run("twins", { way, chart, ride, show, flashes: show === "both" ? "both" : "ship" }, { seed: 1 });
     for (const share of [0, 0.3, 0.5, 0.8, 1]) for (const [w, h] of [[320, 200], [900, 560]]) {
       it.seek(share * it.end);
       const bad = [];
@@ -300,19 +345,20 @@ test("twins: every frame draws at every moment, in any size, with no number miss
 });
 
 test("twins: a link from before the lab opened on the engine shows the trip that it was made for, and a new one says its own", async () => {
-  const asked = (search) => { const { params } = read(twins, search).options; const all = settled(twins, params); return [all.way, all.pull, all.distance, all.speed]; };
-  assert.deepEqual(asked("?time=2&distance=6"), ["sharp", 1, 6, 0.8]);
-  assert.deepEqual(asked("?distance=6&caption=on"), ["sharp", 1, 6, 0.8], "a frame on somebody's page");
-  assert.deepEqual(asked("?speed=0.7&seed=5"), ["sharp", 1, 4, 0.7]);
-  assert.deepEqual(asked("?seed=5"), ["sharp", 1, 4, 0.8], "every copied link has a seed");
-  assert.deepEqual(asked("?way=burn&distance=6"), ["burn", 2, 6, 0.8]);
-  assert.deepEqual(asked("?way=burn&pull=1"), ["burn", 1, 4, 0.8]);
-  for (const fresh of ["", "?theme=light", "?way=always", "?way=always&ride=1&time=4"]) assert.deepEqual(asked(fresh), ["always", 1, 4, 0.8], fresh);
+  const asked = (search) => { const { params } = read(twins, search).options; const all = settled(twins, params); return [all.way, all.pull, all.distance, all.speed, all.chart]; };
+  assert.deepEqual(asked("?time=2&distance=6"), ["sharp", 1, 6, 0.8, "nows"]);
+  assert.deepEqual(asked("?distance=6&caption=on"), ["sharp", 1, 6, 0.8, "nows"], "a frame on somebody's page");
+  assert.deepEqual(asked("?speed=0.7&seed=5"), ["sharp", 1, 4, 0.7, "nows"]);
+  assert.deepEqual(asked("?seed=5"), ["sharp", 1, 4, 0.8, "nows"], "every copied link has a seed");
+  assert.deepEqual(asked("?way=burn&distance=6"), ["burn", 2, 6, 0.8, "nows"]);
+  assert.deepEqual(asked("?way=burn&pull=1"), ["burn", 1, 4, 0.8, "nows"]);
+  assert.deepEqual(asked("?way=sharp&chart=radar"), ["sharp", 1, 4, 0.8, "radar"]);
+  for (const fresh of ["", "?theme=light", "?way=always", "?way=always&ride=1&time=4"]) assert.deepEqual(asked(fresh), ["always", 1, 4, 0.8, "radar"], fresh);
   // The same on a slide, drawn and alive: the docs' old example, and a pull that an old slide left out.
   const slide = component(twins);
   const box = { width: 88, height: 56 };
   const way = (values) => { parse('<body><div id="a"></div></body>'); const it = slide.mount($("a"), { time: 0 }, box); it.update(values); const { params } = it.view; it.destroy(); return params.way; };
-  for (const [old, now] of [[{ distance: 4, speed: 0.8, time: 2 }, { way: "sharp", distance: 4, speed: 0.8, time: 2 }], [{ way: "burn", distance: 6, time: 2 }, { way: "burn", pull: 2, distance: 6, time: 2 }]]) {
+  for (const [old, now] of [[{ distance: 4, speed: 0.8, time: 2 }, { way: "sharp", distance: 4, speed: 0.8, time: 2, chart: "nows" }], [{ way: "burn", distance: 6, time: 2 }, { way: "burn", pull: 2, distance: 6, time: 2, chart: "nows" }]]) {
     assert.equal(slide.svg(old, box), slide.svg(now, box));
     assert.notEqual(slide.svg(old, box), slide.svg({ ...now, way: "always", pull: 1 }, box));
     parse('<body><div id="a"></div></body>');

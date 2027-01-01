@@ -95,7 +95,6 @@ class Flight {
 }
 
 const onRail = switcher((state) => layout(state).rail);
-const RADAR_FIRST = [...CHARTS].sort(([a], [b]) => (b === "radar") - (a === "radar")); // the one in which nothing leaps and light goes at 45°
 const ENDS = ["home's frame", "the ship's frame"];
 /** What there is to say in the ship's frame, or on the way to it. Null in home's. */
 function aboardStory({ phi, x, D, edge, off, tau, by }, { chart, ride }, say) {
@@ -133,7 +132,7 @@ export default define({
     stop: range("It is turned off after", [0.5, 3, 0.1], 1.8, { of: "time", text: (v) => `${v.toFixed(1)} years aboard`, when: (p) => p.engine === "off" }),
     pull: range("Pull of the engine", [0.5, 3, 0.1], 1, { of: "pull", text: (v) => `${v.toFixed(1)} g` }),
     ride: range("The diagram is in", [0, 1, 0.01], 0, { look: true, text: (v) => (v <= 0 ? ENDS[0] : v >= 1 ? ENDS[1] : `between the two, ${Math.round(100 * v)}%`) }),
-    chart: choice("The ship's frame is made of", RADAR_FIRST, "radar", { look: true }),
+    chart: choice("The ship's frame is made of", CHARTS, "radar", { look: true }),
   },
   presets: {
     "For ever at one $g$": { engine: "on", pull: 1 },
