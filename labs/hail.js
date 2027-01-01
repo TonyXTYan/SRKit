@@ -19,6 +19,7 @@ const TRIES = 3; // pulses for each ship
 const SHIPS = 6; // in a game
 const REST = 2.6; // seconds that the answer to a round stays
 const DEGREE = Math.PI / 180;
+const NUDGE = 2 * DEGREE; // that an arrow key turns the aim by. Half of that is less than the beam is wide, out to 25 light-seconds
 const angle = (a, b) => {
   const d = Math.atan2(b[1], b[0]) - Math.atan2(a[1], a[0]);
   return Math.atan2(Math.sin(d), Math.cos(d));
@@ -52,6 +53,8 @@ const WAYS = {
       SR.seg.mk.lin(t1, t1 + 800, P0, f.map((v) => -speed * v))];
   },
 };
+
+export const WAYS_TO_GO = Object.keys(WAYS);
 
 /** What becomes of light sent from the player at `t` along `way`: when and where it is as far away as the ship, and by how much it misses. */
 export function send(ship, t, way) {
@@ -197,6 +200,29 @@ class Hail {
   }
 }
 
+/** The way that the arrow keys have turned the aim to, as an angle. With each new ship it starts on the ship as it is seen, also where a new game has the same number for it. */
+function turned({ frame, keep, t }) {
+  if (keep.turn?.round !== frame.round || t < keep.turn.t) keep.turn = { round: frame.round, angle: Math.atan2(frame.X[1], frame.X[0]) };
+  keep.turn.t = t; // it only goes back where a game begins
+  return keep.turn;
+}
+/** How the keyboard plays: the left and right arrows turn the aim, and the space bar or Enter sends. */
+function key(name, state, view) {
+  const { frame, keep } = state;
+  const by = { ArrowLeft: NUDGE, ArrowRight: -NUDGE }[name];
+  if (!by && name !== " " && name !== "Enter") return false;
+  if (by && frame.over) return false; // an arrow that is still held must not start the next game
+  keep.aim = null;
+  if (!frame.playing || frame.over) view.act("begin");
+  else {
+    const aim = turned(state);
+    if (by) aim.angle += by;
+    else view.act("hail", Math.cos(aim.angle), Math.sin(aim.angle));
+  }
+  view.play();
+  return true;
+}
+
 /** The player in the middle, and `scale` points to a light-second. */
 function layout({ w, h, room, head = 0 }) {
   const high = h - room - head;
@@ -225,11 +251,11 @@ export default define({
   again: { label: "New game", act: "begin", play: true },
 
   pictures: { stage: canvas(draw, {
-    label: "A map with you in the middle and rings a light-second apart. A ship shows where its light left it. A press sends a pulse of light that way.",
+    label: "A map with you in the middle and rings a light-second apart. A ship shows where its light left it. A press sends a pulse of light that way. The left and right arrow keys turn the aim, and the space bar sends.",
     hand: gentle({
-      over(p, state) { state.keep.aim = [p.x, p.y]; },
+      over(p, state) { Object.assign(state.keep, { aim: [p.x, p.y], turn: null }); },
       leave(p, state) { state.keep.aim = null; },
-      down(p, state) { state.keep.aim = [p.x, p.y]; },
+      down(p, state) { Object.assign(state.keep, { aim: [p.x, p.y], turn: null }); },
       move(p, state) { state.keep.aim = [p.x, p.y]; },
       up(p, state, view) {
         const [x, y] = layout(state).from(p.x, p.y);
@@ -238,6 +264,11 @@ export default define({
         view.play();
       },
       cancel(p, state) { state.keep.aim = null; },
+      key,
+      lift(name, { keep }) {
+        if (name !== null || !keep.turn) return false;
+        keep.turn = null; // the keys belong to something else on the page now
+      },
     }, { takes: () => true }),
     hint: "Press where a pulse of light should go.",
     numbers: true,
@@ -252,7 +283,7 @@ export default define({
     ],
   },
   words: [
-    "Press on the map to send a pulse of light that way. The ship answers if your beam passes within half a light-second of it. Three pulses for each ship, six ships.",
+    "Press on the map to send a pulse of light that way, or turn the aim with the left and right arrow keys and send with the space bar. The ship answers if your beam passes within half a light-second of it. Three pulses for each ship, six ships.",
     STORY,
     "Its light took a while to come, and yours takes a while to go. So the ship moves on for both, and you have to aim ahead by about twice what the age of the picture says.",
   ],
@@ -349,8 +380,9 @@ function draw(c, state) {
 
   // The player, and where the pointer aims.
   disc(c, x0, y0, 6, theme.strong, theme.paper, 2);
-  if (hands && keep.aim && ready && playing) {
-    const to = from(...keep.aim);
+  if (hands && (keep.aim || keep.turn) && ready && playing) {
+    const { angle } = keep.aim ? {} : turned(state);
+    const to = keep.aim ? from(...keep.aim) : [REACH * Math.cos(angle), REACH * Math.sin(angle)];
     const long = Math.hypot(...to);
     if (long > 0.2) arrow(c, [x0, y0], at(to.map((v) => (v / long) * Math.min(long, REACH))), theme.veil(0.5), 1.4, 9);
   }
