@@ -34,13 +34,50 @@
     tell();
     dispatchEvent(new Event("resize"));
   };
+  // Where the browser gives no full screen, as on an iPhone, the picture of a lab fills the window instead. A workbench has a layout of its own, and no such button there. The settings have no place in it, so to show them is to leave it: `data-filled` on the root of the page says so, as it does in full screen.
+  const root = document.documentElement;
+  let before = null; // whether the settings were hidden before the lab filled the window
   const isFull = () => Boolean(document.fullscreenElement);
+  const isFilled = () => isFull() || before !== null;
+  const window_ = (on) => {
+    if (on) {
+      before = isBare();
+      root.dataset.filled = "window";
+      if (!before) bare(true);
+      globalThis.scrollTo?.(0, 0);
+    } else {
+      const was = before;
+      before = null;
+      delete root.dataset.filled;
+      if (isBare() !== was) bare(was);
+    }
+    filled();
+    dispatchEvent(new Event("resize"));
+  };
+  // A picture straight in the stage, with no box that it fits itself to, keeps its shape in there: pages.css makes it as wide as the height allows for this.
+  const shapes = () => {
+    for (const it of section?.querySelectorAll?.(".stage > canvas, .stage > svg") ?? []) {
+      const { width, height } = it.getBoundingClientRect();
+      if (width && height) it.style.setProperty("--shape", String(width / height));
+    }
+  };
   const fill = async () => {
+    if (before !== null) return window_(false);
+    if (!isFull()) shapes();
     try {
       if (isFull()) await document.exitFullscreen();
-      else await document.documentElement.requestFullscreen();
-    } catch { say("This browser keeps its bars"); }
+      else if (document.fullscreenEnabled || bench) await root.requestFullscreen();
+      else window_(true);
+    } catch { if (bench) say("This browser keeps its bars"); else window_(true); }
   };
+  // The few buttons that are left over a picture that has the whole screen go after a while in which nobody touches anything.
+  let idle = 0;
+  const wake = () => {
+    if (root.dataset.idle) delete root.dataset.idle;
+    clearTimeout(idle);
+    if (isFilled()) idle = setTimeout(() => (root.dataset.idle = "yes"), 3000);
+  };
+  for (const type of ["pointermove", "pointerdown", "keydown", "focusin"]) addEventListener(type, wake, { passive: true });
   link.addEventListener("click", async () => {
     if (why()) return say(why());
     const query = [settings(), isBare() ? "panel=off" : "", document.documentElement.dataset.look === "academic" ? "look=academic" : ""].filter(Boolean).join("&");
@@ -54,21 +91,32 @@
       say("The link is in the address bar");
     }
   });
-  side.addEventListener("click", () => bare(!isBare()));
+  const turnSide = () => {
+    if (before === null) return bare(!isBare());
+    before = false;
+    window_(false);
+  };
+  side.addEventListener("click", turnSide);
   full.addEventListener("click", fill);
   const heard = (key) => Boolean(bench?.keys?.includes(key));
   const filled = () => {
-    full.setAttribute("aria-pressed", String(isFull()));
-    label(full, `${isFull() ? "Leave full screen" : "Full screen"}${heard("f") ? "" : " (F)"}`);
+    full.setAttribute("aria-pressed", String(isFilled()));
+    label(full, `${isFilled() ? "Leave full screen" : "Full screen"}${heard("f") ? "" : " (F)"}`);
+    wake();
   };
-  document.addEventListener("fullscreenchange", filled);
+  document.addEventListener("fullscreenchange", () => {
+    if (isFull()) root.dataset.filled = "screen";
+    else if (before === null) delete root.dataset.filled;
+    filled();
+  });
   // S and F count only once the lab is there, and only while the focus is in the lab or in its bar: somebody who speaks to the computer types letters without meaning a key.
   // No key is taken from a lab that uses it, or from somebody who is typing.
   addEventListener("keydown", (e) => {
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target.closest?.("input:not([type=range], [type=checkbox], [type=radio]), textarea, select, dialog, [contenteditable]")) return;
     const here = Boolean(e.target.closest?.(bench ? "main, #lab-bar" : ".demo, .labbar"));
-    if ((e.key === "s" || e.key === "S") && here && !heard("s") && !side.hidden) bare(!isBare());
+    if ((e.key === "s" || e.key === "S") && here && !heard("s") && !side.hidden) turnSide();
     else if ((e.key === "f" || e.key === "F") && here && !heard("f") && !full.hidden) fill();
+    else if (e.key === "Escape" && before !== null) window_(false);
     else if (e.key === "Escape" && !bench && isBare() && !isFull()) bare(false);
   });
   // What only this lab has stands in the bar, and under it where the bar is too narrow for it.
@@ -95,7 +143,7 @@
     why = detail.why ?? why;
     linked();
     side.hidden = false;
-    full.hidden = !document.fullscreenEnabled;
+    full.hidden = Boolean(bench) && !document.fullscreenEnabled;
     if (own) fit();
     if (!bench && new URLSearchParams(location.search).get("panel") === "off") bare(true);
   });

@@ -37,7 +37,7 @@ if (globalThis.top !== globalThis.self) {
     // Two thirds are the files, and what is left is the start of the lab and its first picture.
     bar.value = ready ? 0.85 : of ? (0.66 * n) / of : 0;
     told.textContent = ready ? "Working out the first picture" : n < of ? `${n} of ${of} files are here` : "Starting the lab";
-    const lines = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : Math.floor((performance.now() - began) / LONG);
+    const lines = (document.documentElement?.dataset?.motion ?? (matchMedia("(prefers-reduced-motion: reduce)").matches && "less")) === "less" ? 0 : Math.floor((performance.now() - began) / LONG);
     fun.textContent = `${LINES[(k + lines) % LINES.length]}…`;
     const { left, top, width, height } = (document.querySelector(".demo .stage") ?? document.querySelector(".demo") ?? document.body).getBoundingClientRect();
     const seen = [Math.max(top, 0), Math.min(top + height, innerHeight)];

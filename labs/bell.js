@@ -85,6 +85,8 @@ export default define({
   readings: ({ s, u, distance, string, final, lines, broken }) => ({ time: s, you: u, distance, string, final, rear: lines.rear.tau, front: lines.front.tau, broken: Number(broken) }),
 
   pictures: { stage: canvas(draw, {
+    numbers: true,
+    hint: "Drag the handle from one frame to the other.",
     label: "Above, two ships with a string between them, as you measure them now. Below, the same in a spacetime diagram, with your now as a line across. A handle takes you from the frame where they started to the one where they end up.",
     cursor: "default",
     hand: railHand((state) => layout(state, wide).rail, (ride) => ({ ride })),
@@ -120,6 +122,7 @@ export default define({
       ],
     };
   },
+  leavesOut: "Gravity, and the string's own weight: it pulls on neither ship, and no wave runs along it.",
   notes: [
     ["What is computed", "Each ship is an SRKit worldline: rest, a burn of constant pull, and coasting. The strip on top cuts both at your now. How long the string has to be is the distance by the now of the rear ship, whose speed changes all the way."],
     ["When it breaks", "The string is taken to break when that distance is more than it can be stretched. A real one would break first where it is most strained, and the news of the pull would run along it more slowly than light."],

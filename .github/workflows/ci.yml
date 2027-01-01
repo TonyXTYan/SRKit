@@ -63,6 +63,35 @@ jobs:
           sudo apt-get update -q && sudo apt-get install -yq mesa-vulkan-drivers
           cd bench/web && npm ci --no-audit --no-fund && node ci_gpu.mjs
 
+  browsers:
+    # every lab's page, and what a hand does there, in Chromium and in WebKit, the engine of Safari; the pictures of all pages are kept for a week
+    name: The labs in two browsers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the pinned toolchain
+        run: rustup show
+      - name: Build the site
+        run: tools/build_site.sh
+      - name: Get the browsers
+        run: |
+          mkdir "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm install --silent --no-audit --no-fund playwright@1.66.1
+          npx playwright install --with-deps chromium webkit > /dev/null
+      - name: Every page in a browser
+        run: PLAYWRIGHT_AT="$RUNNER_TEMP/pw" node labs/tests/browsers.mjs _site "$RUNNER_TEMP/shots"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: ${{ runner.temp }}/shots
+          retention-days: 7
+          if-no-files-found: ignore
+
   bench:
     name: Benchmark fast paths against SRKit (${{ matrix.arch }}; bitwise SIMD, f32 bounds, arrival bytes)
     runs-on: ${{ matrix.os }}

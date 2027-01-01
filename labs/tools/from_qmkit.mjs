@@ -13,7 +13,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const COMMIT = "002a7338d38fd1d43a9a6ef081bb29f6f37bd1f6";
+export const COMMIT = "6bb9d7bc45f049afa697486f8ad0b35b90fc8f18";
 const labs = fileURLToPath(new URL("..", import.meta.url));
 
 const kit = (names) => names.split(" ").map((name) => [`demos/kit/${name}.js`, `kit/${name}.js`]);
@@ -22,7 +22,7 @@ const FILES = [
   ...kit("advanced axes colour controls conventions define draw effects film gathered gentle given glow graphics known later line mount mp4 panel pictures plain quality run saving share shift soft sound still style surface switches tex thread units volume worker zip"),
   ["demos/open.js", "open.js"], ["demos/page.js", "page.js"], ["demos/main.js", "main.js"], ["demos/embed.js", "embed.js"], ["demos/apart.js", "apart.js"], ["demos/style.css", "style.css"],
   ["tools/look.mjs", "tools/look.mjs"], ["tools/ahead.mjs", "tools/ahead.mjs"], ["tools/fresh.mjs", "tools/fresh.mjs"],
-  ["tests/js/page.mjs", "tests/page.mjs"],
+  ["tests/js/page.mjs", "tests/page.mjs"], ["tests/browsers.mjs", "tests/browsers.mjs"],
 ];
 /** The typeface of the numbers and formulas, with its licence: bytes, taken as they are. */
 const RAW = ["physics-kits-math.woff2", "GUST-FONT-LICENSE.txt", "README.md"].map((name) => [`demos/fonts/${name}`, `fonts/${name}`]);
@@ -47,7 +47,7 @@ const CHANGES = {
       "    turnTo(detail);\n" +
       "    view.theme = style(); // which draws every picture once more\n" +
       "  });\n", ""],
-    ['import { movable, style } from "./apart.js";\n', `import { movable, style } from "./apart.js";\n${name("./kit/brand.js")}`], ["`qmkit-${name}`", "`${NAME}-${name}`", "all"], ['remembered("QMKit"', 'remembered("SRKit"'], ['keep("QMKit"', 'keep("SRKit"']], // both sites share one store
+    ['import { movable, style } from "./apart.js";\n', `import { movable, style } from "./apart.js";\n${name("./kit/brand.js")}`], ["`qmkit-${name}`", "`${NAME}-${name}`", "all"], ['"qmkit-handled"', "`${NAME}-handled`", "all"], ['remembered("QMKit"', 'remembered("SRKit"'], ['keep("QMKit"', 'keep("SRKit"']], // both sites share one store
   "kit/switches.js": [
     ['import { turnTo, wheel } from "./colour.js";\n', ""],
     ['    row("Phase", [["usual", "Usual"], ["safe", "Colour-blind safe"]], wheel, (value) => (turnTo(value), wear())),\n', ""],
@@ -55,6 +55,10 @@ const CHANGES = {
   "kit/share.js": [['const KIT = "QMKit";\n', 'const KIT = "SRKit";\n']],
   "embed.js": [['import { advanced } from "./kit/advanced.js";\n', `import { advanced } from "./kit/advanced.js";\n${name("./kit/brand.js")}`], ["`QMKit, ${demo.name}", "`${NAME}, ${demo.name}"]],
   // Another folder.
+  "tests/browsers.mjs": [
+    ['"/QMKit/", LAB = (name) => `demo/', '"/SRKit/", LAB = (name) => `lab/'], ['["bloch", "bloch", "hofstadter"]', '["hail", "twins", "twins"]'],
+    ['"../demos/all.js"', '"../all.js"'], ["node tests/browsers.mjs", "node labs/tests/browsers.mjs", "all"],
+  ],
   "tools/look.mjs": [['"../demos/kit/', '"../kit/', "all"]],
 };
 

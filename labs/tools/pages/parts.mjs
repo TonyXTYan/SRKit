@@ -54,7 +54,7 @@ export const base = () => file("base.css");
 /** Goes on <html>, so that the page has the accent of its kit. */
 export const dress = (kit) => `data-kit="${kit}"`;
 
-const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+export const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const tool = (what, words, d, more = "") => `<button class="tool ${what}" type="button" aria-label="${words}" title="${words}"${more} hidden>${icon(d)}</button>`;
 
 /** Theorems as links. `its` are `[file, theorem, words]`, `dir` is the folder that has the files and `at` its address. A page is built from the commit that it links to,
@@ -67,8 +67,8 @@ export const proved = (dir, at, its = []) => its.map(([name, theorem, words]) =>
   return { to: `${at}${name}.lean#L${n + 1}`, words };
 });
 const PAGE = "M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"; // a page: a book is what the guide of a workbench has
-/** The way to the documentation, in the bar of a lab: `docs` is `{ to, words, near }`, the part about this lab, or with `near` the closest one. What Lean has proved is under the lab. */
-export const reads = ({ docs } = {}) => (docs
+/** The way to the documentation, in the bar of a lab: `docs` is `{ to, words, near }`, the part about this lab, or with `near` the closest one. What Lean has proved is under the lab. A lab with a page that explains it has the way there instead, and that page has the one to the documentation. */
+export const reads = ({ explained, docs } = {}) => (explained ? `<a class="read" href="explained/" title="What it shows, how it is worked out, and what it leaves out">${icon(PAGE)}<span>Explained</span></a>` : docs
   ? `<a class="read" href="${docs.to}" title="${safe(`Documentation${docs.near ? ", the closest part" : ""}: ${docs.words}`)}">${icon(PAGE)}<span>Documentation</span></a>` : "");
 /** How to cite a lab, as one line to copy: who made it, its title, its kit, and the commit that the page was built from, which says everything about the page. `made` is what version()
  *  in dates.mjs gives, and without it there is no line. A page built from files that no commit has says so. */
@@ -79,9 +79,10 @@ export const cited = (kit, title, made) => {
 };
 const way = ([to, words]) => `<a href="${to}">${safe(words)}</a>`;
 /** What there is to read, in words, on every lab's page under the lab. `lean` is what proved() gives, and a lab that has no theorem says nothing of Lean. `docs.all` leads to all of the
- *  kit's documentation and `proofs` to all that is proved for it, `links` are the kit's own, each `[address, words]`, and `cite` is what cited() gives. */
-export const readMore = ({ docs, lean = [], proofs, links = [], cite = "" } = {}) => `<section class="read-more" aria-label="Read more">
+ *  kit's documentation, `explained` is for a lab that has such a page (explained.mjs), and `proofs` to all that is proved for it, `links` are the kit's own, each `[address, words]`, and `cite` is what cited() gives. */
+export const readMore = ({ explained = false, docs, lean = [], proofs, links = [], cite = "" } = {}) => `<section class="read-more" aria-label="Read more">
 <dl>
+${explained ? `<dt>Explained</dt><dd><a href="explained/">What it shows, how it is worked out, and what it leaves out</a></dd>` : ""}
 ${docs ? `<dt>Documentation</dt><dd><a href="${docs.to}">${safe(docs.words)}</a>${docs.near ? " is the closest part. None is about this lab alone." : ""}${docs.all ? `<br>\n${way(docs.all)}` : ""}</dd>` : ""}
 ${lean.length ? `<dt>Supported by Lean</dt><dd>${[...lean.map(({ to, words }) => [to, words[0].toUpperCase() + words.slice(1)]), ...(proofs ? [proofs] : [])].map(way).join("<br>\n")}<br>\n<small>Lean proves the formulas, in exact arithmetic. Tests check that the program follows them.</small></dd>` : ""}
 ${links.length ? `<dt>Use it</dt><dd>${links.map(way).join("<br>\n")}</dd>` : ""}
@@ -191,10 +192,12 @@ const bare = (name) => file(name).replace(/\/\*[\s\S]*?\*\//g, "").replace(/\n+/
 export const viewScript = () => script("view.js");
 /**
  * For the head of every page, before its style sheets. A page is dark or light as the device says, or as the visitor chose on any page of any kit, with the usual contrast or more, and Modern or Academic. The button `look`
- * opens a menu with all three, which view.js has. All of it stands before anything is drawn, so that no page flashes. `keys` are the names that the colours are kept under, "system" for the
- * device's, and the first one counts. Pictures hear of a change by the events qmkit-theme, physics-kits-contrast, physics-kits-wheel, physics-kits-hdr and physics-kits-look.
+ * opens a menu with all of them, which view.js has. Less motion is data-motion="less" on <html>, by the device or by the visitor, for whatever would play by itself: it is the one place to ask. All of it stands before anything is drawn, so that no page flashes. `keys` are the names that the colours are kept under, "system" for the
+ * device's, and the first one counts. Pictures hear of a change by the events qmkit-theme, physics-kits-contrast, physics-kits-motion, physics-kits-wheel, physics-kits-hdr and physics-kits-look.
  */
 export const dressed = (...keys) => `<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 ${bare("contrast.css")}
 ${bare("academic.css")}
@@ -236,6 +239,15 @@ ${bare("academic.css")}
     const now = root.dataset.contrast = String(choice === "system" ? Boolean(stark?.matches) : choice === "more");
     if (was && was !== now) dispatchEvent(new CustomEvent("physics-kits-contrast", { detail: now === "true" }));
   };
+  // Less motion or the usual: as the device says, or as the visitor chose.
+  const MOTION = "physics-kits-motion", MOTIONS = ["system", "usual", "less"];
+  const slow = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
+  const motion = () => {
+    const was = root.dataset.motion;
+    const choice = root.dataset.motions = first(MOTIONS, kept(MOTION), chosen[MOTION], "system");
+    const now = root.dataset.motion = choice === "system" ? (slow?.matches ? "less" : "usual") : choice;
+    if (was && was !== now) dispatchEvent(new CustomEvent("physics-kits-motion", { detail: now }));
+  };
   // The colours of a phase: the usual wheel, or one that the colour-blind can read. No browser says who needs it, so it is off until the visitor asks.
   const WHEEL = "physics-kits-wheel", WHEELS = ["usual", "safe"];
   const phase = () => {
@@ -270,6 +282,7 @@ ${bare("academic.css")}
     style();
   };
   contrast();
+  motion();
   phase();
   bright();
   wear();
@@ -282,6 +295,9 @@ ${bare("academic.css")}
     } else if (target.name === "contrast" && CONTRASTS.includes(target.value)) {
       keep([CONTRAST], target.value);
       contrast();
+    } else if (target.name === "motion" && MOTIONS.includes(target.value)) {
+      keep([MOTION], target.value);
+      motion();
     } else if (target.name === "wheel" && WHEELS.includes(target.value)) {
       keep([WHEEL], target.value);
       phase();
@@ -291,15 +307,16 @@ ${bare("academic.css")}
     }
   });
   // Either may change meanwhile: on the device, in another tab, or before the visitor comes back to this page.
-  const see = () => { contrast(); phase(); bright(); wear(); style(); };
+  const see = () => { contrast(); motion(); phase(); bright(); wear(); style(); };
   device?.addEventListener?.("change", wear);
   stark?.addEventListener?.("change", contrast);
+  slow?.addEventListener?.("change", motion);
   addEventListener("storage", see);
   addEventListener("pageshow", ({ persisted }) => persisted && see());
 }
 </script>
 ${viewScript()}`;
-export const look = `<button class="look" type="button" aria-label="View: colours, contrast and style" title="View: colours, contrast and style" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></svg></button>`;
+export const look = `<button class="look" type="button" aria-label="View: colours, contrast, motion and style" title="View: colours, contrast, motion and style" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></svg></button>`;
 
 /**
  * One button, and a panel with every choice there is, each a button to press: no menu in a menu. `rows` are `{ name, words, all: [[value, words, n]] }`, of which a visitor may press

@@ -70,6 +70,8 @@ export default define({
   readings: ({ s, u, train, ahead, gap }) => ({ time: s, you: u, train, ahead, gap }),
 
   pictures: { stage: canvas(draw, {
+    numbers: true,
+    hint: "Drag the handle from one frame to the other.",
     label: "Above, a train beside a platform as you measure it now, with light on its way along it. Below, the same in a spacetime diagram, with your now as a line across. A handle takes you from the platform to the train.",
     cursor: "default",
     hand: railHand((state) => layout(state, WIDE).rail, (ride) => ({ ride })),
@@ -108,6 +110,7 @@ export default define({
       ],
     };
   },
+  leavesOut: "How the train got up to speed. It has always moved like this, and its clocks were set while it did. There is no gravity.",
   notes: [
     ["What is computed", "SRKit carries every event into your frame and cuts the worldlines of the train at your now. The strip on top is that cut through the diagram. Light goes at 45° in the diagram whichever frame you pick."],
     ["The colours", "White is measured. Light is coloured by its pitch in your frame against that where it was made: on the platform light that goes forwards from a lamp aboard is bluer, and light that goes back is redder."],

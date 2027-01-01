@@ -22,6 +22,8 @@
 .labbar .all { display: flex; align-items: center; gap: 6px; min-height: 48px; margin-right: auto; padding: 0 12px 0 calc(var(--gutter) - 6px); color: var(--ink); text-decoration: none; white-space: nowrap; }
 @media (hover: hover) { .labbar .all:hover { color: var(--accent); } }
 .labbar .all svg { width: 20px; height: 20px; }
+.labbar .all { min-width: 0; }
+.labbar .all span { overflow: hidden; text-overflow: ellipsis; } /* the title of a lab, on the page that explains it, may be longer than a phone is wide */
 .labbar svg { flex: none; fill: none; stroke: currentcolor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .labbar .all i { font-style: normal; }
 .read { display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 10px; color: var(--soft); font-size: 15px; text-decoration: none; white-space: nowrap; }
@@ -57,10 +59,36 @@
 .read-more dd { margin: 0; max-width: 78ch; text-align: left; }
 .read-more small { color: var(--soft); font-size: 14px; }
 @media (max-width: 640px) { .read-more dl { grid-template-columns: minmax(0, 1fr); gap: 2px; } .read-more dd { margin-bottom: 12px; } }
+/* The page that explains a lab: explained.mjs. */
+.explained { max-width: calc(76ch + 2 * var(--gutter)); margin: 0 auto; padding: 32px var(--gutter) 24px; outline: 0; }
+.explained h1 { margin: 0; white-space: normal; overflow-wrap: break-word; }
+.explained p { color: var(--ink); }
+.explained > .line { margin: 6px 0 14px; max-width: none; color: var(--soft); font-size: 18px; }
+.explained .go { display: inline-flex; align-items: center; min-height: 44px; }
+.explained h2 { margin: 36px 0 10px; }
+.explained h3 { margin: 22px 0 4px; }
+.explained p, .explained dd { overflow-wrap: break-word; }
+.explained section:not(.read-more) dl { display: block; margin: 0; }
+.explained section:not(.read-more) dl > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 2px 24px; padding: 9px 0; border-top: 1px solid var(--line); }
+.explained .read-more { margin-top: 36px; padding-inline: 0; border-top: 1px solid var(--line); }
+.explained math[display="block"] { overflow-x: auto; }
+@media (max-width: 640px) { .explained section:not(.read-more) dl > div { grid-template-columns: minmax(0, 1fr); } }
 /* Its settings hidden, a lab's picture has the whole window under the bar. */
 .split.bare { display: block; }
 .split.bare > .stage { height: calc(100svh - var(--head)); border-bottom: 0; }
 .split.bare > .beside { display: none; }
+/* The picture alone with the whole screen, or with the whole window where the browser gives no full screen. What is left of the bar stands in a corner over it, and goes while nobody touches anything. */
+:root[data-filled]:has(.demo.bare) { --head: 0px; }
+:root[data-filled="window"]:has(.demo.bare) { overflow: hidden; }
+:root[data-filled="window"]:has(.demo.bare) body > :not(:has(.labbar), .labbar, :has(.demo), .demo, .view, script, style) { display: none; }
+:root[data-filled="window"] .demo.bare { position: fixed; inset: 0; z-index: 3; margin: 0; padding: 0; background: var(--paper); }
+:root[data-filled] .demo.bare > .stage { height: 100vh; height: 100dvh; }
+:root[data-filled] .demo.bare:not(.split) > .stage { display: grid; align-content: center; } /* a picture of its own shape, in the middle */
+:root[data-filled] .demo.bare:not(.split) > .stage > :is(svg, canvas) { width: min(100%, 100vh * var(--shape, 100)); width: min(100%, 100dvh * var(--shape, 100)); margin-inline: auto; }
+:root[data-filled]:has(.demo.bare) .labbar { position: fixed; inset: 6px 6px auto auto; z-index: 4; min-height: 0; padding: 0; background: var(--paper); border: 1px solid var(--line); border-radius: var(--corner); transition: opacity 0.3s; }
+:root[data-filled]:has(.demo.bare) :is(.labbar > :not(.side, .full, .look), .labbar + .own) { display: none; }
+:root[data-filled][data-idle]:has(.demo.bare) .labbar:not(:has(:focus-visible)) { opacity: 0; pointer-events: none; }
+:root[data-filled] .demo.bare .qmkit-tools { right: 148px; }
 
 /* --- the short film beside a kit's name --- */
 #intro { position: relative; align-self: center; width: 100%; max-width: 420px; margin: 0; }

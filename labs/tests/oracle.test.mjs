@@ -626,3 +626,24 @@ test("sky: paired or overlaid maps fit the available height including a short fi
   assert.doesNotMatch(svg, /NaN|Infinity/);
   assert.match(svg, /at rest/);
 });
+
+
+test("sky: the experiment guides the hand on the picture instead of covering its rail", async () => {
+  const { default: sky } = await import("../sky.js");
+  const { Recorder } = await import("../kit/draw.js");
+  const { themeOf } = await import("../kit/style.js");
+  // The shared floating hint is otherwise positioned 16px above the controls,
+  // right through the rail. The guide now belongs to the sky map itself.
+  assert.equal(sky.pictures.stage.hint, null);
+  assert.match(sky.pictures.stage.label, /Drag the rail or press left and right/);
+  assert.match(sky.pictures.stage.label, /Home and End/);
+  for (const count of ["all", "links", "place", "light"]) for (const w of [240, 390, 1024]) {
+    const model = run("sky", { count }, { seed: 4 });
+    const c = new Recorder("sky-guide-");
+    const theme = themeOf("light");
+    sky.pictures.stage.still(c, { frame: model.frame, params: model.params, t: model.t, w, h: 460, room: 50, theme, keep: {}, still: true, ratio: 1 });
+    const svg = c.svg(w, 460, { title: "", paper: theme.paper });
+    assert.match(svg, /drag the rail/i, `${count}, ${w}: discoverable guide`);
+    assert.match(svg, /at rest/, `${count}, ${w}: rail still drawn`);
+  }
+});

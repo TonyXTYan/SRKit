@@ -9,7 +9,7 @@ import { Turntable, draw as drawStill, within } from "./pictures.js";
 import { CHOICES, LEVELS, Load, Pace, START, drawn } from "./quality.js";
 import { stepOf } from "./run.js";
 import { device, wake } from "./sound.js";
-import { DEFAULT, PLAIN, SERIF, themeOf } from "./style.js";
+import { DEFAULT, PLAIN, SERIF, calm, themeOf } from "./style.js";
 import { plain, write } from "./tex.js";
 import { Units } from "./units.js";
 
@@ -27,6 +27,8 @@ const STYLE = `
 :where(.qmkit-shelves) { flex-wrap: wrap; column-gap: 28px; }
 :where(.qmkit-shelf) { display: flex; gap: 8px; pointer-events: none; max-width: 100%; }
 :where(.qmkit-shelf button) { white-space: nowrap; }
+:where(.qmkit-ask) { align-self: center; margin-right: 4px; font: 15px/1.2 ${PLAIN}; opacity: 0.75; }
+@media (max-width: 560px) { :where(.qmkit-ask) { flex: 1 0 100%; font-size: 13px; } :where(.qmkit-line .qmkit-ask) { display: none; } }
 @media (max-width: 560px) { :where(.qmkit-buttons.qmkit-line) { gap: 3px; } :where(.qmkit-line button) { flex: 1 0 auto; padding: 0 3px; font-size: 13px; } }
 :where(.qmkit-buttons button[aria-pressed="true"], .qmkit-buttons button.qmkit-main) { color: var(--qmkit-paper); background: var(--qmkit-ink); }
 :where(.qmkit-buttons button:disabled) { opacity: 0.4; cursor: default; }
@@ -34,6 +36,9 @@ const STYLE = `
 :where(.qmkit-buttons button.qmkit-sound) { width: 44px; margin-left: auto; padding: 0; display: grid; place-items: center; }
 :where(.qmkit-sound svg) { width: 24px; height: 24px; fill: none; stroke: currentcolor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 :where(.qmkit-hint) { position: absolute; right: 12px; text-wrap: balance; max-width: min(300px, calc(100% - 24px)); padding: 10px 14px; font: 15px/1.4 ${PLAIN}; color: var(--qmkit-paper); background: var(--qmkit-ink); border-radius: 6px; pointer-events: none; transition: opacity 0.4s; }
+:where(.qmkit-way) { position: absolute; left: 12px; max-width: min(340px, calc(100% - 24px)); box-sizing: border-box; padding: 5px 10px; font: 14px/1.35 ${PLAIN}; text-wrap: balance; color: var(--qmkit-ink); background: var(--qmkit-paper); border: 1px solid currentcolor; border-radius: 6px; opacity: 0.85; pointer-events: none; transition: opacity 0.4s; }
+:where(.qmkit-held) { position: absolute; padding: 3px 9px; font: 15px/1.3 ${PLAIN}; white-space: nowrap; color: var(--qmkit-paper); background: var(--qmkit-ink); border-radius: 6px; pointer-events: none; }
+:where(.qmkit-units) { position: absolute; right: 12px; padding: 3px 9px; font: 13px/1.35 ${PLAIN}; color: var(--qmkit-ink); background: var(--qmkit-paper); border: 1px solid currentcolor; border-radius: 6px; opacity: 0.75; pointer-events: none; }
 :where(.qmkit-caption) { margin: 0.5em 0 0; font: calc(14px * var(--qmkit-size, 1))/1.45 ${PLAIN}; }
 :where(.qmkit-slow) { position: absolute; inset: 0; margin: auto; height: fit-content; width: min(340px, calc(100% - 24px)); box-sizing: border-box; padding: 14px 16px; font: 15px/1.45 ${PLAIN}; text-align: center; text-wrap: balance; color: var(--qmkit-ink); background: var(--qmkit-paper); border: 1px solid var(--qmkit-ink); border-radius: 6px; }
 :where(.qmkit-slow p) { margin: 0 0 10px; }
@@ -53,10 +58,10 @@ class Shown {
   #gone = new AbortController();
   #pins = [];
   #size = "";
-  constructor(view, element, name, { units = null, hands = true, notices = true, yaw = null, pitch = null, above = false }) {
+  constructor(view, element, name, { units = null, hands = true, notices = true, yaw = null, pitch = null, above = false, closer = 1 }) {
     const picture = view.demo.pictures[name];
     if (!picture) throw new RangeError(`lab ${view.demo.name}: its pictures are ${Object.keys(view.demo.pictures).join(", ")}, not "${name}"`);
-    Object.assign(this, { view, picture, units, hands, dirty: true, draws: 0, keep: {}, room: 0, head: 0 });
+    Object.assign(this, { view, picture, units, hands, dirty: true, draws: 0, keep: {}, room: 0, head: 0, under: 0, fingers: new Map() });
     this.style = make("style", "", element, STYLE);
     this.box = make("div", "qmkit-picture", element);
     this.canvas = make("canvas", "", this.box);
@@ -64,7 +69,7 @@ class Shown {
     this.canvas.setAttribute("aria-label", picture.label ?? view.demo.title);
     this.drawn = picture.live(this.canvas, () => (this.dirty = true));
     if (picture.home) {
-      this.table = Object.assign(new Turntable(picture), { yaw, pitch, above: +above, goal: +above });
+      this.table = Object.assign(new Turntable(picture), { yaw, pitch, closer, above: +above, goal: +above, touched: yaw !== null || pitch !== null });
     }
     this.turns = Boolean(this.table && !this.drawn.flat);
     this.notice = make("p", "qmkit-notice", this.box);
@@ -96,9 +101,14 @@ class Shown {
     this.notice.style.color = theme.soft;
   }
   #hands() {
-    const { canvas, picture, view } = this;
+    const { canvas, picture, view, fingers } = this;
     const { signal } = this.#gone;
     const on = (type, f) => canvas.addEventListener(type, f, { signal });
+    on("pointerdown", (e) => {
+      if (e.pointerType === "touch") fingers.set(e.pointerId, [e.clientX, e.clientY]);
+      if (fingers.size === 2 && this.turns && this.busy === "loose") this.letGo?.(e);
+    });
+    for (const end of ["pointerup", "pointercancel"]) on(end, (e) => fingers.delete(e.pointerId));
     if (picture.hand) this.#hand(picture.hand, on);
     if (picture.touch) {
       const go = (e) => {
@@ -109,41 +119,92 @@ class Shown {
         return t !== null;
       };
       let held = false;
+      let from = null; // where a finger landed that may mean the time, or to scroll the page
       canvas.style.cursor = picture.cursor ?? "crosshair";
-      on("pointerdown", (e) => {
-        if (e.pointerType === "touch") return; // a finger's drag is a scroll; its tap comes as a click
+      const hold = (e) => {
         held = go(e);
         if (!held) return;
         canvas.setPointerCapture(e.pointerId);
         view.hold(true);
+      };
+      on("pointerdown", (e) => {
+        if (this.busy) return;
+        if (e.pointerType === "touch") from = this.fingers.size > 1 ? null : e; // its tap comes as a click
+        else hold(e);
       });
-      on("pointermove", (e) => held && go(e));
-      on("click", go);
-      for (const end of ["pointerup", "pointercancel"]) on(end, () => (held = false, view.hold(false)));
+      on("pointermove", (e) => {
+        if (held) return go(e);
+        if (!from || e.pointerId !== from.pointerId) return;
+        const [x, y] = [Math.abs(e.clientX - from.clientX), Math.abs(e.clientY - from.clientY)];
+        if (Math.max(x, y) < STILL) return;
+        from = null;
+        if (x > y) hold(e); // sideways is along the time. Up or down is the page's, whatever comes after
+      });
+      on("click", (e) => go(e) && view.handled());
+      for (const end of ["pointerup", "pointercancel"]) on(end, () => {
+        if (held) view.handled();
+        from = null;
+        held = false;
+        view.hold(false);
+      });
+      this.#keeps(() => held);
     }
     if (!this.turns) return;
+    this.#two(on);
     canvas.tabIndex = 0;
     canvas.style.cursor = "grab";
     let from = null;
     on("pointerdown", (e) => {
-      if (this.busy) return; // a hand of the picture's own took it
+      if (this.busy || this.fingers.size > 1) return void (from = null); // a hand of the picture's own took it, or it is one of two
       from = [e.clientX, e.clientY];
       canvas.setPointerCapture(e.pointerId);
       canvas.style.cursor = "grabbing";
     });
     on("pointermove", (e) => {
       if (!from) return;
-      this.turn((from[0] - e.clientX) * 0.006, e.pointerType === "touch" ? 0 : (e.clientY - from[1]) * 0.005);
+      this.#moved((from[0] - e.clientX) * 0.006, e.pointerType === "touch" ? 0 : (e.clientY - from[1]) * 0.005);
       from = [e.clientX, e.clientY];
+    });
+    on("wheel", (e) => { // two fingers on a trackpad that go apart, or the wheel with Ctrl. Without it the wheel is the page's
+      if (!e.ctrlKey || !picture.closer) return;
+      e.preventDefault();
+      this.#moved(0, 0, Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.01)));
     });
     for (const end of ["pointerup", "pointercancel"]) on(end, () => (from = null, canvas.style.cursor = "grab"));
     on("keydown", (e) => {
       if (e.defaultPrevented) return;
+      const near = picture.closer && { "+": 1.2, "=": 1.2, "-": 1 / 1.2 }[e.key];
+      if (near && !e.altKey && !e.ctrlKey && !e.metaKey) return e.preventDefault(), this.#moved(0, 0, near);
       const by = { ArrowLeft: [0.1, 0], ArrowRight: [-0.1, 0], ArrowUp: [0, 0.07], ArrowDown: [0, -0.07] }[e.key];
       if (!by || e.altKey || e.ctrlKey || e.metaKey) return;
       e.preventDefault();
-      this.turn(...by);
+      this.#moved(...by);
     });
+  }
+  /** While `held()`, a finger on the picture doesn't scroll the page. */
+  #keeps(held) {
+    for (const type of ["touchstart", "touchmove"]) this.canvas.addEventListener(type, (e) => held(e) && e.cancelable && e.preventDefault(), { signal: this.#gone.signal, passive: false });
+  }
+  /** Two fingers on a picture with depth: together they turn and tip it, and apart they bring it closer. What the first of them had begun is let go. */
+  #two(on) {
+    const { fingers, view, picture } = this;
+    const now = () => {
+      const [a, b] = [...fingers.values()];
+      return { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, apart: Math.max(Math.hypot(a[0] - b[0], a[1] - b[1]), 20) };
+    };
+    let was = null;
+    on("pointermove", (e) => {
+      if (!fingers.has(e.pointerId)) return;
+      fingers.set(e.pointerId, [e.clientX, e.clientY]);
+      if (fingers.size !== 2 || this.busy) return void (was = null);
+      const is = now();
+      if (was) {
+        this.#moved((was.x - is.x) * 0.006, (is.y - was.y) * 0.006, picture.closer ? is.apart / was.apart : 1);
+      }
+      was = is;
+    });
+    for (const end of ["pointerup", "pointercancel"]) on(end, () => (was = null));
+    this.#keeps((e) => e.touches?.length > 1 && !this.busy);
   }
   /** What a picture lets a hand do on it: draw, throw, aim. See `hand` in pictures.js. */
   #hand(hand, on) {
@@ -164,36 +225,43 @@ class Shown {
       return { x: ((e.clientX - r.left) / r.width) * w, y: ((e.clientY - r.top) / r.height) * h, touch: e.pointerType === "touch" };
     };
     on("pointerdown", (e) => {
-      if (this.busy || (e.button ?? 0) > 0) return;
+      if (this.busy || (e.button ?? 0) > 0 || (this.turns && this.fingers.size > 1)) return;
       this.busy = tell("down", spot(e));
+      if (this.busy === true) view.handled();
+      this.grip(this.busy && e);
       if (this.busy) canvas.setPointerCapture(e.pointerId);
       this.finger = e.pointerId;
     });
     on("pointermove", (e) => {
       if (this.busy ? e.pointerId !== this.finger : e.pointerType === "touch") return;
       const took = tell(this.busy ? "move" : "over", spot(e));
-      if (this.busy && took === "held") this.busy = true; // a loose finger that has turned out to mean the picture
+      if (this.busy) this.grip(e);
+      if (!this.busy || took !== "held") return;
+      this.busy = true; // a loose finger that has turned out to mean the picture
+      view.handled();
     });
     const end = (name) => (e) => {
       if (!this.busy || e.pointerId !== this.finger) return;
+      const loose = this.busy === "loose";
       this.busy = false;
-      tell(name, spot(e));
+      this.grip(null);
+      if (tell(name, spot(e)) && loose && name === "up") view.handled();
     };
+    this.letGo = (e) => (this.busy = false, this.grip(null), tell("cancel", spot(e)));
     on("pointerup", end("up"));
     on("pointercancel", end("cancel"));
     on("pointerleave", () => !this.busy && tell("leave", null));
     on("blur", () => (tell("leave", null), tell("lift", null)));
     on("keyup", (e) => tell("lift", e.key));
     // A finger that has taken hold of something must not scroll the page too. pointerdown comes first, so that is known by now.
-    if (hand.scroll !== true) {
-      for (const type of ["touchstart", "touchmove"]) canvas.addEventListener(type, (e) => this.busy === true && e.cancelable && e.preventDefault(), { signal: this.#gone.signal, passive: false });
-    }
+    if (hand.scroll !== true) this.#keeps(() => this.busy === true);
     let pressed = null;
     on("keydown", (e) => {
       if (e.altKey || e.ctrlKey || e.metaKey) return;
       // Held down, an arrow goes on moving. Any other key does its thing once, and must not scroll the page meanwhile.
       const again = e.repeat && !e.key.startsWith("Arrow");
       if (again ? e.key !== pressed : !tell("key", e.key)) return;
+      if (!again) view.handled();
       pressed = e.key;
       e.preventDefault();
     });
@@ -203,8 +271,43 @@ class Shown {
     const { w, h } = this.#points();
     return this.drawn.floor?.(x / w, y / h) ?? null;
   }
+  /** A hand turns it, or brings it closer. */
+  #moved(dx, dy, by = 1) {
+    const { moved } = this.view;
+    this.turn(dx, dy);
+    if (by !== 1) this.nearer(by);
+    this.table.touched = true;
+    if (!moved) this.view.looked();
+    this.view.handled();
+  }
   turn(dx, dy) {
     if (this.table?.turn(dx, dy)) this.dirty = true;
+  }
+  /** Where a finger has hold of the picture, or null. What it sets there is written beside it, because it lies over the thing itself. */
+  grip(e) {
+    if (!e || e.pointerType !== "touch") {
+      this.held?.tag?.remove();
+      this.held = null;
+    } else this.held = { had: this.view.params, tag: null, ...this.held, x: e.clientX, y: e.clientY };
+  }
+  #beside() {
+    const { held, view, canvas } = this;
+    const { params, demo, units } = view;
+    const words = Object.entries(demo.params).filter(([name, p]) => p.kind === "range" && params[name] !== held.had[name])
+      .map(([, p], i, all) => plain(units.text(p, params[all[i][0]], params))).filter(Boolean).join(", ");
+    if (!words) return;
+    held.tag ??= make("div", "qmkit-held", this.box);
+    held.tag.textContent = words;
+    const r = canvas.getBoundingClientRect();
+    const [x, y, wide] = [held.x - r.left, held.y - r.top, held.tag.offsetWidth];
+    const over = y > 84; // a fingertip's height above it, or at its side where there is no room for that
+    const left = over ? x - wide / 2 : x > r.width / 2 ? x - wide - 44 : x + 44;
+    held.tag.style.left = `${Math.min(Math.max(left, 4), Math.max(r.width - wide - 4, 4)).toFixed(0)}px`;
+    held.tag.style.top = `${Math.max(over ? y - 80 : y - 14, 4).toFixed(0)}px`;
+  }
+  /** Brings it `by` times as close. */
+  nearer(by) {
+    if (this.table?.nearer(by)) this.dirty = true;
   }
   #points() {
     const [cw, ch] = [this.canvas.clientWidth, this.canvas.clientHeight];
@@ -249,14 +352,20 @@ class Shown {
       this.waits = !(this.notice.hidden = true);
       canvas.style.visibility = "";
     }
-    if (this.bar) this.head = Math.min(this.bar.offsetHeight + 6, 0.4 * h); // one row of buttons or two, as they fit
+    // One row of buttons or several, as they fit: the page keeps clear of what they really take.
+    const taken = (row) => (row.offsetHeight || 44) + 6;
+    const kept = (high) => Math.min((high * w) / canvas.clientWidth, 0.4 * h);
+    if (this.bar) this.head = kept(taken(this.bar));
+    if (this.row) this.room = kept((this.under = taken(this.row)));
     const state = { ...view.shown, w, h, theme: view.theme, keep: this.keep, still: false, hands: this.hands, room: this.room, head: this.head, ratio: canvas.width / w, coarse: this.coarse };
     if (table) {
       state.home = picture.home(w / h, state);
       state.angle = this.angle = table.angles(state.home); // a hand is told the one that it sees
     }
     const pins = this.drawn.draw(state) ?? [];
+    if (this.held) this.#beside();
     if (!this.drawn.lost) this.draws++;
+    this.placed?.(); // what stands over the buttons, now that their height is known
     if (this.drawn.failed && this.notice.hidden) this.#say("This picture's graphics did not start in this browser.");
     const size = `${this.units ? (canvas.clientWidth / this.units).toFixed(4) : 1} ${view.theme.name}`;
     if (size !== this.#size) {
@@ -317,6 +426,7 @@ export function mount(element, demo, options = {}) {
 }
 
 const NOTES = 24; // that start in one frame at most
+const STILL = 10; // points that a finger may wander before it means anything
 const SOON = 400; // milliseconds that a first frame may take before a word says that it is on its way
 const HINT = 8; // seconds that the words about sound stay, unless a press comes first
 /** Some of a list, evenly picked, if it is longer than `most`. */
@@ -357,6 +467,9 @@ export class View {
   #slow = 0; // judgements in a row in which a new frame took longer than the demo can do with, or Infinity once the reader has said to go on
   #judged = 0; // the last judgement that #slow has counted
   #busiest = 0; // milliseconds since the last frame with something new in it
+  #first; // the settings that the demo opens with
+  #handled = false; // whether a hand has done something on the picture
+  #speed = 1;
   #leapt = false; // whether the frame on its way is of a time that was gone to, and not played up to
   constructor(element, demo, { params = {}, time = null, play, seed = null, speed = 1, theme = DEFAULT, picture = "stage", watch = element, worker: off = true, sound: loud = null, hint = false, quality = "auto", known = {}, system, scale, as, ...look } = {}) {
     this.demo = demo;
@@ -364,7 +477,7 @@ export class View {
     this.params = settle(demo, setting ? { [setting]: loud ? "on" : "off", ...params } : params);
     this.theme_ = themeOf(theme);
     this.#units = new Units(demo, { system, scale, as });
-    this.playing = time === null && (play ?? !matchMedia("(prefers-reduced-motion: reduce)").matches);
+    this.playing = time === null && (play ?? !calm());
     this.shown = null;
     this.t = 0;
     this.end = demo.clock.end ?? Infinity;
@@ -386,10 +499,10 @@ export class View {
     if (look.buttons) {
       const { row, bar } = buttons(this, this.main.box, this.#gone.signal, loud !== false);
       this.main.row = row;
-      if (demo.shelves) this.main.bar = bar;
-      this.main.room = 50;
-      if (demo.modes) this.main.head = 50;
+      if (bar) this.main.bar = bar;
     }
+    if (this.main.picture.numbers && demo.units) ownUnits(this); // with or without buttons, since it says what the numbers mean
+    if (look.hints && look.buttons && look.hands !== false) hintOf(this, this.#gone.signal);
     if (look.caption) {
       const p = make("p", "qmkit-caption", element);
       this.main.box.style.height = "auto";
@@ -541,6 +654,38 @@ export class View {
     (this.#due.acts ??= []).push([name, ...rest]);
     this.#ask();
   }
+  /** Brings everything back to how the demo opens: its settings, its time, and where it is seen from. Only its sound stays as it is. */
+  restore() {
+    const { sound } = this.demo;
+    const { [sound?.setting]: _, ...first } = settle(this.demo, {});
+    this.probe(null);
+    this.set(first);
+    this.look({ yaw: null, pitch: null, above: 0, closer: 1 });
+    this.speed = 1;
+    this.reset();
+    if (!calm()) this.play();
+  }
+  /** How fast it plays, against its usual pace. */
+  get speed() {
+    return this.#speed;
+  }
+  set speed(v) {
+    if (v === this.#speed) return;
+    this.#speed = v;
+    this.#tell("speed");
+  }
+  /** Whether `restore()` would bring back anything that can be told from here. */
+  get moved() {
+    const { table } = this.main;
+    this.#first ??= Object.entries(settle(this.demo, {})).filter(([name]) => name !== this.demo.sound?.setting);
+    return this.worked || this.speed !== 1 || this.#probe !== null || this.#first.some(([name, value]) => value !== this.params[name]) || Boolean(table && (table.touched || table.goal || table.closer > 1));
+  }
+  /** A hand has done something on the picture: it tells "hand" the first time. */
+  handled() {
+    if (this.#handled) return;
+    this.#handled = true;
+    this.#tell("hand");
+  }
   /** While a hand is on the time, playing waits. */
   hold(on) {
     this.#held = on;
@@ -554,18 +699,26 @@ export class View {
   turn(yaw, pitch = 0) {
     this.main.turn(yaw, pitch);
   }
-  /** Looks from given angles, in radians, and with `above` from 0 to 1 on the way to straight above. */
-  look({ yaw, pitch, above }) {
+  /** Looks from given angles, in radians, with `above` from 0 to 1 on the way to straight above, and `closer` times as close. */
+  look({ yaw, pitch, above, closer }) {
     const { table } = this.main;
     if (!table) return;
     if (yaw !== undefined) table.yaw = yaw;
     if (pitch !== undefined) table.pitch = pitch;
+    if (closer !== undefined) table.closer = closer;
+    if (yaw !== undefined || pitch !== undefined) table.touched = (yaw ?? null) !== null || (pitch ?? null) !== null;
     if (above !== undefined) table.above = table.goal = Math.min(Math.max(+above, 0), 1);
     this.main.dirty = true;
+    this.looked();
   }
   /** Glides to the view from straight above, or back. */
   fromAbove(on) {
     if (this.main.table) this.main.table.goal = on ? 1 : 0;
+    this.looked();
+  }
+  /** It may be seen from elsewhere than it starts with, or from there again, and no frame of the run tells of that while it stands still. */
+  looked() {
+    this.#tell("look");
   }
   get theme() {
     return this.theme_;
@@ -710,8 +863,8 @@ export class View {
   }
   /** What shows now as SVG text, at any size and on either theme. */
   still({ theme = this.theme, ...rest } = {}) {
-    const { yaw, pitch, above } = this.main.table ?? {};
-    return drawStill(this.demo, this.shown, { picture: this.#pictured, yaw, pitch, above, ...rest, theme: themeOf(theme) });
+    const { yaw, pitch, above, closer } = this.main.table ?? {};
+    return drawStill(this.demo, this.shown, { picture: this.#pictured, yaw, pitch, above, closer, ...rest, theme: themeOf(theme) });
   }
   /** What shows now as a PNG picture of any size in pixels, in a Blob: see `picture` in film.js. */
   async picture(options) {
@@ -753,11 +906,11 @@ export class View {
   }
   #looks({ theme = this.theme, ...rest } = {}) {
     const { main: { table } } = this;
-    return { picture: this.#pictured, ...within(...this.main.usual), ...(table && { yaw: table.yaw, pitch: table.pitch, above: table.above }), ...rest, theme: themeOf(theme) };
+    return { picture: this.#pictured, ...within(...this.main.usual), ...(table && { yaw: table.yaw, pitch: table.pitch, above: table.above, closer: table.closer }), ...rest, theme: themeOf(theme) };
   }
   /**
    * Calls `f(view)` on each "frame", on each "play" for starts and stops, on "way" while it works towards a time, on "sound", "theme", "units" and "quality" when
-   * those are changed, and on "gone" when it is destroyed. Returns what stops the calls.
+   * those are changed, on "look" when it is no longer seen from where it starts, or is again, on "hand" once a hand has done something on the picture, and on "gone" when it is destroyed. Returns what stops the calls.
    */
   on(type, f) {
     if (!this.#heard.has(type)) this.#heard.set(type, new Set());
@@ -974,9 +1127,12 @@ function buttons(view, box, signal, heard) {
   let top = null;
   const bar = () => {
     if (!top) {
+      const { label } = demo.params[demo.modes];
+      const asks = plain(typeof label === "function" ? label(view.params) : label);
       top = make("div", `qmkit-buttons qmkit-tools${demo.shelves ? " qmkit-shelves" : line}`, box);
       top.setAttribute("role", "group");
-      top.setAttribute("aria-label", demo.params[demo.modes].label);
+      top.setAttribute("aria-label", asks);
+      make("span", "qmkit-ask", top, `${asks}:`).setAttribute("aria-hidden", "true"); // the group has the same words
     }
     return top;
   };
@@ -1010,7 +1166,7 @@ function buttons(view, box, signal, heard) {
   // The setting that says what a press on the picture does, as a row of its own along the top. Where there are many they stand on `shelves`, of which one is open.
   const go = (value) => (view.set({ [demo.modes]: value }), show());
   const last = {};
-  const shelves = Object.entries(demo.shelves ?? {}).map(([words, values], i) => [add(words, () => go(last[words] ?? values[0]), i ? top.children[0] : make("div", "qmkit-shelf", bar())), words, values]);
+  const shelves = Object.entries(demo.shelves ?? {}).map(([words, values], i) => [add(words, () => go(last[words] ?? values[0]), i ? top.children[1] : make("div", "qmkit-shelf", bar())), words, values]);
   const place = shelves.length ? make("div", "qmkit-shelf qmkit-inner", top) : null;
   const modes = demo.modes ? demo.params[demo.modes].options.map(([value, words]) => [add(words, () => go(value), place ?? bar()), value]) : [];
   const show = () => {
@@ -1107,6 +1263,41 @@ function tellOfLevel(view, signal) {
     off();
     tell(view.main, "Drawn more simply, to keep up on this computer. The physics is the same.", signal);
   });
+}
+/** Says on a picture that has numbers in the lab's own units which those are, while everything beside it is in others. */
+function ownUnits(view) {
+  const { main } = view;
+  const tag = make("div", "qmkit-units", main.box, `Picture in ${{ natural: "natural units" }[view.demo.units.own.id] ?? plain(view.demo.units.own.words)}`);
+  const show = () => {
+    tag.hidden = view.units.own;
+    tag.style.top = `${(main.bar ? main.bar.offsetHeight + 12 : 0) + 10}px`; // under the choices along the top
+  };
+  view.on("units", show);
+  view.on("frame", show);
+  show();
+}
+/** What a hand can do on a picture, written on it until a hand has done something: the picture's own `hint`, or what the kit does by itself. */
+function hintOf(view, signal) {
+  const { main: { box, picture, turns } } = view;
+  const finger = matchMedia("(pointer: coarse)").matches;
+  const usual = turns ? (finger ? `Drag sideways to turn it. Two fingers tip it${picture.closer ? " and bring it closer" : ""}.` : "Drag to turn it.") : picture.touch ? "Drag along the picture to pick a time." : null;
+  const words = () => (typeof picture.hint === "function" ? picture.hint(view.params) : picture.hint === undefined ? usual : picture.hint);
+  const way = make("p", "qmkit-way", box);
+  way.style.margin = "0";
+  const show = () => {
+    const now = words();
+    way.hidden = !now || !view.main.draws; // with the first picture comes how high the buttons are
+    if (now && way.textContent !== now) way.textContent = now;
+    way.style.bottom = `${view.main.under + 16}px`; // over the buttons
+  };
+  view.main.placed = show;
+  const offs = [view.on("frame", show), view.on("hand", () => {
+    offs.forEach((off) => off());
+    view.main.placed = null;
+    way.style.opacity = "0";
+    const gone = setTimeout(() => way.remove(), 400);
+    signal.addEventListener("abort", () => clearTimeout(gone));
+  })];
 }
 /** Says for a moment that this demo is best with the sound on. */
 const tellOfSound = (main, signal) => tell(main, "Best with sound on. It starts with your first press.", signal);

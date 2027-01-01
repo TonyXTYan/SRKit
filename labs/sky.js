@@ -77,8 +77,8 @@ export const skyLayout = ({ w, h, room = 0, head = 0, params }) => {
   const paired = links && w >= 680 && bottom - head >= 220;
   const legendY = head + (!small ? 54 : 12);
   const legend = links && w >= 240 && bottom >= legendY + 50;
-  const mapKey = small && w >= 260 && bottom - head >= 135;
-  const top = head + (legend ? legendY - head + (mapKey ? 30 : 14) : small ? (mapKey ? 24 : 6) : 32);
+  const mapKey = small && w >= 200 && bottom - head >= 135;
+  const top = head + (legend ? legendY - head + (mapKey ? 30 : 14) : small ? (mapKey ? 24 : 6) : 44);
   const clocks = bottom - head >= 155 && w >= 260;
   const mapBottom = bottom - (clocks ? 27 : 6);
   const height = Math.max(0, mapBottom - top);
@@ -123,8 +123,10 @@ export default define({
   },
 
   pictures: { stage: canvas(draw, {
-    hint: "Drag from rest towards maximum speed. In comparison view, follow the highlighted star.",
-    label: "The whole sky as one round map. The middle is straight ahead and the rim straight behind. As the ship speeds up the stars draw together towards the middle, bluer and brighter there, redder and fainter elsewhere. In comparison view the same stars are marked at rest and aboard, side by side where room permits. The highlighted linked star can be selected in the settings. Drag the rail or press left and right to change rapidity and compare elapsed times.",
+    // The shared floating hint sits over the rail on a narrow picture. Put the words
+    // on the picture itself, above the map, and keep the rail visible from the start.
+    hint: null,
+    label: "The whole sky as one round map. The middle is straight ahead and the rim straight behind. As the ship speeds up the stars draw together towards the middle, bluer and brighter there, redder and fainter elsewhere. In comparison view the same stars are marked at rest and aboard, side by side where room permits. The highlighted linked star can be selected in the settings. Drag the rail or press left and right to change rapidity and compare elapsed times; Home and End go to the start and the maximum speed.",
     cursor: "default",
     hand: {
       ...railHand((state) => place(state).rail, (share, state, view) => { view.pause(); view.seek(share * view.end); }),
@@ -139,6 +141,7 @@ export default define({
   }) },
   words: [
     STORY,
+    "Drag the rail from rest towards maximum speed, or use the Left and Right arrows while the picture has focus. Home and End go to the two ends.",
     "Walk through rain that falls straight down and it comes at you from the front. Light does the same, by a rule that keeps its speed. What was beside you is seen ahead, and at last nearly all the sky is.",
     "While you speed up the stars ahead shrink towards one point, as if you were backing away from them. It is what going forward looks like.",
     "Compare directions starts with the same stars at rest and aboard: an outlined point marks its direction at rest, and a filled point marks where its light comes from aboard the ship.",
@@ -263,7 +266,7 @@ function draw(c, state) {
   if (!small) {
     const top = state.head ?? 0;
     label(c, theme, "middle: ahead", 12, top + 20, { size: 12, colour: theme.soft });
-    label(c, theme, "rim: behind", 12, top + 38, { size: 12, colour: theme.soft });
+    label(c, theme, at.y >= 0 ? "rim: behind · drag the rail" : "rim: behind", 12, top + 38, { size: 12, colour: theme.soft });
     if (paired) {
       label(c, theme, "At rest", restX, top + 20, { size: 13, align: "center" });
       label(c, theme, "Aboard", shipX, top + 20, { size: 13, align: "center" });
@@ -279,7 +282,7 @@ function draw(c, state) {
     if (w >= 680) label(c, theme, `Star ${params.star} · D ${followed(frame, params).D.toFixed(3)}×`, x0 + 106, y + 4, { size: 11, colour: theme.strong });
     else if (w >= 390) label(c, theme, `Star ${params.star}`, x0 + 106, y + 4, { size: 11, colour: theme.strong });
   }
-  if (mapKey) label(c, theme, "Centre: ahead · rim: behind", x0, legend ? legendY + 18 : (state.head ?? 0) + 15, { size: 11, align: "center", colour: theme.soft });
+  if (mapKey) label(c, theme, at.y >= 0 ? (w >= 260 ? "Drag the rail · centre ahead · rim behind" : "Drag the rail · centre ahead") : "Centre: ahead", x0, legend ? legendY + 18 : (state.head ?? 0) + 15, { size: 11, align: "center", colour: theme.soft });
   if (clocks) {
     const y = at.y - (small ? 27 : 30), font = { size: small ? 11 : 13 };
     const gap = Math.min(w / 3, 150);

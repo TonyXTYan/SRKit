@@ -14,6 +14,8 @@ import { Cloud, Fog } from "./volume.js";
  *   label      what the picture shows, for someone who cannot see it
  *   home       (aspect, state) => { yaw, pitch }, in radians: it can be turned, and this is how it starts
  *   low, high  how far it tips
+ *   closer     true if it can also be brought closer, as a `surface` and a `cloud` can: `angle.closer` then says how many times
+ *   hint       what a hand can do on it, in a few words or as a function of the settings, for a page to write on it until it has been done once. Null for a picture that says so itself
  *   above      true if it also has a view from straight above; `home` then gives the turn there too, as `above`
  *   touch      (x, y, state) => a time to go to, or null, for a press or a drag at that place
  *   hand       what a hand can do on it: functions `down`, `move`, `up`, `cancel`, `over` (no button pressed) and `leave`, each
@@ -23,6 +25,7 @@ import { Cloud, Fog } from "./volume.js";
  *              turn the view as usual. A finger's up and down strokes scroll the
  *              page, but not one that `down` took hold with, unless `down` returns "loose": a press that may still become a scroll, for which gentle.js has a hand. `move` takes hold with such a finger by returning "held".
  *              With `scroll: true` they scroll it whatever `down` took hold of. What a hand is in the middle of belongs in `state.keep`, where `draw` finds it. `state.hands` is true there and for the hand if hands are allowed at all
+ *   numbers    true where numbers in the lab's own units are written into it, which stay as they are when somebody picks others
  *   forget     (keep) => …, for a `canvas` picture that holds something in `state.keep` to give back
  *   dense      the most pixels it is drawn with for each point, 2 by default, on the level medium of quality.js. High has half as many again, and the levels below have fewer
  *   words      true where words are drawn into the picture itself, as in every `canvas`: it is then never coarser than a pixel to a point
@@ -123,7 +126,7 @@ function graphics(element, { gpu, plain, again }) {
  * `cut`, `lines`, `signed` and `part` are as in surface.js.
  */
 export const surface = (scene, { cut, lines, signed, part, ...more }) => ({
-  high: 1.45, low: 0.12, ...more,
+  high: 1.45, low: 0.12, closer: true, ...more,
   live(element, again) {
     const g = graphics(element, {
       gpu: (gl) => new Surface(gl, { cut, lines, signed, part }),
@@ -189,8 +192,13 @@ export const surface = (scene, { cut, lines, signed, part, ...more }) => ({
     letter(c, pinned(s.pins, view.matrix, state), state);
   },
 });
-function eye(s, { angle: { yaw, pitch, flat }, w, h }) {
-  return { view: fit(s.corners(1 - flat), { yaw, pitch, aspect: w / h }), relief: s.relief * (1 - flat) };
+function eye(s, { angle: { yaw, pitch, flat, closer }, w, h }) {
+  return { view: closely(fit(s.corners(1 - flat), { yaw, pitch, aspect: w / h }), closer), relief: s.relief * (1 - flat) };
+}
+/** The same camera with its picture `by` times as large, about the middle. */
+function closely(view, by = 1) {
+  if (by !== 1) for (const i of [0, 1, 4, 5, 8, 9, 12, 13]) view.matrix[i] *= by;
+  return view;
 }
 /** Where the line of sight through (u, v), each from −1 to 1, meets the floor. Null where it does not. */
 export function onFloor(m, u, v) {
@@ -226,7 +234,7 @@ export function letter(c, pins, { w, h, theme }) {
  * plane of it where there is no WebGL 2. `cut` hides what is thinner than that, and `gain` is how fast the rest becomes solid.
  */
 export const cloud = (scene, slice, more) => ({
-  high: 1.45, low: -1.45, dense: 1.25, ...more, // every pixel is a walk through the atom, so it is drawn a little coarser
+  high: 1.45, low: -1.45, dense: 1.25, closer: true, ...more, // every pixel is a walk through the atom, so it is drawn a little coarser
   live(element, again) {
     const g = graphics(element, { gpu: (gl) => (more.block ? new Fog(gl) : new Cloud(gl)), plain: (c) => c, again });
     let [on, atom] = [];
@@ -253,8 +261,8 @@ export const cloud = (scene, slice, more) => ({
           atom = s.atom.radial;
           g.made.setAtom(s.atom);
         }
-        const { yaw, pitch } = state.angle;
-        g.made.draw({ width, height, yaw, pitch, beat: s.beat, gain: s.gain, cut: s.cut, look, coarse: state.coarse });
+        const { yaw, pitch, closer } = state.angle;
+        g.made.draw({ width, height, yaw, pitch, closer, beat: s.beat, gain: s.gain, cut: s.cut, look, coarse: state.coarse });
         return pinned(s.pins, across(state));
       },
       destroy: g.destroy,
@@ -262,15 +270,15 @@ export const cloud = (scene, slice, more) => ({
   },
   still(c, state) {
     const s = scene(state);
-    const { yaw, pitch } = state.angle;
+    const { yaw, pitch, closer } = state.angle;
     const [width, height] = [state.w, state.h].map((v) => Math.round(v * density(1.6, state)));
-    pixels(c, { width, height, at: [0, 0, state.w, state.h], fill: (out) => softCloud(out, { width, height, ...s, yaw, pitch, look: state.theme.look }) });
+    pixels(c, { width, height, at: [0, 0, state.w, state.h], fill: (out) => softCloud(out, { width, height, ...s, yaw, pitch, closer, look: state.theme.look }) });
     letter(c, pinned(s.pins, across(state)), state);
   },
 });
-function across({ angle: { yaw, pitch }, w, h }) {
+function across({ angle: { yaw, pitch, closer }, w, h }) {
   const { distance, lens } = Cloud.frame(w / h);
-  return camera({ target: [0, 0, 0], yaw, pitch, distance, aspect: lens[0] / lens[1], fov: 2 * Math.atan(lens[1]) }).matrix;
+  return closely(camera({ target: [0, 0, 0], yaw, pitch, distance, aspect: lens[0] / lens[1], fov: 2 * Math.atan(lens[1]) }), closer).matrix;
 }
 
 /** Where a picture is seen from: its own first view, turned by hand or by the page, or straight from above. */
@@ -279,6 +287,8 @@ export class Turntable {
   pitch = null;
   above = 0; // on the way from 0, the turned view, to 1
   goal = 0;
+  #closer = 1;
+  touched = false; // whether it is turned another way than it starts, by a hand or by what somebody asked for
   constructor({ low = 0.12, high = 1.45 }) {
     Object.assign(this, { low, high });
   }
@@ -287,6 +297,19 @@ export class Turntable {
     this.yaw += dx;
     this.pitch = Math.min(Math.max(this.pitch + dy, this.low), this.high);
     return true;
+  }
+  /** How many times as large as it is at first, from 1 to 6 whatever it is given: an address can have anything in it. */
+  get closer() {
+    return this.#closer;
+  }
+  set closer(by) {
+    this.#closer = by > 1.001 ? Math.min(by, 6) : 1;
+  }
+  /** Brings it `by` times as close. True if that changed anything. */
+  nearer(by) {
+    const was = this.closer;
+    this.closer = was * by;
+    return this.closer !== was;
   }
   /** Moves on towards the view it is going to. True while it is on the way. */
   advance(seconds) {
@@ -300,20 +323,20 @@ export class Turntable {
     this.yaw ??= home.yaw;
     this.pitch ??= home.pitch;
     const s = this.above * this.above * (3 - 2 * this.above);
-    return { yaw: this.yaw * (1 - s) + (home.above ?? 0) * s, pitch: this.pitch * (1 - s) + (Math.PI / 2 - 2e-4) * s, flat: s };
+    return { yaw: this.yaw * (1 - s) + (home.above ?? 0) * s, pitch: this.pitch * (1 - s) + (Math.PI / 2 - 2e-4) * s, flat: s, closer: this.closer };
   }
 }
 
 /**
  * One of a demo's pictures as SVG text, drawn from a frame with no page and no graphics card. `width` and `height` are in points.
- * `yaw`, `pitch` and `above` turn it as they do a live one.
+ * `yaw`, `pitch`, `above` and `closer` turn it as they do a live one.
  */
-export function draw(demo, { frame, params, t }, { picture = "stage", width = 640, height = 360, theme, yaw = null, pitch = null, above = 0 }) {
+export function draw(demo, { frame, params, t }, { picture = "stage", width = 640, height = 360, theme, yaw = null, pitch = null, above = 0, closer = 1 }) {
   const p = demo.pictures[picture];
   const c = new Recorder(`${demo.name}-`);
   const state = { frame, params, t, w: width, h: height, theme, keep: {}, still: true, room: 0, ratio: 1 };
   if (p.home) {
-    const table = Object.assign(new Turntable(p), { yaw, pitch, above });
+    const table = Object.assign(new Turntable(p), { yaw, pitch, above, closer });
     state.home = p.home(width / height, state);
     state.angle = table.angles(state.home);
   }

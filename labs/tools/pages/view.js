@@ -1,4 +1,4 @@
-// The menu behind the circle, on every page: colours as the device has them, light or dark, more contrast or the usual, and the style, Modern or Academic. dressed() in parts.mjs has the script that dresses the page,
+// The menu behind the circle, on every page: colours as the device has them, light or dark, more contrast or the usual, less motion or the usual, and the style, Modern or Academic. dressed() in parts.mjs has the script that dresses the page,
 // and hears of a choice here by the event "change". A workbench with settings of its own for these gives `window.viewChoices`, with get(name) and set(name, value).
 // A lab whose graphics can be set gives `window.labGraphics`, and the menu then has a row for that too: `levels`, of which "auto" is one, get() for the one that was chosen, now() for
 // the one that it is drawn on, set(level), and on(f), which calls f when any of this changes. The lab keeps the choice. why(), if it has that, says in a sentence why no level would help
@@ -6,12 +6,12 @@
 // A lab whose colours are phases sets `window.labWheel` to true, and the menu has a row for the wheel that the colour-blind can read. The lab draws itself again when it hears of a choice, by the event
 // "physics-kits-wheel". In the same way one whose light is brighter than white, on a screen that can show it, sets `window.labHdr` for as long as that is so, for a row that switches that off and on, and hears "physics-kits-hdr".
 {
-  const ROWS = [["colours", "Colours", [["system", "System"], ["light", "Light"], ["dark", "Dark"]]], ["contrast", "Contrast", [["system", "System"], ["usual", "Usual"], ["more", "More"]]], ["look", "Style", [["modern", "Modern"], ["academic", "Academic"]]]];
+  const ROWS = [["colours", "Colours", [["system", "System"], ["light", "Light"], ["dark", "Dark"]]], ["contrast", "Contrast", [["system", "System"], ["usual", "Usual"], ["more", "More"]]], ["motion", "Motion", [["system", "System"], ["usual", "Usual"], ["less", "Less"]]], ["look", "Style", [["modern", "Modern"], ["academic", "Academic"]]]];
   const root = document.documentElement;
-  const says = () => (window.labGraphics ? "View: colours, contrast, style and graphics" : "View: colours, contrast and style");
+  const says = () => (window.labGraphics ? "View: colours, contrast, motion, style and graphics" : "View: colours, contrast, motion and style");
   let menu = null, button = null;
   const GRAPHICS = { auto: "Automatic", lowest: "Lowest", low: "Low", medium: "Medium", high: "High" };
-  const now = (name) => name === "graphics" ? window.labGraphics.get() : window.viewChoices?.get(name) ?? root.dataset[{ look: "look", contrast: "contrasts", wheel: "wheel", hdr: "hdr" }[name] ?? "colours"];
+  const now = (name) => name === "graphics" ? window.labGraphics.get() : window.viewChoices?.get(name) ?? root.dataset[{ look: "look", contrast: "contrasts", motion: "motions", wheel: "wheel", hdr: "hdr" }[name] ?? "colours"];
   // Under the circle, or over it where there is no room below. The menu is a child of the page itself, since a bar may cut off what stands out of it.
   const place = () => {
     const at = button.getBoundingClientRect(), high = menu.offsetHeight + 6;
@@ -64,7 +64,7 @@
     menu = Object.assign(document.createElement("div"), { className: "view", hidden: true });
     menu.setAttribute("role", "group");
     menu.setAttribute("aria-label", "View");
-    menu.innerHTML = ROWS.filter(([name]) => name !== "contrast" || root.dataset.contrasts).map(row).join(""); // a workbench that dresses itself has no contrast to choose
+    menu.innerHTML = ROWS.filter(([name]) => !["contrast", "motion"].includes(name) || root.dataset[`${name}s`]).map(row).join(""); // a workbench that dresses itself has no contrast and no motion to choose
     menu.addEventListener("change", ({ target: { name, value } }) => {
       if (name === "graphics") window.labGraphics.set(value);
       else if (name !== "wheel" && name !== "hdr") window.viewChoices?.set(name, value);

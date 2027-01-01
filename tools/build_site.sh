@@ -31,7 +31,7 @@ check_links() { # page, the directory its relative links start from
   done
 }
 check_links _site/index.html _site
-for p in _site/lab/*/index.html _site/embed/*/index.html; do check_links "$p" "$(dirname "$p")"; done
+for p in _site/lab/*/index.html _site/lab/*/explained/index.html _site/embed/*/index.html; do check_links "$p" "$(dirname "$p")"; done
 for p in _site/docs/*.html _site/docs/examples/*.html; do check_links "$p" "$(dirname "$p")"; done
 # sitemap.xml for search engines: the landing page and the documentation, without rustdoc's source listings and
 # helper pages. The robots.txt at the domain root (the TonyXTYan.github.io repo) points crawlers to it.

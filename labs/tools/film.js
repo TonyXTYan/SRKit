@@ -9,10 +9,10 @@
     const SLOW = 12; // frames a second: below this the recording is the better picture
     const button = box.querySelector(".over button");
     const there = box.querySelector(".over a[data-at]"); // the page with the controls, which goes on from the same moment
-    const less = matchMedia("(prefers-reduced-motion: reduce)");
+    const less = () => document.documentElement.dataset.motion === "less"; // as the device says, or as the visitor chose in the menu
     film.controls = false; // they are for a page without scripts
-    let wanted = !less.matches, seen = false, over = false;
-    let frame = null, scene = null, recorded = less.matches, watch = 0, waiting = 0, reached = () => {};
+    let wanted = !less(), seen = false, over = false;
+    let frame = null, scene = null, recorded = less(), watch = 0, waiting = 0, reached = () => {};
     const at = () => (scene ? scene.time : film.currentTime);
     const show = () => { button.textContent = wanted ? "Pause" : over ? "Play again" : "Play"; };
     const rest = () => { wanted = false; over = true; follow(); };
@@ -99,7 +99,7 @@
       to.searchParams.set("t", at().toFixed(2));
       there.href = to.href;
     });
-    less.addEventListener("change", () => { if (less.matches) { wanted = false; follow(); } });
+    addEventListener("physics-kits-motion", () => { if (less()) { wanted = false; follow(); } });
     document.addEventListener("visibilitychange", follow);
     new IntersectionObserver(([it]) => { seen = it.isIntersecting; follow(); }, { threshold: 0.25 }).observe(film);
     show();

@@ -66,6 +66,7 @@ export default define({
   readings: ({ t, gamma, late, gap, round, home, there, back }) => ({ t, gamma, late, late_aboard: late / gamma, gap, round, back_with: there, back_against: back, returned: home.filter(Boolean).length }),
 
   pictures: { stage: canvas(draw, {
+    numbers: true,
     label: "A ring seen from above, turning. Two pulses of light leave a lamp on its rim and go round, one with the ring and one against it. The one against the ring meets the lamp first.",
   }) },
   sound: {
@@ -96,6 +97,7 @@ export default define({
       ["Time since the start", `${t.toFixed(2)} s`],
     ],
   }),
+  leavesOut: "Gravity, the strain in the ring, and how it was brought to turn. The light follows the rim as if mirrors led it, and none is lost.",
   notes: [
     ["What is computed", "SRKit gives the rim's γ and by how much clocks set round the rim fail to close. Light led along the rim meets a lamp at speed $v$ after $2\\pi r/(c - v)$ or $2\\pi r/(c + v)$, by the clock in the middle, and the tests check that against SRKit and its oracle."],
     ["Getting it to turn", "The ring is taken as turning already, with a radius of one light-second. To spin up a solid disc without straining it is not possible: its rim would have to stretch, as the rulers show. Ehrenfest asked about that in 1909."],

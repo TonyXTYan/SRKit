@@ -81,6 +81,7 @@ export default define({
   readings: ({ t, time, made, there, gone, gamma, tau, share, without }) => ({ t, made, there, gone, gamma, fall_ground: time, fall_own: tau, share, without }),
 
   pictures: { stage: canvas(draw, {
+    numbers: true,
     label: "Air from the ground up to where muons are made. Muons fall as short bright strokes, and each ends in a small flash at a height of its own, or gets to the ground and is counted there.",
   }) },
   words: [
