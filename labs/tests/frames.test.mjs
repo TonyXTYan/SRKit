@@ -14,9 +14,9 @@ import { randomFrom } from "../kit/run.js";
 import { themeOf } from "../kit/style.js";
 import { Units } from "../kit/units.js";
 import { component } from "../texcast.js";
-import { CHARTS, along, byRadar, nows, parts, pieces, pings, place, screens, state, states, until } from "../parts/frames.js";
+import { CHARTS, along, byRadar, nows, parts, pieces, pings, place, rideOf, screens, selecting, state, states, until } from "../parts/frames.js";
 import SR from "../srkit.js";
-import twins, { moment, radarOf, trip } from "../twins.js";
+import twins, { layout, moment, onShip, radarOf, trip } from "../twins.js";
 
 const near = (a, b, by = 1e-9, what = "") => assert.ok(Math.abs(a - b) <= by * Math.max(1, Math.abs(b)), `${what} ${a}, not ${b}`);
 const all = (a, b, by, what) => a.forEach((v, i) => near(v, b[i], by, what));
@@ -323,23 +323,76 @@ test("twins: the key F goes over to the ship's frame and back, and the star is f
   assert.ok(star());
   canvas.fire("keydown", { key: "f" });
   await pass(1);
-  assert.equal(view.params.ride, 1);
+  assert.equal(view.params.frame, "ship");
   assert.ok(!star());
   canvas.fire("keydown", { key: "F" });
-  assert.equal(view.params.ride, 0);
+  assert.equal(view.params.frame, "home");
   view.destroy();
+});
+
+test("the ship goes where it is dragged along its line, in every frame, and plays on if it did before", async () => {
+  for (const frame of ["home", "ship"]) for (const chart of ["radar", "nows"]) {
+    const it = run("twins", { frame, chart }, { seed: 1 });
+    it.seek(1.5);
+    const shown = { frame: it.frame, params: it.params, t: it.t, w: 800, h: 500, room: 0, head: 0, keep: {}, hands: true };
+    const { at } = layout(shown);
+    const point = (tau) => { const s = state(it.frame.pieces, tau); const [x, y] = at([s.t, s.x]); return { x, y }; };
+    const pull = onShip(point(1.5), shown);
+    for (const tau of [0, 0.4, 2, 3.4, 5, 6.9]) near(pull(point(tau)), tau, 2e-3, `${frame}, ${chart}`);
+    near(onShip(point(5), shown)(point(5)), 5, 2e-3, "a press on its way takes it there");
+    assert.equal(onShip({ x: 790, y: 20 }, shown), null);
+  }
+  for (const chart of ["rest", "seen"]) {
+    const it = run("twins", { frame: "ship", chart }, { seed: 1 });
+    it.seek(3);
+    const shown = { frame: it.frame, params: it.params, t: it.t, w: 800, h: 500, room: 0, head: 0, keep: {}, hands: true };
+    const s = state(it.frame.pieces, 3);
+    const [x, y] = layout(shown).at([s.t, s.x]);
+    const pull = onShip({ x, y }, shown);
+    near(pull({ x, y }), 3);
+    assert.ok(pull({ x, y: y - 50 }) > 3.5 && pull({ x, y: y + 2000 }) === 0 && pull({ x, y: y - 2000 }) === it.frame.total.ship);
+  }
+  // And by the kit's own hand, on a lab that plays.
+  const { view, canvas } = await open({}, { play: true });
+  await pass(4);
+  const { width: w, height: h } = canvas.getBoundingClientRect();
+  const { at } = layout({ ...view.shown, params: view.params, w, h, room: view.main.room, head: 0, keep: {} });
+  const spot = (tau) => { const s = state(view.shown.frame.pieces, tau); const [clientX, clientY] = at([s.t, s.x]); return { pointerId: 1, pointerType: "mouse", button: 0, clientX, clientY }; };
+  assert.ok(view.playing);
+  canvas.fire("pointerdown", spot(view.shown.frame.tau));
+  canvas.fire("pointermove", spot(3));
+  await pass(6);
+  near(view.t, 3, 0.02, "it stays with the hand");
+  canvas.fire("pointerup", spot(3));
+  await pass(10);
+  assert.ok(view.playing && view.t > 3.01, `and plays on from there: ${view.t}`);
+  view.pause();
+  canvas.fire("pointerdown", spot(view.t));
+  canvas.fire("pointermove", spot(1));
+  canvas.fire("pointerup", spot(1));
+  await pass(10);
+  assert.ok(!view.playing, "and stands still if it did before");
+  near(view.t, 1, 0.02);
+  view.destroy();
+});
+
+test("the selector: a press on a name picks that frame, and one beside them picks none", () => {
+  const hand = selecting(() => ({ x: 400, y: 480, wide: 130, size: 12 }));
+  const picked = (x, y) => { let set = null; hand.down({ x, y }, { keep: {}, params: {} }, { set: (it) => { set = it.frame; } }); return set; };
+  assert.deepEqual([[300, 480], [500, 485], [260, 480], [540, 480], [400, 440]].map((at) => picked(...at)), ["home", "ship", null, null, null]);
+  assert.deepEqual([{}, { frame: "home" }, { frame: "ship" }, { frame: "ship", ride: 0.4 }].map(rideOf), [0, 0, 1, 0.4]);
 });
 
 test("twins: every frame draws at every moment, in any size, with no number missing", () => {
   const theme = themeOf("light");
   for (const way of ["always", "burn", "sharp"]) for (const [chart] of CHARTS) for (const ride of [0, 0.5, 1]) for (const show of ["both", "none"]) {
-    const it = run("twins", { way, chart, ride, show, flashes: show === "both" ? "both" : "ship" }, { seed: 1 });
+    const it = run("twins", { way, chart, show, flashes: show === "both" ? "both" : "ship" }, { seed: 1 });
     for (const share of [0, 0.3, 0.5, 0.8, 1]) for (const [w, h] of [[320, 200], [900, 560]]) {
       it.seek(share * it.end);
       const bad = [];
       const note = (name) => (...rest) => void (rest.some((v) => typeof v === "number" && !Number.isFinite(v)) && bad.push([name, ...rest]));
       const c = new Proxy({}, { get: (_, k) => (k === "measureText" ? (text) => ({ width: 6 * text.length }) : note(k)), set: () => true });
-      twins.pictures.stage.still(c, { frame: it.frame, params: it.params, t: it.t, w, h, theme, keep: {}, hands: false, room: 0, head: 0, ratio: 1 });
+      twins.pictures.stage.still(c, { frame: it.frame, params: { ...it.params, ride }, t: it.t, w, h, theme, keep: {}, hands: false, room: 0, head: 0, ratio: 1 });
       assert.deepEqual(bad, [], `${way}, ${chart}, ${ride}, ${share}`);
     }
   }
@@ -354,7 +407,7 @@ test("twins: a link from before the lab opened on the engine shows the trip that
   assert.deepEqual(asked("?way=burn&distance=6"), ["burn", 2, 6, 0.8, "nows"]);
   assert.deepEqual(asked("?way=burn&pull=1"), ["burn", 1, 4, 0.8, "nows"]);
   assert.deepEqual(asked("?way=sharp&chart=radar"), ["sharp", 1, 4, 0.8, "radar"]);
-  for (const fresh of ["", "?theme=light", "?way=always", "?way=always&ride=1&time=4"]) assert.deepEqual(asked(fresh), ["always", 1, 4, 0.8, "radar"], fresh);
+  for (const fresh of ["", "?theme=light", "?way=always", "?way=always&frame=ship&time=4"]) assert.deepEqual(asked(fresh), ["always", 1, 4, 0.8, "radar"], fresh);
   // The same on a slide, drawn and alive: the docs' old example, and a pull that an old slide left out.
   const slide = component(twins);
   const box = { width: 88, height: 56 };
@@ -368,7 +421,7 @@ test("twins: a link from before the lab opened on the engine shows the trip that
     assert.deepEqual([it.view.params.way, it.view.params.pull], [now.way, now.pull ?? 1]);
     it.destroy();
   }
-  assert.deepEqual([{}, { time: 3 }, { ride: 1 }, { way: "always" }].map(way), ["sharp", "sharp", "sharp", "always"], "one trip at every step of a slide");
+  assert.deepEqual([{}, { time: 3 }, { frame: "ship" }, { way: "always" }].map(way), ["sharp", "sharp", "sharp", "always"], "one trip at every step of a slide");
   const { view } = await open();
   for (const params of [{}, { distance: 6 }, { way: "burn", pull: 1 }, { way: "burn", pull: 2 }, { way: "sharp" }]) {
     const all = settled(twins, params);
@@ -393,7 +446,7 @@ test("twins: a change of frame glides, and is there at once for somebody who wan
     await withMotion(motion, async () => {
       const { view } = await open({}, { play: false });
       const before = view.main.draws;
-      view.set({ ride: 1 });
+      view.set({ frame: "ship" });
       await pass(12);
       const drawn = view.main.draws - before;
       assert.ok(glides ? drawn > 5 : drawn <= 2, `${motion}: ${drawn} drawings`);

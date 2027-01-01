@@ -72,7 +72,7 @@ With an engine the leap is spread over the burn. At rapidity φ the line of now 
 
 ### From frame to frame
 
-The handle under the diagram goes from home's frame, `ride` = 0, to the ship's, `ride` = 1. Home keeps one velocity, so its frame is one thing. The ship doesn't, and `chart` is which of four things its frame is made of.
+The setting `frame` is `home` or `ship`, and the diagram goes over from the one to the other in about a second, unless you ask for less motion. Below, $s$ is how far it has come, from 0 to 1. Home keeps one velocity, so its frame is one thing. The ship doesn't, and `chart` is which of four things its frame is made of.
 Let the ship be at the event $(t_s,x_s)$ with rapidity φ when its clock shows τ. With $u=t-x$ and $w=t+x$, its worldline has
 
 ```math
@@ -83,7 +83,7 @@ Let the ship be at the event $(t_s,x_s)$ with rapidity φ when its clock shows �
 Both only grow. So for every event there is one time τ₁ at which the ship would have to send a ping to it, and one time τ₂ at which the echo is back. This needs the ship to be somewhere at every time: it is taken to be at rest at home before the trip and after it.
 
 **Its rest frame now** (`rest`) is the boost by φ about the ship's event. It is one to one, and light goes at 45° in it. It is a frame for one moment: at the turn φ changes sign, and all of the diagram changes with it. On the way from home's frame the boost is by a part of φ,
-the same part as the handle has gone, so each picture in between is the frame of somebody who goes at $\tanh(\mathrm{ride}\cdot\varphi)$.
+$s$ of it, so each picture in between is the frame of somebody who goes at $\tanh(s\varphi)$.
 
 **Its nows, one on another** (`nows`) takes the level line of each of those frames at the moment it belongs to. The event at distance X by the now of τ is
 
@@ -108,14 +108,14 @@ which is how much smaller it looks. No event is lost or doubled, but the picture
 
 For `nows`, `radar` and `seen` the pictures on the way are only drawings: each point goes straight from its one place to its other. They are nobody's frame. By radar light keeps to 45° on the way, because a mixture of two functions of u is one of u. The line of the ship's now, and the clock for it, are those of the radar when `chart` is `radar`, in home's frame as well. The lab starts with that one, because nothing leaps in it.
 
-The star can be dragged in home's frame only. In the ship's it is where the ship is at the turn, wherever that is. The key F goes from one frame to the other.
+The ship can be dragged along its line in either frame, which sets the time aboard. In `rest` and `seen` the line itself changes with the time, so there the hand counts by its height alone. The star can be dragged in home's frame only. In the ship's it is where the ship is at the turn, wherever that is. The key F goes from one frame to the other.
 
 `labs/parts/frames.js` has the four maps and the way between them for any lab with somebody who travels along a line. Its `along` puts points on a drawn curve until it is within a fifth of a point of the true one.
 
 SRKit: `plan.line` for each leg, `Worldline.atTau`, `recv` and `send` for the light, `optics.boost` for the line of now, `optics.aberrate` for D, `Worldline.radar` for the radar's now.
 Oracle: SR-76 and SR-77 (Proxima at 1 g), SR-153 to SR-155 (both clocks of a trip with the engine, and the years that now sweeps over). The maps are closed forms of the lab's own. The tests hold them to SRKit's boost, radar and light, at thousands of events.
 
-Settings: `way` (`always`, the engine on all the way, `burn`, with coasting between, `sharp`), `distance` in light-years, `speed`, `pull` in g, `ride` from 0, home's frame, to 1, the ship's, `chart` (`nows`, `rest`, `radar`, `seen`), `show` (`both`, `now`, `seen`, `none`), `flashes` (`home`, `ship`, `both`, `none`). An address with something after the `?` but no `way`, and a slide without one, are taken to be from before the lab opened on the engine, and keep their turn at once and, without a `chart`, the line of the ship's now. With `way=burn` and no `pull` they keep their 2 g.
+Settings: `way` (`always`, the engine on all the way, `burn`, with coasting between, `sharp`), `distance` in light-years, `speed`, `pull` in g, `frame` (`home`, `ship`), `chart` (`nows`, `rest`, `radar`, `seen`), `show` (`both`, `now`, `seen`, `none`), `flashes` (`home`, `ship`, `both`, `none`). An address with something after the `?` but no `way`, and a slide without one, are taken to be from before the lab opened on the engine, and keep their turn at once and, without a `chart`, the line of the ship's now. With `way=burn` and no `pull` they keep their 2 g.
 
 <a id="flyby"></a>
 
