@@ -11,9 +11,10 @@ import { themeOf } from "../kit/style.js";
 import { $, parse, run as pass, settle } from "./page.mjs";
 import { into } from "../parts/slice.js";
 import SR from "../srkit.js";
-import billiards, { course, hit, nearness, outline, pressed, seen as table, shareOf } from "../billiards.js";
+import billiards, { course, hit, nearness, outline, pressed, seen as table, shareOf, tiles } from "../billiards.js";
 import clock, { seen as clocks, tick } from "../clock.js";
-import { news, press } from "../parts/press.js";
+import { heat } from "../parts/heat.js";
+import { density, news, press } from "../parts/press.js";
 import { sequence } from "../parts/sequence.js";
 import muons, { LIFE, fall } from "../muons.js";
 
@@ -324,34 +325,74 @@ test("billiards: a line follows a ball as a whole: its middle away from the hit,
   }
 });
 
-test("billiards: the words, the angle and the key to the colours go by the last part of both balls, and not by their middles", () => {
+test("billiards: the words, the angle and the colours go by the last part of both balls, and not by their middles", () => {
   for (const frame of ["table", "centre", "first"]) for (const push of [1, 0]) {
     const it = at("billiards", { frame, push }, 0);
-    const { first, last, span, base } = it.frame;
+    const { first, turn, last, span, base } = it.frame;
     const shown = (t) => {
       it.seek(t);
       const words = [];
       const c = new Proxy({}, { get: (_, k) => (k === "measureText" ? (text) => ({ width: 6 * text.length }) : k === "createRadialGradient" ? () => ({ addColorStop() {} }) : k === "fillText" ? (text) => words.push(text) : () => {}), set: () => true });
       billiards.pictures.stage.still(c, { frame: it.frame, params: it.params, t, w: 900, h: 560, theme: themeOf("light"), keep: {}, hands: true, room: 0, head: 0, ratio: 1 });
       const { touch } = it.frame;
-      const held = pressed(base, shareOf(it.params), touch).flatMap((ball) => ball.rim.map((part) => ball.find(part, t).phase)).filter((n) => n === 1).length;
+      const phases = pressed(base, shareOf(it.params), touch).flatMap((ball) => ball.rim.map((part) => ball.find(part, t).phase));
+      const held = phases.filter((n) => n === 1).length;
+      if (push) assert.equal(phases.includes(0), t < turn, `a part that still comes at ${t}`);
       const { story } = billiards.tell(it.frame, it.params, Object.assign((v, _, own) => own ?? String(v), { called: () => "", as: (_, v) => v }));
-      return { held, story, orange: words.some((w) => /^orange/.test(w)), angle: words.some((w) => /°$/.test(w)) };
+      return { held, story, coloured: pressed(base, shareOf(it.params), touch).some((ball) => tiles(ball, t).length > 0), angle: words.some((w) => /°$/.test(w)) };
     };
     const before = shown(first - 0.01);
-    assert.ok(!before.held && !before.orange && !before.angle && !/push/.test(before.story));
+    assert.ok(!before.held && !before.coloured && !before.angle && !/push/.test(before.story));
     if (push) {
       assert.ok(span[1] < last - 0.05, "the middles are off before the last parts");
-      for (const t of [first + 0.05, (span[1] + last) / 2, last - 0.02]) {
+      for (const t of [first + 0.05, turn - 0.01, turn + 0.01, (span[1] + last) / 2, last - 0.02]) {
         const now = shown(t);
-        assert.ok(now.held && now.orange && !now.angle && /^The push goes/.test(now.story), `${frame} at ${t}: ${JSON.stringify(now)}`);
+        assert.ok(now.held && now.coloured && !now.angle && (t < turn ? /^The push goes/ : /^All of each ball/).test(now.story), `${frame} at ${t}: ${JSON.stringify(now)}`);
       }
       const after = shown(last + 1e-6);
-      assert.ok(!after.held && !after.orange && after.angle && /^They part/.test(after.story), JSON.stringify(after));
+      assert.ok(!after.held && !after.coloured && after.angle && /^They part/.test(after.story), JSON.stringify(after));
     } else for (const t of [first + 0.05, last + 0.1, it.end]) {
       const now = shown(t);
-      assert.ok(now.held && now.orange && !now.angle && /^They don't bounce/.test(now.story), JSON.stringify(now));
+      assert.ok(now.held && now.coloured && !now.angle && /^They don't bounce/.test(now.story), JSON.stringify(now));
     }
+  }
+});
+
+test("billiards: how dense a part is says how much room it has, for who is held with it, and straight on with sound at c it is the Doppler factor", () => {
+  for (const beta of [0.05, 0.4363, 0.9]) near(density(beta, 1, -0.3, 0), Math.sqrt((1 + beta) / (1 - beta)), 1e-9);
+  assert.equal(density(0.5, 0.5, 0, 0), Infinity);
+  for (const [speed, off, heavy, push] of [[0.8, 0.6, 1, 1], [0.95, -0.5, 3, 0.95], [0.3, 0.9, 0.25, 0.5]]) for (const frame of ["table", "centre", "first"]) {
+    const it = at("billiards", { speed, off, heavy, frame, push }, 0).frame;
+    for (const ball of pressed(it.base, shareOf({ frame, speed, heavy }), it.touch)) {
+      const v = ball.ways[1]; // of what is held: the room that it has in this frame is flat along this by g
+      const g = Math.sqrt(1 - v[0] ** 2 - v[1] ** 2);
+      for (const [n, l] of [[0.5, 0], [0, 0], [-0.4, 0.5], [0.2, -0.6], [-0.9, 0.1]]) {
+        const d = 1e-3;
+        const places = [[n + d, l], [n - d, l], [n, l + d], [n, l - d]].map(([p, q]) => { const [stop] = ball.events([p, q, news(ball.beta, push, p, q)]); return stop.X.map((x, i) => x - v[i] * stop.t); }); // all at one time
+        const [a, b] = [0, 2].map((i) => places[i].map((x, k) => (x - places[i + 1][k]) / (2 * d * 0.5))); // a ball of radius 1/2
+        near(1 / (Math.abs(a[0] * b[1] - a[1] * b[0]) / g), density(ball.beta, push, n, l), 1e-2, `${speed} ${off} ${heavy} ${frame} at ${n}, ${l}`);
+      }
+    }
+  }
+});
+
+test("billiards: the colours go one way from dark to light, and the dots of the way to come stay where they are while the ball goes along it", () => {
+  for (const [name, way] of [["dark", 1], ["light", -1]]) {
+    const light = (s) => { const [r, g, b] = heat(themeOf(name), s).match(/\d+/g).map((v) => (v / 255) ** 2.2); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    for (let i = 1; i <= 20; i++) assert.ok(way * (light(i / 20) - light((i - 1) / 20)) > 0, `${name} ${i}`);
+  }
+  const starts = (t, frame) => {
+    const it = at("billiards", { frame }, t);
+    const found = [];
+    let [dash, first] = ["", null];
+    const c = new Proxy({}, { get: (_, k) => (k === "measureText" ? (text) => ({ width: 6 * text.length }) : k === "createRadialGradient" ? () => ({ addColorStop() {} }) : k === "setLineDash" ? (v) => { dash = v.join(); } : k === "beginPath" ? () => { first = null; } : k === "moveTo" ? (x, y) => { first ??= [x, y]; } : k === "stroke" ? () => { if (dash === "2,5") found.push(first); } : () => {}), set: () => true });
+    billiards.pictures.stage.still(c, { frame: it.frame, params: it.params, t, w: 900, h: 560, theme: themeOf("light"), keep: {}, hands: true, room: 0, head: 0, ratio: 1 });
+    return found;
+  };
+  for (const frame of ["table", "centre", "first"]) {
+    const was = starts(0.5, frame);
+    assert.equal(was.length, 2);
+    for (const t of [0.51, 2, 4.2, 6]) starts(t, frame).forEach((p, i) => all(p, was[i], 1e-9));
   }
 });
 
