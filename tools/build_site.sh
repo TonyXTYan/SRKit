@@ -23,6 +23,8 @@ RUSTDOCFLAGS="-D warnings" cargo doc -q --workspace --no-deps --locked --exclude
 cp -R "${CARGO_TARGET_DIR:-target}/doc" _site/docs/rust
 npx -y -p typescript@5.7.3 -p typedoc@0.27.9 typedoc --logLevel Warn --entryPoints js/srkit.d.ts \
   --out _site/docs/js --name "SRKit for JavaScript" --readme none --skipErrorChecking
+# every picture, film and font gets an address that changes only with it, so a visitor fetches it once; nothing may change a page or a style after this
+node labs/tools/pages/lasting.mjs _site
 # a page's own links to files of the site must exist
 check_links() { # page, the directory its relative links start from
   for f in $(grep -o '\(src\|srcset\|href\|poster\)="[^":#]*"' "$1" | sed 's/.*="\(.*\)"/\1/; s/?.*//' | sort -u); do

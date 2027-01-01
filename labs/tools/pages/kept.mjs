@@ -14,11 +14,17 @@ const address = (it) => (it instanceof Asked ? it.url : String(it));
 
 /** `site` is the folder of the built site. Addresses here are the way from its top: "lab/orbits/", and "" for the front page. */
 export function kept(site) {
-  const its = new Map(), heard = {};
-  const store = {
-    match: async (it) => its.get(address(it))?.clone(), put: async (it, answer) => void its.set(address(it), answer),
-    keys: async () => [...its.keys()].map((url) => new Asked(url)), delete: async (it) => its.delete(address(it)),
+  const heard = {}, stores = new Map();
+  const bare = (url) => url.replace(/\?.*$/, "");
+  const open = async (name) => {
+    if (!stores.has(name)) stores.set(name, new Map());
+    const its = stores.get(name);
+    return {
+      match: async (it) => its.get(address(it))?.clone(), put: async (it, answer) => void its.set(address(it), answer), delete: async (it) => its.delete(address(it)),
+      keys: async (it) => [...its.keys()].filter((url) => !it || bare(url) === bare(address(it))).map((url) => new Asked(url)),
+    };
   };
+  const NAME = "physics-kits-offline /Kit/", its = (stores.set(NAME, new Map()), stores.get(NAME)); // what is kept for a time without a network
   const fetch = async (it) => {
     const url = it.url ?? it;
     if (!url.startsWith(AT)) return new Response("", { headers: { "content-type": "text/css" } }); // the fonts of another site
@@ -27,7 +33,7 @@ export function kept(site) {
     return new Response(readFileSync(file), { headers: { "content-type": TYPES[/\.(\w+)$/.exec(file)?.[1]] ?? "application/octet-stream" } });
   };
   const self = { registration: { scope: AT }, clients: { matchAll: async () => [] }, addEventListener: (type, f) => (heard[type] = f) };
-  vm.runInNewContext(readFileSync(join(site, "sw.js"), "utf8"), { self, caches: { open: async () => store }, fetch, URL, Response, Promise, Set, Map, setTimeout, clearTimeout });
+  vm.runInNewContext(readFileSync(join(site, "sw.js"), "utf8"), { self, caches: { open }, fetch, crypto, URL, Response, TextEncoder, TextDecoder, Promise, Set, Map, setTimeout, clearTimeout });
   const way = (url) => url.slice(AT.length).replace(/\?.*$/, "");
   return {
     /** Asks for these pages as offline.js does, and gives the last count: { kept, of, failed }. */

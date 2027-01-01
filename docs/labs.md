@@ -743,6 +743,8 @@ Settings: `speed`, `way` (`straight`, `round`, `back`), `help` (`no`, `yes`).
 
 A lab that you opened once on the site works again without a network, on a train or in a lecture hall. A button at the bottom of the front page keeps all of them on your device, in about 5 MB. With a network you always get the labs as they are now.
 
+The pictures, clips and scripts that your browser has fetched stay on your device too, up to 64 MB for this site, so a later visit downloads only what has changed.
+
 <a id="use-one"></a>
 
 ## Put a lab in your own page or slides
