@@ -72,6 +72,7 @@ async function keep(page) {
     if (asked.has(url)) return;
     asked.add(url);
     let answer = marked(url) || /fonts\.gstatic/.test(url) ? await store.match(url, { ignoreVary: true }) : undefined;
+    if (answer && marked(url) && (await right(url, await answer.clone().arrayBuffer())) === false) answer = undefined; // kept by a worker that did not look
     if (!answer) {
       answer = marked(url) ? await came(url) ?? await again(url) : undefined;
       if (!answer) {
@@ -159,16 +160,17 @@ async function sums(v) {
   lists.set(v, { at: Date.now(), its });
   return its;
 }
-/** Whether these bytes are what the mark in the address stands for: `null` where the site has no sum for them, and nothing where that can't be told just now. The sum
- *  of a script leaves out the version in the addresses that it names, `inner`, which can be that of something else, as where a library goes by a version of its own. */
+/** Whether these bytes are what the mark in the address stands for: `null` where the site has no list, and nothing where that can't be told just now
+ *  or the list leaves it out. The sum
+ *  of a script leaves out the version in the addresses that it names, `inner`, of which there can be several, as where a library goes by a version of its own. */
 async function right(url, bytes) {
   const own = OWN.exec(url)?.[1];
   if (own) return (await sumOf(bytes)).startsWith(own);
   const v = mark(url), its = await sums(v);
   if (!its) return its;
-  const [sum, inner] = its[plain(url).slice(SCOPE.length).replace(/\?.*$/, "")]?.split(" ") ?? [];
-  if (!sum) return null;
-  return sum === (await sumOf(inner ? new TextEncoder().encode(new TextDecoder().decode(bytes).replaceAll(`?v=${inner}`, "?v=")) : bytes));
+  const [sum, ...inner] = its[plain(url).slice(SCOPE.length).replace(/\?.*$/, "")]?.split(" ") ?? [];
+  if (!sum) return;
+  return sum === (await sumOf(inner.length ? new TextEncoder().encode(inner.reduce((text, it) => text.replaceAll(`?v=${it}`, "?v="), new TextDecoder().decode(bytes))) : bytes));
 }
 /** A script, style or module of this version, made from one that is here from an earlier version and is the same but for the marks in it. */
 async function again(url) {

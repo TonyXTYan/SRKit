@@ -78,13 +78,12 @@ export function lasting(out, { alone = false } = {}) {
     for (const v of next.values()) versions.add(v);
   }
 
-  // What each of them holds, without the version in it, and then that version. right() in worker.js works out the same.
+  // What each of them holds, without the versions in it, and then those. right() in worker.js works out the same.
   const files = {};
   for (const it of own) {
     if (!/\.(?:css|m?js|wasm)$/.test(it)) continue;
     if (it.endsWith(".wasm")) { files[it] = sum(readFileSync(join(out, it))).slice(0, 16); continue; }
     const inner = new Set([...read(it).matchAll(VERSION)].map(([, v]) => v));
-    if (inner.size > 1) continue;
     files[it] = [sum(read(it).replace(VERSION, "?v=")).slice(0, 16), ...inner].join(" ");
   }
   writeFileSync(join(out, "files.json"), JSON.stringify({ marks: [...versions].sort(), files }));
