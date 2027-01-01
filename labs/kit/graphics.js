@@ -33,8 +33,8 @@ function cardName() {
   gl.getExtension("WEBGL_lose_context")?.loseContext(); // a page can only have a few of these at a time
   return String(name ?? "");
 }
-/** Forgets what was found on another graphics card, as after a laptop was plugged into a faster one. The lab that is open began with that, so it forgets it too. Asking takes a moment, so it is done once in a tab, and when nothing else is going on. */
-function notice(view) {
+/** Forgets what was found on another graphics card, as after a laptop was plugged into a faster one. Asking takes a moment, so it is done once in a tab, and when nothing else is going on. */
+function notice() {
   try {
     if (sessionStorage.getItem(KEY)) return;
     sessionStorage.setItem(KEY, "asked");
@@ -42,7 +42,6 @@ function notice(view) {
     if (!card || card === read().card) return;
     const other = Boolean(read().card);
     write((it) => Object.assign(it, { card }, other && { labs: {}, last: {} }));
-    if (other && !view.gone) view.forget();
   } catch { /* no storage here, or no such thing as a canvas out of sight */ }
 }
 /** Pictures of the same sort weigh about the same, so what one lab found is where the next begins: on low or medium, which leaves a step down to see whether that helps this one too. */
@@ -71,14 +70,17 @@ export function keep(kit, view) {
       if (!found.vain) it.last[sort(demo)] = found.level;
     });
   });
+  let { card } = read();
   const follow = () => {
     if (view.gone) return;
-    const { choice } = read();
+    const { choice, card: now } = read();
     if (choice !== view.quality) view.quality = choice;
+    if (card && now && now !== card) view.forget(); // it began with what was found on the other one
+    card = now ?? card;
   };
   addEventListener("storage", ({ key }) => key === KEY && follow());
   addEventListener("pageshow", ({ persisted }) => persisted && follow()); // back on a page that the browser had put aside, which has heard nothing meanwhile
-  (globalThis.requestIdleCallback ?? ((f) => setTimeout(f, 3000)))(() => notice(view), { timeout: 10000 });
+  (globalThis.requestIdleCallback ?? ((f) => setTimeout(f, 3000)))(() => { notice(); follow(); }, { timeout: 10000 });
   globalThis.labGraphics = {
     levels: CHOICES,
     get: () => view.quality,

@@ -22,7 +22,7 @@ function mark(again) {
     if (it.dataset.reach || it.matches(`:disabled, ${again}`) || it.closest("[inert]") || !seen(it)) continue;
     if (it.type === "radio" && it.name) add(it, [...document.querySelectorAll('input[type="radio"]')].filter((other) => other.name === it.name && other.form === it.form));
     else if (it.tabIndex >= 0) add(it);
-    else if (it.getAttribute("role") === "tab" && it.closest("[role=tablist]")?.querySelector('[tabindex="0"], [aria-selected=true]')) continue; // the arrow keys
+    else if (it.getAttribute("role") === "tab" && it.closest("[role=tablist]")?.querySelector('[tabindex="0"]')) continue; // the arrow keys
     else if (it.matches(`${native}, ${pressed}`) || (getComputedStyle(it).cursor === "pointer" && !it.parentElement.closest(controls))) add(it); // what is in a link or a button goes with it, and the rest is where a script puts the focus, and nothing to press
   }
   // Something that looks as if it could be pressed and is none of these.
