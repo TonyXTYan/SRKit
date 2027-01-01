@@ -13,6 +13,7 @@ function mark(again) {
   const seen = (it) => it.checkVisibility?.({ visibilityProperty: true }) ?? it.getClientRects().length > 0;
   const words = (it) => `${it.localName}${it.type && it.localName === "input" ? ` ${it.type}` : ""} "${(it.getAttribute("aria-label") ?? it.labels?.[0]?.textContent ?? it.title ?? "").trim() || it.textContent.trim().slice(0, 40) || it.className}"`;
   const all = [];
+  for (const it of document.querySelectorAll("[data-reach]")) delete it.dataset.reach; // of another time on the same page
   const add = (it, its = [it]) => {
     for (const one of its) one.dataset.reach = String(all.length);
     all.push(words(it));
@@ -22,11 +23,11 @@ function mark(again) {
     if (it.type === "radio" && it.name) add(it, [...document.querySelectorAll('input[type="radio"]')].filter((other) => other.name === it.name && other.form === it.form));
     else if (it.tabIndex >= 0) add(it);
     else if (it.getAttribute("role") === "tab" && it.closest("[role=tablist]")?.querySelector('[tabindex="0"], [aria-selected=true]')) continue; // the arrow keys
-    else if (it.matches(`${native}, ${pressed}`) || getComputedStyle(it).cursor === "pointer") add(it); // and the rest is where a script puts the focus, and nothing to press
+    else if (it.matches(`${native}, ${pressed}`) || (getComputedStyle(it).cursor === "pointer" && !it.parentElement.closest(controls))) add(it); // what is in a link or a button goes with it, and the rest is where a script puts the focus, and nothing to press
   }
   // Something that looks as if it could be pressed and is none of these.
   for (const it of document.body.querySelectorAll("*")) {
-    if (getComputedStyle(it).cursor !== "pointer" || !seen(it) || it.closest(`${controls}, label, ${again}`) || getComputedStyle(it.parentElement).cursor === "pointer") continue;
+    if (getComputedStyle(it).cursor !== "pointer" || !seen(it) || it.closest(`${controls}, label, [inert], ${again}`) || getComputedStyle(it.parentElement).cursor === "pointer") continue;
     add(it);
   }
   return all;
@@ -48,6 +49,6 @@ export async function reach(page, { most = 600, again = AGAIN } = {}) {
     got.add(at);
   }
   // What has gone meanwhile, as a hint does once it was read, is not missing.
-  const still = new Set(await page.evaluate(() => [...document.querySelectorAll("[data-reach]")].filter((it) => !it.matches(":disabled") && (it.checkVisibility?.({ visibilityProperty: true }) ?? true)).map((it) => it.dataset.reach)));
+  const still = new Set(await page.evaluate(() => [...document.querySelectorAll("[data-reach]")].filter((it) => !it.matches(":disabled") && !it.closest("[inert]") && (it.checkVisibility?.({ visibilityProperty: true }) ?? true)).map((it) => it.dataset.reach)));
   return all.filter((_, i) => still.has(String(i)) && !got.has(String(i)));
 }
