@@ -262,7 +262,9 @@ function draw(c, state) {
   polyline(c, [at(params.distance, 0), at(params.distance, T)], theme.line, 1, [2, 5]);
   if (hands) disc(c, ...s, keep.held || keep.near ? 15 : 11, theme.sheer(0.6), keep.held || keep.near ? theme.strong : theme.rule, 1.5);
   disc(c, ...s, 5, theme.strong);
-  inside(c, theme, hands ? "star: drag me" : "star", s[0] + 18, s[1] + 4, clocks - 50, { colour: theme.soft, size: 12 });
+  const beside = s[0] + (hands ? 100 : 46) < clocks - 50; // on a narrow screen a far star has no room for its name on the right, so that goes on the left, where the two ways open
+  if (beside) inside(c, theme, hands ? "star: drag me" : "star", s[0] + 18, s[1] + 4, clocks - 50, { colour: theme.soft, size: 12 });
+  else inside(c, theme, hands ? "star: drag me" : "star", s[0] - 18, s[1] + 4, clocks - 50, { align: "right", colour: theme.soft, size: 12 });
 
   // What the ship calls now, and the light by which it sees home.
   const ship = at(x, t);
