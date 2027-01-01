@@ -7,6 +7,7 @@ import { calm } from "./kit/style.js";
 import { arrow, inside, label } from "./parts/draw.js";
 import { mix, over } from "./parts/over.js";
 import { press } from "./parts/press.js";
+import { sequence, timeline } from "./parts/sequence.js";
 import { into } from "./parts/slice.js";
 import { SECONDS, fast } from "./parts/units.js";
 import SR from "./srkit.js";
@@ -138,6 +139,43 @@ export function outline(ball, t) {
   }).filter(Boolean);
   return { rim: ball.rim.map((part) => ball.find(part, t).at), held: edges.length > 1 ? [...edges.map(([p]) => p), ...edges.map(([, q]) => q).reverse()] : null };
 }
+/**
+ * The way of a ball from `pressed` as a whole: `at(t)` is the middle of all its parts, each of which counts for as much of the disc as it stands for, and `way(t)` is how fast that goes. Away from the hit it is the middle of the ball. In the
+ * hit the parts stop and leave one after another, so it turns without a corner. `first` and `last` are when the first part stops and when the last one leaves, or is stopped for good.
+ */
+export function whole(ball) {
+  const parts = ball.rows.flatMap((row) => row.map((part, k) => {
+    const [stop, leave] = ball.events(part);
+    const across = 1 - part[1] ** 2; // the rows are as far apart as their angles, and as long as its cosine
+    return { stop, leave, weight: across * (k && k < row.length - 1 ? 1 : 0.5) };
+  }));
+  const all = parts.reduce((sum, { weight }) => sum + weight, 0);
+  const phase = ({ stop, leave }, t) => (t < stop.t ? 0 : t < leave.t ? 1 : 2);
+  const mean = (of) => [0, 1].map((i) => parts.reduce((sum, part) => sum + part.weight * of(part, i), 0) / all);
+  return {
+    at: (t) => mean((part, i) => { const n = phase(part, t); const from = n === 2 ? part.leave : part.stop; return from.X[i] + ball.ways[n][i] * (t - from.t); }),
+    way: (t) => mean((part, i) => ball.ways[phase(part, t)][i]),
+    first: Math.min(...parts.map(({ stop }) => stop.t)),
+    last: Math.max(...parts.map(({ stop, leave }) => (leave.t === Infinity ? stop : leave).t)),
+  };
+}
+const kept = new WeakMap();
+/** What the picture of `base` from the frame at `share` needs at every moment alike: the two balls, their ways through the hit and the times to mark. */
+export function course(base, share, end) {
+  const was = kept.get(base);
+  if (was?.share === share && was.end === end) return was;
+  const { touch } = seen(base, share, 0);
+  const balls = pressed(base, share, touch);
+  const ways = balls.map(whole);
+  const first = Math.min(touch.t, ...ways.map((it) => it.first)); // the touch is the first in the centre of momentum. For others the faces can meet a little earlier elsewhere
+  const last = Math.max(...ways.map((it) => it.last));
+  const N = 72;
+  const turns = Array.from({ length: N + 1 }, (_, i) => first + ((last - first) * i) / N);
+  const times = sequence(first, last, end);
+  const it = { share, end, balls, ways, times, dots: ways.map((way) => times.marks.map((t) => ({ t, X: way.at(t) }))), lines: ways.map((way) => [0, ...turns, end].map((t) => ({ t, X: way.at(t) }))) };
+  kept.set(base, it);
+  return it;
+}
 /** How near the hit it is, from 0 to 1, for the slowing down and the closer look: 1 from a little before the first ball is stopped to a little after the other has left. */
 export function nearness({ span: [first, last] }, speed, t) {
   const [since, full, none] = t < (first + last) / 2 ? [first - t, 0.5 / speed, 1.5 / speed] : [t - last, Math.min(0.5 / speed, 1.2), Math.min(1.5 / speed, 3)];
@@ -183,18 +221,22 @@ class Table {
   frame() {
     const { t, base, params } = this;
     const now = seen(base, shareOf(params), t);
-    return { t, base, ...now, energy: now.energy[0], after: now.energy[1] };
+    return { t, end: this.end, base, ...now, energy: now.energy[0], after: now.energy[1] };
   }
 }
 const place = ({ w, h, room, params, frame, over: to = shareOf(params) }) => {
   const small = w < 560;
   const x0 = w * (0.42 + 0.16 * to); // more room on the side that they go to
-  const bottom = h - room - 10;
-  const far = Math.min(w / 9.6, bottom / 7.2);
+  const bottom = h - room - 50; // the time has the rest
+  const cut = shareOf({ ...params, frame: "centre" });
+  const even = to <= cut ? to / cut : (1 - to) / (1 - cut); // 1 where the momenta cancel. There they don't get as far, and go up as much as down
+  const far = Math.min(w / 9.6, bottom / 7.2) * (1 + 0.07 * even);
+  const middleOf = bottom / 2 - 3;
+  const lift = far * R * even; // for each of `off`
   const near = params.hit === "close" ? nearness(frame, params.speed, frame.t) : 0;
   const scale = far * (globalThis.matchMedia && calm() ? 1 : 1 + near); // closer round the touch, which stays where it is, but not for somebody who wants less motion
-  const [cx, cy] = [x0 + (far - scale) * frame.touch.X[0], bottom / 2 + 4 - (far - scale) * frame.touch.X[1]];
-  return { small, scale, near, at: ([x, y]) => [cx + scale * x, cy - scale * y], from: (x, y) => [(x - cx) / scale, (cy - y) / scale] };
+  const [cx, cy] = [x0 + (far - scale) * frame.touch.X[0], middleOf + lift * params.off - (far - scale) * frame.touch.X[1]];
+  return { small, scale, near, rail: { x0: 22, x1: w - 22, y: h - room - 26 }, at: ([x, y]) => [cx + scale * x, cy - scale * y], off: (y) => (middleOf - (far - scale) * frame.touch.X[1] - y) / (scale * 2 * R - lift) };
 };
 
 export default define({
@@ -207,7 +249,7 @@ export default define({
     speed: range("Speed of the first ball", [0.1, 0.98, 0.01], 0.8, { of: "speed", text: (v) => `$${v.toFixed(2)}\\,c$` }),
     off: range("How far off the middle it hits", [-0.95, 0.95, 0.01], 0.6, { text: (v) => (Math.abs(v) < 0.005 ? "straight on" : `${Math.round(Math.abs(v) * 100)}% ${v > 0 ? "above" : "below"}`) }),
     heavy: range("Its mass, against the other's", [0.25, 4, 0.25], 1, { text: (v) => `${v}×` }),
-    frame: choice("The picture is for", [["table", "The table"], ["centre", "The centre of momentum"], ["first", "The first ball, as it comes"]], "table"),
+    frame: choice("The picture is for", [["table", "The table"], ["centre", "The centre of momentum"], ["first", "The first ball, as it comes"]], "centre"),
     push: range("Speed of sound in the balls", [0, 1, 0.01], 1, { text: (v) => (v < 0.005 ? "5.9 km/s, as in steel" : v > 0.995 ? "$c$, the most there can be" : `$${v.toFixed(2)}\\,c$`) }),
     hit: choice("At the hit", [["plain", "As fast as the rest"], ["close", "Slowly and close up"]], "plain"),
     old: choice("Newton's way for them", [["yes", "Shown"], ["no", "Hidden"]], "yes", { look: true }),
@@ -217,32 +259,38 @@ export default define({
     "At a tenth of $c$": { speed: 0.1, off: 0.6, heavy: 1 },
     "At $0.98\\,c$": { speed: 0.98, off: 0.75, heavy: 1 },
     "In steel": { speed: 0.8, off: 0.6, heavy: 1, push: 0 },
-    "In the centre of momentum": { speed: 0.8, off: 0.6, heavy: 1, frame: "centre" },
+    "On the table": { speed: 0.8, off: 0.6, heavy: 1, frame: "table" },
   },
   units: SECONDS,
   clock: { unit: "s", pace: (p, run) => run.pace, rest: 1.5, step: 0.25 },
+  scrub: { label: "Time", step: 0.01, text: (t, p, say) => say(t, "time", `${t.toFixed(2)} s`) },
   still: (p) => ending(baseOf(p)) - 1.9,
   simulate: (p) => new Table(p),
   readings: ({ t, angle, speeds, crushed, energy, after }) => ({ t, angle: angle === null ? null : angle / DEGREE, first: crushed ? null : speeds[0], other: crushed ? null : speeds[1], energy, after: crushed ? null : after }), // a hit without a bounce has no afterwards here
 
   pictures: { stage: over(canvas(draw, {
     hint: null,
-    label: "A table seen from above. A ball comes in from the left and hits another that is at rest. They part at less than a right angle; dashed lines show where Newton's rules would send them. The first ball can be dragged up or down. The same hit can be seen from the centre of momentum, where they part back to back, or by the first ball.",
+    label: "Two balls seen from above, in the frame in which their momenta cancel. They come at each other, meet off the middle and part back to back. The same hit can be seen from the table, where one of them is at rest at first and they part at less than a right angle, or by the first ball. Dots on their ways are equal times apart, closer ones round the hit. Dashed lines show where Newton's rules would send them. The first ball can be dragged up or down, and a handle below goes through the time.",
     cursor: "default",
     hand: {
       over(p, state) {
-        const near = nearFirst(p, state);
-        if (near === Boolean(state.keep.near)) return false;
+        const near = nearest(p, state);
+        if (near === (state.keep.near ?? null)) return false;
         state.keep.near = near;
       },
-      leave(p, state) { state.keep.near = false; },
-      down(p, state) {
-        if (!nearFirst(p, state)) return false;
-        state.keep.held = true;
+      leave(p, state) { state.keep.near = null; },
+      down(p, state, view) {
+        const held = nearest(p, state);
+        if (!held) return false;
+        state.keep.held = held;
+        if (held === "time") { view.hold(true); view.seek(timeAt(p, state)); }
       },
-      move(p, state, view) { view.set({ off: Math.min(Math.max(place(state).from(p.x, p.y)[1] / (2 * R), -0.95), 0.95) }); },
-      up(p, state) { state.keep.held = false; },
-      cancel(p, state) { state.keep.held = false; },
+      move(p, state, view) {
+        if (state.keep.held === "time") view.seek(timeAt(p, state));
+        else view.set({ off: Math.min(Math.max(place(state).off(p.y), -0.95), 0.95) });
+      },
+      up(p, state, view) { letGo(state, view); },
+      cancel(p, state, view) { letGo(state, view); },
     },
   }), shareOf) },
   sound: {
@@ -257,12 +305,14 @@ export default define({
     "Newton's right angle is Pythagoras: with equal masses the squares of the speeds add up, and so do the arrows. At high speed energy goes as $\\sqrt{1 + p^2}$, not as $p^2$, and the triangle closes to less than a right angle.",
     "Particle physicists saw this in cloud chambers in 1932, with fast electrons that hit electrons at rest. It was one of the first direct looks at how energy and momentum really go together.",
   ],
-  tell: ({ angle, speeds, phase, crushed, needs, energy, came }, { speed, heavy, off, frame, push }, say) => {
+  tell: ({ base, angle, speeds, phase, crushed, needs, energy, came }, { speed, heavy, off, frame, push }, say) => {
     const deg = angle === null ? null : angle / DEGREE;
     const met = phase.some((it) => it > 0); // the push has got to the middle of one of them
     const parted = phase.every((it) => it === 2);
     const through = push < 0.005 ? "5.9 km/s" : push > 0.995 ? "the speed of light" : fast(say, push);
     const before = !met;
+    const table = crushed ? null : seen(base, 0, 0).angle;
+    const onTable = table === null ? null : table / DEGREE;
     return {
       story: met && crushed
         ? `They don't bounce. The push goes through ${push < 0.005 ? "steel" : "them"} at ${through}, and the far side of each ball gets to the front before the push gets to it. So each is pressed flat. To bounce they need a sound above ${fast(say, needs)}. No solid that we know comes near that, and real balls would be a flash of plasma.`
@@ -271,7 +321,7 @@ export default define({
       : frame === "centre"
         ? before
           ? `Here the two momenta cancel. The balls come at each other at ${fast(say, came[0], 3)} and ${fast(say, came[1], 3)}.`
-          : "They part back to back, as fast as they came. Newton has that as well. All that is different is how to get back to the table, so that is where the right angle is lost."
+          : `They part back to back, as fast as they came. Newton has that as well. All that is different is how to get back to the table, where ${onTable === null ? "one of them stops" : `they part at ${onTable.toFixed(1)}°`}${heavy === 1 && onTable !== null ? " and not at a right angle" : ""}.`
         : frame === "first"
           ? before
             ? `For the first ball the other one comes, and the table with it, at ${fast(say, came[1])}.`
@@ -285,7 +335,7 @@ export default define({
           : heavy === 1
             ? `They part at ${deg.toFixed(1)}°. Newton has 90° for two equal balls, however they hit.`
             : `They part at ${deg.toFixed(1)}°, the first at ${fast(say, speeds[0], 3)} and the other at ${fast(say, speeds[1], 3)}.`,
-      figure: crushed ? ["no bounce", "the push is slower than the balls"] : [deg === null ? "one stops" : `${deg.toFixed(1)}°`, deg === null ? "and the other takes over" : "between the two, once they have parted"],
+      figure: crushed ? ["no bounce", "the push is slower than the balls"] : [deg === null ? "one stops" : `${deg.toFixed(1)}°`, deg === null ? "and the other takes over" : frame === "centre" ? `between the two${onTable === null ? "" : `, and ${onTable.toFixed(1)}° for the table`}` : "between the two, once they have parted"],
       rows: [
         ["The first ball, afterwards", crushed ? "crushed" : fast(say, speeds[0], 3)],
         ["The other, afterwards", crushed ? "crushed" : fast(say, speeds[1], 3)],
@@ -299,39 +349,55 @@ export default define({
     ["What is computed", "The two are flat, and where their momenta cancel their outlines touch in one point. SRKit turns the momenta there about the line square to both outlines in it. Energy and momentum are the same before and after, to the last digits. Newton's way is for a push along the same line."],
     ["The push in the balls", "Nothing in a ball can know of the hit before news of it gets there, at the speed of sound of its stuff. Each ball runs into the other as into a wall. Point after point of its face gets there and sends the push on, and a part stops when the first of it arrives, for the ball's own clock. The orange part has stopped and is pressed together. When the push is at the far side, all of it runs backwards, as it must if nothing is lost, and the ball comes off as the one that it was."],
     ["How fast is sound?", "In steel 5.9 km/s, in diamond 18 km/s. Balls that come at a good part of $c$ outrun that tens of thousands of times over. The far side is at the front before any push gets to it, so there is no bounce. What bounces here needs the stiffest stuff that relativity allows, with sound at $c$, or close to that. Seen from the ball, the sound has to be faster than the other ball's face comes at it."],
+    ["The time and the dots", "The handle under the picture goes through the time. The stretch round the hit has half of its length, so that you can go through it slowly. Each line follows the middle of all the parts of a ball, each part counted by its mass at rest. As the parts stop and leave one after another the line turns in a curve, and its dots, which are equal times apart, draw together where the ball is slowed down. That middle is a way to draw it and not the centre of energy, as the energy of the squeeze isn't worked out."],
     ["What is only drawn", "How the push spreads is worked out from its speed, but not how hard it presses. Nobody has solved here how such stuff would move, and the way out is taken to be the way in, backwards. Between balls of unlike mass the wall wouldn't quite stand still. The ways and the speeds afterwards don't hang on any of this. They follow from energy and momentum."],
     ["Not at one time", "A ball on the move is flat, 0.6 as thick at $0.8\\,c$. In the centre of momentum two equal balls are pressed and let go together. For the table that is not at one time, and the first ball's middle stops and leaves before the other's."],
     ["For whom", "SRKit's boost takes all events of the hit and all velocities over to another frame that goes the first ball's way. What is across the way stays. In the centre of momentum the angle is 180° for Einstein and Newton alike. Going back adds a velocity to both balls, and Newton's sum and Einstein's are not the same. The pictures on the way from one frame to another are real ones, each for somebody who goes at a speed between."],
     ["What is left out", "No ball could take this. Think of electrons or protons: the rule for the angle needs only that nothing is lost to heat or to new particles."],
   ],
 });
-function nearFirst({ x, y, touch }, state) {
-  const { at } = place(state);
+/** What there is to take hold of at a point: the first ball where it starts, the time below, or null. */
+function nearest({ x, y, touch }, state) {
+  const { at, rail } = place(state);
+  if (Math.abs(y - rail.y) < (touch ? 24 : 16)) return "time";
   const [sx, sy] = at(state.frame.start);
-  return Math.hypot(x - sx, y - sy) < (touch ? 34 : 22);
+  return Math.hypot(x - sx, y - sy) < (touch ? 34 : 22) ? "ball" : null;
+}
+function timeAt({ x }, state) {
+  const { x0, x1 } = place(state).rail;
+  return course(state.frame.base, shareOf(state.params), state.frame.end).times.time((x - x0) / (x1 - x0));
+}
+function letGo(state, view) {
+  if (state.keep.held === "time") view.hold(false);
+  state.keep.held = null;
 }
 
 function draw(c, state) {
   const { params, theme, w, h, hands, keep, over: to } = state;
   const frame = to === shareOf(params) ? state.frame : { ...state.frame, ...seen(state.frame.base, to, state.frame.t) };
-  const { small, scale, at } = place({ ...state, frame });
-  const { a, b, touch, crushed, middles, phase, va, vb, start, from: other, out, old, angle, t } = frame;
+  const { small, scale, at, rail } = place({ ...state, frame });
+  const { balls, ways, times, lines, dots } = course(frame.base, to, frame.end);
+  const { touch, crushed, middles, phase, start, out, old, angle, t } = frame;
   const text = small ? 11 : 12;
   c.font = `${text}px ${SANS}`;
   const on = (from, v, long) => {
     const s = size(v);
     return s < 1e-9 ? from : from.map((x, i) => x + (v[i] / s) * long);
   };
-  const stops = middles.map(({ stop }) => stop.X);
   const ends = middles.map(({ stop, leave }) => (crushed ? stop : leave).X); // from where they go off
-  // The ways of the middles: gone in full, to come in dots, and Newton's dashed.
+  c.save();
+  c.beginPath();
+  c.rect(0, 0, w, rail.y - 30); // what is below is for the time
+  c.clip();
+  // The ways: gone in full, to come in dots, and Newton's dashed.
   if (params.old === "yes") ends.forEach((from, i) => { if (size(old[i]) > 1e-6) polyline(c, [at(from), at(on(from, old[i], 9))], theme.rule, 1.4, [7, 6]); });
-  [start, other].forEach((from, i) => {
-    if (i && !(to > 0)) return; // on the table the other one doesn't come
-    polyline(c, [at(from), at(stops[i])], theme.line, 1.4, [2, 5]);
+  const now = ways.map((way) => way.at(t));
+  lines.forEach((line, i) => {
+    polyline(c, [now[i], ...line.filter((it) => it.t > t).map(({ X }) => X)].map(at), theme.line, 1.4, [2, 5]);
+    polyline(c, [...line.filter((it) => it.t <= t).map(({ X }) => X), now[i]].map(at), theme.soft, 2);
+    const moved = (X) => Math.hypot(X[0] - line[0].X[0], X[1] - line[0].X[1]) > 1e-9;
+    for (const mark of dots[i]) if (mark.t <= t && moved(mark.X)) disc(c, ...at(mark.X), mark.t > times.from && mark.t < times.to ? 1.6 : 3, theme.ink);
   });
-  ends.forEach((from, i) => { if (phase[i] && !crushed && size(out[i]) > 1e-6) polyline(c, [at(from), at(on(from, out[i], 9))], theme.line, 1.4, [2, 5]); });
-  [a, b].forEach((X, i) => polyline(c, [at(i ? other : start), ...(phase[i] > 0 ? [at(stops[i])] : []), ...(phase[i] > 1 ? [at(ends[i])] : []), at(X)], theme.soft, 2));
 
   if (phase.every((it) => it === 2) && angle !== null) {
     const [p, far] = out.map((v) => Math.atan2(v[1], v[0]));
@@ -345,8 +411,9 @@ function draw(c, state) {
   }
   if (hands) {
     const [x, y] = at(start);
-    disc(c, x, y, keep.held || keep.near ? R * scale + 6 : R * scale + 2, null, keep.held || keep.near ? theme.strong : theme.rule, 1.4);
-    if (t > 0.15) inside(c, theme, "drag me", x, y + R * scale + 18, w, { align: "center", size: text, colour: theme.soft });
+    const ballOn = (keep.held ?? keep.near) === "ball";
+    disc(c, x, y, ballOn ? R * scale + 6 : R * scale + 2, null, ballOn ? theme.strong : theme.rule, 1.4);
+    if (t > 0.15 * frame.touch.t) inside(c, theme, "drag me", x, y + R * scale + 18, w, { align: "center", size: text, colour: theme.soft });
   }
   // The light of the touch, which goes out from it at c for everybody.
   const since = t - touch.t;
@@ -356,13 +423,13 @@ function draw(c, state) {
     glow(c, x, y, 0.45 * scale * lit + 1, theme);
     disc(c, x, y, since * scale, null, theme.veil(0.7 * lit), 1.5);
   }
-  const balls = pressed(frame.base, to, touch);
   const around = (points) => {
     c.beginPath();
     points.forEach((p, k) => c[k ? "lineTo" : "moveTo"](...at(p)));
     c.closePath();
   };
-  for (const [i, X, v, fill] of [[1, b, vb, theme.soft], [0, a, va, theme.strong]]) {
+  for (const [i, fill] of [[1, theme.soft], [0, theme.strong]]) {
+    const [X, v] = [now[i], ways[i].way(t)];
     const { rim, held } = outline(balls[i], t);
     around(rim);
     c.fillStyle = fill;
@@ -378,6 +445,10 @@ function draw(c, state) {
     const s = size(v);
     if (s > 1e-6) arrow(c, at(on(X, v, R * 1.15)), at(on(X, v, R * 1.15 + 0.9 * s)), theme.ink, 2, 9);
   }
-  if (params.old === "yes") label(c, theme, "dashed: Newton", 12, 20, { size: text, colour: theme.soft });
-  if (touch.t < t && phase.some((it) => it < 2)) label(c, theme, "orange: the push has got there", 12, params.old === "yes" ? 38 : 20, { size: text, colour: theme.soft });
+  c.restore();
+  const every = (v) => `${Number(v.toPrecision(3))} s`;
+  label(c, theme, `dots: every ${every(times.coarse)}, every ${every(times.fine)} round the hit`, 12, 20, { size: text, colour: theme.soft });
+  if (params.old === "yes") label(c, theme, "dashed: Newton", 12, 38, { size: text, colour: theme.soft });
+  if (times.first < t && phase.some((it) => it < 2)) label(c, theme, "orange: the push has got there", 12, params.old === "yes" ? 56 : 38, { size: text, colour: theme.soft });
+  timeline(c, state, rail, times, t, { on: (keep.held ?? keep.near) === "time", names: small ? ["touch", crushed ? "flat" : "apart"] : ["they touch", crushed ? "pressed flat" : "they let go"] });
 }

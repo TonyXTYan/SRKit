@@ -6,7 +6,7 @@
 
 const memo = new Map();
 /** When a part at `[n, l]` of a ball of radius 1 is stopped, by the ball's own clock from when the wall is at its face: `n` is towards the wall and `l` along it. */
-function news(beta, sound, n, l) {
+export function news(beta, sound, n, l) {
   const wall = (1 - n) / beta;
   if (sound <= beta) return wall;
   const by = (a) => (1 - Math.cos(a)) / beta + Math.hypot(n - Math.cos(a), l - Math.sin(a)) / sound;

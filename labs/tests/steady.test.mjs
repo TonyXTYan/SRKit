@@ -11,9 +11,10 @@ import { themeOf } from "../kit/style.js";
 import { $, parse, run as pass, settle } from "./page.mjs";
 import { into } from "../parts/slice.js";
 import SR from "../srkit.js";
-import billiards, { hit, nearness, outline, pressed, seen as table, shareOf } from "../billiards.js";
+import billiards, { course, hit, nearness, outline, pressed, seen as table, shareOf } from "../billiards.js";
 import clock, { seen as clocks, tick } from "../clock.js";
-import { press } from "../parts/press.js";
+import { news, press } from "../parts/press.js";
+import { sequence } from "../parts/sequence.js";
 import flyby, { above, moment } from "../flyby.js";
 import muons, { fall } from "../muons.js";
 import ring, { rim } from "../ring.js";
@@ -210,12 +211,12 @@ test("billiards: straight on with sound at c, the push squeezes as the Doppler f
     near(stop.t - it.touch.t, k, 1e-6, "the light is at the far side, a ball's width of 1 away"); // which has it pressed to k of its width
     near(it.touch.X[0] - stop.X[0], k, 1e-6);
     for (const [push, crushed] of [[w * 1.02, false], [w * 0.98, true], [0, true]]) {
-      const now = at("billiards", { speed, off: 0, push }, 30).frame;
+      const now = at("billiards", { speed, off: 0, push, frame: "table" }, 30).frame;
       assert.equal(now.crushed, crushed, `${speed} ${push}`);
       assert.equal(now.angle, null);
     }
   }
-  const steel = at("billiards", { push: 0 }, 30);
+  const steel = at("billiards", { push: 0, frame: "table" }, 30);
   assert.equal(steel.frame.angle, null);
   for (const ball of ballsOf(steel.frame, "table")) { // all of it is on one line in the end
     const { rim, held } = outline(ball, 30);
@@ -226,19 +227,19 @@ test("billiards: straight on with sound at c, the push squeezes as the Doppler f
 });
 
 test("billiards: a setting that changes under way leaves the picture where it was, and a hit without a bounce has no numbers for afterwards", () => {
-  const it = at("billiards", {}, 0);
+  const it = at("billiards", { frame: "table" }, 0);
   it.seek(0.4 * it.end);
   for (const change of [{ push: 0.5 }, { push: 0 }, { speed: 0.3 }, { off: -0.2, push: 1 }, { heavy: 3 }]) {
     it.set({ ...it.params, ...change });
     near(it.t / it.end, 0.4, 1e-9, JSON.stringify(change));
   }
   const last = (params) => { const run = at("billiards", params, 0); run.seek(run.end); return run.readings; };
-  const { angle, first, other, energy, after } = last({ push: 0 });
+  const { angle, first, other, energy, after } = last({ push: 0, frame: "table" });
   assert.deepEqual([angle, first, other, after], [null, null, null, null]);
   near(energy, 8 / 3);
-  const whole = last({});
-  near(whole.after, whole.energy);
-  for (const k of ["angle", "first", "other"]) assert.ok(whole[k] > 0);
+  const bounced = last({ frame: "table" });
+  near(bounced.after, bounced.energy);
+  for (const k of ["angle", "first", "other"]) assert.ok(bounced[k] > 0);
 });
 
 test("billiards: the picture doesn't end before every part of both balls has done all that it does, in any frame", () => {
@@ -285,11 +286,91 @@ test("billiards: the table's picture is the one from before", () => {
   for (const [speed, off, heavy] of sets) {
     const was = hit({ speed, off, heavy });
     for (const t of [0, was.touch.t - 0.5]) {
-      const { frame } = at("billiards", { speed, off, heavy }, t);
+      const { frame } = at("billiards", { speed, off, heavy, frame: "table" }, t);
       all(frame.a, [-3.5 + speed * t, off, 0], 1e-9);
       all(frame.b, [0, 0, 0], 1e-9);
       all(frame.start, [-3.5, off, 0], 1e-9);
     }
+  }
+});
+
+test("billiards: a line follows a ball as a whole: its middle away from the hit, the mean of its parts in it, and no corner", () => {
+  for (const [speed, off, heavy] of sets) for (const frame of ["table", "centre", "first"]) for (const push of [1, 0]) {
+    const it = at("billiards", { speed, off, heavy, frame, push }, 0);
+    const share = shareOf(it.params);
+    const { balls, ways, lines, times } = course(it.frame.base, share, it.end);
+    if (frame === "centre") near(times.first, it.frame.touch.t, 1e-9);
+    else assert.ok(times.first <= it.frame.touch.t && times.first > it.frame.touch.t - 1);
+    const crushed = it.frame.crushed;
+    ways.forEach((way, i) => {
+      for (const t of [0, times.first - 1e-6, ...(crushed ? [] : [times.last + 1e-6, it.end])]) {
+        all(way.at(t), balls[i].find(balls[i].middle, t).at, 1e-6, `${speed} ${off} ${heavy} ${frame} ${i} ${t}`);
+        all(way.way(t), t < times.first ? it.frame.middles[i].v.slice(0, 2) : it.frame.out[i].slice(0, 2), 1e-9);
+      }
+      // Another way to add them up: a fine square grid over the disc, each place of it with its own first news.
+      if (frame === "centre" && off === 0.6 && !crushed) for (const s of [0.2, 0.5, 0.8]) {
+        const t = times.first + s * (times.last - times.first);
+        const sum = [0, 0, 0];
+        for (let n = -39; n < 40; n += 2) for (let l = -39; l < 40; l += 2) if (n * n + l * l < 1600) {
+          const [p, q] = [n / 40, l / 40];
+          const { at: X } = balls[i].find([p, q, news(balls[i].beta, push, p, q)], t);
+          sum[0] += X[0]; sum[1] += X[1]; sum[2] += 1;
+        }
+        all(way.at(t), [sum[0] / sum[2], sum[1] / sum[2]], 2e-3, `at ${s} of the hit`);
+      }
+      // Of the whole change of velocity no short time has more than a small part.
+      const change = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]);
+      const v = lines[i].map(({ t }) => way.way(t));
+      const most = v.slice(1).reduce((best, w, k) => Math.max(best, change(v[k], w)), 0);
+      if (!crushed) assert.ok(most < 0.2 * v.slice(1).reduce((sum, w, k) => sum + change(v[k], w), 0), `${speed} ${off} ${heavy} ${frame}: a jump of ${most}`);
+    });
+  }
+});
+
+test("billiards: the time under the picture goes one way and back, with half of it for the hit, and its marks are even on either side", () => {
+  for (const [first, last, end] of [[3.8, 4.8, 9.8], [0.2, 1.4, 6], [38, 40, 90], [3.8, 8.9, 9]]) {
+    const it = sequence(first, last, end);
+    near(it.share(0), 0);
+    near(it.share(end), 1);
+    for (let i = 0; i <= 100; i++) near(it.time(it.share((end * i) / 100)), (end * i) / 100, 1e-9);
+    for (let i = 1; i <= 100; i++) assert.ok(it.share((end * i) / 100) > it.share((end * (i - 1)) / 100));
+    assert.ok(it.share(it.to) - it.share(it.from) >= 0.5 - 1e-9);
+    assert.ok(it.from <= first && it.to >= last && it.fine <= it.coarse);
+    it.marks.forEach((t, k) => {
+      const even = (step) => Math.abs(t / step - Math.round(t / step)) < 1e-9;
+      assert.ok(t > it.from - 1e-9 && t < it.to + 1e-9 ? even(it.fine) : even(it.coarse), `${t}`);
+      if (k) assert.ok(t > it.marks[k - 1]);
+    });
+  }
+  const { times } = course(at("billiards", {}, 0).frame.base, shareOf(at("billiards", {}, 0).params), at("billiards", {}, 0).end);
+  assert.deepEqual([times.coarse, times.fine].map((v) => +v.toFixed(6)), [1, 0.1]);
+});
+
+test("billiards: a hand on the time goes through it, and one on the ball moves that, in every frame", async () => {
+  for (const frame of ["centre", "table", "first"]) for (const hit of ["plain", "close"]) {
+    parse('<body><div id="a"></div></body>');
+    const view = mount($("a"), "billiards", { seed: 1, play: false, params: { frame, hit } });
+    settle([$("a")]);
+    await pass(2);
+    const { canvas } = view.main;
+    const [w, h] = [canvas.clientWidth, canvas.clientHeight];
+    const spot = (clientX, clientY) => ({ pointerId: 1, pointerType: "mouse", button: 0, clientX, clientY });
+    const off = view.params.off;
+    const y = h - view.main.room - 26;
+    canvas.fire("pointerdown", spot(w / 2, y));
+    await pass(2);
+    const { base, touch } = view.shown.frame;
+    const { times } = course(base, shareOf(view.params), view.end);
+    near(view.t, times.time(0.5), 1e-6);
+    assert.ok(view.t > touch.t && view.t < times.last, "the middle of it is in the hit");
+    for (const [x, t] of [[22, 0], [-40, 0], [w - 22, view.end], [w + 40, view.end]]) {
+      canvas.fire("pointermove", spot(x, y - 50));
+      await pass(2);
+      near(view.t, t, 1e-6);
+    }
+    canvas.fire("pointerup", spot(w - 22, y));
+    near(view.params.off, off, 1e-12);
+    view.destroy();
   }
 });
 
@@ -469,8 +550,9 @@ test("every frame draws at every moment, in any size and on the way from another
   }
 });
 
-test("each lab opens in the frame that it always had, an old link too, and a new link says another", async () => {
-  for (const [demo, { frame: [first, second] }] of choices) {
+test("each lab opens in its own frame, and a link says any other", async () => {
+  for (const [demo, { frame: [one, other] }] of choices) {
+    const [first, second] = demo === billiards ? [other, one] : [one, other]; // the billiards open where the momenta cancel, since 2 January 2027
     parse('<body><div id="a"></div></body>');
     const view = mount($("a"), demo.name, { seed: 1, play: false });
     settle([$("a")]);

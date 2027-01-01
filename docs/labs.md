@@ -507,7 +507,7 @@ At high speed the energies $\sqrt{m^2+p^2}$ add up instead. Take the hit that sh
 
 so $2\alpha=81.8^\circ$ for 0.8 c, and it closes as the speed goes up. Uneven hits part at an angle between that and 90°.
 
-The lab can show that frame (`frame=centre`). Its speed is $`V=\frac{m\gamma v}{m\gamma+1}`$ for a first ball of m times the other's mass. There the two part back to back at the speeds that they came with, and the middles of both are stopped at one time, while for the table the other ball's is 0.21 s later at 0.8 c. Newton has 180° there as well. All of the difference is in how to get back: he adds V to both velocities, and SRKit boosts them.
+The lab opens in that frame (`frame=centre`) and `frame=table` has the first. Its speed is $`V=\frac{m\gamma v}{m\gamma+1}`$ for a first ball of m times the other's mass. There the two part back to back at the speeds that they came with, and the middles of both are stopped at one time, while for the table the other ball's is 0.21 s later at 0.8 c. Newton has 180° there as well. All of the difference is in how to get back: he adds V to both velocities, and SRKit boosts them.
 In the first ball's frame (`frame=first`) the other one comes. Equal balls part at the same angle as for the table, as nothing tells which of them was hit. The way from one frame to another goes by rapidity, so each picture on it is somebody's. The tests let SRKit work out the hit anew in each frame.
 
 Where do they touch? In the frame where the momenta cancel both are flat along x, $`g=\sqrt{1-w^2}`$ as thick as they are wide, each by its own speed w. Where two outlines touch they have one normal n, and on an ellipse that is g as thick as wide the point with that normal is at
@@ -531,12 +531,15 @@ If s is below β no push outruns the wall. All of the ball is pressed flat again
 
 Each part is carried over to the other frames on its own, by the two events in which it stops and leaves. For the table the middle of the first ball stops before the other's.
 
+The handle under the picture goes through the time, and so does "Time" beside it. Half of the rail is for the hit and a little before and after, so that a hand can go through it slowly (`labs/parts/sequence.js`). It starts where anybody in the frame shown first has parts stopped, which for the table is 0.01 s before the touch at 0.8 c.
+The line of each ball follows the mean of its parts, by their mass at rest. Outside the hit that is the ball's middle. In the hit the parts stop and leave one after another, so it turns in a curve, with dots at equal times: every second far off and every 0.1 s round the hit at 0.8 c. It is a way to draw the ball and not its centre of energy, as nothing here says how much energy the squeeze holds.
+
 `hit=close` slows the playing down near the hit and brings the picture closer, which a wish for less motion leaves out. The ring is light from the touch.
 
 SRKit: `collide.elastic` for what comes of the touch, and `optics.boost` for the rest.
 Oracle: SR-141 (the angle at 0.8 c), SR-142 (straight on, one mass against two). The tests also add up energy and momentum before and after.
 
-Settings: `speed`, `off` the middle as a share of a graze, `heavy` for the first ball's mass against the other's, `frame` (`table`, `centre`, `first`), `push`, the speed of sound in the balls against c, `hit` (`plain`, `close`), `old` (`yes`, `no`) for Newton's way.
+Settings: `speed`, `off` the middle as a share of a graze, `heavy` for the first ball's mass against the other's, `frame` (`centre`, `table`, `first`), `push`, the speed of sound in the balls against c, `hit` (`plain`, `close`), `old` (`yes`, `no`) for Newton's way.
 
 <a id="gravity"></a>
 
