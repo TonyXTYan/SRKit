@@ -501,3 +501,43 @@ def kepler(t):
         s_ = 1 - k * mp.cos(G_)
         t.near(f"over turns{[m, k]}", (G_ - k * mp.sin(G_) - m) / s_, mp.mpf(0), 2.3e-16 * (1 + 1 / float(s_)), abs(m) + 1)
     t.true("refuses e < 0 and e > 1", all(mp.isnan(g_[0]) for g_ in kitf("kepler", [[1.0, -0.1], [1.0, 1.1]])))
+
+
+@check("KIN-10", "The frames of a traveller who changes velocity: the nows one on another, and radar (the labs' frames.js)")
+def frames(t):
+    """Derived from the worldline alone, dt = cosh φ dτ and dx = sinh φ dτ. The labs' tests hold their code to SRKit's radar and boost, which KIN-3 checks."""
+    tau, X, a, T, L = sp.symbols("tau X a T L", positive=True)
+    phi, ts, xs = (sp.Function(n) for n in ("phi", "t_s", "x_s"))
+    along = {ts(tau).diff(tau): sp.cosh(phi(tau)), xs(tau).diff(tau): sp.sinh(phi(tau))}
+    # The event at distance X by the now of τ, for any course φ(τ), and the area that the map keeps.
+    e = sp.Matrix([ts(tau) + X * sp.sinh(phi(tau)), xs(tau) + X * sp.cosh(phi(tau))])
+    J = e.jacobian([tau, X]).subs(along).det()
+    t.zero("the nows' Jacobian is 1 + X dφ/dτ", sp.simplify(J - (1 + X * phi(tau).diff(tau))))
+    for name, null, way in [("t − x, which light to the right keeps", e[0] - e[1], -1), ("t + x, which light to the left keeps", e[0] + e[1], 1)]:
+        stretch = sp.exp(way * phi(tau))
+        t.zero(f"{name}, by τ", sp.expand((null.diff(tau).subs(along) - stretch * (1 + X * phi(tau).diff(tau))).rewrite(sp.exp)))
+        t.zero(f"{name}, by X", sp.expand((null.diff(X) - way * stretch).rewrite(sp.exp)))
+    # Radar on an even pull, t = sinh(aτ)/a, x = cosh(aτ)/a: an event is t = e^{aX} sinh(aT)/a, x = e^{aX} cosh(aT)/a.
+    U, W = (lambda s: -sp.exp(-a * s) / a), (lambda s: sp.exp(a * s) / a)                   # t − x and t + x of the one who is pulled
+    ev = sp.exp(a * X) * sp.Matrix([sp.sinh(a * T), sp.cosh(a * T)]) / a                    # on the side that they go to
+    t.zero("the echo of it", sp.simplify((ev[0] + ev[1] - W(T + X)).rewrite(sp.exp)))
+    t.zero("the ping to it", sp.simplify((ev[0] - ev[1] - U(T - X)).rewrite(sp.exp)))
+    # The turn at once, at the distance L and the speed v. Home is at x = 0, so t − x and t + x are both home's time.
+    D = sp.symbols("D", positive=True)                                                      # e^φ, and so v = tanh φ and γ = cosh φ
+    v, g = (D**2 - 1) / (D**2 + 1), (D + 1 / D) / 2
+    turn = L / v
+    now = lambda s: turn - s * L                                                            # the now of slope s through the turn, at home
+    t.zero("the nows pass over 2vL of home's years", sp.simplify(now(-v) - now(v) - 2 * v * L))
+    u1, w1, aboard = turn - L, turn + L, turn / g
+    out = lambda h: h / D                                                                   # the ping to home's year h leaves, on the way out
+    back = lambda h: aboard + (h - u1) / D                                                  # and its echo is there, on the way back
+    t.zero("pings that leave before the turn and are back after it start at home's year L/v − L", sp.simplify(back(u1) - aboard))
+    t.zero("and end at L/v + L", sp.simplify(out(w1) - aboard))
+    t.zero("home stands still for them", sp.diff(back(T) - out(T), T))
+    t.zero("with its clock at e^φ of the ship's", sp.simplify(1 / sp.diff((back(T) + out(T)) / 2, T) - D))
+    t.zero("2L of home's years in 2L/D aboard", sp.simplify((back(w1) + out(w1)) / 2 - (back(u1) + out(u1)) / 2 - 2 * L / D))
+    t.zero("before that home's clock is at 1/γ", sp.simplify(1 / sp.diff((T * D + T / D) / 2, T) - 1 / g))
+    nine = {L: 4, D: 3}
+    t.true("for 4 light-years at 0.8 c: 1, 8 and 1 years at home in 5/3, 8/3 and 5/3 aboard",
+           [u1.subs(nine), w1.subs(nine), ((back(u1) + out(u1)) / 2).subs(nine), ((back(w1) + out(w1)) / 2).subs(nine), (2 * aboard).subs(nine)]
+           == [1, 9, sp.Rational(5, 3), sp.Rational(13, 3), 6])

@@ -60,10 +60,53 @@ way back: a third and three times, for equal times aboard. In the example one bi
 
 With an engine the leap is spread over the burn. At rapidity φ the line of now has slope tanh φ, and it swings from one tilt to the other as the ship brakes and speeds up again.
 
-SRKit: `plan.line` for each leg, `Worldline.atTau`, `recv` and `send` for the light, `optics.boost` for the line of now, `optics.aberrate` for D.
-Oracle: SR-76 and SR-77 (Proxima at 1 g), SR-153 to SR-155 (both clocks of a trip with the engine, and the years that now sweeps over).
+<a id="frames"></a>
 
-Settings: `way` (`sharp`, `burn`), `distance` in light-years, `speed`, `pull` in g, `show` (`both`, `now`, `seen`, `none`), `flashes` (`home`, `ship`, `none`).
+### From frame to frame
+
+The handle under the diagram goes from home's frame, `ride` = 0, to the ship's, `ride` = 1. Home keeps one velocity, so its frame is one thing. The ship doesn't, and `chart` is which of four things its frame is made of.
+Let the ship be at the event $(t_s,x_s)$ with rapidity φ when its clock shows τ. With $u=t-x$ and $w=t+x$, its worldline has
+
+```math
+\frac{du}{d\tau}=e^{-\varphi},\qquad \frac{dw}{d\tau}=e^{\varphi}
+```
+
+
+Both only grow. So for every event there is one time τ₁ at which the ship would have to send a ping to it, and one time τ₂ at which the echo is back. This needs the ship to be somewhere at every time: it is taken to be at rest at home before the trip and after it.
+
+**Its rest frame now** (`rest`) is the boost by φ about the ship's event. It is one to one, and light goes at 45° in it. It is a frame for one moment: at the turn φ changes sign, and all of the diagram changes with it. On the way from home's frame the boost is by a part of φ,
+the same part as the handle has gone, so each picture in between is the frame of somebody who goes at $\tanh(\mathrm{ride}\cdot\varphi)$.
+
+**Its nows, one on another** (`nows`) takes the level line of each of those frames at the moment it belongs to. The event at distance X by the now of τ is
+
+```math
+t=t_s(\tau)+X\sinh\varphi(\tau),\qquad x=x_s(\tau)+X\cosh\varphi(\tau)
+```
+
+
+While the ship is pulled by g these lines turn about one event, at $X=-1/g$. The area that the map keeps, its Jacobian, is $1+gX$. So as long as $1+gX>0$ it is one to one, and beyond that event the nows run backwards. The ship pulls towards home at the turn, so home lies on the good side and the place where they cross is $c^2/|g|$ past the star: 0.97 light-years at 1 g.
+A turn at once is the limit of a hard pull. The crossing is then at the ship itself, and the nows swing round it in no time:
+
+- Towards home they pass over $2vL/c^2$ of home's years, 6.4 in the example, all at one time aboard. Home goes out from $L/\gamma$ to L and back meanwhile, because half way through the swing the ship is at rest. The diagram draws those years as one level line, which is the darker wedge of home's frame folded up.
+- Past the star they pass over events again that they have been at. The lab shades that part, and an event in it has three places: one on the way out, one in the turn and one on the way back. What the lab draws, home, the star, the ship and the light between them, is on the good side and has one.
+
+**Its radar** (`radar`) puts an event at the time $\frac12(\tau_1+\tau_2)$ and the distance $\frac12(\tau_2-\tau_1)$. On home's side a ping goes out with one w and comes back with one u, so time less place is a function of u alone and time plus place one of w alone.
+Both grow, so it is one to one, all of spacetime is in it once, and light goes at 45°. At a turn at once it has a kink but no leap. Home's years are then in three parts. Home stands still while pings that left before the turn come back after it, and in this stretch its clock runs at $e^{\varphi}$ of the ship's. Before and after, it runs at $1/\gamma$.
+For 4 light-years at 0.8 c that is 1 year in $1\tfrac23$ aboard, 8 years in $2\tfrac23$, and 1 in $1\tfrac23$. Neither this now nor the other is what happens at home. They are two ways to give faraway events a time, and agree only where the ship keeps its velocity for long enough.
+
+**What it sees** (`seen`) is for events whose light has come in. That light took a time $\ell$ by the ship's rest frame when it arrived at τ₂, and the event is put at the time $\tau_2-\ell$ and the distance $\ell$. Light that comes in goes at 45°. Home is at $\ell=xD$, so at a turn at once it leaps from $L/3$ to $3L$ away in the example,
+which is how much smaller it looks. No event is lost or doubled, but the picture tears along the light that arrives at the turn, and the dots bridge the tear. What the ship hasn't seen yet is put by its rest frame now, and the two agree on the light that comes in now.
+
+For `nows`, `radar` and `seen` the pictures on the way are only drawings: each point goes straight from its one place to its other. They are nobody's frame. By radar light keeps to 45° on the way, because a mixture of two functions of u is one of u. The line of the ship's now, and the clock for it, are those of the radar when `chart` is `radar`, in home's frame as well.
+
+The star can be dragged in home's frame only. In the ship's it is where the ship is at the turn, wherever that is. The key F goes from one frame to the other.
+
+`labs/parts/frames.js` has the four maps and the way between them for any lab with somebody who travels along a line.
+
+SRKit: `plan.line` for each leg, `Worldline.atTau`, `recv` and `send` for the light, `optics.boost` for the line of now, `optics.aberrate` for D, `Worldline.radar` for the radar's now.
+Oracle: SR-76 and SR-77 (Proxima at 1 g), SR-153 to SR-155 (both clocks of a trip with the engine, and the years that now sweeps over). The maps are closed forms of the lab's own. The tests hold them to SRKit's boost, radar and light, at thousands of events.
+
+Settings: `way` (`sharp`, `burn`), `distance` in light-years, `speed`, `pull` in g, `ride` from 0, home's frame, to 1, the ship's, `chart` (`nows`, `rest`, `radar`, `seen`), `show` (`both`, `now`, `seen`, `none`), `flashes` (`home`, `ship`, `none`).
 
 <a id="flyby"></a>
 
@@ -655,6 +698,7 @@ The labs are laid out as [QMKit's](https://github.com/TonyXTYan/QMKit), whose ki
 Its title, area, level, tags and related labs go under `labs` in `kit.json`, at the top of the repository. The [page of all kits](https://tonyxtyan.github.io/PhysicsKits/) takes them from there too, once a night, or at once with **Run workflow** under Actions, Pages, in [PhysicsKits](https://github.com/TonyXTYan/PhysicsKits).
 Its picture for that page is in `thumbs/` on the branch `assets-only`: `LAB-dark.webp` and `LAB-light.webp`, 8 by 5, and a clip of the same names in `.mp4` if there is one ([the steps](https://github.com/TonyXTYan/SRKit/blob/main/site/README.md#to-change-one)). Without one, the lab stands there with no picture.
 Labs with `about: "gravity"` have a part of the grid of their own, `labs/parts/gravity.js` for their rays and `labs/parts/trust.js` to say how far they go.
+A lab that is to be seen from somebody else's frame takes `labs/parts/slice.js` if they keep one velocity, and `labs/parts/frames.js` if they don't.
 Three layers stay apart: the physics is SRKit's and comes from `labs/srkit.js`, the simulation gives plain data for a time, and the pictures know only that data.
 
 ```sh

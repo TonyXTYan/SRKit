@@ -1,0 +1,269 @@
+// The frames that a traveller can be given, labs/parts/frames.js: the maps against SRKit's own boost, radar and light, the textbook and the oracle, and the twin paradox drawn in them.
+//
+//     node --test labs/tests/frames.test.mjs
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { $, parse, run as pass, settle } from "./page.mjs";
+import { mount, run } from "../index.js";
+import { randomFrom } from "../kit/run.js";
+import { themeOf } from "../kit/style.js";
+import { CHARTS, along, byRadar, nows, parts, pieces, pings, place, screens, state, states, until } from "../parts/frames.js";
+import SR from "../srkit.js";
+import twins, { radarOf, trip } from "../twins.js";
+
+const near = (a, b, by = 1e-9, what = "") => assert.ok(Math.abs(a - b) <= by * Math.max(1, Math.abs(b)), `${what} ${a}, not ${b}`);
+const all = (a, b, by, what) => a.forEach((v, i) => near(v, b[i], by, what));
+const TRIPS = [
+  { way: "sharp", distance: 4, speed: 0.8 }, { way: "sharp", distance: 12, speed: 0.1 }, { way: "sharp", distance: 2, speed: 0.95 },
+  { way: "burn", distance: 4.2, speed: 0.95, pull: 1 }, { way: "burn", distance: 3, speed: 0.6, pull: 6 }, { way: "burn", distance: 12, speed: 0.95, pull: 0.5 },
+];
+/** Events all round a trip, home's side and beyond the star, and before and after it. */
+const events = ({ T }, distance, n = 1500) => {
+  const r = randomFrom(7);
+  return Array.from({ length: n }, () => [T * (1.8 * r() - 0.4), distance * (3.4 * r() - 1.2)]);
+};
+const signed = ({ V, phi }) => (V[0] < 0 ? -Math.abs(phi) : Math.abs(phi));
+const each = (f) => {
+  for (const p of TRIPS) {
+    const it = trip(p);
+    try { f(it, p, JSON.stringify(p)); }
+    finally { for (const line of [it.ship, it.home, it.whole]) line.free(); }
+  }
+};
+const leaps = (list) => list.filter((p) => p.to !== undefined).map((p) => p.tau);
+
+test("the traveller's own line, and both pings of any event, are SRKit's", () => each((it, p, what) => {
+  for (let i = -5; i <= 105; i++) {
+    const tau = (it.tau * i) / 100 + 1e-7;
+    const [a, b] = [it.whole.atTau(tau), state(it.pieces, tau)];
+    all([b.t, b.x, b.phi], [a.t, a.X[0], signed(a)], 1e-9, `${what} at ${tau}`);
+  }
+  for (const e of events(it, p.distance)) {
+    const a = it.whole.radar(e[0], [e[1], 0, 0]);
+    const b = pings(it.pieces, e);
+    all([b.sent, b.back], [a.tauSend, a.tauRecv], 1e-9, `${what}, ${e}`);
+    all(byRadar(it.pieces, ...place("radar", it.pieces, null, e)), e, 1e-9, `${what}: there and back by radar`);
+  }
+}));
+
+test("an event is at one time with the traveller on each of its nows, by SRKit's boost, and on one or three of them", () => each((it, p, what) => {
+  const jumps = leaps(it.pieces);
+  let most = 0;
+  for (const e of events(it, p.distance)) {
+    const found = nows(it.pieces, e);
+    most = Math.max(most, found.length);
+    assert.equal(found.length % 2, 1, `${what}, ${e}: ${found.length}`);
+    assert.equal(found.filter(({ back }) => back).length, (found.length - 1) / 2, "every second time through they go backwards");
+    for (const { tau, x } of found) {
+      if (jumps.some((j) => Math.abs(j - tau) < 1e-9)) { // in a leap: as far away as the interval says, at that one moment
+        const s = state(it.pieces, tau);
+        near(x * x, (e[1] - s.x) ** 2 - (e[0] - s.t) ** 2, 1e-9, what);
+        continue;
+      }
+      const s = it.whole.atTau(tau);
+      const seen = SR.optics.boost([signed(s), 0, 0], e[0] - s.t, [e[1] - s.X[0], 0, 0]);
+      all([seen.t, seen.X[0]], [0, x], 1e-8, `${what}, ${e}`);
+    }
+  }
+  assert.equal(most, 3, `${what}: past the star the nows cross`);
+}));
+
+test("home, the star, the ship and the light between them are on one now each, so what the lab draws has one place", () => each((it, p, what) => {
+  for (let i = 1; i < 60; i++) {
+    const t = (it.T * i) / 60;
+    for (const x of [0, p.distance, it.ship.at(t).X[0] * 0.5]) {
+      const [one, ...more] = nows(it.pieces, [t, x]);
+      for (const other of more) all([other.tau, other.x], [one.tau, one.x], 1e-7, `${what}: ${t}, ${x}`); // where two pieces meet both have it, at one place
+    }
+  }
+}));
+
+test("nows: the years that go by at home in the turn are 2 v x in a turn at once, and the oracle's with an engine", () => {
+  const it = trip({ way: "sharp", distance: 4, speed: 0.8 });
+  near(it.swing.home[1] - it.swing.home[0], 6.4);
+  const moment = { tau: 3 };
+  for (const t of [1.81, 3, 5, 8.19]) near(place("nows", it.pieces, moment, [t, 0])[0], 3, 1e-9, "all of them at one time aboard");
+  near(place("nows", it.pieces, moment, [1.8, 0])[1], -4 * 0.6, 1e-9, "home is L/γ away before the turn");
+  near(place("nows", it.pieces, moment, [5, 0])[1], -4, 1e-9, "and L half way through it");
+  near(it.swing.cross, 0);
+  // SR-155 in units of 20 m, as in oracle.test.mjs
+  const rows = new Map(readFileSync(new URL("../../oracle/oracle.csv", import.meta.url), "utf8").trim().split("\n").slice(1).map((line) => [line.split(",")[0], line.split(",")]));
+  const oracle = (id, value) => assert.ok(Math.abs(value / rows.get(id).at(-3) - 1) <= rows.get(id).at(-1), `${id}: ${value}`);
+  const track = trip({ way: "burn", distance: 6, speed: 0.8, pull: 20 / 15 / SR.units.G_PER_YEAR });
+  oracle("SR-155", track.swing.home[1] - track.swing.home[0]);
+  near(track.swing.cross, 15 / 20, 1e-9, "they cross c²/g behind the one who pulls");
+  // SR-100: a hundred thousand light-years at 1 g, seen from the middle of the way. Home's event that is seen there is 5.26 light-years away by radar.
+  const { pieces: way } = SR.plan.line({ t: 0, tau: 0, X: [0, 0, 0] }, [1e5, 0, 0], SR.units.G_PER_YEAR);
+  const far = pieces(way.map(({ g }) => g), { before: 0, after: 0 });
+  const flip = state(far, way[0].dtau);
+  oracle("SR-100", -place("radar", far, flip, [flip.t - flip.x, 0])[1]);
+});
+
+test("radar: home's ten years in the textbook's trip are 1, 8 and 1, in 5/3, 8/3 and 5/3 years aboard, and it stands still for the 8", () => {
+  const it = trip({ way: "sharp", distance: 4, speed: 0.8 });
+  for (const [t, time, away] of [[1, 5 / 3, 4 / 3], [5, 3, 4 / 3], [9, 13 / 3, 4 / 3], [10, 6, 0]]) {
+    all(place("radar", it.pieces, null, [t, 0]), [time, -away], 1e-9, `home's year ${t}`);
+    const { now, away: far } = radarOf(it, time - 1e-12);
+    all([now, far], [t, away], 1e-9, "SRKit's own radar");
+  }
+});
+
+test("radar: nothing leaps or comes twice, and light goes at 45 degrees, on the way from home's frame as well", () => each((it, p, what) => {
+  const area = { top: 0, bottom: 500, wide: 800, start: () => 0 };
+  const outline = [[[0, 0], [it.T, 0]], [[0, 0], [it.turn, p.distance]]];
+  for (const ride of [0, 0.3, 0.8, 1]) {
+    const at = screens({ pieces: it.pieces, now: state(it.pieces, it.tau * 0.6), chart: "radar", ride, outline, area });
+    for (const e of events(it, p.distance, 60)) {
+      const [x, y] = at(e);
+      for (const way of [1, -1]) {
+        const by = it.T * 0.07;
+        const [x1, y1] = at([e[0] + by, e[1] + way * by]);
+        assert.ok(y1 < y && Math.abs((x1 - x) * way - (y - y1)) < 1e-6 * 500, `${what}, ${ride}: ${x1 - x}, ${y - y1}`);
+      }
+    }
+  }
+}));
+
+test("rest: each picture on the way is SRKit's boost by a part of the rapidity", () => each((it, p, what) => {
+  for (const share of [0, 0.4, 1]) {
+    for (const tau of [0.2, 0.45, 0.7].map((s) => s * it.tau)) {
+      const now = state(it.pieces, tau);
+      for (const e of events(it, p.distance, 40)) {
+        const { t, X } = SR.optics.boost([share * now.phi, 0, 0], e[0] - now.t, [e[1] - now.x, 0, 0]);
+        all(place("rest", it.pieces, now, e, share), [t + share * now.tau + (1 - share) * now.t, X[0] + (1 - share) * now.x], 1e-9, what);
+      }
+    }
+  }
+}));
+
+test("seen: an event is as far as its light took in the ship's frame when it came in, and home leaps by D² at a turn at once", () => {
+  each((it, p, what) => {
+    const now = state(it.pieces, it.tau * 0.8);
+    for (const e of events(it, p.distance, 300)) {
+      const r = it.whole.recv(e[0], [e[1], 0, 0]);
+      if (r > now.t - 1e-6) continue;
+      const s = it.whole.at(r);
+      const phi = Math.atanh(s.V[0]);
+      const old = SR.optics.boost([phi, 0, 0], e[0] - r, [e[1] - s.X[0], 0, 0]);
+      const [time, x] = place("seen", it.pieces, now, e);
+      if (Math.abs(phi - state(it.pieces, s.tau).phi) > 1e-6) continue; // at the leap itself
+      all([time, x], [s.tau + old.t, old.X[0]], 1e-7, `${what}, ${e}`);
+    }
+  });
+  const it = trip({ way: "sharp", distance: 4, speed: 0.8 });
+  const now = state(it.pieces, 5);
+  near(place("seen", it.pieces, now, [1 - 1e-9, 0])[1], -4 / 3, 1e-6);
+  near(place("seen", it.pieces, now, [1 + 1e-9, 0])[1], -12, 1e-6);
+  const at = Object.assign(([t, x]) => place("seen", it.pieces, now, [t, x]), { bends: { charts: ["seen"], steps: states(it.pieces) } });
+  const line = along([0, 0], [10, 0], at);
+  assert.deepEqual(parts(line, line.map(at).map(([t, x]) => [20 * x, 20 * t])).map(({ gap }) => Boolean(gap)), [false, true, false], "home's line is torn once");
+});
+
+test("a turn at once is what harder and harder pulls come to, in every frame", () => {
+  const sharp = trip({ way: "sharp", distance: 4, speed: 0.8 });
+  const off = (pull) => {
+    const hard = trip({ way: "burn", distance: 4, speed: 0.8, pull });
+    return Math.max(...["nows", "radar"].flatMap((chart) => [0.5, 3, 5, 7, 9.5].map((t) => {
+      const [a, b] = [sharp, hard].map((it) => place(chart, it.pieces, null, [(t / 10) * it.T, 0]));
+      return Math.hypot(a[0] - b[0], a[1] - b[1]);
+    })));
+  };
+  const [a, b, c] = [30, 300, 3000].map(off);
+  assert.ok(a < 0.3 && b < a / 5 && c < b / 5, `${a}, ${b}, ${c}`);
+});
+
+test("in home's frame every choice gives the same picture, and in all of them it stays in its place", () => each((it, p, what) => {
+  const area = { top: 20, bottom: 500, wide: 700, start: () => 30 };
+  const outline = [[[0, 0], [it.T, 0]], [[0, 0], [it.turn, p.distance]], [[it.turn, p.distance], [it.T, 0]]];
+  for (const [chart] of CHARTS) {
+    for (const ride of [0, 0.35, 1]) {
+      for (const share of [0.02, 0.3, 0.5, 0.52, 0.97]) {
+        const at = screens({ pieces: it.pieces, now: state(it.pieces, share * it.tau), chart, ride, outline, area });
+        if (!ride) all(at([it.turn, p.distance]), [30 + at.scale * p.distance, 500 - at.scale * it.turn], 1e-9, what);
+        for (const [a, b] of outline) for (const [x, y] of along(a, b, at).map(at)) {
+          assert.ok(x > 29 && x < 731 && y > 19 && y < 501, `${what}, ${chart}, ${ride}, ${share}: ${x}, ${y}`);
+        }
+      }
+    }
+  }
+}));
+
+test("until: what lies below the now of a diagram, up to where a line first goes above it", () => {
+  assert.deepEqual(until([[0, 10], [10, 0]], 4), [[0, 10], [6, 4]]);
+  assert.deepEqual(until([[0, 3], [10, 0]], 4), []);
+  assert.deepEqual(until([[0, 10], [10, 8]], 4), [[0, 10], [10, 8]]);
+});
+
+// --- the lab ---------------------------------------------------------------------------------------------------------------------
+
+const open = async (params = {}, more = {}) => {
+  parse('<body><div id="a"></div></body>');
+  const view = mount($("a"), "twins", { seed: 1, play: false, params, ...more });
+  settle([$("a")]);
+  await pass(2);
+  const { canvas } = view.main;
+  const press = (x, y) => {
+    const at = { pointerId: 1, pointerType: "mouse", button: 0, clientX: x, clientY: y };
+    canvas.fire("pointerdown", at);
+    canvas.fire("pointerup", at);
+  };
+  return { view, canvas, press };
+};
+const withMotion = async (motion, f) => {
+  const was = Object.getOwnPropertyDescriptor(document, "documentElement");
+  Object.defineProperty(document, "documentElement", { configurable: true, value: { dataset: { motion } } });
+  try { await f(); }
+  finally {
+    if (was) Object.defineProperty(document, "documentElement", was);
+    else delete document.documentElement;
+  }
+};
+
+test("twins: the key F goes over to the ship's frame and back, and the star is for hands in home's only", async () => {
+  const { view, canvas } = await open();
+  const star = () => {
+    const words = [];
+    const c = new Proxy({}, { get: (_, k) => ({ measureText: (text) => ({ width: 6 * text.length }), fillText: (text) => words.push(text) })[k] ?? (() => {}), set: () => true });
+    twins.pictures.stage.still(c, { ...view.shown, params: view.params, w: 800, h: 500, theme: themeOf("dark"), keep: {}, hands: true, room: 0, head: 0, ratio: 1 });
+    return words.includes("star: drag me");
+  };
+  assert.ok(star());
+  canvas.fire("keydown", { key: "f" });
+  await pass(1);
+  assert.equal(view.params.ride, 1);
+  assert.ok(!star());
+  canvas.fire("keydown", { key: "F" });
+  assert.equal(view.params.ride, 0);
+  view.destroy();
+});
+
+test("twins: every frame draws at every moment, in any size, with no number missing", () => {
+  const theme = themeOf("light");
+  for (const way of ["sharp", "burn"]) for (const [chart] of CHARTS) for (const ride of [0, 0.5, 1]) for (const show of ["both", "none"]) {
+    const it = run("twins", { way, chart, ride, show, flashes: show === "both" ? "home" : "ship" }, { seed: 1 });
+    for (const share of [0, 0.3, 0.5, 0.8, 1]) for (const [w, h] of [[320, 200], [900, 560]]) {
+      it.seek(share * it.end);
+      const bad = [];
+      const note = (name) => (...rest) => void (rest.some((v) => typeof v === "number" && !Number.isFinite(v)) && bad.push([name, ...rest]));
+      const c = new Proxy({}, { get: (_, k) => (k === "measureText" ? (text) => ({ width: 6 * text.length }) : note(k)), set: () => true });
+      twins.pictures.stage.still(c, { frame: it.frame, params: it.params, t: it.t, w, h, theme, keep: {}, hands: false, room: 0, head: 0, ratio: 1 });
+      assert.deepEqual(bad, [], `${way}, ${chart}, ${ride}, ${share}`);
+    }
+  }
+});
+
+test("twins: a change of frame glides, and is there at once for somebody who wants less motion", async () => {
+  for (const [motion, glides] of [["usual", true], ["less", false]]) {
+    await withMotion(motion, async () => {
+      const { view } = await open({}, { play: false });
+      const before = view.main.draws;
+      view.set({ ride: 1 });
+      await pass(12);
+      const drawn = view.main.draws - before;
+      assert.ok(glides ? drawn > 5 : drawn <= 2, `${motion}: ${drawn} drawings`);
+      view.destroy();
+    });
+  }
+});
