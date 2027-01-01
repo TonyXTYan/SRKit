@@ -238,6 +238,32 @@ test("die: for itself its light leaves at the slant by which it is seen turned, 
   }
 });
 
+test("die: nothing of the small map is drawn outside it, on the way from one to the other as well", () => {
+  for (const [w, h] of [[900, 560], [320, 400]]) for (const [speed, far] of [[0.99, 12], [0.9, 4], [0.02, 2]]) for (const over of [0.1, 0.25, 0.5, 0.9, 1]) {
+    const it = run("flyby", { speed, far, frame: "own" }, { seed: 1 });
+    it.seek(it.end);
+    const out = [];
+    const c = new Proxy({}, { get: (_, k) => (k === "measureText" ? (text) => ({ width: 6 * text.length }) : (...rest) => void out.push([k, ...rest])), set: () => true });
+    flyby.pictures.stage.on(over).still(c, { frame: it.frame, params: it.params, t: it.t, w, h, theme: themeOf("light"), keep: {}, hands: false, room: 0, head: 0, ratio: 1 });
+    const from = out.findIndex(([name]) => name === "clip");
+    const to = out.findLastIndex(([name]) => name === "restore");
+    const [, left, top, wide, tall] = out.slice(0, from).findLast(([name]) => name === "rect");
+    assert.ok(left >= 0 && left + wide <= w);
+    const reached = above(it.frame, speed, over);
+    assert.ok(from > 0 && to > from);
+    const outside = out.slice(to).filter(([name]) => name === "lineTo" || name === "arc").filter(([, x, y]) => x > left && y > top && y < top + tall && w > 400);
+    assert.deepEqual(outside, [], `${speed}, ${far}, ${over}, ${reached.was}`);
+  }
+});
+test("speeds: what is the world's says so when the ship is in the middle", () => {
+  const it = at("speeds", { frame: "ship", order: "yes", speed: 0.76, thrown: 0.76 }, 90);
+  const say = Object.assign((v, _, own) => own ?? String(v), { called: () => "", as: (_, v) => v });
+  const { story, rows } = speeds.tell(it.frame, it.params, say);
+  assert.match(story, /for the world/);
+  assert.equal(rows.filter(([name]) => /for the world/.test(name)).length, 3);
+  assert.ok(speeds.tell(it.frame, { ...it.params, frame: "world" }, say).rows.every(([name]) => !/for the world/.test(name)));
+});
+
 // --- all of them ---------------------------------------------------------------------------------------------------------------------
 
 const drawn = (demo, it, w, h, more = {}) => {

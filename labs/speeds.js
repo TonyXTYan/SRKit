@@ -108,19 +108,20 @@ export default define({
   ],
   tell: ({ angle, speed, sum, turn, rapidity }, { speed: v, thrown: w, order, frame }, say) => {
     const way = angle < 8 || angle > 352 ? "forwards" : Math.abs(angle - 180) < 8 ? "backwards" : Math.abs(angle - 90) < 8 || Math.abs(angle - 270) < 8 ? "sideways" : `${angle.toFixed(0)}° off its way`;
+    const whose = frame === "ship" ? ", for the world" : ""; // the picture is the ship's there, and these are not
     return {
       story: order === "yes"
-        ? `The ship's ${fast(say, v)} and then the ball's ${fast(say, w)}, or the other way round: both come to ${fast(say, speed, 3)}, but ${Math.abs(turn / DEGREE).toFixed(1)}° apart. That angle is the Wigner rotation.`
+        ? `The ship's ${fast(say, v)} and then the ball's ${fast(say, w)}, or the other way round: both come to ${fast(say, speed, 3)}, but ${Math.abs(turn / DEGREE).toFixed(1)}° apart. That angle is the Wigner rotation.${frame === "ship" ? " All of that is for the world. With the ship in the middle of the disc the two are not equally fast, as the second has nothing to do with this ship." : ""}`
         : frame === "ship"
           ? `For the ship all its throws go at ${fast(say, w)}, so they make a circle round it. The world goes the other way at ${fast(say, v)}. From there the same circle is pressed flat against the rim, and the ball goes at ${fast(say, speed, 3)}.`
         : `Thrown ${way} at ${fast(say, w)} from a ship at ${fast(say, v)}, the ball goes at ${fast(say, speed, 3)}. Adding would have given ${fast(say, sum)}${sum >= 1 ? ", which is no speed at all" : ""}.`,
       figure: [fast(say, speed, 3), "is how fast the ball goes for the world"],
       rows: [
-        ["If speeds just added", fast(say, sum, 3)],
+        [`If speeds just added${whose}`, fast(say, sum, 3)],
         ["Thrown at, from the ship's way", `${angle.toFixed(0)}°`],
-        ["The ball's rapidity", rapidity.toFixed(3)],
+        [`The ball's rapidity${whose}`, rapidity.toFixed(3)],
         ["The ship's and the throw's", `${Math.atanh(v).toFixed(3)} and ${Math.atanh(w).toFixed(3)}`],
-        ["Between the two orders", `${Math.abs(turn / DEGREE).toFixed(2)}°`],
+        [`Between the two orders${whose}`, `${Math.abs(turn / DEGREE).toFixed(2)}°`],
       ],
     };
   },

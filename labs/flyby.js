@@ -240,6 +240,12 @@ function draw(c, state) {
   const top = (x, y) => [mx + (x - off) * scale, my + 16 + (far - y) * scale];
   c.fillStyle = theme.sheer(0.7);
   c.fillRect(mx - wide / 2 - 6, my - 6, wide + 12, tall + 48);
+  if (to > 0) { // on the way from one map to the other what is late can be off it for a moment, at either end of the light
+    c.save();
+    c.beginPath();
+    c.rect(mx - wide / 2 - 6, my - 6, wide + 12, tall + 48);
+    c.clip();
+  }
   polyline(c, [[mx - half * scale, top(0, far)[1]], [mx + half * scale, top(0, far)[1]]], theme.rule, 1);
   const inMap = (x) => Math.abs(x - off) <= half;
   const [eye, was, by] = [top(there.eye, 0), top(there.was, far), top(there.now, far)];
@@ -262,9 +268,10 @@ function draw(c, state) {
   disc(c, ...was, to < 1 ? s : s * 0.55, shift(D, theme));
   if (to === 1) square();
   if (inMap(there.eye)) disc(c, ...eye, 3.5, theme.strong);
-  if (to <= 0.5 && (!inMap(there.now) || Math.abs(was[0] - by[0]) > 34)) label(c, theme, "seen", was[0], was[1] - s - 5, { align: "center", size: 11, colour: shift(D, theme) });
+  if (to <= 0.5 && (to === 0 || inMap(there.was)) && (!inMap(there.now) || Math.abs(was[0] - by[0]) > 34)) label(c, theme, "seen", was[0], was[1] - s - 5, { align: "center", size: 11, colour: shift(D, theme) });
   if (to < 1 && inMap(there.eye)) label(c, theme, "camera", eye[0], eye[1] + 16, { align: "center", size: 11, colour: theme.soft });
   else inside(c, theme, inMap(there.eye) ? "camera, as it gets the light" : "to the camera", Math.min(Math.max(cut[0], mx - wide / 2 + 76), mx + wide / 2 - 76), eye[1] + 16, w, { align: "center", size: 11, colour: theme.soft });
+  if (to > 0) c.restore();
 
   c.font = `12px ${SANS}`;
   if (params.paint !== "plain") key(c, theme, [small ? 12 : 28, small ? 14 : 26, small ? 96 : 130]);
