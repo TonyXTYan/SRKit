@@ -188,8 +188,9 @@ export function course(base, share, end, ticks = "some") {
   const turns = Array.from({ length: N + 1 }, (_, i) => first + ((last - first) * i) / N);
   const times = sequence(first, last, end, MARKS[ticks]);
   const turn = Math.max(...ways.map((it) => it.turn));
-  const most = Math.max(...balls.flatMap((ball) => ball.rows.flat().map((part) => part[3])));
-  const it = { balls, turn, most, ways, times, marks: ways.map((way) => times.marks.map((mark) => ({ ...mark, X: way.at(mark.t), v: way.way(mark.t) }))), lines: ways.map((way) => [0, ...turns, end].map((t) => ({ t, X: way.at(t) }))) };
+  const dense = balls.filter((ball) => !ball.crushed).flatMap((ball) => ball.rows.flat().map((part) => part[3])); // one that goes flat has no number for that
+  const most = dense.length ? Math.max(...dense) : null;
+  const it = { balls, flat: balls.map((ball) => ball.crushed), turn, most, ways, times, marks: ways.map((way) => times.marks.map((mark) => ({ ...mark, X: way.at(mark.t), v: way.way(mark.t) }))), lines: ways.map((way) => [0, ...turns, end].map((t) => ({ t, X: way.at(t) }))) };
   if (kept.size > 3) kept.delete(kept.keys().next().value);
   kept.set(key, it);
   return it;
@@ -239,8 +240,8 @@ class Table {
   frame() {
     const { t, base, params } = this;
     const now = seen(base, shareOf(params), t);
-    const { times: { first, last }, turn, most } = course(base, shareOf(params), this.end); // for all parts of both, and not only their middles
-    return { t, end: this.end, base, first, turn, last, most: most === Infinity ? null : most, ...now, energy: now.energy[0], after: now.energy[1] };
+    const { times: { first, last }, turn, most, flat } = course(base, shareOf(params), this.end); // for all parts of both, and not only their middles
+    return { t, end: this.end, base, first, turn, last, most, flat, ...now, energy: now.energy[0], after: now.energy[1] };
   }
 }
 const place = ({ w, h, room, params, frame, over: to = shareOf(params) }) => {
@@ -325,7 +326,7 @@ export default define({
     "Newton's right angle is Pythagoras: with equal masses the squares of the speeds add up, and so do the arrows. At high speed energy goes as $\\sqrt{1 + p^2}$, not as $p^2$, and the triangle closes to less than a right angle.",
     "Particle physicists saw this in cloud chambers in 1932, with fast electrons that hit electrons at rest. It was one of the first direct looks at how energy and momentum really go together.",
   ],
-  tell: ({ t, base, first, turn, last, most, angle, speeds, crushed, needs, energy, came }, { speed, heavy, off, frame, push }, say) => {
+  tell: ({ t, base, first, turn, last, most, flat, angle, speeds, crushed, needs, energy, came }, { speed, heavy, off, frame, push }, say) => {
     const deg = angle === null ? null : angle / DEGREE;
     const met = t >= first;
     const parted = !crushed && t >= last; // the last part of both has left
@@ -335,7 +336,9 @@ export default define({
     const onTable = table === null ? null : table / DEGREE;
     return {
       story: met && crushed
-        ? `They don't bounce. The push goes through ${push < 0.005 ? "steel" : "them"} at ${through}, and the far side of each ball gets to the front before the push gets to it. So each is pressed flat. To bounce they need a sound above ${fast(say, needs)}. No solid that we know comes near that, and real balls would be a flash of plasma.`
+        ? flat[0] !== flat[1]
+          ? `They don't bounce. The push goes through each ball at ${through}. ${flat[0] ? "The first ball" : "The other ball"} runs into its partner faster than that, so its far side gets to the front first and it is pressed flat. In the heavier one the push gets through, so that is only squeezed. But with nothing springy in front of it, it isn't thrown back here. For both to bounce they need a sound above ${fast(say, needs)}.`
+          : `They don't bounce. The push goes through ${push < 0.005 ? "steel" : "them"} at ${through}, and the far side of each ball gets to the front before the push gets to it. So each is pressed flat. To bounce they need a sound above ${fast(say, needs)}. No solid that we know comes near that, and real balls would be a flash of plasma.`
       : met && !parted && t >= turn
         ? "All of each ball has been stopped. Now it goes the other way: one part after another gets going again and leaves, the last to be stopped first, until both are as round as they were."
       : met && !parted
@@ -357,11 +360,11 @@ export default define({
           : heavy === 1
             ? `They part at ${deg.toFixed(1)}°. Newton has 90° for two equal balls, however they hit.`
             : `They part at ${deg.toFixed(1)}°, the first at ${fast(say, speeds[0], 3)} and the other at ${fast(say, speeds[1], 3)}.`,
-      figure: crushed ? ["no bounce", "the push is slower than the balls"] : [deg === null ? "one stops" : `${deg.toFixed(1)}°`, deg === null ? "and the other takes over" : frame === "centre" ? `between the two${onTable === null ? "" : `, and ${onTable.toFixed(1)}° for the table`}` : "between the two, once they have parted"],
+      figure: crushed ? ["no bounce", flat[0] && flat[1] ? "the push is slower than the balls" : "one of them is pressed flat"] : [deg === null ? "one stops" : `${deg.toFixed(1)}°`, deg === null ? "and the other takes over" : frame === "centre" ? `between the two${onTable === null ? "" : `, and ${onTable.toFixed(1)}° for the table`}` : "between the two, once they have parted"],
       rows: [
-        ["The first ball, afterwards", crushed ? "crushed" : fast(say, speeds[0], 3)],
-        ["The other, afterwards", crushed ? "crushed" : fast(say, speeds[1], 3)],
-        ["Squeezed at most to", most === null ? "flat" : `${most.toFixed(2)}× as dense`],
+        ["The first ball, afterwards", crushed ? (flat[0] ? "pressed flat" : "squeezed, no bounce") : fast(say, speeds[0], 3)],
+        ["The other, afterwards", crushed ? (flat[1] ? "pressed flat" : "squeezed, no bounce") : fast(say, speeds[1], 3)],
+        ["Squeezed at most to", most === null ? "flat" : `${most.toFixed(2)}× as dense${crushed ? ", and one flat" : ""}`],
         ["Hits off the middle by", `${Math.round(Math.abs(off) * 100)}%`],
         ["To bounce they need a sound above", fast(say, needs, 3)],
         [crushed ? "Energy, before" : "Energy, before and after", `$${energy.toFixed(3)}\\,mc^2$`],
@@ -400,7 +403,7 @@ function draw(c, state) {
   const { params, theme, w, h, hands, keep, over: to } = state;
   const frame = to === shareOf(params) ? state.frame : { ...state.frame, ...seen(state.frame.base, to, state.frame.t) };
   const { small, scale, at, rail } = place({ ...state, frame });
-  const { balls, ways, times, turn, most, lines, marks } = course(frame.base, to, frame.end, params.ticks);
+  const { balls, ways, times, flat, most, lines, marks } = course(frame.base, to, frame.end, params.ticks);
   const { touch, crushed, middles, start, out, old, angle, t } = frame;
   const text = small ? 11 : 12;
   c.font = `${text}px ${SANS}`;
@@ -452,7 +455,7 @@ function draw(c, state) {
     const [x, y] = at(touch.X);
     disc(c, x, y, since * scale, null, theme.veil(0.7 * lit), 1.5);
   }
-  const tone = (s) => heat(theme, s);
+  const FLAT = theme.apart[0]; // not one of the colours that stand for a number
   const around = (points) => {
     c.beginPath();
     points.forEach((p, k) => c[k ? "lineTo" : "moveTo"](...at(p)));
@@ -467,14 +470,14 @@ function draw(c, state) {
     if (held) {
       c.save();
       around(held);
-      c.strokeStyle = c.fillStyle = tone(1);
+      c.strokeStyle = c.fillStyle = flat[i] ? FLAT : heat(theme, 1);
       c.lineWidth = 1.5;
       c.stroke(); // which can be seen when it is pressed flat as well
       c.fill();
       c.clip();
-      for (const { points, dense } of tiles(balls[i], t)) {
+      if (!flat[i]) for (const { points, dense } of tiles(balls[i], t)) {
         around(points);
-        c.strokeStyle = c.fillStyle = tone(crushed ? 1 : Math.log(dense) / Math.log(most));
+        c.strokeStyle = c.fillStyle = heat(theme, Math.log(dense) / Math.log(most));
         c.lineWidth = 0.8; // over the seams
         c.stroke();
         c.fill();
@@ -488,6 +491,6 @@ function draw(c, state) {
   const every = (v) => `${Number(v.toPrecision(3))} s`;
   label(c, theme, `ticks: every ${every(times.step)}`, 12, 20, { size: text, colour: theme.soft });
   if (params.old === "yes") label(c, theme, `dashed: Newtonian${to === shareOf({ ...params, frame: "centre" }) ? ", the same way here" : ""}`, 12, 38, { size: text, colour: theme.soft });
-  heatKey(c, theme, 12, params.old === "yes" ? 56 : 38, { says: "squeezed:", from: "1×", to: crushed ? "flat" : `${most.toFixed(most < 1.1 ? 3 : 2)}× as dense`, size: text, long: small ? 48 : 72 });
-  timeline(c, state, rail, times, t, { hot: heat(theme, 0.66), on: (keep.held ?? keep.near) === "time", names: small ? ["touch", crushed ? "flat" : "apart"] : ["they touch", crushed ? "pressed flat" : "they let go"] });
+  heatKey(c, theme, 12, params.old === "yes" ? 56 : 38, { says: "squeezed:", scale: most === null ? null : ["1×", `${most.toFixed(most < 1.1 ? 3 : 2)}× as dense`], also: flat.includes(true) ? [FLAT, "flat"] : null, size: text, long: small ? 48 : 72 });
+  timeline(c, state, rail, times, t, { hot: most === null ? FLAT : heat(theme, 0.66), on: (keep.held ?? keep.near) === "time", names: small ? ["touch", crushed ? "stopped" : "apart"] : ["they touch", crushed ? "all stopped" : "they let go"] });
 }

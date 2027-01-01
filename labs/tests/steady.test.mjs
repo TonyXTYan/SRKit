@@ -362,6 +362,33 @@ test("billiards: the words, the angle and the colours go by the last part of bot
   }
 });
 
+test("billiards: where only one of the two goes flat, the other has its own colours and words, and neither bounces", () => {
+  const say = Object.assign((v, _, own) => own ?? String(v), { called: () => "", as: (_, v) => v });
+  for (const [heavy, which] of [[0.25, 0], [4, 1]]) for (const frame of ["table", "centre", "first"]) for (const look of ["light", "dark"]) {
+    const it = at("billiards", { heavy, push: 0.4, frame }, 0);
+    it.seek(it.end);
+    const { frame: now, params } = it;
+    assert.deepEqual(now.flat, [which === 0, which === 1]);
+    assert.ok(now.crushed && now.angle === null);
+    near(now.most, 1.97, 5e-3);
+    const { story, rows } = billiards.tell(now, params, say);
+    assert.match(story, which ? /The other ball runs/ : /The first ball runs/);
+    const told = Object.fromEntries(rows);
+    assert.deepEqual([told["The first ball, afterwards"], told["The other, afterwards"]], which ? ["squeezed, no bounce", "pressed flat"] : ["pressed flat", "squeezed, no bounce"]);
+    // Every colour that a held part is filled with: one for what is flat, and those of the scale for the other, which aren't all the same.
+    const fills = new Set();
+    const words = [];
+    const theme = themeOf(look);
+    const c = new Proxy({}, { get: (_, k) => (k === "measureText" ? (text) => ({ width: 6 * text.length }) : k === "createRadialGradient" ? () => ({ addColorStop() {} }) : k === "fillText" ? (text) => words.push(text) : () => {}), set: (_, k, v) => { if (k === "strokeStyle") fills.add(v); return true; } });
+    billiards.pictures.stage.still(c, { frame: now, params, t: it.t, w: 900, h: 560, theme, keep: {}, hands: true, room: 0, head: 0, ratio: 1 });
+    assert.ok(fills.has(theme.apart[0]) && [...fills].filter((v) => /^rgb\(\d+ /.test(v)).length > 5, "both");
+    assert.ok(words.includes("1.97× as dense,") && words.includes("flat"));
+  }
+  const both = at("billiards", { push: 0 }, 5).frame;
+  assert.deepEqual([both.flat, both.most], [[true, true], null]);
+  assert.match(billiards.tell(both, at("billiards", { push: 0 }, 5).params, say).story, /each is pressed flat/);
+});
+
 test("billiards: how dense a part is says how much room it has, for who is held with it, and straight on with sound at c it is the Doppler factor", () => {
   for (const beta of [0.05, 0.4363, 0.9]) near(density(beta, 1, -0.3, 0), Math.sqrt((1 + beta) / (1 - beta)), 1e-9);
   assert.equal(density(0.5, 0.5, 0, 0), Infinity);

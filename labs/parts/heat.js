@@ -14,20 +14,24 @@ export function heat(theme, s) {
   const [p, q] = [parts(stops[i]), parts(stops[i + 1])];
   return `rgb(${p.map((v, k) => Math.round(v + (x - i) * (q[k] - v))).join(" ")})`;
 }
-/** A key to them with its left end at `x` and the line of its words at `y`: what is counted, then the bar with the numbers at its ends. */
-export function heatKey(c, theme, x, y, { says, from, to, size = 12, colour = theme.soft, long = 72 }) {
+/** A key to them with its left end at `x` and the line of its words at `y`: what is counted, the bar between the numbers of `scale`, and `also`, a colour of its own with its name. Either can be null. */
+export function heatKey(c, theme, x, y, { says, scale, also, size = 12, colour = theme.soft, long = 72 }) {
   c.font = `${size}px ${SANS}`;
   c.textBaseline = "alphabetic";
   c.textAlign = "left";
-  c.fillStyle = colour;
-  const words = `${says} ${from}`;
-  c.fillText(words, x, y);
-  const left = x + c.measureText(words).width + 6;
-  const N = 24;
-  for (let i = 0; i < N; i++) {
-    c.fillStyle = heat(theme, (i + 0.5) / N);
-    c.fillRect(left + (long * i) / N, y - size + 3, long / N + 0.5, size - 3);
+  const word = (text) => { c.fillStyle = colour; c.fillText(text, x, y); x += c.measureText(text).width + 6; };
+  const box = (style, wide) => { c.fillStyle = style; c.fillRect(x, y - size + 3, wide + 0.5, size - 3); x += wide; };
+  word(says);
+  if (scale) {
+    word(scale[0]);
+    const N = 24;
+    for (let i = 0; i < N; i++) box(heat(theme, (i + 0.5) / N), long / N);
+    x += 6;
+    word(`${scale[1]}${also ? "," : ""}`);
   }
-  c.fillStyle = colour;
-  c.fillText(to, left + long + 6, y);
+  if (also) {
+    box(also[0], size - 2);
+    x += 5;
+    word(also[1]);
+  }
 }
