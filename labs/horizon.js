@@ -127,7 +127,7 @@ export default define({
     stop: range("It is turned off after", [0.5, 3, 0.1], 1.8, { of: "time", text: (v) => `${v.toFixed(1)} years aboard`, when: (p) => p.engine === "off" }),
     pull: range("Pull of the engine", [0.5, 3, 0.1], 1, { of: "pull", text: (v) => `${v.toFixed(1)} g` }),
     frame: FRAME(NAMES),
-    chart: choice("The ship's frame is made of", CHARTS, "radar", { look: true }),
+    chart: choice("The ship's frame is made of", CHARTS, "radar", { look: true, waits: (p) => p.frame !== "ship" }),
   },
   presets: {
     "For ever at one $g$": { engine: "on", pull: 1 },
