@@ -194,7 +194,7 @@ const drawn = (demo, it, w, h, more = {}) => {
   const words = [];
   const note = (name) => (...rest) => {
     if (name === "fillText") words.push(rest[0]);
-    if (rest.some((v) => typeof v === "number" && !Number.isFinite(v))) bad.push([name, ...rest]);
+    if (rest.some((v) => typeof v === "number" && !Number.isFinite(v)) || (name === "arc" && rest[2] < 0)) bad.push([name, ...rest]); // a canvas stops at a radius below nothing
   };
   const c = new Proxy({}, { get: (_, k) => (k === "measureText" ? (text) => ({ width: 6 * text.length }) : note(k)), set: () => true });
   demo.pictures.stage.still(c, { frame: it.frame, params: it.params, t: it.t, w, h, theme: themeOf("light"), keep: {}, hands: false, room: 0, head: 0, ratio: 1, ...more });
@@ -216,6 +216,25 @@ test("every frame draws at every moment, in any size and on the way from another
       assert.deepEqual(drawn(bell, it, 340, 300, { was }).bad, [], `${engines}, ${chart}, ${share}`);
     }
   }
+});
+
+test("bell: on the way from one frame to another the string breaks when that picture's own now gets to its break", () => {
+  const all = ["steady", "radar", "nows"];
+  for (const params of [{}, { ride: 0.5 }, { speed: 0.95, gap: 2, pull: 2 }]) for (const from of all) for (const chart of all) {
+    if (from === chart) continue;
+    const it = at("bell", { ...params, chart }, 0);
+    const { views, half } = it.frame;
+    const [a, b] = [views[from].events.snap.s, views[chart].events.snap.s].sort((p, q) => p - q);
+    for (const share of [0.02, 0.5, 0.98]) for (let i = -1; i <= 11; i++) {
+      it.seek(half + a + ((b - a) * i) / 10);
+      const shown = between(it.frame.views[from], it.frame, share);
+      assert.equal(shown.broken, shown.s >= shown.events.snap.s - 1e-9);
+      assert.deepEqual(drawn(bell, it, 900, 560, { was: { chart: from, share } }).bad, [], `${from} to ${chart}, ${share}, at ${it.t}`);
+    }
+  }
+  // The one that the review found.
+  const it = at("bell", {}, 2.315866051616199);
+  assert.deepEqual(drawn(bell, it, 900, 560, { was: { chart: "radar", share: 0.02 } }).bad, []);
 });
 
 test("the words have a number for all that they say, in every frame", () => {

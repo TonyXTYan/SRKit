@@ -102,9 +102,13 @@ export function between(a, b, share) {
     const [one, other] = [run(p[k], times), run(q[k], times)];
     return [k, times.map((s, i) => [s, mix(one[i], other[i], share)])];
   }));
+  // What has happened goes by the now of this picture as well, or its string would be broken before its own break.
+  const events = Object.fromEntries(Object.entries(b.events).map(([k, e]) => {
+    const s = mix(a.events[k].s, e.s, share);
+    return [k, { s, x: mix(a.events[k].x, e.x, share), done: b.s >= s - 1e-9 }];
+  }));
   return {
-    ...b, paths: on(a.paths, b.paths), lines: Object.fromEntries(Object.entries(b.lines).map(([k, one]) => [k, { ...one, x: mix(a.lines[k].x, one.x, share) }])),
-    events: Object.fromEntries(Object.entries(b.events).map(([k, e]) => [k, { ...e, s: mix(a.events[k].s, e.s, share), x: mix(a.events[k].x, e.x, share) }])),
+    ...b, events, broken: Boolean(events.snap?.done), paths: on(a.paths, b.paths), lines: Object.fromEntries(Object.entries(b.lines).map(([k, one]) => [k, { ...one, x: mix(a.lines[k].x, one.x, share) }])),
   };
 }
 /** The lab's run: what a steady rider has of it, and what the rear ship has, at the same share of the time. */
