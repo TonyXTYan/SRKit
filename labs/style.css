@@ -99,6 +99,8 @@ button { font: inherit; font-size: 15px; color: var(--ink); background: var(--ve
 }
 .qmkit-hint { right: var(--gutter); }
 button:disabled { opacity: 0.4; cursor: default; }
+fieldset:disabled { opacity: 0.4; }
+fieldset:disabled :is(label, input) { cursor: default; }
 button:hover, .qmkit-buttons button:hover { border-color: var(--strong); }
 button[aria-pressed="true"], .qmkit-buttons button[aria-pressed="true"], .qmkit-buttons button.qmkit-main { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 /* A demo's own page. On a wide window its picture stays at the left while the settings beside it scroll with the page. On a narrow one it stays at

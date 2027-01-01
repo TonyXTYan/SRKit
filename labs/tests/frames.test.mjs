@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { $, parse, run as pass, settle } from "./page.mjs";
 import { mount, run } from "../index.js";
 import { asLink } from "../kit/advanced.js";
+import { controls } from "../kit/controls.js";
 import { settle as settled } from "../kit/define.js";
 import { read } from "../kit/given.js";
 import { randomFrom } from "../kit/run.js";
@@ -439,6 +440,21 @@ test("twins: home's clock is said to run at 1/γ by the ship's now only while th
   assert.match(says(coasting, 2), /runs slow too, at 0\.60/);
   const it = trip(coasting);
   near((moment(it, 2.001).now - moment(it, 1.999).now) / 0.002, 0.6, 1e-9);
+});
+
+test("twins: what the ship's frame is made of stands grey while the diagram is in home's", async () => {
+  parse('<body><div id="a"></div><div id="b"></div></body>');
+  const view = mount($("a"), "twins", { seed: 1, play: false });
+  controls(view, $("b"));
+  const set = $("b").querySelectorAll("fieldset").find((it) => it.querySelectorAll("input").some((input) => input.dataset.param === "chart"));
+  assert.ok(set.disabled && !set.hidden);
+  view.set({ frame: "ship" });
+  await pass(2);
+  assert.ok(!set.disabled);
+  view.set({ frame: "home" });
+  await pass(2);
+  assert.ok(set.disabled);
+  view.destroy();
 });
 
 test("twins: a change of frame glides, and is there at once for somebody who wants less motion", async () => {

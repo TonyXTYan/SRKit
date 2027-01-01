@@ -177,6 +177,7 @@ export function controls(view, parent, { advanced = false } = {}) {
       return () => {
         put(legend, label());
         set.hidden = gone();
+        set.disabled = Boolean(p.waits?.(view.params));
         for (const [input, value] of inputs) input.checked = view.params[name] === value;
       };
     }
