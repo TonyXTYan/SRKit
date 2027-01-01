@@ -145,6 +145,7 @@ export const surface = (scene, { cut, lines, signed, part, ...more }) => ({
       get at() { return g.made?.at; },
       get flat() { return g.flat; },
       get failed() { return g.failed; },
+      get lost() { return !g.made && !g.failed; }, // until the browser gives the graphics card back
       draw(state) {
         if (!g.made) return [];
         if (on !== g.made) [on, data, solids, screen] = [g.made];
@@ -232,6 +233,7 @@ export const cloud = (scene, slice, more) => ({
     return {
       get flat() { return g.flat; },
       get failed() { return g.failed; },
+      get lost() { return !g.made && !g.failed; }, // until the browser gives the graphics card back
       draw(state) {
         if (!g.made) return [];
         const { width, height } = element;

@@ -56,7 +56,7 @@ class Shown {
   constructor(view, element, name, { units = null, hands = true, notices = true, yaw = null, pitch = null, above = false }) {
     const picture = view.demo.pictures[name];
     if (!picture) throw new RangeError(`lab ${view.demo.name}: its pictures are ${Object.keys(view.demo.pictures).join(", ")}, not "${name}"`);
-    Object.assign(this, { view, picture, units, hands, dirty: true, keep: {}, room: 0, head: 0 });
+    Object.assign(this, { view, picture, units, hands, dirty: true, draws: 0, keep: {}, room: 0, head: 0 });
     this.style = make("style", "", element, STYLE);
     this.box = make("div", "qmkit-picture", element);
     this.canvas = make("canvas", "", this.box);
@@ -256,6 +256,7 @@ class Shown {
       state.angle = this.angle = table.angles(state.home); // a hand is told the one that it sees
     }
     const pins = this.drawn.draw(state) ?? [];
+    if (!this.drawn.lost) this.draws++;
     if (this.drawn.failed && this.notice.hidden) this.#say("This picture's graphics did not start in this browser.");
     const size = `${this.units ? (canvas.clientWidth / this.units).toFixed(4) : 1} ${view.theme.name}`;
     if (size !== this.#size) {

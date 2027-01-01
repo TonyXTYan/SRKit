@@ -119,6 +119,13 @@
 }
 @media (max-width: 350px) { .view.levels label span { padding: 0 6px; font-size: 12px; } } /* so that the five still stand in one row */
 
+/* What a lab on its way shows: loading.js. */
+.lab-loading { position: fixed; z-index: 5; display: grid; gap: 8px; width: min(280px, 80vw); transform: translate(-50%, -50%); text-align: center; font: 15px/1.4 var(--sans, sans-serif); color: var(--ink); pointer-events: none; }
+.lab-loading p { margin: 0; }
+.lab-loading progress { width: 100%; height: 6px; accent-color: var(--accent, currentcolor); }
+.lab-loading small { color: var(--soft); font-size: 13px; }
+body:has(> .lab-loading) .qmkit-notice { visibility: hidden; } /* the lab's own word for the same */
+
 /* --- a front page: search and filters --- */
 .find { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 0 6px var(--gutter); }
 .find[hidden] { display: none; }
@@ -213,10 +220,23 @@
 .kits li span { color: var(--soft); }
 .kits b { font-weight: 500; color: var(--accent); }
 .kits p { margin-top: 14px; color: var(--soft); gap: 6px 24px; }
-.kits .keep { padding: 7px 14px; border: 1px solid var(--edge); border-radius: 6px; background: none; color: var(--ink); font: inherit; cursor: pointer; }
-.kits .keep:hover:not(:disabled) { border-color: var(--ink); }
+.kits :is(.keep, .speed) { padding: 7px 14px; border: 1px solid var(--edge); border-radius: 6px; background: none; color: var(--ink); font: inherit; cursor: pointer; }
+.kits :is(.keep, .speed):hover:not(:disabled) { border-color: var(--ink); }
 .kits .keep:disabled { opacity: 0.5; cursor: default; }
 .away { opacity: 0.45; }
+.speedtest { box-sizing: border-box; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 12px var(--gutter); border: 0; color: var(--ink); background: var(--paper); font: 15px/1.4 var(--sans, sans-serif); overflow-y: auto; }
+.speedtest[open] { display: flex; flex-direction: column; gap: 8px; }
+.speedtest .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.speedtest h2 { flex: 1 1 auto; margin: 0; font-size: 1.1rem; }
+.speedtest button { padding: 7px 14px; border: 1px solid var(--edge); border-radius: 6px; background: none; color: var(--ink); font: inherit; cursor: pointer; }
+.speedtest progress { flex: none; width: 100%; height: 6px; accent-color: var(--accent); }
+.speedtest p { margin: 0; color: var(--soft); }
+.speedtest .stage { flex: 1 1 auto; min-height: 0; height: auto; }
+.speedtest iframe { display: block; width: 100%; height: 100%; border: 0; pointer-events: none; }
+.speedtest table { border-collapse: collapse; max-width: 900px; font-variant-numeric: tabular-nums; }
+.speedtest :is(th, td) { padding: 6px 12px 6px 0; border-top: 1px solid var(--line); text-align: left; }
+.speedtest th { border: 0; color: var(--soft); font-weight: 400; }
+.speedtest .low td { font-weight: 600; }
 @media (max-width: 640px) {
   .kits ul { display: grid; width: 100%; gap: 0; }
   .kits li { display: flex; justify-content: space-between; border-top: 1px solid var(--line); }
