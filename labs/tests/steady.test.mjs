@@ -324,6 +324,37 @@ test("billiards: a line follows a ball as a whole: its middle away from the hit,
   }
 });
 
+test("billiards: the words, the angle and the key to the colours go by the last part of both balls, and not by their middles", () => {
+  for (const frame of ["table", "centre", "first"]) for (const push of [1, 0]) {
+    const it = at("billiards", { frame, push }, 0);
+    const { first, last, span, base } = it.frame;
+    const shown = (t) => {
+      it.seek(t);
+      const words = [];
+      const c = new Proxy({}, { get: (_, k) => (k === "measureText" ? (text) => ({ width: 6 * text.length }) : k === "createRadialGradient" ? () => ({ addColorStop() {} }) : k === "fillText" ? (text) => words.push(text) : () => {}), set: () => true });
+      billiards.pictures.stage.still(c, { frame: it.frame, params: it.params, t, w: 900, h: 560, theme: themeOf("light"), keep: {}, hands: true, room: 0, head: 0, ratio: 1 });
+      const { touch } = it.frame;
+      const held = pressed(base, shareOf(it.params), touch).flatMap((ball) => ball.rim.map((part) => ball.find(part, t).phase)).filter((n) => n === 1).length;
+      const { story } = billiards.tell(it.frame, it.params, Object.assign((v, _, own) => own ?? String(v), { called: () => "", as: (_, v) => v }));
+      return { held, story, orange: words.some((w) => /^orange/.test(w)), angle: words.some((w) => /°$/.test(w)) };
+    };
+    const before = shown(first - 0.01);
+    assert.ok(!before.held && !before.orange && !before.angle && !/push/.test(before.story));
+    if (push) {
+      assert.ok(span[1] < last - 0.05, "the middles are off before the last parts");
+      for (const t of [first + 0.05, (span[1] + last) / 2, last - 0.02]) {
+        const now = shown(t);
+        assert.ok(now.held && now.orange && !now.angle && /^The push goes/.test(now.story), `${frame} at ${t}: ${JSON.stringify(now)}`);
+      }
+      const after = shown(last + 1e-6);
+      assert.ok(!after.held && !after.orange && after.angle && /^They part/.test(after.story), JSON.stringify(after));
+    } else for (const t of [first + 0.05, last + 0.1, it.end]) {
+      const now = shown(t);
+      assert.ok(now.held && now.orange && !now.angle && /^They don't bounce/.test(now.story), JSON.stringify(now));
+    }
+  }
+});
+
 test("billiards: the time under the picture goes one way and back, with half of it for the hit, and its marks are even on either side", () => {
   for (const [first, last, end] of [[3.8, 4.8, 9.8], [0.2, 1.4, 6], [38, 40, 90], [3.8, 8.9, 9]]) {
     const it = sequence(first, last, end);

@@ -150,20 +150,21 @@ export function whole(ball) {
     return { stop, leave, weight: across * (k && k < row.length - 1 ? 1 : 0.5) };
   }));
   const all = parts.reduce((sum, { weight }) => sum + weight, 0);
+  const every = [...parts, ...ball.rim.map((part) => { const [stop, leave] = ball.events(part); return { stop, leave }; })];
   const phase = ({ stop, leave }, t) => (t < stop.t ? 0 : t < leave.t ? 1 : 2);
   const mean = (of) => [0, 1].map((i) => parts.reduce((sum, part) => sum + part.weight * of(part, i), 0) / all);
   return {
     at: (t) => mean((part, i) => { const n = phase(part, t); const from = n === 2 ? part.leave : part.stop; return from.X[i] + ball.ways[n][i] * (t - from.t); }),
     way: (t) => mean((part, i) => ball.ways[phase(part, t)][i]),
-    first: Math.min(...parts.map(({ stop }) => stop.t)),
-    last: Math.max(...parts.map(({ stop, leave }) => (leave.t === Infinity ? stop : leave).t)),
+    first: Math.min(...every.map(({ stop }) => stop.t)),
+    last: Math.max(...every.map(({ stop, leave }) => (leave.t === Infinity ? stop : leave).t)),
   };
 }
-const kept = new WeakMap();
+const kept = new Map();
 /** What the picture of `base` from the frame at `share` needs at every moment alike: the two balls, their ways through the hit and the times to mark. */
 export function course(base, share, end) {
-  const was = kept.get(base);
-  if (was?.share === share && was.end === end) return was;
+  const key = [base.speed, base.heavy, base.sound, ...base.normal, share, end].join();
+  if (kept.has(key)) return kept.get(key);
   const { touch } = seen(base, share, 0);
   const balls = pressed(base, share, touch);
   const ways = balls.map(whole);
@@ -172,8 +173,9 @@ export function course(base, share, end) {
   const N = 72;
   const turns = Array.from({ length: N + 1 }, (_, i) => first + ((last - first) * i) / N);
   const times = sequence(first, last, end);
-  const it = { share, end, balls, ways, times, dots: ways.map((way) => times.marks.map((t) => ({ t, X: way.at(t) }))), lines: ways.map((way) => [0, ...turns, end].map((t) => ({ t, X: way.at(t) }))) };
-  kept.set(base, it);
+  const it = { balls, ways, times, dots: ways.map((way) => times.marks.map((t) => ({ t, X: way.at(t) }))), lines: ways.map((way) => [0, ...turns, end].map((t) => ({ t, X: way.at(t) }))) };
+  if (kept.size > 3) kept.delete(kept.keys().next().value);
+  kept.set(key, it);
   return it;
 }
 /** How near the hit it is, from 0 to 1, for the slowing down and the closer look: 1 from a little before the first ball is stopped to a little after the other has left. */
@@ -221,7 +223,8 @@ class Table {
   frame() {
     const { t, base, params } = this;
     const now = seen(base, shareOf(params), t);
-    return { t, end: this.end, base, ...now, energy: now.energy[0], after: now.energy[1] };
+    const { first, last } = course(base, shareOf(params), this.end).times; // for all parts of both, and not only their middles
+    return { t, end: this.end, base, first, last, ...now, energy: now.energy[0], after: now.energy[1] };
   }
 }
 const place = ({ w, h, room, params, frame, over: to = shareOf(params) }) => {
@@ -305,10 +308,10 @@ export default define({
     "Newton's right angle is Pythagoras: with equal masses the squares of the speeds add up, and so do the arrows. At high speed energy goes as $\\sqrt{1 + p^2}$, not as $p^2$, and the triangle closes to less than a right angle.",
     "Particle physicists saw this in cloud chambers in 1932, with fast electrons that hit electrons at rest. It was one of the first direct looks at how energy and momentum really go together.",
   ],
-  tell: ({ base, angle, speeds, phase, crushed, needs, energy, came }, { speed, heavy, off, frame, push }, say) => {
+  tell: ({ t, base, first, last, angle, speeds, crushed, needs, energy, came }, { speed, heavy, off, frame, push }, say) => {
     const deg = angle === null ? null : angle / DEGREE;
-    const met = phase.some((it) => it > 0); // the push has got to the middle of one of them
-    const parted = phase.every((it) => it === 2);
+    const met = t >= first;
+    const parted = !crushed && t >= last; // the last part of both has left
     const through = push < 0.005 ? "5.9 km/s" : push > 0.995 ? "the speed of light" : fast(say, push);
     const before = !met;
     const table = crushed ? null : seen(base, 0, 0).angle;
@@ -377,7 +380,7 @@ function draw(c, state) {
   const frame = to === shareOf(params) ? state.frame : { ...state.frame, ...seen(state.frame.base, to, state.frame.t) };
   const { small, scale, at, rail } = place({ ...state, frame });
   const { balls, ways, times, lines, dots } = course(frame.base, to, frame.end);
-  const { touch, crushed, middles, phase, start, out, old, angle, t } = frame;
+  const { touch, crushed, middles, start, out, old, angle, t } = frame;
   const text = small ? 11 : 12;
   c.font = `${text}px ${SANS}`;
   const on = (from, v, long) => {
@@ -399,7 +402,7 @@ function draw(c, state) {
     for (const mark of dots[i]) if (mark.t <= t && moved(mark.X)) disc(c, ...at(mark.X), mark.t > times.from && mark.t < times.to ? 1.6 : 3, theme.ink);
   });
 
-  if (phase.every((it) => it === 2) && angle !== null) {
+  if (t >= times.last && angle !== null) {
     const [p, far] = out.map((v) => Math.atan2(v[1], v[0]));
     const turn = Math.atan2(Math.sin(far - p), Math.cos(far - p)); // the short way round
     const q = p + (Math.PI - Math.abs(turn) < 1e-6 ? -Math.sign(Math.sin(p) || 1) * Math.PI : turn); // and where both are as long, the one ahead
@@ -449,6 +452,6 @@ function draw(c, state) {
   const every = (v) => `${Number(v.toPrecision(3))} s`;
   label(c, theme, `dots: every ${every(times.coarse)}, every ${every(times.fine)} round the hit`, 12, 20, { size: text, colour: theme.soft });
   if (params.old === "yes") label(c, theme, "dashed: Newton", 12, 38, { size: text, colour: theme.soft });
-  if (times.first < t && phase.some((it) => it < 2)) label(c, theme, "orange: the push has got there", 12, params.old === "yes" ? 56 : 38, { size: text, colour: theme.soft });
+  if (times.first < t && (crushed || t < times.last)) label(c, theme, "orange: the push has got there", 12, params.old === "yes" ? 56 : 38, { size: text, colour: theme.soft });
   timeline(c, state, rail, times, t, { on: (keep.held ?? keep.near) === "time", names: small ? ["touch", crushed ? "flat" : "apart"] : ["they touch", crushed ? "pressed flat" : "they let go"] });
 }
