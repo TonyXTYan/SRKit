@@ -115,6 +115,9 @@ which is how much smaller it looks. No event is lost or doubled, but the picture
 
 For `nows`, `radar` and `seen` the pictures on the way are only drawings: each point goes straight from its one place to its other. They are nobody's frame. By radar light keeps to 45° on the way, because a mixture of two functions of u is one of u. The line of the ship's now, and the clock for it, are those of the radar when `chart` is `radar`, in home's frame as well. There `chart` can't be changed in the panel, and they go by the last one picked. The lab starts with that one, because nothing leaps in it.
 
+The ship has two rows beside it: its speed $dx/dt$ for home, and the pull g of its engine as felt aboard, $d\varphi/d\tau$, each with an arrow, to the right for away from home in every frame. The panel has both in words, and the times aboard at which the engine changes. Thorns on the ship's line point the way the engine pulls, with a ring where it flips, starts or stops. With the engine on all the way there are two flips, half way there and half way back. At the star there is none: the speed changes sign, and the pull doesn't.
+A turn at once has no finite pull, so it has no thorns and no row for the engine. `labs/parts/engine.js` draws all this for any lab with a ship on a line.
+
 The ship can be dragged along its line in either frame, which sets the time aboard. In `rest` and `seen` the line itself changes with the time, so there the hand counts by its height alone. The star can be dragged in home's frame only. In the ship's it is where the ship is at the turn, wherever that is. The key F goes from one frame to the other.
 
 `labs/parts/frames.js` has the four maps and the way between them for any lab with somebody who travels along a line. Its `along` puts points on a drawn curve until it is within a fifth of a point of the true one.

@@ -16,6 +16,7 @@ import { themeOf } from "../kit/style.js";
 import { Units } from "../kit/units.js";
 import { component } from "../texcast.js";
 import { CHARTS, along, byRadar, folds, nows, parts, pieces, pings, place, rideOf, screens, selecting, state, states, until } from "../parts/frames.js";
+import { changes, direction, engine, pulling, tag } from "../parts/engine.js";
 import SR from "../srkit.js";
 import twins, { layout, moment, onShip, radarOf, shades, trip } from "../twins.js";
 
@@ -339,6 +340,24 @@ test("twins: the picture shades every place where the nows go back, from where t
   }
 }));
 
+test("engine: the pull is how fast SRKit's ship gains rapidity by its own clock, and it changes where the lab says and not at the star", () => each((it, p, what) => {
+  const list = engine(it.pieces);
+  const turns = changes(list);
+  const coasts = it.peak > (p.speed ?? 2) - 1e-9; // 4.2 light-years are too short to get to 0.95 c at 1 g
+  assert.deepEqual(turns.map(({ does }) => does), p.way === "sharp" ? [] : coasts ? ["stops", "starts", "stops", "starts"] : ["flips", "flips"], what);
+  const star = it.ship.tau(it.turn);
+  assert.ok(turns.every(({ tau }) => Math.abs(tau - star) > 0.05), what);
+  near(list[0].from, 0, 1e-12, what);
+  near(list.at(-1).to, it.tau, 1e-9, what);
+  for (let i = 0; i < 300; i++) {
+    const [tau, d] = [(it.tau * (i + 0.5)) / 300, 1e-4];
+    if ([star, ...turns.map((q) => q.tau)].some((q) => p.way === "sharp" && Math.abs(q - tau) < 2 * d) || turns.some((q) => Math.abs(q.tau - tau) < 2 * d)) continue;
+    const [a, b] = [tau - d, tau + d].map((s) => signed(it.whole.atTau(s)));
+    near(pulling(list, tau), (b - a) / (2 * d), 1e-6, `${what} at ${tau}`);
+  }
+  if (p.way !== "sharp") for (const s of [star - 0.01, star + 0.01]) near(pulling(list, s), -p.pull * SR.units.G_PER_YEAR, 1e-9, "the same pull towards home on both sides of the star");
+  assert.equal(pulling(list, -1) + pulling(list, it.tau + 1), 0);
+}));
 test("until: what lies below the now of a diagram, up to where a line first goes above it", () => {
   assert.deepEqual(until([[0, 10], [10, 0]], 4), [[0, 10], [6, 4]]);
   assert.deepEqual(until([[0, 3], [10, 0]], 4), []);
@@ -456,6 +475,39 @@ test("twins: every frame draws at every moment, in any size, with no number miss
   }
 });
 
+test("twins: speed and pull are told with their directions, and the flips with their times", () => {
+  const told = (params, time) => {
+    const it = run("twins", params, { seed: 1 });
+    it.seek(time);
+    return Object.fromEntries(twins.tell(it.frame, it.params, new Units(twins).say).rows);
+  };
+  const [SPEED, PULL] = ["How fast the ship goes, by home's clocks", "Pull of its engine, as felt aboard"];
+  const at = (params, time) => { const all = told(params, time); return [all[SPEED].replace(/[$\\,]/g, ""), all[PULL].replaceAll(",", "")]; };
+  assert.deepEqual(at({}, 1), ["0.77c away from home", "1.0 g away from home"]);
+  assert.deepEqual(at({}, 3), ["0.44c away from home", "1.0 g towards home"], "after the first flip it still goes away");
+  assert.deepEqual(at({}, 4), ["0.51c towards home", "1.0 g towards home"]);
+  assert.deepEqual(at({}, 6), ["0.74c towards home", "1.0 g away from home"]);
+  assert.equal(told({}, 1)["The engine flips, by the ship's clock"], "1.73 years, 5.19 years");
+  assert.deepEqual(at({ way: "burn", speed: 0.8, pull: 2 }, 2), ["0.80c away from home", "none it coasts"]);
+  assert.deepEqual(at({ way: "sharp", speed: 0.8 }, 4), ["0.80c towards home", "none but for the turn at once"]);
+  assert.equal(direction(0, "neither"), "neither");
+});
+test("tag: the rows stay in the picture and off the ship, wherever it is", () => {
+  const c = new Proxy({}, { get: (_, k) => (k === "measureText" ? (text) => ({ width: 6.3 * text.length }) : () => {}), set: () => true });
+  for (const way of ["always", "burn", "sharp"]) for (const [chart] of CHARTS) for (const frame of ["home", "ship"]) for (const [w, h] of [[340, 420], [690, 560], [1100, 600]]) {
+    const it = run("twins", { way, chart, frame }, { seed: 1 });
+    for (let i = 0; i <= 40; i++) {
+      it.seek((it.end * i) / 40);
+      const { at, clocks, low } = layout({ frame: it.frame, params: it.params, w, h, room: 0 });
+      const [x, y] = at([it.frame.t, it.frame.x]);
+      const rows = [{ name: "speed", along: 1, size: 1, value: "0.95 c", way: "away from home" }, { name: "engine", along: -1, size: 0.7, value: "1.0 g", way: "towards home" }];
+      const box = tag(c, themeOf("light"), [x, y], rows, { right: clocks - (w < 560 ? 30 : 70), top: 2, bottom: at([0, 0])[1] + 2, up: i > 20 });
+      const what = `${way}, ${chart}, ${frame}, ${w}, ${i}: ${JSON.stringify(box)} at ${x}, ${y}`;
+      assert.ok(box.left >= 0 && box.top >= 0 && box.right <= w && box.bottom <= low, what);
+      assert.ok(x < box.left - 6 || x > box.right + 6 || y < box.top - 6 || y > box.bottom + 6, what);
+    }
+  }
+});
 test("twins: a link from before the lab opened on the engine shows the trip that it was made for, and a new one says its own", async () => {
   const asked = (search) => { const { params } = read(twins, search).options; const all = settled(twins, params); return [all.way, all.pull, all.distance, all.speed, all.chart]; };
   assert.deepEqual(asked("?time=2&distance=6"), ["sharp", 1, 6, 0.8, "nows"]);
