@@ -28,6 +28,7 @@ page for each lab, and nothing dresses it up again after it has loaded.
 | `fresh.mjs` | Gives every style and script of a built site the mark of its version, `?v=` and ten digits. `worker.js` counts on it, so a kit runs it as the last step of its builder |
 | `kept.mjs` | For the tests of a kit: runs that worker on a built site and says what is kept, how much it is, and what a kept page names that is missing |
 | `offline.js` | The page's side of it: `offline(up)` at the end of a lab's page and of a front page. A lab that is opened is kept, and the button that `foot({ keep: true })` has on a front page keeps them all |
+| `old.js` | What a page says in a browser that is too old for the labs. It stands after the line that says that a lab did not come: `failed()` in `parts.mjs` gives both |
 | `kits.json` | The kits: the name of each, its subject, its code, and its `site` once it has one. Until then every page leads to its code |
 | `kit.mjs` | Reads what the kit says about itself, its `kit.json`, and says in words what is wrong with one |
 | `take.mjs` | Takes these files into a kit at one commit, and checks them there |
@@ -87,6 +88,7 @@ A lab whose colours are phases sets `window.labWheel` to true, and the menu then
 "usual" or "safe", and sends `physics-kits-wheel` when it changes. The lab reads the one when it starts, and draws itself again when it hears the other.
 
 A lab whose light is drawn brighter than white sets `window.labHdr` to true while the screen that it is on can show it, and to false when it no longer can. The menu then has a row HDR: On, or Off, kept as `data-hdr`, "on" unless somebody says otherwise, with the event `physics-kits-hdr`.
+Where it is not so, `window.labHdrWhy` can have the reason in a few words, as in "this browser has no WebGPU, which it needs". The menu says it in that row's place.
 
 ## Modern or Academic
 

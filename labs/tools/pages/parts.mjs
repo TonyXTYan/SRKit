@@ -122,6 +122,11 @@ export function over({ page, kit, home, read, look = "", own = [], id = "all" })
 /** Goes at the end of a lab's page. The page's own script says when its lab is there: page.js in each kit. */
 export const barScript = () => `${script("lab.js")}\n<script data-lines="${safe(JSON.stringify(JSON.parse(file("lines.json"))))}">\n${file("loading.js").trim()}\n</script>`;
 
+/** What a page says if its lab does not come or does not start, hidden until then, and in a browser that is too old for the labs: old.js. The lab's own script shows it, and so does `FAILED` on the
+ *  tag of that script, because it may itself be what is missing. */
+export const failed = (title) => `<p class="use failed" role="alert" hidden>${safe(title)} did not load. Reload the page to try again.</p>\n${script("old.js")}`;
+export const FAILED = `onerror="document.querySelector('.failed').hidden = false"`;
+
 /** The labs that go with this one, at the very bottom of its page. `card(name)` is the kit's own card for one of its labs, as in its list. */
 export function related({ kit, name, card = () => "" }) {
   const own = [];

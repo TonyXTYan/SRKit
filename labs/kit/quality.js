@@ -8,10 +8,10 @@ export const START = "medium";
 
 /**
  * What a level means for a picture: `pixels` to a point, and whether it is `coarse`, with fewer corners in a surface and fewer steps through a cloud. `screen` is how many pixels the screen has to a
- * point, and `dense` the most that the picture is drawn with on medium. One with `words` in it keeps a pixel to a point, or nobody could read them.
+ * point, and `dense` the most that the picture is drawn with on medium. High takes all that the screen has, up to 3. One with `words` in it keeps a pixel to a point, or nobody could read them.
  */
 export function drawn(level, { screen = 1, dense = 2, words = false }) {
-  const most = { lowest: 0.5, low: Math.min(1, 0.65 * dense), medium: dense, high: 1.5 * dense }[level];
+  const most = { lowest: 0.5, low: Math.min(1, 0.65 * dense), medium: dense, high: Math.max(3, 1.5 * dense) }[level];
   return { pixels: Math.min(screen, words ? Math.max(most, Math.min(1, dense)) : most), coarse: level === "lowest" && !words };
 }
 

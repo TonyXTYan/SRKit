@@ -137,6 +137,7 @@
 .view .row[hidden] { display: none; }
 .view .level { contain: inline-size; margin: -4px 0 12px 70px; color: var(--soft); font-size: 13px; text-wrap: pretty; } /* as wide as the rows make the menu, whatever it says */
 .view .row[hidden] + .level { margin: 0 0 12px; }
+.view .why { contain: inline-size; align-self: center; margin: 0; color: var(--soft); font-size: 13px; text-wrap: pretty; } /* in the place of a choice */
 @media (max-width: 500px) { .view { max-width: calc(100vw - 16px); } }
 /* Five levels of graphics are the widest row: on a phone each row then has its name above it. A menu without them stays as it is anywhere. */
 @media (max-width: 500px) {

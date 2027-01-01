@@ -12,7 +12,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { own, root, wrong as amiss } from "./kit.mjs";
 
-export const FILES = ["README.md", "academic.css", "assets.mjs", "base.css", "below.css", "contrast.css", "dates.mjs", "docs.css", "docs.js", "docs.mjs", "explained.mjs", "fresh.mjs", "front.js", "intro.js", "kept.mjs", "kit.mjs", "kits.json", "lab.js", "lines.json", "loading.js", "offline.js", "pages.css", "parts.mjs", "popup.js", "site.mjs", "speed.js", "take.mjs", "view.js", "worker.js"];
+export const FILES = ["README.md", "academic.css", "assets.mjs", "base.css", "below.css", "contrast.css", "dates.mjs", "docs.css", "docs.js", "docs.mjs", "explained.mjs", "fresh.mjs", "front.js", "intro.js", "kept.mjs", "kit.mjs", "kits.json", "lab.js", "lines.json", "loading.js", "offline.js", "old.js", "pages.css", "parts.mjs", "popup.js", "site.mjs", "speed.js", "take.mjs", "view.js", "worker.js"];
 const here = dirname(fileURLToPath(import.meta.url));
 const sum = (text) => createHash("sha256").update(text).digest("hex");
 

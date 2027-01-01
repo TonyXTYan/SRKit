@@ -14,7 +14,7 @@ import { html, plain } from "../kit/tex.js";
 import { ahead } from "./ahead.mjs";
 import { fresh } from "./fresh.mjs";
 import { asked, circle, fonts, sheet } from "./look.mjs";
-import { abstract, bar, barScript, checks, cited, css as shared, dress, dressed, finder, foot, intro, list, listScript, look, offline, proved, readMore, related, worker } from "./pages/parts.mjs";
+import { abstract, bar, barScript, checks, cited, css as shared, dress, dressed, FAILED, failed, finder, foot, intro, list, listScript, look, offline, proved, readMore, related, worker } from "./pages/parts.mjs";
 import { take } from "./pages/assets.mjs";
 import { explained, explainedBar } from "./pages/explained.mjs";
 import { changes, version } from "./pages/dates.mjs";
@@ -28,8 +28,6 @@ const names = demos.map((d) => d.name);
 const find = (name) => demos.find((d) => d.name === name);
 const CODE = ["https://github.com/TonyXTYan/SRKit", "Code"];
 
-const FAILED = `onerror="document.querySelector('.failed').hidden = false"`;
-const failed = (title) => `<p class="use failed" role="alert" hidden>${safe(title)} did not load. It needs WebAssembly. Reload the page to try again.</p>`;
 
 /** Where to read more about a lab: its part of the documentation, and what Lean has proved. */
 export const reading = (demo, up = "../../") => ({
