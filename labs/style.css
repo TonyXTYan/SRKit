@@ -60,22 +60,10 @@ section[id]:last-child { padding-bottom: 72px; }
 /* The research labs stand apart from the rest. */
 #research { background: var(--well); border-block: 1px solid var(--line); padding-bottom: 48px; margin-top: 24px; }
 
-/* --- links to the other demos: one row that stays at the top, and scrolls sideways where it does not fit --- */
+/* --- the way past the bar, for the keyboard --- */
 .skip { position: absolute; left: -999px; }
 .skip:focus { left: var(--gutter); top: 10px; z-index: 3; padding: 4px 8px; background: var(--paper); }
 #demo:focus { outline: none; }
-.tabs { display: flex; gap: 4px; padding: 0; scroll-padding: 0 56px 0 calc(var(--gutter) + 120px); overflow-x: auto; scrollbar-width: none; }
-.tabs::-webkit-scrollbar { display: none; }
-/* Fades the row out at the right edge while more tabs follow. After the last tab it lies on empty space.
-   The row has no padding on that side, which would hold the fade short of the edge. The way back to the grid stays at the left. */
-.tabs::after { content: ""; flex: none; position: sticky; right: 0; width: 56px; background: linear-gradient(to right, transparent, var(--paper) 85%); pointer-events: none; }
-.tabs a { flex: none; padding: 11px 12px 9px; border-bottom: 3px solid transparent; color: var(--soft); text-decoration: none; white-space: nowrap; }
-.tabs a:hover { color: var(--ink); }
-.tabs .all { position: sticky; left: 0; z-index: 1; padding: 11px 8px 9px var(--gutter); margin-right: 16px; color: var(--ink); background: var(--paper); }
-/* Tabs that scroll under it fade out before they reach its words. The fade takes no clicks from them. */
-.tabs .all::after { content: ""; position: absolute; left: 100%; top: 0; bottom: -3px; width: 28px; background: linear-gradient(to right, var(--paper), transparent); pointer-events: none; }
-.tabs a[aria-current="page"] { color: var(--ink); border-color: var(--ink); }
-.tabs a:focus-visible { outline-offset: -3px; border-radius: var(--corner); }
 
 /* --- a demo: a full-width stage, then what it means, what to change, and what comes out --- */
 .demo { padding-bottom: 56px; }

@@ -89,7 +89,7 @@
     stage.replaceChildren(frame);
     try {
       const began = performance.now(), failed = () => page?.querySelector(".failed:not([hidden])");
-      const other = () => page?.readyState === "complete" && !page.querySelector(".labbar, #lab-bar"); // a page of the list that is no lab, such as a benchmark
+      const other = () => page?.readyState === "complete" && !page.querySelector(".labbar .side, #lab-bar"); // a page of the list that is no lab, such as a benchmark, whose bar has no settings to hide
       while (!(look() && (ready || failed() || other())) && performance.now() - began < PATIENCE) await sleep(20, signal);
       step();
       if (!ready && other()) return [];

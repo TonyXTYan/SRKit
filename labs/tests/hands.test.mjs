@@ -9,6 +9,8 @@ import { demos } from "../all.js";
 import { controls } from "../kit/controls.js";
 import { mount } from "../kit/mount.js";
 import { Turntable } from "../kit/pictures.js";
+import { themeOf } from "../kit/style.js";
+import { run } from "../index.js";
 
 const open = async (demo, more) => {
   parse('<body><section id="a"></section><div id="c"></div></body>');
@@ -38,6 +40,44 @@ test("a picture that a hand can use says what it does, in a sentence or two, unt
     assert.equal(hint.style.opacity, "0", demo.name);
     view.destroy();
   }
+});
+
+test("a row of choices that stands on the picture is not in the settings too, unless it has a note or the picture has no buttons", async () => {
+  const [demo, name] = demos.map((it) => [it, Object.keys(it.params).find((key) => it.params[key].kind === "choice" && !it.params[key].advanced && !it.params[key].group)]).find(([, key]) => key);
+  const inPanel = () => $("c").querySelectorAll("input").some((it) => it.dataset.param === name);
+  for (const compact of [false, true]) {
+    for (const [buttons, note, there] of [[true, "", false], [true, "A word on it.", true], [false, "", true], [false, "A word on it.", true]]) {
+      const { view } = await open({ ...demo, modes: name, compact, params: { ...demo.params, [name]: { ...demo.params[name], note } } }, { buttons });
+      controls(view, $("c"));
+      assert.equal(inPanel(), there, `${compact ? "compact, " : ""}${buttons ? "with" : "without"} buttons${note && " and with a note"}`);
+      view.destroy();
+    }
+  }
+});
+
+test("the far star's name in the twin paradox stands beside the star and clear of the clocks: on the right where there is room, and on the left where there is none", () => {
+  const WIDE = 6.5; // px for a letter of 12 px
+  const sides = new Set();
+  for (const hands of [false, true]) {
+    for (const [w, h] of [[320, 200], [390, 500], [500, 890], [559, 400], [560, 400], [760, 400], [1200, 675]]) {
+      for (const distance of [1, 2, 4, 8, 12]) {
+        const words = [];
+        const discs = [];
+        const c = new Proxy({}, { get: (_, k) => ({ measureText: (text) => ({ width: WIDE * text.length }), fillText: (text, x, y) => words.push({ text, x, y }), arc: (x, y, r) => discs.push([x, y, r]) })[k] ?? (() => {}), set: () => true });
+        const { demo, frame, params, t } = run("twins", { distance, speed: 0.8 }, { seed: 1 });
+        demo.pictures.stage.still(c, { frame, params, t, w, h, theme: themeOf("dark"), keep: {}, still: true, hands, room: 0, head: 0, ratio: 1 });
+        const name = words.find(({ text }) => text === (hands ? "star: drag me" : "star"));
+        const about = `${w} by ${h}, a star ${distance} light-years off${hands ? ", to be dragged" : ""}`;
+        const [x, , r] = discs.filter(([, y]) => Math.abs(y - (name.y - 4)) < 1e-9).reduce((a, b) => (b[2] > a[2] ? b : a)); // the ring that is taken hold of, or the star itself
+        const [from, to] = [name.x, name.x + WIDE * name.text.length];
+        assert.ok(from >= x + r || to <= x - r, `${about}: the name from ${from} to ${to} is on the star at ${x}`);
+        const clocks = Math.min(...discs.filter(([at, , size]) => size >= 12 && at > x).map(([at, , size]) => at - size));
+        assert.ok(from >= 8 && to <= clocks, `${about}: the name from ${from} to ${to} leaves its place, which ends at ${clocks}`);
+        sides.add(from > x ? "right" : "left");
+      }
+    }
+  }
+  assert.deepEqual([...sides].sort(), ["left", "right"]);
 });
 
 test("Start over is there once something is changed, and brings every setting and the usual speed back, in every lab", async () => {
