@@ -1,9 +1,9 @@
 // The part of a panel for those who want more of a demo: the settings that it has set apart, its clock and its chances, the numbers as code
 // reads them, and its settings as text, to take elsewhere. It is made from what every demo has, so none has to do anything for it.
 
-import { controls, make, put, typing } from "./controls.js";
+import { controls, make, put, staying, typing } from "./controls.js";
 import { asText, conventionsOf, fromText, valid } from "./conventions.js";
-import { choice, usual } from "./define.js";
+import { choice, holds, usual } from "./define.js";
 import { DEFAULT, themes } from "./style.js";
 import { SITE } from "./brand.js";
 import { letters } from "./tex.js";
@@ -32,7 +32,7 @@ function how({ using, params, demo }) {
 function seen({ main: { table }, shown }) {
   if (!table || table.yaw === null || !shown) return [];
   const home = table.start ?? {};
-  return [["yaw", table.yaw], ["pitch", table.pitch]].filter(([k, v]) => Math.abs(v - (home[k] ?? v)) > 1e-3).map(([k, v]) => [k, v]).concat(table.goal ? [["above", 1]] : []);
+  return [["yaw", table.yaw], ["pitch", table.pitch]].filter(([k, v]) => Math.abs(v - (home[k] ?? v)) > 1e-3).concat(table.goal ? [["above", 1]] : [], table.closer > 1 ? [["closer", +table.closer.toFixed(2)]] : []);
 }
 /** Which picture it shows, if not the main one. */
 const pictured = ({ demo, main }) => Object.keys(demo.pictures).slice(1).filter((name) => demo.pictures[name] === main.picture).map((name) => ["picture", name]);
@@ -47,7 +47,7 @@ export const others = (view) => [...(view.units.own ? [] : measured(view)), ...(
 /** What `view` shows as names and values, as an address or a slide has them. */
 export const pairs = (view) => [
   ...kept(view), ...(view.playing ? [] : [["time", tidy(view.t)]]), ["seed", view.seed], ...pictured(view),
-  ...seen(view).map(([k, v]) => [k, k === "above" ? v : Math.round(v / DEGREE)]),
+  ...seen(view).map(([k, v]) => [k, ["yaw", "pitch"].includes(k) ? Math.round(v / DEGREE) : v]),
 ];
 /**
  * What `view` shows as the part of an address after the ?, for the page of the lab itself: demos/page.js reads it. It names the units in any case, or whoever opens it would see their own choice.
@@ -122,6 +122,7 @@ export function advanced(view, parent) {
     make("h3", "", time, "Time and chance");
     const speeds = { speed: choice("Speed", SPEEDS, 1) };
     controls(form(speeds, () => ({ speed: view.speed }), ({ speed }) => (view.speed = speed), (type, f) => view.on(type, f)), time);
+    if (demo.clock && holds(demo)) staying(view, time);
     const steps = make("div", "buttons inline", time);
     button(steps, "One step back", () => view.step(-1));
     button(steps, "One step on", () => view.step(1));

@@ -54,6 +54,7 @@ export default define({
   readings: ({ s, u, barn, pole, early }) => ({ time: s, you: u, barn, pole, early }),
 
   pictures: { stage: canvas(draw, {
+    hint: "Drag the handle from one frame to the other.",
     label: "Above, a barn seen from the side with a pole going through it, as you measure it now. Below, the same in a spacetime diagram, with your now as a line across. A handle takes you from the barn to the pole.",
     cursor: "default",
     hand: railHand((state) => layout(state, 60).rail, (ride) => ({ ride })),

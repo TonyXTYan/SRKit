@@ -85,6 +85,7 @@ export default define({
   readings: ({ speed, D, bright, half, ahead }) => ({ speed, D, bright, half: half / DEGREE, ahead }),
 
   pictures: { stage: canvas(draw, {
+    hint: "Drag the handle along the trip.",
     label: "The whole sky as one round map. The middle is straight ahead and the rim straight behind. As the ship speeds up the stars draw together towards the middle, bluer and brighter there, redder and fainter elsewhere.",
     cursor: "default",
     hand: railHand((state) => place(state).rail, (share, state, view) => { view.seek(share * view.end); }),

@@ -1,7 +1,7 @@
 // A demo's settings as a form, and the small things that it shares with the rest of a panel.
 
 import { CONVENTIONS, conventionsOf, first, labelled } from "./conventions.js";
-import { chosen, holds } from "./define.js";
+import { chosen } from "./define.js";
 import { plain, write } from "./tex.js";
 
 export const make = (tag, name, parent, text) => {
@@ -61,7 +61,7 @@ let forms = 0;
  * A form with a control for each setting. It follows the settings when something else changes them. The advanced ones are left out, or
  * with `advanced: true` they are the only ones. Where a demo has `groups`, each is a page of the form with a tab for it, and has all of its settings,
  * advanced or not. Where a demo is `compact`, long choices and the presets are lists that open, the choice that already stands on the picture as `modes` is
- * left out, and staying at a time is among the advanced ones. In place of a view it takes anything with `demo.params`, `params`, `set` and `on`.
+ * left out. In place of a view it takes anything with `demo.params`, `params`, `set` and `on`.
  */
 export function controls(view, parent, { advanced = false } = {}) {
   const { demo } = view;
@@ -73,8 +73,7 @@ export function controls(view, parent, { advanced = false } = {}) {
   const rows = Object.entries(demo.params).filter(([name, p]) => !(demo.compact && name === demo.modes) && (p.group ? Boolean(pages) : Boolean(p.advanced) === advanced)).map(([name, p]) => {
     const place = p.group ? pages[p.group] : form;
     const label = () => labelled(typeof p.label === "function" ? p.label(view.params) : p.label, p, view.units?.as);
-    const off = () => Boolean(p.off?.(view.params));
-    const gone = () => Boolean(p.when && !p.when(view.params));
+    const gone = () => Boolean((p.when && !p.when(view.params)) || p.off?.(view.params)); // what doesn't count just now has no control
     const note = (parent) => p.note && make("small", "", parent, p.note);
     if (p.kind === "several") {
       const set = make("fieldset", "choice several", place);
@@ -93,7 +92,6 @@ export function controls(view, parent, { advanced = false } = {}) {
       note(set);
       return () => {
         put(legend, label());
-        set.disabled = off();
         set.hidden = gone();
         const now = chosen(view.params[name]);
         for (const [input, value] of inputs) input.checked = now.includes(value);
@@ -111,7 +109,6 @@ export function controls(view, parent, { advanced = false } = {}) {
       return () => {
         put(legend, label());
         const places = p.places(view.params, view.shown?.frame) ?? [];
-        set.disabled = off();
         set.hidden = gone() || !places.some(([, options]) => options.length > 1);
         auto.setAttribute("aria-pressed", String(view.params[name] === "auto"));
         now = places.map(([, , letter]) => letter);
@@ -149,7 +146,6 @@ export function controls(view, parent, { advanced = false } = {}) {
       pick.addEventListener("change", () => change({ [name]: p.options[pick.value][0] }));
       return () => {
         put(words, label());
-        pick.disabled = off();
         row.hidden = gone();
         const now = String(p.options.findIndex(([value]) => value === view.params[name]));
         if (pick.value !== now) pick.value = now;
@@ -180,7 +176,6 @@ export function controls(view, parent, { advanced = false } = {}) {
       note(set);
       return () => {
         put(legend, label());
-        set.disabled = off();
         set.hidden = gone();
         for (const [input, value] of inputs) input.checked = view.params[name] === value;
       };
@@ -189,7 +184,11 @@ export function controls(view, parent, { advanced = false } = {}) {
     const words = make("span", "", row);
     const field = p.exact ? box(row, p) : null;
     const output = field && !p.of ? null : make("output", "", row); // a number is typed in the lab's own unit. In any other the setting is only told
-    const input = make("input", "", row);
+    const by = counting(p);
+    const line = by ? make("span", "steps", row) : row;
+    const less = by && stepper(line, "−");
+    const input = make("input", "", line);
+    const more = by && stepper(line, "+");
     const scale = p.log ? { min: 0, max: 1000, step: 1 } : p;
     Object.assign(input, { type: "range", min: scale.min, max: scale.max, step: scale.step });
     input.dataset.param = name;
@@ -206,6 +205,13 @@ export function controls(view, parent, { advanced = false } = {}) {
       return p.log ? Math.round((1000 * Math.log(v / min)) / Math.log(max / min)) : v;
     };
     input.addEventListener("input", () => change({ [name]: from(+input.value) }));
+    for (const [b, way] of by ? [[less, -1], [more, 1]] : []) {
+      b.addEventListener("click", (e) => {
+        e.preventDefault(); // or the row, which is a label, would give the press to what it names
+        const [min, max] = span();
+        change({ [name]: Math.min(Math.max(view.params[name] + way * by, min), max) });
+      });
+    }
     if (field) {
       field.dataset.exact = name;
       field.addEventListener("change", () => {
@@ -228,10 +234,14 @@ export function controls(view, parent, { advanced = false } = {}) {
       if (output && !output.hidden) put(output, text);
       if (field && !typing(field)) field.value = tidy(v);
       if (+input.value !== to(v)) input.value = to(v);
-      input.disabled = off();
-      if (field) field.disabled = off();
       row.hidden = gone();
-      row.classList.toggle("off", input.disabled);
+      const fixed = Boolean(p.fixed?.(view.params)); // it counts, and there is nothing to choose: its value stands by itself
+      input.hidden = fixed;
+      if (field) field.disabled = fixed;
+      if (!by) return;
+      line.hidden = fixed;
+      [less.disabled, more.disabled] = [v <= min, v >= max];
+      for (const [b, words] of [[less, "One down"], [more, "One up"]]) b.setAttribute("aria-label", `${words}: ${plain(label())}`);
     };
   });
   const show = () => rows.forEach((f) => f());
@@ -239,30 +249,54 @@ export function controls(view, parent, { advanced = false } = {}) {
     view.set(params);
     show();
   };
+  // The same preset once more is a wish to see it once more, and so starts it again.
+  const play = (params) => {
+    if (Object.entries(params).every(([k, v]) => view.params[k] === v)) again();
+    else change(params);
+  };
+  const again = () => {
+    view.reset();
+    view.play();
+  };
   const presets = advanced ? [] : Object.entries(demo.presets ?? {});
   if (presets.length && close) {
-    const pick = make("select", "presets");
+    const line = make("div", "try");
+    const pick = make("select", "presets", line);
     pick.setAttribute("aria-label", "Something to try");
     make("option", "", pick, "Something to try…").value = "";
     listed(pick, presets.map(([text]) => [text, text, text]), demo.chapters);
     pick.addEventListener("change", () => demo.presets[pick.value] && change(demo.presets[pick.value]));
-    form.prepend(pick);
+    const once = make("button", "", line, "Once more"); // a list doesn't say that what is picked was picked again
+    once.type = "button";
+    once.addEventListener("click", again);
+    form.prepend(line);
     rows.push(() => { // it goes on naming a preset for as long as everything is as that has it
       const now = presets.find(([, params]) => Object.entries(params).every(([k, v]) => view.params[k] === v))?.[0] ?? "";
       if (pick.value !== now) pick.value = now;
+      once.hidden = !now;
     });
   } else if (presets.length) {
     const row = make("div", "buttons inline", form);
     for (const [text, params] of presets) {
       const b = make("button", "", row, text);
       b.type = "button";
-      b.addEventListener("click", () => change(params));
+      b.addEventListener("click", () => play(params));
     }
   }
   if (demo.calculation && !advanced) rows.push(calculation(view, form, `${id}-calculation`, change));
   if (demo.units && !advanced && view.units) rows.push(measured(view, form, `${id}-units`));
   if (!advanced && view.units) rows.push(...conventionsOf(demo).map((name) => convention(view, form, name)));
-  if (advanced === Boolean(demo.compact) && demo.clock && holds(demo)) rows.push(staying(view, form));
+  if (!advanced && view.restore) { // not where something else than a demo has settings
+    const back = make("button", "restore", form, "Start over");
+    Object.assign(back, { type: "button", title: "Every setting and the picture as the lab opens" });
+    back.addEventListener("click", () => {
+      view.restore();
+      show();
+    });
+    const offer = () => (back.hidden = !view.moved);
+    rows.push(offer);
+    view.on("look", offer); // the picture can be turned while nothing plays
+  }
   show();
   view.on("frame", show);
   if (demo.units || conventionsOf(demo).length) view.on("units", show);
@@ -374,8 +408,15 @@ function tabs({ groups }, form, id) {
   return Object.fromEntries(all.map(({ group, page }) => [group, page]));
 }
 
+/** What one press of a slider's small buttons changes it by, where it counts whole numbers. 0 for any other, which has none. */
+const counting = (p) => (p.whole || (!p.log && Number.isInteger(p.step) && Number.isInteger(p.min)) ? Math.max(1, Math.round(p.step)) : 0);
+function stepper(parent, sign) {
+  const b = make("button", "step", parent, sign);
+  return Object.assign(b, { type: "button", tabIndex: -1 }); // the arrow keys do the same on the slider itself
+}
+
 /** Whether the picture stays at one time whatever is set, and at which. */
-function staying(view, form) {
+export function staying(view, form) {
   const { clock } = view.demo;
   const row = make("div", "stay", form);
   const label = make("label", "", row);
@@ -403,8 +444,7 @@ function staying(view, form) {
     put(note, !held ? "" : view.progress < 1 ? `Working it out: ${Math.floor(100 * view.progress)}%`
       : short ? `With these settings the run ends at ${tidy(by() * view.end * view.real)}, so this is its end.` : "Change any setting, and the picture still shows this moment.");
   };
-  view.on("way", show);
-  view.on("play", show);
-  return show;
+  for (const type of ["frame", "way", "play", "units"]) view.on(type, show);
+  show();
 }
 

@@ -90,6 +90,7 @@ export default define({
   readings: ({ t, angle, speeds, energy, after }) => ({ t, angle: angle === null ? null : angle / DEGREE, first: speeds[0], other: speeds[1], energy, after }),
 
   pictures: { stage: canvas(draw, {
+    hint: null,
     label: "A table seen from above. A ball comes in from the left and hits another that is at rest. They part at less than a right angle; dashed lines show where Newton's rules would send them. The first ball can be dragged up or down.",
     cursor: "default",
     hand: {

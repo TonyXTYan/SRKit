@@ -94,6 +94,7 @@ export default define({
   readings: ({ now, gamma, length, one, rest, up, lying }) => ({ now, gamma, length, tick_rest: one.rest, tick_up: one.up, tick_lying: one.lying, rest: rest.n, up: up.n, lying: lying.n }),
 
   pictures: { stage: canvas(draw, {
+    hint: "Drag the handle for another speed.",
     label: "A clock at rest, whose light goes straight up and down between two mirrors, and two that go past. In the upright one the light takes a slanting way, in the lying one it chases one mirror and runs into the other. A handle sets their speed.",
     cursor: "default",
     hand: railHand((state) => place(state).rail, (share) => ({ speed: share * MOST })),

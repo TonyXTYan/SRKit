@@ -134,6 +134,7 @@ export default define({
   readings: ({ b, patch, newton, exact: x, off }) => ({ b, patch, newton, exact: x, off }),
 
   pictures: { stage: canvas(draw, {
+    hint: "Drag the marked ray up or down.",
     label: "Light comes in from the left in level rays and passes a star. Each ray is turned towards the star, those near it most, and after it they cross. One ray is marked, with where general relativity, Newton's pull alone and a straight line would have it.",
     cursor: "ns-resize",
     hand: gentle({ down: pull, move: pull }, { takes: () => true, near: nearRay }),

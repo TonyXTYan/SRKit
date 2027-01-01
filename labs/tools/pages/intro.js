@@ -1,13 +1,14 @@
 // The short film beside a kit's name: parts.mjs has its markup. It plays by itself, twice, while it is on screen, and rests on its last picture. Someone who
-// asked their system for less motion gets the still alone, and can play it, and so can anyone whose browser won't start it. Nothing is fetched until it is on screen.
+// asked for less motion, on their system or in the menu, gets the still alone, and can play it, and so can anyone whose browser won't start it. Nothing is fetched until it is on screen.
 {
   const box = document.querySelector("#intro");
   const film = box?.querySelector("video");
   if (film) {
     const button = box.querySelector(".over button");
     const there = box.querySelector(".over a[data-at]"); // a page that goes on from the moment that the film is at
-    const less = matchMedia("(prefers-reduced-motion: reduce)");
-    let wanted = !less.matches, seen = false, rounds = 0;
+    const device = matchMedia("(prefers-reduced-motion: reduce)"), root = document.documentElement;
+    const less = () => (root.dataset.motion ? root.dataset.motion === "less" : device.matches); // as the visitor chose in the menu, or as the device says
+    let wanted = !less(), seen = false, rounds = 0;
     const show = () => { button.textContent = wanted ? "Pause" : film.ended ? "Play again" : "Play"; };
     const follow = () => {
       if (wanted && seen) film.play().catch((e) => { if (e.name === "NotAllowedError") { wanted = false; show(); } });
@@ -27,7 +28,9 @@
       to.searchParams.set("t", Math.min(film.currentTime, Math.max(0, (film.duration || 0) - 0.1)).toFixed(2));
       there.href = to.href;
     });
-    less.addEventListener("change", () => { if (less.matches) { wanted = false; follow(); } });
+    const calm = () => { if (less()) { wanted = false; follow(); } };
+    device.addEventListener("change", calm);
+    addEventListener("physics-kits-motion", calm);
     new IntersectionObserver(([it]) => { seen = it.isIntersecting; follow(); }, { threshold: 0.25 }).observe(film);
     show();
     all?.addEventListener("click", () => setTimeout(() => { wanted = moving(); rounds = 0; follow(); }));

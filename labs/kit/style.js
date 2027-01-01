@@ -103,6 +103,11 @@ export const themes = Object.freeze(Object.fromEntries(Object.entries(styles).ma
 
 const own = new WeakMap();
 let count = 0;
+/** Whether what plays by itself should rest: as the page says, where it has a choice for that, or else as the device does. */
+export const calm = () => {
+  const own = globalThis.document?.documentElement?.dataset?.motion;
+  return own ? own === "less" : matchMedia("(prefers-reduced-motion: reduce)").matches;
+};
 /** A style by its name, or one of your own: an object with the colours above, for one `{ ...themes.light, paper: "#f6efe0" }`. */
 export const themeOf = (it) => {
   if (it && typeof it === "object") {

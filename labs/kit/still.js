@@ -8,7 +8,7 @@ const value = (v, params) => (typeof v === "function" ? v(params) : v);
 /** The time a still shows where nobody names one: `demo.print`, or else `demo.still`. */
 export const stillTime = (demo, params) => value(demo.print ?? demo.still, params);
 
-/** `still(demo, { params, time, seed, picture, width, height, theme, yaw, pitch, above })`, all of them optional. */
+/** `still(demo, { params, time, seed, picture, width, height, theme, yaw, pitch, above, closer })`, all of them optional. */
 export function still(demo, { params, time, seed = 1, theme = "light", ...rest } = {}) {
   const run = new Run(demo, params, { seed });
   run.seek(time ?? stillTime(demo, run.params));

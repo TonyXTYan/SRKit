@@ -226,11 +226,12 @@ function fromBlock(block, n) {
 }
 
 /** What Cloud.draw or Fog.draw draws, into the RGBA bytes `out`. */
-export function softCloud(out, { width, height, atom, block, n, yaw, pitch, beat, gain = GAIN, cut = 0, look = themes.dark.look }) {
+export function softCloud(out, { width, height, atom, block, n, yaw, pitch, closer = 1, beat, gain = GAIN, cut = 0, look = themes.dark.look }) {
   const back = [Math.sin(yaw) * Math.cos(pitch), -Math.cos(yaw) * Math.cos(pitch), Math.sin(pitch)];
   const right = [Math.cos(yaw), Math.sin(yaw), 0];
   const up = [-Math.sin(yaw) * Math.sin(pitch), Math.cos(yaw) * Math.sin(pitch), Math.cos(pitch)];
-  const { distance, lens } = Cloud.frame(width / height);
+  const { distance, lens: whole } = Cloud.frame(width / height);
+  const lens = whole.map((v) => v / closer);
   const eye = back.map((v) => v * distance);
   const psi = block ? fromBlock(block, n) : fromTables(atom, beat);
   const lampward = unit(up.map((v, k) => 0.55 * v + 0.35 * back[k] - 0.75 * right[k])).map((v) => 0.07 * v);

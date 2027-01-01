@@ -272,12 +272,28 @@ select { width: 100%; min-height: 38px; padding: 0 10px; font: inherit; font-siz
 .slide .exact input { width: 5.6em; height: 32px; padding: 0 8px; font: 1.08em var(--tex); text-align: right; color: var(--ink); background: var(--well); border: 1px solid var(--edge); border-radius: var(--corner); -webkit-appearance: none; appearance: textfield; cursor: text; }
 .slide .exact input::-webkit-inner-spin-button { display: none; }
 .slide .exact span { min-width: 2.4em; }
-.off { opacity: 0.35; }
+/* One down and one up at the ends of a slider that counts whole numbers. */
+.steps { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; }
+.steps[hidden] { display: none; }
+.steps input { flex: 1 1 0; min-width: 0; }
+.step { flex: none; width: 26px; height: 26px; padding: 0; display: grid; place-items: center; font: 17px/1 var(--tex); color: var(--ink); background: none; border: 1px solid var(--line); border-radius: var(--corner); cursor: pointer; }
+.step:hover { border-color: var(--soft); }
+.step:disabled { opacity: 0.35; cursor: default; }
 @media (pointer: coarse) {
   .slide input, .exact input, .field input, .stay label { height: 44px; }
   .exact input, .stay .exact input, .field input, textarea { font-size: 16px; } /* any smaller and an iPhone zooms in on it */
   .choice span { min-height: 44px; }
+  .step { width: 44px; height: 40px; }
 }
+/* Something to try, as a list with a button for the same once more, and the way back to how the lab opens. */
+.try { display: flex; gap: 8px; }
+.try select { flex: 1 1 0; min-width: 0; }
+.try button, .restore { min-height: 36px; padding: 0 12px; font: inherit; font-size: 14px; color: var(--ink); background: none; border: 1px solid var(--line); border-radius: var(--corner); cursor: pointer; }
+.try button { flex: none; }
+.restore { justify-self: start; align-self: flex-start; color: var(--soft); }
+.try button:hover, .restore:hover { border-color: var(--soft); }
+.try [hidden], .restore[hidden] { display: none; }
+@media (pointer: coarse) { .try button, .restore { min-height: 44px; } }
 
 /* Staying at one time, under the settings. */
 .stay { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 15px; color: var(--soft); }

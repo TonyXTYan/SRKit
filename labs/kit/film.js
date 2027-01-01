@@ -30,7 +30,7 @@ const sized = ({ width = 1920, height = 1080 }) => [width, height].map((v) => {
 
 /** One of a demo's pictures on a canvas of its own, which is on no page, drawn as on the screen but without anything for a hand. */
 class Easel {
-  constructor(demo, { picture = "stage", points, theme = DEFAULT, yaw = null, pitch = null, above = 0, ...size }) {
+  constructor(demo, { picture = "stage", points, theme = DEFAULT, yaw = null, pitch = null, above = 0, closer = 1, ...size }) {
     this.picture = demo.pictures[picture];
     if (!this.picture) throw new RangeError(`lab ${demo.name}: its pictures are ${Object.keys(demo.pictures).join(", ")}, not "${picture}"`);
     const [width, height] = sized(size);
@@ -43,7 +43,7 @@ class Easel {
     this.drawn = this.picture.live(this.canvas, () => {});
     this.keep = {};
     if (!this.picture.home) return;
-    this.table = Object.assign(new Turntable(this.picture), { yaw, pitch, above: +above, goal: +above });
+    this.table = Object.assign(new Turntable(this.picture), { yaw, pitch, closer, above: +above, goal: +above });
     this.front = sheet(width, height); // a 3D picture's letters go over it, as they do on a page
   }
   /** Draws `shown`, `seconds` after the one before. */
@@ -133,7 +133,7 @@ const csv = (rows, unit) => {
  *   seconds         how long the film lasts, instead of `to`: ten where neither says when to stop
  *   fps, speed      frames a second, 30, and how fast it plays against its usual pace
  *   width, height   in pixels, 1920 by 1080; `points`, how many points wide it is laid out
- *   theme, picture, yaw, pitch, above, worker   as in mount()
+ *   theme, picture, yaw, pitch, above, closer, worker   as in mount()
  *   progress        called with the share that is done, from 0 to 1
  *   signal          an AbortSignal that stops it
  * Gives { blob, name, type, frames, seconds, codec }.

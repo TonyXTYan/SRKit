@@ -138,6 +138,7 @@ export default define({
   }),
 
   pictures: { stage: canvas(draw, {
+    hint: "Drag the galaxy past the star.",
     label: "A star in the middle with a galaxy passing behind it. The galaxy is seen twice, stretched into arcs on both sides of the star, and as a ring when it is right behind.",
     cursor: "grab",
     hand: gentle({

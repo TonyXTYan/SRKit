@@ -8,6 +8,7 @@ import { read } from "./kit/given.js";
 import { keep, remembered } from "./kit/graphics.js";
 import { mount } from "./kit/mount.js";
 import { panel } from "./kit/panel.js";
+import { calm } from "./kit/style.js";
 import { chosenUnits, keepUnits } from "./kit/units.js";
 
 /** Settings survive a reload, and a look at another demo, in this tab of the browser. */
@@ -22,6 +23,21 @@ const store = {
   write(name, params) {
     try {
       sessionStorage.setItem(`${NAME}-${name}`, JSON.stringify(params));
+    } catch { /* as above */ }
+  },
+};
+/** The labs on whose pictures a hand has done something in this browser, and which therefore need no hint for it any more. */
+const handled = {
+  has(name) {
+    try {
+      return (localStorage.getItem(`${NAME}-handled`) ?? "").split(" ").includes(name);
+    } catch {
+      return false;
+    }
+  },
+  add(name) {
+    try {
+      if (!this.has(name)) localStorage.setItem(`${NAME}-handled`, `${localStorage.getItem(`${NAME}-handled`) ?? ""} ${name}`.trim());
     } catch { /* as above */ }
   },
 };
@@ -52,7 +68,7 @@ export function place(demo, section) {
   const stage = box(section, ["stage", demo.shape].filter(Boolean).join(" "));
   // A demo that needs its sound starts with it and says so. All others are silent until the reader presses the loudspeaker.
   const loud = Boolean(demo.sound?.needed) && !muted.now;
-  const options = { theme: style(), buttons: !demo.bare, watch: section, hint: loud, ...remembered("SRKit", demo), ...(loud && { sound: true }) };
+  const options = { theme: style(), buttons: !demo.bare, watch: section, hint: loud, hints: !handled.has(name), ...remembered("SRKit", demo), ...(loud && { sound: true }) };
   let view;
   const { [demo.sound?.setting]: was, ...before } = store.read(name); // a sound of the demo's own goes by the tab too
   // A link to a lab as somebody set it up wins over what this tab has kept. The style stays the reader's own.
@@ -68,10 +84,20 @@ export function place(demo, section) {
     view = mount(stage, demo, { ...options, ...chosenUnits(demo) });
   }
   for (const its of ["qmkit-theme", "physics-kits-contrast"]) addEventListener(its, () => (view.theme = style())); // the menu in the row of demos: tools/look.mjs
+  // The menu's choice of motion, or the device's. A lab that it stopped goes on with the usual motion again, and one that the reader or a link stopped stays as it is.
+  let rests = !view.playing && calm() && linked.play === undefined && linked.time === undefined;
+  view.on("play", () => (rests = false));
+  addEventListener("physics-kits-motion", ({ detail }) => {
+    if (detail !== "less") return rests && view.play();
+    if (!view.playing) return;
+    view.pause();
+    rests = true;
+  });
   addEventListener("physics-kits-hdr", () => (view.theme = style())); // the menu has a choice of that once kit/glow.js has found that this screen can show it
   keep("SRKit", view);
   keepUnits(view);
   view.on("sound", () => (muted.now = !view.sound));
+  view.on("hand", () => handled.add(name));
   const side = box(section, "beside");
   const column = panel(view, side, { heading: "h1", column: true });
   if (demo.tools) {

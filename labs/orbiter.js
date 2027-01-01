@@ -97,6 +97,7 @@ export default define({
   readings: ({ speed, height, both, true: t, off, v, period, gained }) => ({ speed: speed * DAY, height: height * DAY, both: both * DAY, exact: t * DAY, off, v, period, gained }),
 
   pictures: { stage: canvas(draw, {
+    hint: "Drag along the curve to another orbit.",
     label: "On the left a clock on its orbit round the Earth, and one on the ground. On the right, how much the one in orbit gains in a day for every distance: a part below zero for its speed, one above for its height, and their sum, which crosses zero at one and a half radii, or a little nearer round a neutron star.",
     cursor: "default",
     hand: gentle({
