@@ -351,6 +351,47 @@ test("sky: where a star is seen, how bright and how hot, are the oracle's", asyn
   near(it.frame.ahead, 0.95, 0.03);
 });
 
+test("sky: speed, rapidity and instantaneous clock rate agree", async () => {
+  const still = run("sky", { top: 0.9 }, { seed: 4 }).frame;
+  near(still.phi, 0);
+  near(still.clockRate, 1);
+  near(still.home, 0);
+  const it = run("sky", { top: 0.9 }, { seed: 4 });
+  it.seek(it.end);
+  near(it.frame.speed, 0.9, 1e-12);
+  near(it.frame.phi, Math.atanh(0.9), 1e-12);
+  near(it.frame.clockRate, Math.sqrt(1 - 0.9 ** 2), 1e-12);
+  const linked = run("sky", { top: 0.9, count: "links" }, { seed: 4 });
+  for (const speed of [0.5, 0.95, 0.99]) {
+    const model = run("sky", { top: speed, count: "links" }, { seed: 4 });
+    model.seek(model.end);
+    near(model.frame.clockRate, Math.sqrt(1 - speed ** 2), 1e-12);
+    near(model.frame.home / model.frame.t, speed / (Math.sqrt(1 - speed ** 2) * Math.atanh(speed)), 1e-12);
+  }
+  linked.seek(linked.end);
+  assert.equal(linked.params.count, "links");
+  const { default: sky } = await import("../sky.js");
+  // A velocity of beta gives sinh(phi) = beta / sqrt(1-beta²).
+  near(it.frame.home / it.frame.t, 0.9 / (Math.sqrt(1 - 0.9 ** 2) * Math.atanh(0.9)), 1e-12);
+  assert.ok(it.frame.home > it.frame.t);
+  const rail = sky.pictures.stage.hand;
+  const view = { end: it.end, pause() {}, seek: (t) => it.seek(t) };
+  assert.equal(rail.key("Home", { frame: it.frame }, view), true);
+  near(it.frame.home, 0);
+  rail.key("ArrowRight", { frame: it.frame }, view);
+  near(it.frame.phi, 0.01 * Math.atanh(0.9));
+  rail.key("End", { frame: it.frame }, view);
+  const { Units } = await import("../kit/units.js");
+  const natural = sky.tell(it.frame, it.params, new Units(sky, { system: "natural" }).say);
+  const si = sky.tell(it.frame, it.params, new Units(sky, { system: "si" }).say);
+  assert.match(natural.rows.find(([name]) => name === "Elapsed time aboard")[1], /years$/);
+  assert.match(si.rows.find(([name]) => name === "Elapsed time aboard")[1], /s$/);
+  assert.match(si.rows.find(([name]) => name === "Elapsed time in the home frame")[1], /s$/);
+  assert.match(si.rows.find(([name]) => name === "Speed")[1], /km\/s$/);
+  const rate = sky.tell(it.frame, it.params).rows.find(([name]) => name === "Ship-clock rate at this instant");
+  assert.equal(rate[1], `${Math.sqrt(1 - 0.9 ** 2).toFixed(3)} of the home-clock rate`);
+});
+
 test("speeds: thrown forwards, sideways, and in either order, as the oracle has it", async () => {
   const { thrown } = await import("../speeds.js");
   oracle("SR-143", at("speeds", { speed: 0.8, thrown: 0.6 }, 0).frame.speed);
@@ -500,5 +541,25 @@ test("billiards: the angles and speeds are the oracle's, and nothing is lost", a
     near(after, energy, 1e-9);
     for (const k of [0, 1]) near(heavy * it.ua[k] + it.ub[k], heavy * it.u[k], 1e-9);
     if (heavy === 1) assert.ok(angle < Math.PI / 2 && (speed > 0.5 || angle > 1.56));
+  }
+});
+
+test("sky: linked directions remain marked when star brightness would hide them", async () => {
+  const { default: sky } = await import("../sky.js");
+  const { Recorder } = await import("../kit/draw.js");
+  const { themeOf } = await import("../kit/style.js");
+  for (const speed of [0.95, 0.99]) for (const width of [390, 560, 610]) for (const name of ["dark", "light"]) {
+    const model = run("sky", { top: speed, count: "links" }, { seed: 4 });
+    model.seek(model.end);
+    const c = new Recorder("sky-links-");
+    const theme = themeOf(name);
+    sky.pictures.stage.still(c, { frame: model.frame, params: model.params, t: model.t, w: width, h: 420, room: 50, theme, keep: {}, still: true, ratio: 1 });
+    const svg = c.svg(width, 420, { title: "", paper: theme.paper });
+    // 35 selections, plus one legend sample. Count the dedicated stroked endpoints,
+    // not the brightness-scaled stars or the rings that happen to have the same radius.
+    const filled = [...svg.matchAll(/<path d="[^"]*A1\.8 1\.8 [^"]*"[^>]*stroke-width="0\.6"[^>]*\/>/g)];
+    const outlined = [...svg.matchAll(/<path d="[^"]*A3\.2 3\.2 [^"]*"[^>]*stroke-width="1\.2"[^>]*\/>/g)];
+    assert.equal(filled.length, 36, `${speed}, ${width}, ${name}: linked directions aboard`);
+    assert.equal(outlined.length, 36, `${speed}, ${width}, ${name}: linked directions at rest`);
   }
 });

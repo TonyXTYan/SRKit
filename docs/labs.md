@@ -306,6 +306,10 @@ A ship at v sees a star that stands at the angle θ from its way, for somebody a
 
 with the pitch of its light up by $D=\gamma(1+v\cos\theta)$. What is beside the ship, $\theta=90^\circ$, is seen at $\arccos v$ from dead ahead: 26° at 0.9 c. Of an even sky $(1+v)/2$ is in the front half.
 
+The maximum-speed slider shows the rapidity in Natural units; the readout also gives the current rapidity $\phi=\mathrm{artanh}(v/c)$. At the current instant the ship's clock runs at $1/\gamma=\sqrt{1-(v/c)^2}$ times the home-clock rate. Drag the rail or use the left and right arrows to move through the burn in equal steps of rapidity. Home and End take you to the two ends.
+
+The two elapsed times start together. In units with $c=1$, constant proper acceleration $a$ gives speed $v=\tanh(a\tau)$ after $\tau$ years aboard. The home frame assigns the same event the time $t=\sinh(a\tau)/a$, by integrating $dt/d\tau=\cosh(a\tau)$. The instantaneous rate changes throughout the burn. The home time is a coordinate time, before any light-travel delay.
+
 A star is a point. The ship gets $D^2$ times the light from it: D for the energy of each photon and D for how fast they come. (Something that covers a patch of sky gets another $D^2$ for the patch, which shrinks.) So stars ahead are up to $\frac{1+v}{1-v}$ times as bright, 19 at 0.9 c, and a star like the Sun looks D times as hot.
 
 The ship speeds up at a steady pull, so its rapidity goes evenly with its own time. The dots' sizes go by the star's own light times $D^2$, with an exposure for the whole picture that goes down as $D^{3/2}$ of the light ahead, as those stars would run together otherwise.
@@ -313,7 +317,7 @@ The ship speeds up at a steady pull, so its rapidity goes evenly with its own ti
 SRKit: `optics.aberrateMany` for the stars, `optics.searchlight` for the brightness.
 Oracle: SR-123 (where a star is seen), SR-125 ($D^2$ ahead), SR-129 (how hot it looks).
 
-Settings: `top` speed, `pull` in g, `count` (`all`, `place`, `light`), `rings` (`yes`, `no`).
+Settings: `top` maximum speed (shown with its rapidity), `pull` in g, `count` (`all`, `links`, `place`, `light`), `rings` (`yes`, `no`). In `links`, outlined points are star directions at rest and filled points are where the ship sees them; fine lines join a readable sample of matching stars. The direction markers are drawn independently of brightness. Canvas time labels stay in years; the panel and clock follow the chosen Natural or SI units.
 
 <a id="jets"></a>
 
