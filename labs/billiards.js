@@ -148,19 +148,29 @@ const baseOf = ({ speed, heavy, off, push }) => {
   const it = hit({ speed, off, heavy });
   return { speed, heavy, sound: Math.max(push, STEEL), normal: it.normal, ea: it.ea, eb: it.eb, touch: it.touch, out: it.v, old: newton(speed, it.normal, heavy) };
 };
+/**
+ * When the picture ends, whoever looks: some time after the middles are off, and not before every part of both balls has done what it does. How late an event is after the turn of the other ball goes as e^φ and e^−φ of the frame's
+ * rapidity, so in no frame on the way from the table's to the first ball's is it later than in both of these.
+ */
+export function ending(base) {
+  const done = [0, 1].map((share) => {
+    const { touch } = seen(base, share, 0);
+    return Math.max(...pressed(base, share, touch).flatMap((ball) => [...ball.rim, ...ball.rows.flat()].map((part) => { const [stop, leave] = ball.events(part); return leave.t === Infinity ? stop.t : leave.t; })));
+  });
+  return Math.max(seen(base, 0, 0).span[1] + 5, ...done.map((t) => t + 2));
+}
 
 class Table {
   t = 0;
   constructor(params) { this.set(params); }
   set(params) {
-    const share = this.base ? this.t / this.end : 0;
+    const share = this.base ? this.t / this.end : 0; // of the picture that there was
     this.params = params;
     this.base = baseOf(params);
-    this.last = seen(this.base, 0, 0).span[1]; // for the table, whoever looks
+    this.end = ending(this.base);
     this.t = share * this.end;
     return true;
   }
-  get end() { return this.last + 5; }
   /** Seven seconds for all of it, and about five for the hit alone where that is slowed down. */
   get pace() {
     const { speed, hit: look } = this.params;
@@ -211,7 +221,7 @@ export default define({
   },
   units: SECONDS,
   clock: { unit: "s", pace: (p, run) => run.pace, rest: 1.5, step: 0.25 },
-  still: (p) => seen(baseOf(p), 0, 0).span[1] + 3.1,
+  still: (p) => ending(baseOf(p)) - 1.9,
   simulate: (p) => new Table(p),
   readings: ({ t, angle, speeds, crushed, energy, after }) => ({ t, angle: angle === null ? null : angle / DEGREE, first: crushed ? null : speeds[0], other: crushed ? null : speeds[1], energy, after: crushed ? null : after }), // a hit without a bounce has no afterwards here
 

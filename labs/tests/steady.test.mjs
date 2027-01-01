@@ -241,6 +241,16 @@ test("billiards: a setting that changes under way leaves the picture where it wa
   for (const k of ["angle", "first", "other"]) assert.ok(whole[k] > 0);
 });
 
+test("billiards: the picture doesn't end before every part of both balls has done all that it does, in any frame", () => {
+  for (const speed of [0.1, 0.5, 0.98]) for (const off of [0, 0.6, -0.95]) for (const heavy of [0.25, 1, 4]) for (const push of [0, 0.1, 0.5, 1]) {
+    const it = at("billiards", { speed, off, heavy, push }, 0);
+    for (const share of [0, 0.25, 0.5, 0.75, 1]) {
+      const { touch, crushed } = table(it.frame.base, share, 0);
+      for (const ball of pressed(it.frame.base, share, touch)) for (const part of [...ball.rim, ...ball.rows.flat()]) assert.equal(ball.find(part, it.end).phase, crushed ? 1 : 2, `${speed} ${off} ${heavy} ${push} ${share}`);
+    }
+  }
+});
+
 test("billiards: near the hit it plays slowly and comes close, where that is wanted, and it gets to the end all the same", () => {
   const plays = (params) => { const it = run("billiards", params, { seed: 1 }); const end = it.end; let n = 0; while (it.t < end - 1e-9 && n++ < 3000) it.advance(it.pace / 60); return n / 60; };
   for (const speed of [0.1, 0.8, 0.98]) for (const frame of ["table", "centre", "first"]) {
