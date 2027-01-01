@@ -83,7 +83,11 @@ export const skyLayout = ({ w, h, room = 0, head = 0, params }) => {
   const mapBottom = bottom - (clocks ? 27 : 6);
   const height = Math.max(0, mapBottom - top);
   const r = Math.max(0, Math.min(height / 2 - 8, w / (paired ? 4 : 2) - 10));
-  const rail = { x0: Math.max(56, w * 0.2), x1: Math.min(w - 62, w * 0.8), y: available >= 28 && w >= 200 ? bottom + (small ? 17 : 19) : -100 };
+  const railY = bottom + (small ? 17 : 19);
+  // rail() draws a 13px hover/held halo plus stroke. Reserve its full radius and
+  // keep it clear of the top controls and any room reserved below the drawing.
+  const rail = { x0: Math.max(56, w * 0.2), x1: Math.min(w - 62, w * 0.8),
+    y: railY - 14 >= head && railY + 14 <= available && w >= 200 ? railY : -100 };
   return { small, clocks, legend, legendY, mapKey, paired, r, x0: w / 2, restX: paired ? w / 4 : w / 2,
     shipX: paired ? 3 * w / 4 : w / 2, y0: top + height / 2, mapBottom, bottom, rail, available };
 };
@@ -119,7 +123,7 @@ export default define({
   },
 
   pictures: { stage: canvas(draw, {
-    hint: "Drag from rest towards the maximum speed. Watch the highlighted star move.",
+    hint: "Drag from rest towards maximum speed. In comparison view, follow the highlighted star.",
     label: "The whole sky as one round map. The middle is straight ahead and the rim straight behind. As the ship speeds up the stars draw together towards the middle, bluer and brighter there, redder and fainter elsewhere. In comparison view the same stars are marked at rest and aboard, side by side where room permits. The highlighted linked star can be selected in the settings. Drag the rail or press left and right to change rapidity and compare elapsed times.",
     cursor: "default",
     hand: {
@@ -145,7 +149,13 @@ export default define({
     const probe = params.count === "links" ? followed(frame, params) : null;
     const angles = probe ? `${probe.rest.toFixed(1)}° → ${probe.aboard.toFixed(1)}°` : "";
     const story = speed < 0.01
-      ? "The ship is at rest. Drag towards the maximum speed and compare the two directions."
+      ? params.count === "light"
+        ? "The ship is at rest. Drag towards maximum speed to see the light change while the positions stay at rest."
+        : params.count === "place"
+        ? "The ship is at rest. Drag towards maximum speed to see the stars move while colour and brightness stay as at rest."
+        : params.count === "links"
+        ? "The ship is at rest. Drag towards maximum speed and compare the two directions."
+        : "The ship is at rest. Drag towards maximum speed to see the stars move and their light change."
       : params.count === "light"
       ? "The positions are held at rest so that only the colour and brightness change."
       : params.count === "place"
@@ -197,7 +207,7 @@ function draw(c, state) {
   // Do not force a minimum radius outside a short viewport (e.g. a landscape phone).
   // The normal controls and readouts are still available while the maps have no room.
   if (r < 18) {
-    if (bottom >= 18 && w >= 200) label(c, theme, "More height for the sky map", x0, Math.min(bottom - 5, 15), { size: 11, align: "center", colour: theme.soft });
+    if (bottom - (state.head ?? 0) >= 18 && w >= 200) label(c, theme, "More height for the sky map", x0, (state.head ?? 0) + Math.min(bottom - (state.head ?? 0) - 5, 15), { size: 11, align: "center", colour: theme.soft });
     if (at.y >= 0) rail(c, state, at, share, ["at rest", `${params.top.toFixed(2)} c`]);
     return;
   }

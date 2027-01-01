@@ -574,6 +574,12 @@ test("sky: the default comparison follows a chosen star rather than a new draw",
   assert.deepEqual(sky.tell(model.frame, model.params).figure, [
     `${angle.toFixed(1)}° → ${angle.toFixed(1)}°`, "Star 17: direction at rest → aboard",
   ]);
+  for (const [count, pattern] of [
+    ["links", /compare the two directions/],
+    ["light", /light change while the positions stay at rest/],
+    ["place", /stars move while colour and brightness stay as at rest/],
+    ["all", /stars move and their light change/],
+  ]) assert.match(sky.tell(model.frame, { ...model.params, count }).story, pattern);
   const stars = Array.from(model.frame.stars);
   model.seek(model.end);
   assert.deepEqual(Array.from(model.frame.stars), stars);
@@ -595,19 +601,23 @@ test("sky: paired or overlaid maps fit the available height including a short fi
   const { themeOf } = await import("../kit/style.js");
   const model = run("sky", {}, { seed: 4 });
   for (const width of [200, 240, 320, 390, 560, 680, 768, 1024]) {
-    for (const height of [40, 60, 100, 150, 240, 420, 600]) {
-      for (const room of [0, 40, 80]) {
-        const state = { w: width, h: height, room, params: model.params };
+    for (const height of [28, 29, 30, 31, 32, 34, 40, 60, 100, 150, 240, 420, 600]) {
+      for (const room of [0, 40, 80]) for (const head of [0, 12, 34]) {
+        const state = { w: width, h: height, room, head, params: model.params };
         const p = skyLayout(state);
         assert.ok(p.r >= 0);
         if (p.r >= 18) {
           for (const centre of [p.restX, p.shipX]) assert.ok(centre - p.r >= 5 && centre + p.r <= width - 5);
-          assert.ok(p.y0 - p.r >= 5 && p.y0 + p.r <= p.bottom);
+          assert.ok(p.y0 - p.r >= head + 5 && p.y0 + p.r <= p.bottom);
         }
         if (p.paired) assert.ok(p.restX + p.r < p.shipX - p.r);
-        if (p.rail.y >= 0) assert.ok(p.rail.y < p.available);
+        if (p.rail.y >= 0) assert.ok(p.rail.y - 14 >= head && p.rail.y + 14 <= p.available);
       }
     }
+  }
+  for (const width of [320, 680]) for (const height of [28, 29, 30]) {
+    const p = skyLayout({w:width,h:height,params:model.params});
+    assert.equal(p.rail.y,-100);
   }
   const short = new Recorder("sky-short-");
   sky.pictures.stage.still(short, { frame: model.frame, params: model.params, t: model.t, w: 320, h: 100, room: 40, theme: themeOf("light"), keep: {}, still: true, ratio: 1 });
