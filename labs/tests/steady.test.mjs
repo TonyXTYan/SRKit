@@ -225,6 +225,22 @@ test("billiards: straight on with sound at c, the push squeezes as the Doppler f
   }
 });
 
+test("billiards: a setting that changes under way leaves the picture where it was, and a hit without a bounce has no numbers for afterwards", () => {
+  const it = at("billiards", {}, 0);
+  it.seek(0.4 * it.end);
+  for (const change of [{ push: 0.5 }, { push: 0 }, { speed: 0.3 }, { off: -0.2, push: 1 }, { heavy: 3 }]) {
+    it.set({ ...it.params, ...change });
+    near(it.t / it.end, 0.4, 1e-9, JSON.stringify(change));
+  }
+  const last = (params) => { const run = at("billiards", params, 0); run.seek(run.end); return run.readings; };
+  const { angle, first, other, energy, after } = last({ push: 0 });
+  assert.deepEqual([angle, first, other, after], [null, null, null, null]);
+  near(energy, 8 / 3);
+  const whole = last({});
+  near(whole.after, whole.energy);
+  for (const k of ["angle", "first", "other"]) assert.ok(whole[k] > 0);
+});
+
 test("billiards: near the hit it plays slowly and comes close, where that is wanted, and it gets to the end all the same", () => {
   const plays = (params) => { const it = run("billiards", params, { seed: 1 }); const end = it.end; let n = 0; while (it.t < end - 1e-9 && n++ < 3000) it.advance(it.pace / 60); return n / 60; };
   for (const speed of [0.1, 0.8, 0.98]) for (const frame of ["table", "centre", "first"]) {

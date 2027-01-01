@@ -153,7 +153,7 @@ class Table {
   t = 0;
   constructor(params) { this.set(params); }
   set(params) {
-    const share = this.it ? this.t / this.end : 0;
+    const share = this.base ? this.t / this.end : 0;
     this.params = params;
     this.base = baseOf(params);
     this.last = seen(this.base, 0, 0).span[1]; // for the table, whoever looks
@@ -213,7 +213,7 @@ export default define({
   clock: { unit: "s", pace: (p, run) => run.pace, rest: 1.5, step: 0.25 },
   still: (p) => seen(baseOf(p), 0, 0).span[1] + 3.1,
   simulate: (p) => new Table(p),
-  readings: ({ t, angle, speeds, energy, after }) => ({ t, angle: angle === null ? null : angle / DEGREE, first: speeds[0], other: speeds[1], energy, after }),
+  readings: ({ t, angle, speeds, crushed, energy, after }) => ({ t, angle: angle === null ? null : angle / DEGREE, first: crushed ? null : speeds[0], other: crushed ? null : speeds[1], energy, after: crushed ? null : after }), // a hit without a bounce has no afterwards here
 
   pictures: { stage: over(canvas(draw, {
     hint: null,
@@ -281,7 +281,7 @@ export default define({
         ["The other, afterwards", crushed ? "crushed" : fast(say, speeds[1], 3)],
         ["Hits off the middle by", `${Math.round(Math.abs(off) * 100)}%`],
         ["To bounce they need a sound above", fast(say, needs, 3)],
-        ["Energy, before and after", `$${energy.toFixed(3)}\\,mc^2$`],
+        [crushed ? "Energy, before" : "Energy, before and after", `$${energy.toFixed(3)}\\,mc^2$`],
       ],
     };
   },
