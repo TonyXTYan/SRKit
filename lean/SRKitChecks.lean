@@ -4,6 +4,7 @@ import SRKitChecks.ClosePass
 import SRKitChecks.Conformal
 import SRKitChecks.ExactClock
 import SRKitChecks.Expanding
+import SRKitChecks.Frames
 import SRKitChecks.Gaps
 import SRKitChecks.Integrators
 import SRKitChecks.JetFunctions

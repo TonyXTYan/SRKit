@@ -12,6 +12,7 @@ import { createRequire } from "node:module";
 import { extname, join, resolve } from "node:path";
 import { demos } from "../all.js";
 import { reach } from "../tools/pages/reach.mjs";
+import { own } from "./own-browsers.mjs";
 
 const AT = "/SRKit/", LAB = (name) => `lab/${name}/`;
 /** One lab that a stroke over its middle changes, one that plays by itself, and one with numbers of its own units in its picture: for what the page does on every lab. */
@@ -179,6 +180,7 @@ await Promise.all(SCREENS.map(async ([engine, screen, options]) => {
     await page.locator('.view [data-row="colours"] label', { hasText: "Light" }).click();
     await until(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor === "rgb(255, 255, 255)"), "light colours");
   });
+  await own({ visit, drawn, button, stage, until, wait, names, lab: LAB, shots, screen });
   // Another system of units, where the picture keeps its own and says so.
   await visit(`embed/${KEEPS}/?units=si`, "units", async (page) => {
     await page.locator("canvas").first().waitFor();

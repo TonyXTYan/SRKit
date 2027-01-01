@@ -21,7 +21,7 @@
   "kit/advanced.js": {
    "from": "demos/kit/advanced.js",
    "changed": true,
-   "sha256": "f36e663f78086f9031a18cfb2cb3ab0b752ffd1a3886cf66aa17a653da06c427"
+   "sha256": "6859b970ee082b406b7704e353e8ad0418f7d4cf588e41cf057b0e454eb3399d"
   },
   "kit/axes.js": {
    "from": "demos/kit/axes.js",
@@ -35,8 +35,8 @@
   },
   "kit/controls.js": {
    "from": "demos/kit/controls.js",
-   "changed": false,
-   "sha256": "a6756e3e88053a58e50d451d968c08367f9030d20de9c4b299216ae35146d983"
+   "changed": true,
+   "sha256": "81b4944031da4dc9905fe3a06949da7624f656f40e4141ca2a748b43abe4a64a"
   },
   "kit/conventions.js": {
    "from": "demos/kit/conventions.js",
@@ -75,8 +75,8 @@
   },
   "kit/given.js": {
    "from": "demos/kit/given.js",
-   "changed": false,
-   "sha256": "119b642706d04892b139f1dd98667720f4d9786e7d7ea891cb4d141e6fbca632"
+   "changed": true,
+   "sha256": "5e44817ac3a8b2cdfbb0e8b39ec4211023d8fad43eb0c525285a65e6761b1625"
   },
   "kit/glow.js": {
    "from": "demos/kit/glow.js",
@@ -105,8 +105,8 @@
   },
   "kit/mount.js": {
    "from": "demos/kit/mount.js",
-   "changed": false,
-   "sha256": "db0b61246b4e4e7fb9831a7dad743efadb47a6be17e7360524279215104a8c3d"
+   "changed": true,
+   "sha256": "40af6d1513189c18c168547fdf967b87d8eeda07c8dbc399f103918b547aa1e2"
   },
   "kit/mp4.js": {
    "from": "demos/kit/mp4.js",
@@ -240,8 +240,8 @@
   },
   "style.css": {
    "from": "demos/style.css",
-   "changed": false,
-   "sha256": "2de8289e2a5c1ab55cf8bf4820feb5b10a98cf4bd6c1311b84d66389357009c9"
+   "changed": true,
+   "sha256": "ce899dcfedbbd2a0a15a7eeaaba33a42d2d9b2cca371f826db05e56320a3e2cb"
   },
   "tools/look.mjs": {
    "from": "tools/look.mjs",
@@ -266,7 +266,7 @@
   "texcast.js": {
    "from": "demos/texcast.js",
    "changed": true,
-   "sha256": "fd5509b38b65ccb9f33a32c70ecfa9dd55e7f15540976c45d238446b6d4fc581"
+   "sha256": "f37c0ca74f0efecf0da27cd2fb921732d949a60d4151ec0dcf4558fe7f9cc8fb"
   },
   "tests/page.mjs": {
    "from": "tests/js/page.mjs",
@@ -276,7 +276,7 @@
   "tests/browsers.mjs": {
    "from": "tests/browsers.mjs",
    "changed": true,
-   "sha256": "2be14e128c538111a3c2b0db0017c983f61ed4b428c08a5ffc0986cc15124ae7"
+   "sha256": "7ce06fe9c8750d44b2a89e0db1c63d1f06fa4873470a3db766842a85c734c0b5"
   }
  }
 }

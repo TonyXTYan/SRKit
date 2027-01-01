@@ -36,7 +36,48 @@ const CHANGES = {
     ["script=qmkit-demos.js", "script=${NAME}-labs.js"], ["]{qmkit-${", "]{${NAME}-${"],
     [" With a seed of your own, Automatic is the same on every device: JavaScript and the usual grid.", ""], // there is one backend, and no grid
     ["{ js: \"JavaScript\",", "{ js: \"SRKit\","], // what works a lab out
+    // `demo.named(params)` has the settings that a link says even where they are as the lab starts with them
+    ["(demo.params[name].brings ? demo.params[name].value : value) ?", "(demo.params[name].brings ? demo.params[name].value : value) && !demo.named?.(params).includes(name) ?"],
   ],
+  // `waits(params)` of a choice is true while it is there to see and not to press: it stands grey
+  // `hand.zoom({ x, y, by, dx, dy }, state, view)`: the wheel with Ctrl, which is also two fingers on a trackpad, and two fingers on a screen that go apart or along together
+  "kit/mount.js": [[`    on("pointerleave", () => !this.busy && tell("leave", null));
+`, `    on("pointerleave", () => !this.busy && tell("leave", null));
+    if (hand.zoom) {
+      on("wheel", (e) => {
+        if (!e.ctrlKey) return; // without it the wheel is the page's
+        e.preventDefault();
+        if (tell("zoom", { ...spot(e), by: Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.01)) }) !== false) view.handled();
+      });
+      let grown = 1; // Safari on a Mac has events of its own for a trackpad. On a phone they come with the fingers, which count already
+      on("gesturestart", (e) => (e.preventDefault(), (grown = 1)));
+      on("gesturechange", (e) => {
+        e.preventDefault();
+        if (this.fingers.size) return;
+        if (tell("zoom", { ...spot(e), by: e.scale / grown }) !== false) view.handled();
+        grown = e.scale;
+      });
+      let was = null;
+      on("pointermove", (e) => {
+        if (!this.fingers.has(e.pointerId)) return;
+        this.fingers.set(e.pointerId, [e.clientX, e.clientY]);
+        if (this.fingers.size !== 2) return void (was = null);
+        const [a, b] = [...this.fingers.values()];
+        const is = { ...spot({ clientX: (a[0] + b[0]) / 2, clientY: (a[1] + b[1]) / 2 }), apart: Math.max(Math.hypot(a[0] - b[0], a[1] - b[1]), 20) };
+        if (this.busy) this.letGo(e); // what the first finger had begun
+        if (was && tell("zoom", { ...was, by: is.apart / was.apart, dx: is.x - was.x, dy: is.y - was.y }) !== false) view.handled();
+        was = is;
+      });
+      for (const one of ["pointerup", "pointercancel"]) on(one, () => (was = null));
+      this.#keeps((e) => e.touches?.length > 1);
+    }
+`]],
+  "kit/controls.js": [
+    ["        set.hidden = gone();\n        for (const [input, value] of inputs) input.checked = view.params[name] === value;", "        set.hidden = gone();\n        set.disabled = Boolean(p.waits?.(view.params));\n        for (const [input, value] of inputs) input.checked = view.params[name] === value;"],
+  ],
+  "style.css": [["button:disabled { opacity: 0.4; cursor: default; }\n", "button:disabled { opacity: 0.4; cursor: default; }\nfieldset:disabled { opacity: 0.4; }\nfieldset:disabled :is(label, input) { cursor: default; }\n"]],
+  // `demo.older(params, own)` gives an address from before a lab got other settings to start with the ones that it was made with
+  "kit/given.js": [["Object.entries(renamed(demo, params))", "Object.entries(renamed(demo, demo.older?.(params, own) ?? params))"]],
   "kit/film.js": [['import { settle } from "./define.js";\n', `import { settle } from "./define.js";\n${name("./brand.js")}`], ["`qmkit-${demo.name}", "`${NAME}-${demo.name}", "all"]],
   "kit/saving.js": [['import { SPEEDS, form, part } from "./advanced.js";\n', `import { SPEEDS, form, part } from "./advanced.js";\n${name("./brand.js")}`], ["`qmkit-${demo.name}", "`${NAME}-${demo.name}", "all"]],
   "page.js": [
@@ -55,6 +96,7 @@ const CHANGES = {
   "texcast.js": [
     ["// QMKit's demos as TeXCast components, qmkit-tunnelling and so on. In a slide:", "// The labs as TeXCast components, by the name of the kit and the lab. In a slide, as QMKit has it:"],
     ['import { demos } from "./all.js";\n', `import { demos } from "./all.js";\n${name("./kit/brand.js")}`], ["component(`qmkit-${", "component(`${NAME}-${"],
+    ["const params = settle(demo, given);", "const params = settle(demo, demo.older?.(given, { time: 0 }) ?? given);"], // as in kit/given.js, and the same at every step of a slide, whether it has a time or not
   ],
   "kit/share.js": [['const KIT = "QMKit";\n', 'const KIT = "SRKit";\n']],
   "embed.js": [['import { advanced } from "./kit/advanced.js";\n', `import { advanced } from "./kit/advanced.js";\n${name("./kit/brand.js")}`], ["`QMKit, ${demo.name}", "`${NAME}, ${demo.name}"]],
@@ -62,6 +104,9 @@ const CHANGES = {
   "tests/browsers.mjs": [
     ['"/QMKit/", LAB = (name) => `demo/', '"/SRKit/", LAB = (name) => `lab/'], ['["bloch", "bloch", "hofstadter"]', '["hail", "twins", "twins"]'],
     ['"../demos/all.js"', '"../all.js"'], ["node tests/browsers.mjs", "node labs/tests/browsers.mjs", "all"],
+    // and what these labs have of their own
+    ['import { reach } from "../tools/pages/reach.mjs";\n', 'import { reach } from "../tools/pages/reach.mjs";\nimport { own } from "./own-browsers.mjs";\n'],
+    ["  // Another system of units,", "  await own({ visit, drawn, button, stage, until, wait, names, lab: LAB, shots, screen });\n  // Another system of units,"],
   ],
   "tools/look.mjs": [['"../demos/kit/', '"../kit/', "all"]],
 };

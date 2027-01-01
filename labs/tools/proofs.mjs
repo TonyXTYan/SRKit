@@ -1,7 +1,9 @@
 // What Lean has proved about each lab: `[file in lean/SRKitChecks, theorem, what it says]`. pages.mjs links to it from the page of the lab, and stops if a theorem is not there.
 // The words say what is proved, about the formulas. lean/coverage.tsv has all of it, with what is left out. A lab that no theorem fits has no line here.
 export const proofs = {
-  twins: [["Motion", "trip_state_deriv", "the closed form for a ship that burns, coasts and brakes, against its own clock"]],
+  twins: [["Motion", "trip_state_deriv", "the closed form for a ship that burns, coasts and brakes, against its own clock"],
+    ["Frames", "nows_jacobian", "the ship's nows, one on another, run forwards up to the event in which they cross, and backwards past it"],
+    ["Frames", "radar_injective", "the ship's radar puts no two events in one place"]],
   clock: [["Boost", "boost_mink", "a boost keeps the interval between two events, so light goes at c in both frames"]],
   muons: [["Boost", "gammaOfSpeed_eq", "the γ by which a moving clock runs slow, from its speed"]],
   barn: [["Boost", "boost_mink", "a boost keeps the interval between two events"]],
