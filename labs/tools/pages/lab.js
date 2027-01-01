@@ -54,8 +54,16 @@
     filled();
     dispatchEvent(new Event("resize"));
   };
+  // A picture straight in the stage, with no box that it fits itself to, keeps its shape in there: pages.css makes it as wide as the height allows for this.
+  const shapes = () => {
+    for (const it of section?.querySelectorAll?.(".stage > canvas, .stage > svg") ?? []) {
+      const { width, height } = it.getBoundingClientRect();
+      if (width && height) it.style.setProperty("--shape", String(width / height));
+    }
+  };
   const fill = async () => {
     if (before !== null) return window_(false);
+    if (!isFull()) shapes();
     try {
       if (isFull()) await document.exitFullscreen();
       else if (document.fullscreenEnabled || bench) await root.requestFullscreen();

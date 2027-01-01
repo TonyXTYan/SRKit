@@ -16,10 +16,9 @@ const said = (it, params) => (typeof it === "function" ? it(params) : it);
 function values(name, p, start) {
   const read = (v) => p.text(v, { ...start, [name]: v });
   if (p.kind === "range") return `${read(p.min)} to ${read(p.max)}. At first: ${read(p.value)}.`;
-  if (p.kind === "letters") return "";
   const all = p.options.map(([, words]) => words);
   const few = all.length > 9 ? `${all.slice(0, 7).join(", ")} and ${all.length - 7} more` : all.join(", ");
-  return `${p.kind === "several" ? "Any of " : ""}${few}. At first: ${p.text(p.value, start)}.`;
+  return `${p.kind === "several" ? "Any of " : ""}${few}${p.kind === "letters" ? ", for each" : ""}. At first: ${p.text(p.value, start)}.`;
 }
 /** The settings that a lab's panel has, `[label, values, note, whether it is under Advanced]`. What works it out is the same for every lab, and sound has a button. */
 export const settings = (demo, start) => Object.entries(demo.params).filter(([name]) => name !== "backend" && name !== demo.sound?.setting)
