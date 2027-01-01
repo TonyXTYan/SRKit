@@ -13,7 +13,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const COMMIT = "c328b1ff12464ac7e8660ec518d90574c72ca03b";
+export const COMMIT = "6bb9d7bc45f049afa697486f8ad0b35b90fc8f18";
 const labs = fileURLToPath(new URL("..", import.meta.url));
 
 const kit = (names) => names.split(" ").map((name) => [`demos/kit/${name}.js`, `kit/${name}.js`]);

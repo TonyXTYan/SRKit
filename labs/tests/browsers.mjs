@@ -77,7 +77,14 @@ await Promise.all(SCREENS.map(async ([engine, screen, options]) => {
       assert.ok(wide <= seen + 1, `the page is ${wide} wide on a screen of ${seen}`);
     } catch (e) { wrong.push(e.message); }
     await page.evaluate(() => scrollTo(0, 0)).catch(() => {});
-    await page.screenshot({ path: join(shots, `${title}-${screen}.png`) }).catch((e) => wrong.push(`no picture of the page: ${e.message}`));
+    // Chromium has no picture to give of a page that it has not drawn yet, and a page of words is through its checks before that.
+    for (let i = 0, no; ; i++) {
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))).catch(() => {});
+      no = await page.screenshot({ path: join(shots, `${title}-${screen}.png`) }).then(() => null, (e) => e);
+      if (no && i < 4) { await wait(250); continue; }
+      if (no) wrong.push(`no picture of the page: ${no.message}`);
+      break;
+    }
     say(`${wrong.length ? "✗" : "✓"} ${title}, ${((Date.now() - from) / 1000).toFixed(1)} s${wrong.map((w) => `\n      ${w}`).join("")}`);
     trouble.push(...wrong);
     await context.close();
