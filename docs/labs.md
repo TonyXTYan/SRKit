@@ -132,7 +132,7 @@ The zoom multiplies distances in the picture from the ship, which goes towards t
 
 The ship can be dragged along its line in either frame, which sets the time aboard. In `rest` and `seen`, and on any scale but the linear one or enlarged, the line itself changes with the time, so there the hand counts by its height alone. The star can be dragged in home's frame only. In the ship's it is where the ship is at the turn, wherever that is. The key F goes from one frame to the other.
 
-`labs/parts/frames.js` has the four maps and the way between them for any lab with somebody who travels along a line. Its `along` puts points on a drawn curve until it is within a fifth of a point of the true one.
+`labs/parts/frames.js` has the four maps and the way between them for any lab with somebody who travels along a line. Its `along` puts points on a drawn curve until it is within about a fifth of a point of the true one. Enlarged 50 times on a log scale it can be 0.4 of a point off.
 
 SRKit: `plan.line` for each leg, `Worldline.atTau`, `recv` and `send` for the light, `optics.boost` for the line of now, `optics.aberrate` for D, `Worldline.radar` for the radar's now.
 Oracle: SR-76 and SR-77 (Proxima at 1 g), SR-153 to SR-155 (both clocks of a trip with the engine, and the years that now sweeps over). The maps are closed forms of the lab's own. The tests hold them to SRKit's boost, radar and light, at thousands of events.

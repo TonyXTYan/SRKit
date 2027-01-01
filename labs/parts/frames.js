@@ -20,7 +20,7 @@ export const CHARTS = [["radar", "Its radar"], ["nows", "Its nows, one on anothe
 
 const EVER = 1e12; // for the time before the first segment and after the last: a frame has to be plain numbers, so it is not without end
 const FINE = 0.15; // the most that the rapidity changes from one of the `states` to the next
-const OFF = 0.1; // how far, in points of the picture, the middle of a straight piece may be from the true curve. The rest of it then stays within twice that, which the tests look at
+const OFF = 0.1; // how far, in points of the picture, the middle of a straight piece may be from the true curve. The rest of it then stays within about twice that, which the tests look at, and within four times that where it is enlarged the most on a log scale
 const BEND = 0.03; // and how much a drawn curve may turn from one piece to the next, in radians: an eye sees a corner of a few degrees where it sees no tenth of a point
 const { cosh, sinh, tanh, atanh, log1p, hypot, sqrt, sign, abs, min, max } = Math;
 
