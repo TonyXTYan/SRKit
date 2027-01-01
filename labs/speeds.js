@@ -111,7 +111,7 @@ export default define({
     const whose = frame === "ship" ? ", for the world" : ""; // the picture is the ship's there, and these are not
     return {
       story: order === "yes"
-        ? `The ship's ${fast(say, v)} and then the ball's ${fast(say, w)}, or the other way round: both come to ${fast(say, speed, 3)}, but ${Math.abs(turn / DEGREE).toFixed(1)}° apart. That angle is the Wigner rotation.${frame === "ship" ? " All of that is for the world. With the ship in the middle of the disc the two are not equally fast, as the second has nothing to do with this ship." : ""}`
+        ? `The ship's ${fast(say, v)} and then the ball's ${fast(say, w)}, or the other way round: both come to ${fast(say, speed, 3)}, but ${Math.abs(turn / DEGREE).toFixed(1)}° apart. That angle is the Wigner rotation.${frame === "ship" ? " All of that is for the world. With this ship in the middle of the disc the two need not be equally fast, as only the first was thrown from it." : ""}`
         : frame === "ship"
           ? `For the ship all its throws go at ${fast(say, w)}, so they make a circle round it. The world goes the other way at ${fast(say, v)}. From there the same circle is pressed flat against the rim, and the ball goes at ${fast(say, speed, 3)}.`
         : `Thrown ${way} at ${fast(say, w)} from a ship at ${fast(say, v)}, the ball goes at ${fast(say, speed, 3)}. Adding would have given ${fast(say, sum)}${sum >= 1 ? ", which is no speed at all" : ""}.`,
