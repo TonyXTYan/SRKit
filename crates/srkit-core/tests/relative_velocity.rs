@@ -10,6 +10,8 @@ fn identical_high_gamma_frames_have_exactly_zero_relative_velocity() {
     }
     assert!(relative_velocity(Vec3::X, Vec3::X).is_err());
     assert!(relative_velocity(Vec3::new(f64::NAN, 0.0, 0.0), Vec3::ZERO).is_err());
+    assert!(relative_velocity(Vec3::new(0.8, 0.8, 0.0), Vec3::ZERO).is_err());
+    assert!(relative_velocity(Vec3::ZERO, Vec3::new(0.8, 0.8, 0.0)).is_err());
 }
 
 #[test]
