@@ -30,7 +30,7 @@ export const changes = (stretches) => stretches.slice(1).map(({ from, g }, i) =>
 export const direction = (along, none = "") => (abs(along) < 0.005 ? none : along > 0 ? "away from home" : "towards home");
 
 /**
- * A thorn every so often along the ship's line for the way the engine pulls, unless `shown` is false, and a ring where it changes. No thorn is drawn close to the places in `clear`. Gives the
+ * A thorn every so often along the ship's line for the way the engine pulls, unless `shown` is false, and a ring where it changes. No thorn is drawn close to the places in `clear`, each `[x, y, how close]`. Gives the
  * rings, `{ tau, does, at }`.
  */
 export function thorns(c, theme, list, at, { clear = [], shown = true } = {}) {
@@ -49,7 +49,7 @@ export function thorns(c, theme, list, at, { clear = [], shown = true } = {}) {
       const i = max(1, far.findIndex((d) => d >= on));
       const s = (on - far[i - 1]) / max(far[i] - far[i - 1], 1e-9);
       const [x, y] = place(taus[i - 1] + s * (taus[i] - taus[i - 1]));
-      if (clear.some(([a, b]) => hypot(a - x, b - y) < 13)) continue;
+      if (clear.some(([a, b, far = 13]) => hypot(a - x, b - y) < far)) continue;
       const way = g > 0 ? 1 : -1;
       c.beginPath();
       c.moveTo(x + way * 2, y - 4);

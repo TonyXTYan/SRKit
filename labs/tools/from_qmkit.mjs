@@ -40,6 +40,38 @@ const CHANGES = {
     ["(demo.params[name].brings ? demo.params[name].value : value) ?", "(demo.params[name].brings ? demo.params[name].value : value) && !demo.named?.(params).includes(name) ?"],
   ],
   // `waits(params)` of a choice is true while it is there to see and not to press: it stands grey
+  // `hand.zoom({ x, y, by, dx, dy }, state, view)`: the wheel with Ctrl, which is also two fingers on a trackpad, and two fingers on a screen that go apart or along together
+  "kit/mount.js": [[`    on("pointerleave", () => !this.busy && tell("leave", null));
+`, `    on("pointerleave", () => !this.busy && tell("leave", null));
+    if (hand.zoom) {
+      on("wheel", (e) => {
+        if (!e.ctrlKey) return; // without it the wheel is the page's
+        e.preventDefault();
+        if (tell("zoom", { ...spot(e), by: Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.01)) }) !== false) view.handled();
+      });
+      let grown = 1; // Safari on a Mac has events of its own for a trackpad. On a phone they come with the fingers, which count already
+      on("gesturestart", (e) => (e.preventDefault(), (grown = 1)));
+      on("gesturechange", (e) => {
+        e.preventDefault();
+        if (this.fingers.size) return;
+        if (tell("zoom", { ...spot(e), by: e.scale / grown }) !== false) view.handled();
+        grown = e.scale;
+      });
+      let was = null;
+      on("pointermove", (e) => {
+        if (!this.fingers.has(e.pointerId)) return;
+        this.fingers.set(e.pointerId, [e.clientX, e.clientY]);
+        if (this.fingers.size !== 2) return void (was = null);
+        const [a, b] = [...this.fingers.values()];
+        const is = { ...spot({ clientX: (a[0] + b[0]) / 2, clientY: (a[1] + b[1]) / 2 }), apart: Math.max(Math.hypot(a[0] - b[0], a[1] - b[1]), 20) };
+        if (this.busy) this.letGo(e); // what the first finger had begun
+        if (was && tell("zoom", { ...was, by: is.apart / was.apart, dx: is.x - was.x, dy: is.y - was.y }) !== false) view.handled();
+        was = is;
+      });
+      for (const one of ["pointerup", "pointercancel"]) on(one, () => (was = null));
+      this.#keeps((e) => e.touches?.length > 1);
+    }
+`]],
   "kit/controls.js": [
     ["        set.hidden = gone();\n        for (const [input, value] of inputs) input.checked = view.params[name] === value;", "        set.hidden = gone();\n        set.disabled = Boolean(p.waits?.(view.params));\n        for (const [input, value] of inputs) input.checked = view.params[name] === value;"],
   ],

@@ -251,6 +251,34 @@ class Shown {
     on("pointerup", end("up"));
     on("pointercancel", end("cancel"));
     on("pointerleave", () => !this.busy && tell("leave", null));
+    if (hand.zoom) {
+      on("wheel", (e) => {
+        if (!e.ctrlKey) return; // without it the wheel is the page's
+        e.preventDefault();
+        if (tell("zoom", { ...spot(e), by: Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.01)) }) !== false) view.handled();
+      });
+      let grown = 1; // Safari on a Mac has events of its own for a trackpad. On a phone they come with the fingers, which count already
+      on("gesturestart", (e) => (e.preventDefault(), (grown = 1)));
+      on("gesturechange", (e) => {
+        e.preventDefault();
+        if (this.fingers.size) return;
+        if (tell("zoom", { ...spot(e), by: e.scale / grown }) !== false) view.handled();
+        grown = e.scale;
+      });
+      let was = null;
+      on("pointermove", (e) => {
+        if (!this.fingers.has(e.pointerId)) return;
+        this.fingers.set(e.pointerId, [e.clientX, e.clientY]);
+        if (this.fingers.size !== 2) return void (was = null);
+        const [a, b] = [...this.fingers.values()];
+        const is = { ...spot({ clientX: (a[0] + b[0]) / 2, clientY: (a[1] + b[1]) / 2 }), apart: Math.max(Math.hypot(a[0] - b[0], a[1] - b[1]), 20) };
+        if (this.busy) this.letGo(e); // what the first finger had begun
+        if (was && tell("zoom", { ...was, by: is.apart / was.apart, dx: is.x - was.x, dy: is.y - was.y }) !== false) view.handled();
+        was = is;
+      });
+      for (const one of ["pointerup", "pointercancel"]) on(one, () => (was = null));
+      this.#keeps((e) => e.touches?.length > 1);
+    }
     on("blur", () => (tell("leave", null), tell("lift", null)));
     on("keyup", (e) => tell("lift", e.key));
     // A finger that has taken hold of something must not scroll the page too. pointerdown comes first, so that is known by now.
