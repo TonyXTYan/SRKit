@@ -12,6 +12,7 @@ import { settle as settled } from "../kit/define.js";
 import { read } from "../kit/given.js";
 import { randomFrom } from "../kit/run.js";
 import { themeOf } from "../kit/style.js";
+import { Units } from "../kit/units.js";
 import { component } from "../texcast.js";
 import { CHARTS, along, byRadar, nows, parts, pieces, pings, place, screens, state, states, until } from "../parts/frames.js";
 import SR from "../srkit.js";
@@ -375,6 +376,16 @@ test("twins: a link from before the lab opened on the engine shows the trip that
     assert.deepEqual(settled(twins, read(twins, asLink(view)).options.params), all, `there and back: ${asLink(view)}`);
   }
   view.destroy();
+});
+
+test("twins: home's clock is said to run at 1/γ by the ship's now only while the engine is off, and is so then", () => {
+  const says = (params, t) => { const it = run("twins", params, { seed: 1 }); it.seek(t); return twins.tell(it.frame, it.params, new Units(twins).say).story; };
+  assert.doesNotMatch(says({}, 1), /By its own now/);
+  assert.doesNotMatch(says({ chart: "nows" }, 1), /By its own now/);
+  const coasting = { way: "burn", distance: 6.2, speed: 0.8, pull: 2, chart: "nows" };
+  assert.match(says(coasting, 2), /runs slow too, at 0\.60/);
+  const it = trip(coasting);
+  near((moment(it, 2.001).now - moment(it, 1.999).now) / 0.002, 0.6, 1e-9);
 });
 
 test("twins: a change of frame glides, and is there at once for somebody who wants less motion", async () => {

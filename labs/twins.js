@@ -261,7 +261,7 @@ export default define({
           : back
             ? `On the way back the ship meets home's light head-on, so it sees home's clock run ${D.toFixed(2)} times as fast as its own.`
             : D < 1 - 1e-6
-              ? `On the way out home's light has to catch up, so the ship sees home's clock run at ${D.toFixed(2)} of its own. By its own now that clock runs slow too, at ${(1 / gamma).toFixed(2)}.`
+              ? `On the way out home's light has to catch up, so the ship sees home's clock run at ${D.toFixed(2)} of its own.${!byEcho && frame.pieces.some((p) => !p.g && p.to === undefined && tau > p.tau && tau < p.tau + p.hi) ? ` By its own now that clock runs slow too, at ${(1 / gamma).toFixed(2)}.` : ""}`
               : "The ship is at rest beside the star, or about to leave."),
       figure: [long(tau), `aboard, ${long(t)} at home by home's clocks`],
       rows: [
