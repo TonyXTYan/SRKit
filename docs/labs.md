@@ -317,7 +317,7 @@ The ship speeds up at a steady pull, so its rapidity goes evenly with its own ti
 SRKit: `optics.aberrateMany` for the stars, `optics.searchlight` for the brightness.
 Oracle: SR-123 (where a star is seen), SR-125 ($D^2$ ahead), SR-129 (how hot it looks).
 
-Settings: `top` maximum speed (shown with its rapidity), `pull` in g, `count` (`all`, `links`, `place`, `light`), `rings` (`yes`, `no`). In `links`, outlined points are star directions at rest and filled points are where the ship sees them; fine lines join a readable sample of matching stars. The direction markers are drawn independently of brightness. Canvas time labels stay in years; the panel and clock follow the chosen Natural or SI units.
+Settings: `top` maximum speed (shown with its rapidity), `pull` in g, `count` (`all`, `links`, `place`, `light`), `star` (1–35, a linked star in the comparison) and `rings` (`yes`, `no`). The default `links` view compares the same seeded stars side by side when the picture is wide enough, or overlaid on a smaller display. Outlined points are directions at rest and filled points are where the ship sees them. Select a linked star and drag the rail from rest to maximum speed; its accent markers, angles and Doppler factor refer to the same star throughout. Point-source flux changes by $D^2$ before display adaptation. The direction markers are drawn independently of brightness. Canvas time labels stay in years; the panel and clock follow the chosen Natural or SI units. The instantaneous rate compares the ship clock with the home-frame coordinate time; it is not the ratio of elapsed times accumulated during the acceleration.
 
 <a id="jets"></a>
 
@@ -581,6 +581,8 @@ The meeting is an event on the ship's worldline and on the cone of light that le
 
 
 which for 0.6 c gives s = 2.125 and a lead of 61.9° from the picture. The game judges a pulse at that event: it is a hit if the beam passes within 0.45 light-seconds of the ship there. The answer is back after 2s. A pulse that has to chase a ship off the map is not waited for.
+
+On a keyboard the left and right arrows turn the aim by 2°, from the ship as it is seen, and the space bar sends. So some aim is never more than 1° off, which is less than the beam's 0.45 light-seconds out to $0.45/\sin 1°=26$ of them.
 
 SRKit: `Worldline.send` for the picture, `Worldline.recv` for the meeting, `optics.playback` for the Doppler factor. The ships are `lin`, `circ` and `hyp` segments.
 Oracle: SR-169 (the lead) and SR-170 (the time to the meeting).

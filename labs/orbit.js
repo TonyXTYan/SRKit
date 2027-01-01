@@ -178,8 +178,8 @@ export default define({
   backends: ["js"],
   params: {
     which: choice("Whose orbit", [["mercury", "Mercury"], ["s2", "S2, round our galaxy's black hole"], ["pulsar", "Two neutron stars"], ["own", "One of my own"]], "own"),
-    size: range("How wide it is, $a(1 - e^2)$", [30, 3000, 1], 120, { log: true, text: (v) => `$${Math.round(v).toLocaleString("en-AU")}\\,GM/c^2$`, when: (p) => p.which === "own" }),
-    ecc: range("How long it is, $e$", [0.05, 0.8, 0.01], 0.6, { text: (v) => v.toFixed(2), when: (p) => p.which === "own" }),
+    size: range("How wide it is, $a(1 - e^2)$", [30, 3000, 1], 120, { log: true, text: (v) => `$${Math.round(v).toLocaleString("en-AU")}\\,GM/c^2$`, when: (p) => p.which === "own", note: "How far out the orbit is a quarter turn from its closest place. The smaller it is, the stronger the gravity and the larger the turn: about 9° a lap at 120. Mercury's is 38 million, and its turn a tenth of a second of arc." }),
+    ecc: range("How long it is, $e$", [0.05, 0.8, 0.01], 0.6, { text: (v) => v.toFixed(2), when: (p) => p.which === "own", note: "0 would be a circle, and close to 1 is long and thin. At 0.6 the furthest place is four times as far out as the closest, by $(1 + e)/(1 - e)$." }),
     law: choice("Gravity is", [["patch", "Newton's and SRKit's correction"], ["newton", "Newton's alone"]], "patch"),
     also: choice("General relativity", [["yes", "Shown"], ["no", "Hidden"]], "yes", { look: true, when: (p) => p.which !== "pulsar" }),
   },

@@ -548,7 +548,7 @@ test("sky: linked directions remain marked when star brightness would hide them"
   const { default: sky } = await import("../sky.js");
   const { Recorder } = await import("../kit/draw.js");
   const { themeOf } = await import("../kit/style.js");
-  for (const speed of [0.95, 0.99]) for (const width of [390, 560, 610]) for (const name of ["dark", "light"]) {
+  for (const speed of [0.95, 0.99]) for (const width of [390, 560, 610, 740, 1024]) for (const name of ["dark", "light"]) {
     const model = run("sky", { top: speed, count: "links" }, { seed: 4 });
     model.seek(model.end);
     const c = new Recorder("sky-links-");
@@ -562,4 +562,57 @@ test("sky: linked directions remain marked when star brightness would hide them"
     assert.equal(filled.length, 36, `${speed}, ${width}, ${name}: linked directions aboard`);
     assert.equal(outlined.length, 36, `${speed}, ${width}, ${name}: linked directions at rest`);
   }
+});
+
+
+test("sky: the default comparison follows a chosen star rather than a new draw", async () => {
+  const { default: sky } = await import("../sky.js");
+  const model = run("sky", { top: 0.95, star: 17 }, { seed: 4 });
+  assert.equal(model.params.count, "links");
+  const index = 7 + 29 * 16;
+  const angle = Math.atan2(Math.hypot(model.frame.stars[3 * index + 1], model.frame.stars[3 * index + 2]), model.frame.stars[3 * index]) / DEGREE;
+  assert.deepEqual(sky.tell(model.frame, model.params).figure, [
+    `${angle.toFixed(1)}° → ${angle.toFixed(1)}°`, "Star 17: direction at rest → aboard",
+  ]);
+  const stars = Array.from(model.frame.stars);
+  model.seek(model.end);
+  assert.deepEqual(Array.from(model.frame.stars), stars);
+  const re = Math.atan2(Math.hypot(model.frame.seen[4 * index + 1], model.frame.seen[4 * index + 2]), model.frame.seen[4 * index]) / DEGREE;
+  const D = model.frame.seen[4 * index + 3];
+  const tell = sky.tell(model.frame, model.params);
+  assert.equal(tell.figure[0], `${angle.toFixed(1)}° → ${re.toFixed(1)}°`);
+  assert.equal(tell.rows.find(([name]) => name === "Star 17 Doppler factor")[1].split(" ")[0], `${D.toFixed(3)}×`);
+  assert.deepEqual(tell.rows.find(([name]) => name === "Star 17 point-source flux ratio"), ["Star 17 point-source flux ratio", `${(D ** 2).toFixed(3)}×`]);
+  assert.match(sky.tell(model.frame, { ...model.params, count: "place" }).story, /colour and brightness are held/);
+  assert.ok(!sky.tell(model.frame, { ...model.params, count: "place" }).rows.some(([name]) => name.includes("Pitch")));
+  assert.match(sky.tell(model.frame, { ...model.params, count: "light" }).story, /positions are held at rest/);
+  assert.match(sky.tell(model.frame, { ...model.params, count: "light" }).figure[1], /Doppler factor/);
+});
+
+test("sky: paired or overlaid maps fit the available height including a short filled window", async () => {
+  const { default: sky, skyLayout } = await import("../sky.js");
+  const { Recorder } = await import("../kit/draw.js");
+  const { themeOf } = await import("../kit/style.js");
+  const model = run("sky", {}, { seed: 4 });
+  for (const width of [200, 240, 320, 390, 560, 680, 768, 1024]) {
+    for (const height of [40, 60, 100, 150, 240, 420, 600]) {
+      for (const room of [0, 40, 80]) {
+        const state = { w: width, h: height, room, params: model.params };
+        const p = skyLayout(state);
+        assert.ok(p.r >= 0);
+        if (p.r >= 18) {
+          for (const centre of [p.restX, p.shipX]) assert.ok(centre - p.r >= 5 && centre + p.r <= width - 5);
+          assert.ok(p.y0 - p.r >= 5 && p.y0 + p.r <= p.bottom);
+        }
+        if (p.paired) assert.ok(p.restX + p.r < p.shipX - p.r);
+        if (p.rail.y >= 0) assert.ok(p.rail.y < p.available);
+      }
+    }
+  }
+  const short = new Recorder("sky-short-");
+  sky.pictures.stage.still(short, { frame: model.frame, params: model.params, t: model.t, w: 320, h: 100, room: 40, theme: themeOf("light"), keep: {}, still: true, ratio: 1 });
+  const svg = short.svg(320, 100, { title: "", paper: themeOf("light").paper });
+  assert.match(svg, /More height for the sky map/);
+  assert.doesNotMatch(svg, /NaN|Infinity/);
+  assert.match(svg, /at rest/);
 });
