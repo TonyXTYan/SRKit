@@ -71,7 +71,7 @@
 :root[data-filled] .demo.bare:not(.split) > .stage > :is(svg, canvas) { max-height: 100vh; max-height: 100dvh; }
 :root[data-filled]:has(.demo.bare) .labbar { position: fixed; inset: 6px 6px auto auto; z-index: 4; min-height: 0; padding: 0; background: var(--paper); border: 1px solid var(--line); border-radius: var(--corner); transition: opacity 0.3s; }
 :root[data-filled]:has(.demo.bare) :is(.labbar > :not(.side, .full, .look), .labbar + .own) { display: none; }
-:root[data-filled][data-idle]:has(.demo.bare) .labbar:not(:focus-within) { opacity: 0; pointer-events: none; }
+:root[data-filled][data-idle]:has(.demo.bare) .labbar:not(:has(:focus-visible)) { opacity: 0; pointer-events: none; }
 :root[data-filled] .demo.bare .qmkit-tools { right: 148px; }
 
 /* --- the short film beside a kit's name --- */
