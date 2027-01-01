@@ -96,6 +96,16 @@ ${film ? introScript() : ""}
 `);
   put("sw.js", worker());
   if (names.length) cpSync(join(root, "js"), join(out, "js"), { recursive: true });
+  // The folder of the labs leads to the list of them, as in the other kits.
+  if (names.length) {
+    mkdirSync(join(out, "lab"), { recursive: true });
+    put("lab/index.html", `<!doctype html>
+<html lang="en-GB">
+<head><meta charset="utf-8"><title>${kit} labs</title><link rel="canonical" href="../#labs"><meta http-equiv="refresh" content="0;url=../#labs"></head>
+<body><p>The labs are on <a href="../#labs">the front page</a>.</p></body>
+</html>
+`);
+  }
   for (const name of names) {
     const from = join(root, "labs", name);
     const { line, docs: [file, heading, words], near, lean } = its[name];
