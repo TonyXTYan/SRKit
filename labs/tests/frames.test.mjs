@@ -15,9 +15,10 @@ import { randomFrom } from "../kit/run.js";
 import { themeOf } from "../kit/style.js";
 import { Units } from "../kit/units.js";
 import { component } from "../texcast.js";
-import { CHARTS, along, byRadar, nows, parts, pieces, pings, place, rideOf, screens, selecting, state, states, until } from "../parts/frames.js";
+import { CHARTS, along, byRadar, folds, nows, parts, pieces, pings, place, rideOf, screens, selecting, state, states, until } from "../parts/frames.js";
+import { changes, direction, engine, pulling, tag } from "../parts/engine.js";
 import SR from "../srkit.js";
-import twins, { layout, moment, onShip, radarOf, trip } from "../twins.js";
+import twins, { homeMarks, layout, moment, onShip, radarOf, shades, trip } from "../twins.js";
 
 const near = (a, b, by = 1e-9, what = "") => assert.ok(Math.abs(a - b) <= by * Math.max(1, Math.abs(b)), `${what} ${a}, not ${b}`);
 const all = (a, b, by, what) => a.forEach((v, i) => near(v, b[i], by, what));
@@ -282,6 +283,81 @@ test("nows: home's corner where the pull starts is the jump from v to v(1 + gX),
   }
 });
 
+/** How fast the time of an event by the traveller's nows goes with their own clock, which is 1 + gX: by SRKit's boosts of two moments close together, with nothing of the lab's. */
+const pace = (it, tau, X, d = 1e-5) => {
+  const [a, b, c] = [tau, tau - d, tau + d].map((s) => it.whole.atTau(s));
+  const on = SR.optics.boost([-signed(a), 0, 0], 0, [X, 0, 0]);
+  const e = [a.t + on.t, a.X[0] + on.X[0]];
+  const late = (s) => SR.optics.boost([signed(s), 0, 0], e[0] - s.t, [e[1] - s.X[0], 0, 0]).t; // how long after that moment the event is, by its now
+  return (late(b) - late(c)) / (2 * d);
+};
+test("folds: the nows run backwards in them and nowhere else, on home's side as well, by the sign of 1 + gX from SRKit's boosts", () => each((it, p, what) => {
+  const list = folds(it.pieces);
+  const sides = list.map(({ side }) => side);
+  assert.deepEqual(sides, [-1, 1, -1], `${what}: home's side as it leaves, past the star in the turn, home's side as it stops`);
+  if (p.way === "sharp") return assert.ok(list.every(({ cross }) => cross === 0), what);
+  const G = p.pull * SR.units.G_PER_YEAR;
+  const of = (tau) => list.find(({ states: s }) => tau > s[0].tau && tau < s.at(-1).tau);
+  const count = { in: 0, out: 0 };
+  const even = (from, to, n) => Array.from({ length: n }, (_, i) => from + ((to - from) * (i + 0.5)) / n);
+  for (const tau of [...even(0, it.tau, 47), ...list.flatMap(({ states: s }) => even(s[0].tau, s.at(-1).tau, 9))]) {
+    if (it.pieces.some((q) => Math.abs(q.tau - tau) < 1e-3)) continue;
+    const fold = of(tau);
+    for (let X = -8.03; X < 8; X += 0.37) {
+      const rate = pace(it, tau, X);
+      if (Math.abs(rate) < 1e-3) continue;
+      const back = !!fold && X * fold.side > fold.cross;
+      count[back ? "in" : "out"]++;
+      assert.equal(rate < 0, back, `${what}: ${rate} at ${X} light-years, ${tau} aboard`);
+      near(rate, fold ? 1 - fold.side * G * X : 1, 1e-4, what);
+    }
+  }
+  assert.ok(count.in > 200 && count.out > 200, JSON.stringify(count));
+}));
+test("folds: what the lab draws is never in one, home least of all", () => each((it, p, what) => {
+  for (const { side, cross, states: s } of folds(it.pieces)) {
+    for (const { t, x, phi } of s) {
+      for (const place of [0, p.distance]) assert.ok(side * ((place - x) / Math.cosh(phi)) <= cross + 1e-9, `${what}: ${place} at ${t}`);
+    }
+  }
+}));
+test("twins: the picture shades every place where the nows go back, from where they cross to the edge of the picture", () => each((it, p, what) => {
+  const params = { ...p, frame: "ship", chart: "nows" };
+  const now = state(it.pieces, it.tau * 0.6);
+  const { at, clocks } = layout({ frame: { total: { home: it.T, ship: it.tau, turn: it.turn }, pieces: it.pieces, ...now }, params, w: 900, h: 560, room: 0 });
+  const edges = [0, clocks];
+  const shown = shades(it.pieces, at, edges);
+  const [x0] = at([now.t, now.x]);
+  const year = at.spot([0, 0], [0, 1])[0] - at.spot([0, 0], [0, 0])[0]; // a light-year of the picture
+  for (const { side, cross, states: s } of folds(it.pieces)) {
+    const one = shown.find(({ near: [[, y]] }) => Math.abs(y - at.spot([0, 0], [s[0].tau, 0])[1]) < 1e-6);
+    const edge = edges[side > 0 ? 1 : 0];
+    if (side * (edge - x0) <= cross * year) { assert.equal(one, undefined, what); continue; }
+    assert.equal(one.side, side);
+    for (const [x] of one.near) near(x, x0 + side * cross * year, 1e-9, what);
+    for (const [x] of one.far) near(x, edge, 1e-9, what);
+    near(one.near.at(-1)[1], at.spot([0, 0], [s.at(-1).tau, 0])[1], 1e-9, what);
+  }
+}));
+
+test("engine: the pull is how fast SRKit's ship gains rapidity by its own clock, and it changes where the lab says and not at the star", () => each((it, p, what) => {
+  const list = engine(it.pieces);
+  const turns = changes(list);
+  const coasts = it.peak > (p.speed ?? 2) - 1e-9; // 4.2 light-years are too short to get to 0.95 c at 1 g
+  assert.deepEqual(turns.map(({ does }) => does), p.way === "sharp" ? [] : coasts ? ["stops", "starts", "stops", "starts"] : ["flips", "flips"], what);
+  const star = it.ship.tau(it.turn);
+  assert.ok(turns.every(({ tau }) => Math.abs(tau - star) > 0.05), what);
+  near(list[0].from, 0, 1e-12, what);
+  near(list.at(-1).to, it.tau, 1e-9, what);
+  for (let i = 0; i < 300; i++) {
+    const [tau, d] = [(it.tau * (i + 0.5)) / 300, 1e-4];
+    if ([star, ...turns.map((q) => q.tau)].some((q) => p.way === "sharp" && Math.abs(q - tau) < 2 * d) || turns.some((q) => Math.abs(q.tau - tau) < 2 * d)) continue;
+    const [a, b] = [tau - d, tau + d].map((s) => signed(it.whole.atTau(s)));
+    near(pulling(list, tau), (b - a) / (2 * d), 1e-6, `${what} at ${tau}`);
+  }
+  if (p.way !== "sharp") for (const s of [star - 0.01, star + 0.01]) near(pulling(list, s), -p.pull * SR.units.G_PER_YEAR, 1e-9, "the same pull towards home on both sides of the star");
+  assert.equal(pulling(list, -1) + pulling(list, it.tau + 1), 0);
+}));
 test("until: what lies below the now of a diagram, up to where a line first goes above it", () => {
   assert.deepEqual(until([[0, 10], [10, 0]], 4), [[0, 10], [6, 4]]);
   assert.deepEqual(until([[0, 3], [10, 0]], 4), []);
@@ -392,13 +468,86 @@ test("twins: every frame draws at every moment, in any size, with no number miss
       it.seek(share * it.end);
       const bad = [];
       const note = (name) => (...rest) => void (rest.some((v) => typeof v === "number" && !Number.isFinite(v)) && bad.push([name, ...rest]));
-      const c = new Proxy({}, { get: (_, k) => (k === "measureText" ? (text) => ({ width: 6 * text.length }) : note(k)), set: () => true });
+      const c = new Proxy({}, { get: (_, k) => (k === "measureText" ? (text) => ({ width: 6 * text.length }) : k === "createLinearGradient" ? (...rest) => (note(k)(...rest), { addColorStop() {} }) : note(k)), set: () => true });
       twins.pictures.stage.still(c, { frame: it.frame, params: { ...it.params, ride }, t: it.t, w, h, theme, keep: {}, hands: false, room: 0, head: 0, ratio: 1 });
       assert.deepEqual(bad, [], `${way}, ${chart}, ${ride}, ${share}`);
     }
   }
 });
 
+test("twins: speed and pull are told with their directions, and the flips with their times", () => {
+  const told = (params, time) => {
+    const it = run("twins", params, { seed: 1 });
+    it.seek(time);
+    return Object.fromEntries(twins.tell(it.frame, it.params, new Units(twins).say).rows);
+  };
+  const [SPEED, PULL] = ["How fast the ship goes, by home's clocks", "Pull of its engine, as felt aboard"];
+  const at = (params, time) => { const all = told(params, time); return [all[SPEED].replace(/[$\\,]/g, ""), all[PULL].replaceAll(",", "")]; };
+  assert.deepEqual(at({}, 1), ["0.77c away from home", "1.0 g away from home"]);
+  assert.deepEqual(at({}, 3), ["0.44c away from home", "1.0 g towards home"], "after the first flip it still goes away");
+  assert.deepEqual(at({}, 4), ["0.51c towards home", "1.0 g towards home"]);
+  assert.deepEqual(at({}, 6), ["0.74c towards home", "1.0 g away from home"]);
+  assert.equal(told({}, 1)["The engine flips, by the ship's clock"], "1.73 years, 5.19 years");
+  assert.deepEqual(at({ way: "burn", speed: 0.8, pull: 2 }, 2), ["0.80c away from home", "none it coasts"]);
+  assert.deepEqual(at({ way: "sharp", speed: 0.8 }, 4), ["0.80c towards home", "none but for the turn at once"]);
+  assert.equal(direction(0, "neither"), "neither");
+});
+test("twins: the triangles for the engine can be hidden, and the rings where it flips stay", () => {
+  const theme = themeOf("light");
+  const drawn = (params) => {
+    const it = run("twins", params, { seed: 1 });
+    it.seek(1);
+    const seen = { fills: 0, rings: 0 };
+    const kept = {};
+    const c = new Proxy(kept, { get: (_, k) => ({ measureText: (text) => ({ width: 6 * text.length }), createLinearGradient: () => ({ addColorStop() {} }), fill: () => void (kept.fillStyle === theme.apart[1] && seen.fills++), stroke: () => void (kept.strokeStyle === theme.apart[1] && kept.lineWidth === 2 && seen.rings++) })[k] ?? kept[k] ?? (() => {}) });
+    twins.pictures.stage.still(c, { frame: it.frame, params: it.params, t: it.t, w: 900, h: 560, theme, keep: {}, hands: false, room: 0, head: 0, ratio: 1 });
+    return seen;
+  };
+  const [on, off] = [drawn({}), drawn({ thorns: "off" })];
+  assert.ok(on.fills > 12, JSON.stringify(on));
+  assert.deepEqual(off, { fills: 1, rings: 2 }, "the arrow beside the ship and the two flips are left");
+  assert.equal(on.rings, 2);
+  assert.ok(!["#a80d0e", "#364dc0"].includes(theme.apart[1]) && theme.apart[1] !== theme.apart[2]);
+});
+test("twins: home's line names the ship's now and what it sees, in the picture, off each other and off the line", () => {
+  const c = { measureText: (text) => ({ width: 6.3 * text.length }) };
+  const theme = themeOf("light");
+  const texts = new Set();
+  for (const way of ["always", "burn", "sharp"]) for (const [chart] of CHARTS) for (const frame of ["home", "ship"]) for (const [w, h] of [[340, 420], [690, 560], [1100, 600]]) {
+    const it = run("twins", { way, chart, frame }, { seed: 1 });
+    for (let i = 1; i < 40; i++) {
+      it.seek((it.end * i) / 40);
+      const { at } = layout({ frame: it.frame, params: it.params, w, h, room: 0 });
+      const marks = homeMarks(c, { frame: it.frame, params: it.params, theme }, at, "red");
+      const what = `${way}, ${chart}, ${frame}, ${w}, ${i}: ${JSON.stringify(marks)}`;
+      assert.equal(marks.length, 2, what);
+      const [now, seen] = marks;
+      for (const { text } of marks) texts.add(text);
+      assert.ok(marks.every((m) => m.x - m.wide > 0 && m.x < w && m.y > 0 && m.y < h), what);
+      assert.ok(seen.y - now.y > 13 || now.x < seen.x - seen.wide || seen.x < now.x - now.wide, what);
+      for (const [m, when] of [[now, chart === "radar" ? it.frame.radar.now : it.frame.now], [seen, it.frame.seen]]) near(m.x + 13, at([when, 0])[0], 1e-9, what);
+    }
+    const none = homeMarks(c, { frame: it.frame, params: { ...it.params, show: "seen" }, theme }, layout({ frame: it.frame, params: it.params, w, h, room: 0 }).at, "red");
+    assert.deepEqual(none.map(({ text }) => /see/.test(text)), [true]);
+  }
+  assert.deepEqual([...texts].sort(), ["its now", "its now, by radar", "now", "seen", "what it sees"]);
+});
+test("tag: the rows stay in the picture and off the ship, wherever it is", () => {
+  const c = new Proxy({}, { get: (_, k) => (k === "measureText" ? (text) => ({ width: 6.3 * text.length }) : () => {}), set: () => true });
+  for (const way of ["always", "burn", "sharp"]) for (const [chart] of CHARTS) for (const frame of ["home", "ship"]) for (const [w, h] of [[340, 420], [690, 560], [1100, 600]]) {
+    const it = run("twins", { way, chart, frame }, { seed: 1 });
+    for (let i = 0; i <= 40; i++) {
+      it.seek((it.end * i) / 40);
+      const { at, clocks, low } = layout({ frame: it.frame, params: it.params, w, h, room: 0 });
+      const [x, y] = at([it.frame.t, it.frame.x]);
+      const rows = [{ name: "speed", colour: "green", along: 1, size: 1, value: "0.95 c", way: "away from home" }, { name: "engine", colour: "orange", along: -1, size: 0.7, value: "1.0 g", way: "towards home" }];
+      const box = tag(c, themeOf("light"), [x, y], rows, { right: clocks - (w < 560 ? 30 : 70), top: 2, bottom: at([0, 0])[1] + 2, up: i > 20 });
+      const what = `${way}, ${chart}, ${frame}, ${w}, ${i}: ${JSON.stringify(box)} at ${x}, ${y}`;
+      assert.ok(box.left >= 0 && box.top >= 0 && box.right <= w && box.bottom <= low, what);
+      assert.ok(x < box.left - 6 || x > box.right + 6 || y < box.top - 6 || y > box.bottom + 6, what);
+    }
+  }
+});
 test("twins: a link from before the lab opened on the engine shows the trip that it was made for, and a new one says its own", async () => {
   const asked = (search) => { const { params } = read(twins, search).options; const all = settled(twins, params); return [all.way, all.pull, all.distance, all.speed, all.chart]; };
   assert.deepEqual(asked("?time=2&distance=6"), ["sharp", 1, 6, 0.8, "nows"]);
