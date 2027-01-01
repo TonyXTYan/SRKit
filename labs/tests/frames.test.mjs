@@ -492,6 +492,23 @@ test("twins: speed and pull are told with their directions, and the flips with t
   assert.deepEqual(at({ way: "sharp", speed: 0.8 }, 4), ["0.80c towards home", "none but for the turn at once"]);
   assert.equal(direction(0, "neither"), "neither");
 });
+test("twins: the triangles for the engine can be hidden, and the rings where it flips stay", () => {
+  const theme = themeOf("light");
+  const drawn = (params) => {
+    const it = run("twins", params, { seed: 1 });
+    it.seek(1);
+    const seen = { fills: 0, rings: 0 };
+    const kept = {};
+    const c = new Proxy(kept, { get: (_, k) => ({ measureText: (text) => ({ width: 6 * text.length }), createLinearGradient: () => ({ addColorStop() {} }), fill: () => void (kept.fillStyle === theme.apart[1] && seen.fills++), stroke: () => void (kept.strokeStyle === theme.apart[1] && kept.lineWidth === 2 && seen.rings++) })[k] ?? kept[k] ?? (() => {}) });
+    twins.pictures.stage.still(c, { frame: it.frame, params: it.params, t: it.t, w: 900, h: 560, theme, keep: {}, hands: false, room: 0, head: 0, ratio: 1 });
+    return seen;
+  };
+  const [on, off] = [drawn({}), drawn({ thorns: "off" })];
+  assert.ok(on.fills > 12, JSON.stringify(on));
+  assert.deepEqual(off, { fills: 1, rings: 2 }, "the arrow beside the ship and the two flips are left");
+  assert.equal(on.rings, 2);
+  assert.ok(!["#a80d0e", "#364dc0"].includes(theme.apart[1]) && theme.apart[1] !== theme.apart[2]);
+});
 test("tag: the rows stay in the picture and off the ship, wherever it is", () => {
   const c = new Proxy({}, { get: (_, k) => (k === "measureText" ? (text) => ({ width: 6.3 * text.length }) : () => {}), set: () => true });
   for (const way of ["always", "burn", "sharp"]) for (const [chart] of CHARTS) for (const frame of ["home", "ship"]) for (const [w, h] of [[340, 420], [690, 560], [1100, 600]]) {
@@ -500,7 +517,7 @@ test("tag: the rows stay in the picture and off the ship, wherever it is", () =>
       it.seek((it.end * i) / 40);
       const { at, clocks, low } = layout({ frame: it.frame, params: it.params, w, h, room: 0 });
       const [x, y] = at([it.frame.t, it.frame.x]);
-      const rows = [{ name: "speed", along: 1, size: 1, value: "0.95 c", way: "away from home" }, { name: "engine", along: -1, size: 0.7, value: "1.0 g", way: "towards home" }];
+      const rows = [{ name: "speed", colour: "green", along: 1, size: 1, value: "0.95 c", way: "away from home" }, { name: "engine", colour: "orange", along: -1, size: 0.7, value: "1.0 g", way: "towards home" }];
       const box = tag(c, themeOf("light"), [x, y], rows, { right: clocks - (w < 560 ? 30 : 70), top: 2, bottom: at([0, 0])[1] + 2, up: i > 20 });
       const what = `${way}, ${chart}, ${frame}, ${w}, ${i}: ${JSON.stringify(box)} at ${x}, ${y}`;
       assert.ok(box.left >= 0 && box.top >= 0 && box.right <= w && box.bottom <= low, what);

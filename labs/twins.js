@@ -8,7 +8,7 @@ import { canvas } from "./kit/pictures.js";
 import { arrow, dial, inside, label, years } from "./parts/draw.js";
 import { CHARTS, FRAME, along, byRadar, curve, folds, gliding, parts, pieces, rideOf, screens, selecting, selector, state as stateAt, states, until } from "./parts/frames.js";
 import { pitch, shift } from "./kit/shift.js";
-import { changes, direction, engine, pulling, tag, thorns } from "./parts/engine.js";
+import { changes, colours, direction, engine, pulling, tag, thorns } from "./parts/engine.js";
 import { YEARS, fast } from "./parts/units.js";
 import SR from "./srkit.js";
 
@@ -173,6 +173,7 @@ export default define({
     chart: choice("The ship's frame is made of", CHARTS, "radar", { look: true, waits: (p) => p.frame !== "ship" }),
     show: choice("Lines from home to the ship", [["both", "Both lines"], ["now", "The ship's now"], ["seen", "What it sees"], ["none", "Neither"]], "both", { look: true }),
     flashes: choice("A flash every birthday, from", [["home", "Home"], ["ship", "The ship"], ["both", "Both"], ["none", "Nobody"]], "home", { look: true }),
+    thorns: choice("Triangles for the way the engine pulls", [["on", "Shown"], ["off", "Hidden"]], "on", { look: true, when: (p) => p.way !== "sharp" }),
   },
   // Until January 2027 the lab started with a turn at once, 2 g and the ship's now, and its links left out what was as the lab started. So a link now always says these, and one that
   // does not is an old one. A bare address is not, and starts the lab as it is now.
@@ -289,7 +290,7 @@ export default define({
   notes: [
     ["What is computed", "SRKit builds the trip as a worldline and gives its proper time, the light between ship and home as the crossing of a light cone with a worldline, and the ship's line of now from a boost. Nothing is stepped, so any time can be gone to at once."],
     ["The ship's frame", "One that changes its velocity has no single frame. \"Its nows, one on another\" takes each of its moments with all that is then at one time for it, and how far away that is. In a turn at once those nows swing round the ship: home's years between go by in no time, and past the ship they go over events again. With an engine they cross $c^2/g$ from the ship, on the side that its engine pushes from: home's side while the ship speeds up away from home, the far side while it pulls for home. Beyond that they go back, without end, and the dark parts of the picture fade only because it has an edge. Home is never in them. With an engine home's line and the light have a corner where the pull starts, stops or flips, because it changes at once. By those nows home goes away at $v(1+gX/c^2)$, with $g$ above 0 for a pull towards home and $X$ how far away home is, so its rate leaps with the pull. \"Its rest frame now\" is the one frame of its velocity at the moment. \"Its radar\" puts an event half way between a ping and its echo, with half the time between them as the distance. \"What it sees\" puts an event back along its light by the time that the light took. The ship is taken to be at rest at home before the trip and after it."],
-    ["Speed and engine", "The speed is $dx/dt$ by home's clocks and distances, in either frame of the picture. The pull is what those aboard feel and a scale there would show. It stays the same while the engine is on, though by home's clocks the ship gains less and less speed from it, $dv/dt=g\\,(1-v^2/c^2)^{3/2}$. The thorns on the ship's line point the way it pulls. With the engine on all the way it flips twice: half way there, to slow down, and half way back, to stop at home. At the star it does not flip. There the same pull towards home has stopped the ship and goes on to bring it back."],
+    ["Speed and engine", "The speed is $dx/dt$ by home's clocks and distances, in either frame of the picture. The pull is what those aboard feel and a scale there would show. It stays the same while the engine is on, though by home's clocks the ship gains less and less speed from it, $dv/dt=g\\,(1-v^2/c^2)^{3/2}$. The orange triangles on the ship's line point the way it pulls, and can be hidden. With the engine on all the way it flips twice: half way there, to slow down, and half way back, to stop at home. At the star it does not flip. There the same pull towards home has stopped the ship and goes on to bring it back."],
     ["On the way from one frame to the other", "For its rest frame now the diagram goes over by rapidity, and each picture on the way is a frame that somebody has. For the others each point goes straight from its one place to its other, which is a drawing and no frame. By radar light keeps to 45 degrees on the way as well."],
     ["Where the years are", "Turning at once at speed $v$ and distance $x$, the ship's now at home moves on by $2vx/c^2$. With an engine the same years go by during the burn, in no jump. Neither is something that happens at home: it is the ship that changes what it calls now."],
     ["What is left out", "A turn at once would need no time and no end of force. It is the limit of a hard burn, and the clocks go to the same values. The star and home are at rest with each other, and nothing here has gravity."],
@@ -424,7 +425,7 @@ function draw(c, state) {
   polyline(c, went(0, total.ship), theme.line, 2);
   if (tau > 0) polyline(c, went(0, tau), theme.strong, 3);
 
-  const rings = thorns(c, theme, mine, at, [ship, at([total.turn, distance])]);
+  const rings = thorns(c, theme, mine, at, { clear: [ship, at([total.turn, distance])], shown: params.thorns === "on" });
 
   // The star can be taken hold of.
   trace([[0, distance], [T, distance]], theme.line, 1, { dash: [2, 5] });
@@ -462,9 +463,10 @@ function draw(c, state) {
 
   // How fast it goes and how its engine pulls, on the side of the ship away from the star, where its name is.
   const { pull } = frame;
+  const paint = colours(theme);
   const box = tag(c, theme, ship, [
-    { name: "speed", along: V, size: Math.abs(V), value: Math.abs(V) < 0.005 ? "at rest" : `${Math.abs(V).toFixed(2)} c`, way: direction(V) },
-    ...(params.way === "sharp" ? [] : [{ name: "engine", along: pull, size: 0.7, value: pull ? `${Math.abs(pull).toFixed(1)} g` : "off", way: direction(pull) }]),
+    { name: "speed", colour: paint.speed, along: V, size: Math.abs(V), value: Math.abs(V) < 0.005 ? "at rest" : `${Math.abs(V).toFixed(2)} c`, way: direction(V) },
+    ...(params.way === "sharp" ? [] : [{ name: "engine", colour: paint.engine, along: pull, size: 0.7, value: pull ? `${Math.abs(pull).toFixed(1)} g` : "off", way: direction(pull) }]),
   ], { right: edges[1], top: 2, bottom: at([0, 0])[1] + 2, up: tau > frame.total.ship / 2 });
   if (!small) {
     for (const { does, at: [px, py] } of rings) {

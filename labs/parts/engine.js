@@ -8,6 +8,9 @@ import { state } from "./frames.js";
 const { abs, hypot, max, min, round } = Math;
 const STEP = 26; // points of the picture from one thorn to the next, about
 
+/** Green for the speed and orange for the engine, wherever either is drawn. Red and blue are kept for how light is shifted. */
+export const colours = (theme) => ({ speed: theme.apart[2], engine: theme.apart[1] });
+
 /** The stretches of the trip with one pull each, `{ from, to, g }` by the ship's clock: `g` is what is felt aboard, above 0 to the right and 0 while the ship coasts. Leaps of the velocity are in none. */
 export function engine(list) {
   const out = [];
@@ -26,12 +29,16 @@ export const changes = (stretches) => stretches.slice(1).map(({ from, g }, i) =>
 /** "away from home", "towards home", or what there is for neither. */
 export const direction = (along, none = "") => (abs(along) < 0.005 ? none : along > 0 ? "away from home" : "towards home");
 
-/** A thorn every so often along the ship's line for the way the engine pulls, and a ring where it changes. None is drawn close to the places in `clear`. Gives the rings, `{ tau, does, at }`. */
-export function thorns(c, theme, list, at, clear = []) {
+/**
+ * A thorn every so often along the ship's line for the way the engine pulls, unless `shown` is false, and a ring where it changes. No thorn is drawn close to the places in `clear`. Gives the
+ * rings, `{ tau, does, at }`.
+ */
+export function thorns(c, theme, list, at, { clear = [], shown = true } = {}) {
   const stretches = engine(list);
+  const colour = colours(theme).engine;
   const place = (tau) => { const { t, x } = state(list, tau); return at([t, x]); };
   for (const { from, to, g } of stretches) {
-    if (!g) continue;
+    if (!g || !shown) continue;
     const taus = Array.from({ length: 41 }, (_, i) => from + ((to - from) * i) / 40);
     const points = taus.map(place);
     const far = [0];
@@ -49,16 +56,16 @@ export function thorns(c, theme, list, at, clear = []) {
       c.lineTo(x + way * 10, y);
       c.lineTo(x + way * 2, y + 4);
       c.closePath();
-      c.fillStyle = theme.ink;
+      c.fillStyle = colour;
       c.fill();
     }
   }
   const rings = changes(stretches).map((it) => ({ ...it, at: place(it.tau) }));
-  for (const { at: p } of rings) disc(c, ...p, 3.5, theme.paper, theme.ink, 1.5);
+  for (const { at: p } of rings) disc(c, ...p, 3.5, theme.paper, colour, 2);
   return rings;
 }
 /**
- * Rows beside the ship, each an arrow along the line with a value: `{ name, along, size, value, way }`, where `along` has the sign of the direction and `size` is the share of the longest arrow.
+ * Rows beside the ship, each an arrow along the line with a value: `{ name, along, size, value, way, colour }`, where `along` has the sign of the direction and `size` is the share of the longest arrow.
  * They go to the right of `[x, y]` and below it or, with `up`, above it, between the heights `top` and `bottom`. Where there is no room up to `right` the words for the way are left out, and then
  * the names, and with no room even so they go to the left. Gives the box that they take.
  */
@@ -80,14 +87,14 @@ export function tag(c, theme, [x, y], rows, { right, top: highest = 0, bottom: l
     c.font = `12px ${SANS}`;
     c.textAlign = "left";
     c.textBaseline = "middle";
-    c.fillStyle = theme.soft;
+    c.fillStyle = row.colour;
     if (one.a) c.fillText(row.name, left, mid);
     c.fillStyle = theme.strong;
     c.fillText(one.f(row), left + one.a + LONG + 7, mid);
     const from = left + one.a + LONG / 2;
     const half = (max(row.size * LONG, 9) / 2) * (row.along < 0 ? -1 : 1);
-    if (abs(row.along) < 0.005) disc(c, from, mid, 2, theme.strong);
-    else arrow(c, [from - half, mid], [from + half, mid], theme.strong, 2, 8);
+    if (abs(row.along) < 0.005) disc(c, from, mid, 2, row.colour);
+    else arrow(c, [from - half, mid], [from + half, mid], row.colour, 2.4, 9);
   });
   c.textBaseline = "alphabetic";
   return { left: left - PAD, top, right: left + one.all + PAD, bottom: top + HIGH * rows.length };
