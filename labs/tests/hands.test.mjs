@@ -168,7 +168,9 @@ test("on a slide a lab stands at the time that the step says, and goes when the 
   assert.deepEqual([it.view.playing, it.view.t, it.view.theme.name], [false, 0, "light"]);
   it.update({ time: 1 });
   await pass(3);
-  assert.equal(it.view.t, 1);
+  assert.deepEqual([it.view.t, it.view.playing], [1, false]);
+  it.update({});
+  assert.equal(it.view.playing, true, "and plays where the step says none");
   it.destroy();
   assert.equal($("a").children.length, 0);
 });

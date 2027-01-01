@@ -8,15 +8,19 @@
 
 import { demos } from "./all.js";
 import { NAME } from "./kit/brand.js";
+import { settle } from "./kit/define.js";
 import { split, yes } from "./kit/given.js";
 import { mount } from "./kit/mount.js";
 import { still } from "./kit/still.js";
+import { calm } from "./kit/style.js";
 
 const POINTS = 4.4; // points to the slide's millimetre: with 13-point words in a picture, about 8.5 pt on the slide
 
-/** What a slide gives, sorted into the demo's settings and the rest. */
+/** What a slide gives, sorted into the demo's settings and the rest. It has every setting, so that one which a later step brought is as it was again on the way back. */
 function sort(demo, values) {
-  const { params, own, number, angles } = split(demo, values);
+  const { params: given, own, number, angles } = split(demo, values);
+  const params = settle(demo, given);
+  if (!(demo.sound?.setting in given)) delete params[demo.sound?.setting]; // that is for `sound`
   return {
     params, own, time: number("time") ?? null, seed: number("seed") ?? 1, theme: own.theme ?? "light", picture: own.picture ?? "stage",
     points: number("points") ?? POINTS, angles,
@@ -40,7 +44,8 @@ export const component = (demo) => ({
     return {
       update(values) {
         const now = sort(demo, values);
-        if (["seed", "picture", "points"].some((k) => now[k] !== was[k])) {
+        // Another seed or picture is another view, and so is an angle that is no longer given.
+        if (["seed", "picture", "points"].some((k) => now[k] !== was[k]) || Object.keys(was.angles).some((k) => !(k in now.angles))) {
           view.destroy();
           view = start(now);
         } else {
@@ -50,7 +55,7 @@ export const component = (demo) => ({
           const moved = now.time !== was.time;
           if (moved && now.time !== null) view.pause();
           if (moved || JSON.stringify(now.params) !== JSON.stringify(was.params)) view.set(now.params, { time: moved ? now.time : null });
-          if (now.own.play !== was.own.play && now.time === null) yes(now.own.play) ? view.play() : view.pause();
+          if (now.time === null && (moved || now.own.play !== was.own.play)) (now.own.play === undefined ? !calm() : yes(now.own.play)) ? view.play() : view.pause();
         }
         was = now;
       },
@@ -59,7 +64,7 @@ export const component = (demo) => ({
       ...(demo.pictures[was.picture]?.home && {
         drag: ({ phase, dx, dy }) => phase === "move" && view.turn(-dx * element.clientWidth * 0.006, dy * element.clientHeight * 0.005),
       }),
-      view, // for tests, and for a deck's own scripts
+      get view() { return view; }, // for tests, and for a deck's own scripts
     };
   },
 });
