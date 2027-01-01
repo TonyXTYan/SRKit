@@ -121,7 +121,7 @@ export default define({
     distance: range("Distance of the star", [1, 12, 0.1], 4, { of: "length", text: (v) => `${v.toFixed(1)} light-years` }),
     speed: range((p) => (p.way === "sharp" ? "Speed" : "Speed at which it stops the engine"), [LEAST, MOST, 0.01], 0.8, { of: "speed", text: (v) => `$${v.toFixed(2)}\\,c$` }),
     pull: range("Pull of the engine", [0.5, 6, 0.1], 2, { of: "pull", text: (v) => `${v.toFixed(1)} g`, when: (p) => p.way === "burn" }),
-    show: choice("Between the two", [["both", "Both lines"], ["now", "The ship's now"], ["seen", "What it sees"], ["none", "Neither"]], "both", { look: true }),
+    show: choice("Lines from home to the ship", [["both", "Both lines"], ["now", "The ship's now"], ["seen", "What it sees"], ["none", "Neither"]], "both", { look: true }),
     flashes: choice("A flash every birthday, from", [["home", "Home"], ["ship", "The ship"], ["none", "Nobody"]], "home", { look: true }),
   },
   presets: {
