@@ -200,9 +200,10 @@ class Hail {
   }
 }
 
-/** The way that the arrow keys have turned the aim to, as an angle. With each new ship it starts on the ship as it is seen. */
-function turned({ frame, keep }) {
-  if (keep.turn?.round !== frame.round) keep.turn = { round: frame.round, angle: Math.atan2(frame.X[1], frame.X[0]) };
+/** The way that the arrow keys have turned the aim to, as an angle. With each new ship it starts on the ship as it is seen, also where a new game has the same number for it. */
+function turned({ frame, keep, t }) {
+  if (keep.turn?.round !== frame.round || t < keep.turn.t) keep.turn = { round: frame.round, angle: Math.atan2(frame.X[1], frame.X[0]) };
+  keep.turn.t = t; // it only goes back where a game begins
   return keep.turn;
 }
 /** How the keyboard plays: the left and right arrows turn the aim, and the space bar or Enter sends. */

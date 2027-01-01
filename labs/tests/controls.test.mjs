@@ -64,6 +64,19 @@ test("hail: the keys aim at the ship as it is seen to begin with, and a pointer 
   assert.ok(keep.turn && !keep.aim);
   canvas.fire("blur");
   assert.equal(keep.turn, null, "and the aim goes once the picture has lost the keys");
+  // Another game begins with ship 1 too, and the aim is on that one and not where it was left.
+  for (const anew of [() => view.set({ way: "back" }), () => view.act("begin")]) {
+    await pass(20);
+    for (let i = 0; i < 30; i++) key("ArrowLeft");
+    const left = keep.turn.angle;
+    assert.equal(view.shown.frame.round, 1);
+    anew();
+    await pass(2);
+    key("ArrowLeft");
+    const { X: seen } = view.shown.frame;
+    assert.equal(view.shown.frame.round, 1);
+    assert.ok(Math.abs(keep.turn.angle - Math.atan2(seen[1], seen[0]) - 2 * DEGREE) < 0.1 && Math.abs(keep.turn.angle - left) > 0.5, `${keep.turn.angle}, before ${left}`);
+  }
   view.destroy();
 });
 
