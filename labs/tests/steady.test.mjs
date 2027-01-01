@@ -299,7 +299,8 @@ test("billiards: a line follows a ball as a whole: its middle away from the hit,
   for (const [speed, off, heavy] of sets) for (const frame of ["table", "centre", "first"]) for (const push of [1, 0]) {
     const it = at("billiards", { speed, off, heavy, frame, push }, 0);
     const share = shareOf(it.params);
-    const { balls, ways, lines, times } = course(it.frame.base, share, it.end);
+    const { balls, ways, lines, times, marks } = course(it.frame.base, share, it.end);
+    marks.forEach((of, i) => assert.deepEqual(of.map(({ t, X }) => [t, X]), times.marks.map(({ t }) => [t, ways[i].at(t)]), "a mark for each tick"));
     if (frame === "centre") near(times.first, it.frame.touch.t, 1e-9);
     else assert.ok(times.first <= it.frame.touch.t && times.first > it.frame.touch.t - 1);
     const crushed = it.frame.crushed;
@@ -399,23 +400,18 @@ test("billiards: the colours go one way from dark to light, and the dots of the 
   }
 });
 
-test("billiards: the time under the picture goes one way and back, with half of it for the hit, and its marks are even on either side", () => {
-  for (const [first, last, end] of [[3.8, 4.8, 9.8], [0.2, 1.4, 6], [38, 40, 90], [3.8, 8.9, 9]]) {
-    const it = sequence(first, last, end);
-    near(it.share(0), 0);
-    near(it.share(end), 1);
-    for (let i = 0; i <= 100; i++) near(it.time(it.share((end * i) / 100)), (end * i) / 100, 1e-9);
-    for (let i = 1; i <= 100; i++) assert.ok(it.share((end * i) / 100) > it.share((end * (i - 1)) / 100));
-    assert.ok(it.share(it.to) - it.share(it.from) >= 0.5 - 1e-9);
-    assert.ok(it.from <= first && it.to >= last && it.fine <= it.coarse);
-    it.marks.forEach((t, k) => {
-      const even = (step) => Math.abs(t / step - Math.round(t / step)) < 1e-9;
-      assert.ok(t > it.from - 1e-9 && t < it.to + 1e-9 ? even(it.fine) : even(it.coarse), `${t}`);
-      if (k) assert.ok(t > it.marks[k - 1]);
-    });
+test("billiards: the ticks under the picture are equal times apart from one end to the other, as many as are asked for", () => {
+  for (const [end, n, step, lead] of [[9.76, 10, 1, 1], [9.76, 50, 0.2, 5], [9.76, 100, 0.1, 5], [33.5, 10, 5, 1], [33.5, 50, 1, 5], [33.5, 100, 0.5, 2]]) {
+    const it = sequence(0.3 * end, 0.4 * end, end, n);
+    near(it.step, step);
+    it.marks.forEach(({ t, main }, k) => { near(t, k * step); assert.equal(main, k % lead === 0); });
+    assert.ok(it.marks.at(-1).t <= end + 1e-9 && it.marks.at(-1).t > end - step);
   }
-  const { times } = course(at("billiards", {}, 0).frame.base, shareOf(at("billiards", {}, 0).params), at("billiards", {}, 0).end);
-  assert.deepEqual([times.coarse, times.fine].map((v) => +v.toFixed(6)), [1, 0.1]);
+  for (const speed of [0.1, 0.5, 0.8, 0.98]) for (const push of [0, 1]) {
+    const it = at("billiards", { speed, push }, 0);
+    const [few, some, many] = ["few", "some", "many"].map((ticks) => course(it.frame.base, shareOf(it.params), it.end, ticks).times.marks.length);
+    assert.ok(few < some && some < many && few > 3 && many < 105, `${few} ${some} ${many}`);
+  }
 });
 
 test("billiards: a hand on the time goes through it, and one on the ball moves that, in every frame", async () => {
@@ -431,10 +427,7 @@ test("billiards: a hand on the time goes through it, and one on the ball moves t
     const y = h - view.main.room - 26;
     canvas.fire("pointerdown", spot(w / 2, y));
     await pass(2);
-    const { base, touch } = view.shown.frame;
-    const { times } = course(base, shareOf(view.params), view.end);
-    near(view.t, times.time(0.5), 1e-6);
-    assert.ok(view.t > touch.t && view.t < times.last, "the middle of it is in the hit");
+    near(view.t, view.end / 2, 1e-6);
     for (const [x, t] of [[22, 0], [-40, 0], [w - 22, view.end], [w + 40, view.end]]) {
       canvas.fire("pointermove", spot(x, y - 50));
       await pass(2);

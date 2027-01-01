@@ -539,15 +539,15 @@ Straight on with s = c the density goes up by $`\sqrt{(1+\beta)/(1-\beta)}`$. At
 
 Each part is carried over to the other frames on its own, by the two events in which it stops and leaves. For the table the middle of the first ball stops before the other's.
 
-The handle under the picture goes through the time, and so does "Time" beside it. Half of the rail is for the hit and a little before and after, so that a hand can go through it slowly (`labs/parts/sequence.js`). It starts where anybody in the frame shown first has parts stopped, which for the table is 0.01 s before the touch at 0.8 c.
-The line of each ball follows the mean of its parts, by their mass at rest. Outside the hit that is the ball's middle. In the hit the parts stop and leave one after another, so it turns in a curve, with dots at equal times: every second far off and every 0.1 s round the hit at 0.8 c. It is a way to draw the ball and not its centre of energy, as nothing here says how much energy the squeeze holds.
+The handle under the picture goes through the time, and so does "Time" beside it. Its ticks are at equal steps, and the two ways have one at each of those times (`labs/parts/sequence.js`). `ticks` sets how many there are: every 1, 0.2 or 0.1 s at 0.8 c. The marked stretch starts when the first part of a ball is stopped, which for the table is 0.01 s before the touch at 0.8 c.
+The line of each ball follows the mean of its parts, by their mass at rest. Outside the hit that is the ball's middle. In the hit the parts stop and leave one after another, so it turns in a curve, and its ticks draw together where the ball is slowed down. It is a way to draw the ball and not its centre of energy, as nothing here says how much energy the squeeze holds.
 
 `hit=close` slows the playing down near the hit and brings the picture closer, which a wish for less motion leaves out. The ring is light from the touch.
 
 SRKit: `collide.elastic` for what comes of the touch, and `optics.boost` for the rest.
 Oracle: SR-141 (the angle at 0.8 c), SR-142 (straight on, one mass against two). The tests also add up energy and momentum before and after.
 
-Settings: `speed`, `off` the middle as a share of a graze, `heavy` for the first ball's mass against the other's, `frame` (`centre`, `table`, `first`), `push`, the speed of sound in the balls against c, `hit` (`plain`, `close`), `old` (`yes`, `no`) for the Newtonian paths.
+Settings: `speed`, `off` the middle as a share of a graze, `heavy` for the first ball's mass against the other's, `frame` (`centre`, `table`, `first`), `push`, the speed of sound in the balls against c, `hit` (`plain`, `close`), `ticks` (`few`, `some`, `many`) for the marks of the time, `old` (`yes`, `no`) for the Newtonian paths.
 
 <a id="gravity"></a>
 
