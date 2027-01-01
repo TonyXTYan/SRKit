@@ -68,6 +68,7 @@ await Promise.all(SCREENS.map(async ([engine, screen, options]) => {
     page.on("console", (m) => m.type() === "error" && !/fonts\.g/.test(m.location().url) && wrong.push(`console: ${m.text()}`));
     page.on("pageerror", (e) => wrong.push(`error: ${e.message}`));
     page.on("response", (r) => r.status() >= 400 && !/fonts\.g/.test(r.url()) && wrong.push(`${r.status()} ${r.url()}`));
+    page.on("requestfailed", (r) => !/fonts\.g/.test(r.url()) && !/abort|cancel/i.test(r.failure()?.errorText ?? "") && wrong.push(`${r.failure()?.errorText} ${r.url()}`)); // a film that is no longer wanted is broken off
     try {
       await page.addInitScript(before);
       await page.goto(base + path, { waitUntil: "load" });
@@ -76,7 +77,7 @@ await Promise.all(SCREENS.map(async ([engine, screen, options]) => {
       assert.ok(wide <= seen + 1, `the page is ${wide} wide on a screen of ${seen}`);
     } catch (e) { wrong.push(e.message); }
     await page.evaluate(() => scrollTo(0, 0)).catch(() => {});
-    await page.screenshot({ path: join(shots, `${title}-${screen}.png`) }).catch(() => {});
+    await page.screenshot({ path: join(shots, `${title}-${screen}.png`) }).catch((e) => wrong.push(`no picture of the page: ${e.message}`));
     say(`${wrong.length ? "✗" : "✓"} ${title}, ${((Date.now() - from) / 1000).toFixed(1)} s${wrong.map((w) => `\n      ${w}`).join("")}`);
     trouble.push(...wrong);
     await context.close();

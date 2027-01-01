@@ -12,13 +12,17 @@ export const bounded = ({ notes }) => notes.some(([title]) => part(title) === "l
 
 const safe = (text) => String(text).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const said = (it, params) => (typeof it === "function" ? it(params) : it);
-/** What a setting can be, in the words of the lab: from where to where, or one of which. */
+/** What a setting can be, in the words of the lab: from where to where, or one of which. Where its range or its unit hangs on the others, it is that of the lab as it opens, like its label. */
 function values(name, p, start) {
-  const read = (v) => p.text(v, { ...start, [name]: v });
-  if (p.kind === "range") return `${read(p.min)} to ${read(p.max)}. At first: ${read(p.value)}.`;
+  const read = (v) => p.text(v, { ...start, [name]: v }), first = start[name];
+  const more = p.when && !p.when(start) ? " It is there once another setting asks for it." : "";
+  if (p.kind === "range") {
+    const [low, high] = p.limits?.(start) ?? [p.min, p.max];
+    return `${read(low)} to ${read(high)}${low !== p.min || high !== p.max ? ", with the other settings as they are at first" : ""}. At first: ${read(first)}.${more}`;
+  }
   const all = p.options.map(([, words]) => words);
   const few = all.length > 9 ? `${all.slice(0, 7).join(", ")} and ${all.length - 7} more` : all.join(", ");
-  return `${p.kind === "several" ? "Any of " : ""}${few}${p.kind === "letters" ? ", for each" : ""}. At first: ${p.text(p.value, start)}.`;
+  return `${p.kind === "several" ? "Any of " : ""}${few}${p.kind === "letters" ? ", for each" : ""}. At first: ${p.text(first, start)}.${more}`;
 }
 /** The settings that a lab's panel has, `[label, values, note, whether it is under Advanced]`. What works it out is the same for every lab, and sound has a button. */
 export const settings = (demo, start) => Object.entries(demo.params).filter(([name]) => name !== "backend" && name !== demo.sound?.setting)
