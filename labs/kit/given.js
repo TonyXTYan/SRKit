@@ -7,7 +7,7 @@ import { themes } from "./style.js";
 import { systemsOf } from "./units.js";
 
 /** What every demo can be given besides its own settings. */
-export const OWN = ["time", "play", "seed", "theme", "picture", "points", "yaw", "pitch", "above", "sound", "units", "scale", "conventions", "wheel"];
+export const OWN = ["time", "play", "seed", "theme", "picture", "points", "yaw", "pitch", "above", "closer", "sound", "units", "scale", "conventions", "wheel"];
 /** What else a page made for a frame can be told: whether each of these shows, and whether the picture stays at its `time`. `device` is said by theme=device. */
 export const PARTS = ["buttons", "caption", "controls", "advanced", "link", "switches", "stay"];
 export const yes = (v) => !["off", "false", "no", "0"].includes(String(v));
@@ -32,7 +32,7 @@ export function split(demo, values, names = OWN) {
   const number = (name, by = 1) => (own[name] === undefined ? undefined : +own[name] * by);
   return {
     params, own, number,
-    angles: Object.fromEntries([["yaw", number("yaw", DEGREE)], ["pitch", number("pitch", DEGREE)], ["above", number("above")]].filter(([, v]) => v !== undefined)),
+    angles: Object.fromEntries([["yaw", number("yaw", DEGREE)], ["pitch", number("pitch", DEGREE)], ["above", number("above")], ["closer", number("closer")]].filter(([, v]) => v !== undefined)),
   };
 }
 
@@ -76,7 +76,7 @@ export function read(demo, search) {
   const ways = conventionsOf(demo);
   const picked = allowed("conventions", (v) => Object.keys(fromText(v)).every((name) => ways.includes(name)), ways.length ? `can be of ${ways.join(" and ")}` : "cannot be chosen in this lab");
   if (picked !== undefined) options.as = valid(fromText(picked));
-  for (const name of ["yaw", "pitch", "above"]) if (numeric(name) !== undefined) options[name] = angles[name];
+  for (const name of ["yaw", "pitch", "above", "closer"]) if (numeric(name) !== undefined) options[name] = angles[name];
   return {
     options: Object.fromEntries(Object.entries(options).filter(([, v]) => v !== undefined)),
     parts: { ...Object.fromEntries(PARTS.filter((name) => own[name] !== undefined).map((name) => [name, yes(own[name])])), ...(own.theme === "device" && { device: true }) },

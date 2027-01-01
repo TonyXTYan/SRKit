@@ -196,7 +196,7 @@
     for (const it of still) it.pause(); // the pictures of the list behind this would take their share
     let k = Math.floor(Math.random() * LINES.length);
     const fun = () => (line.textContent = `${LINES[k++ % LINES.length]}…`);
-    joke = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : setInterval(fun, 2200);
+    joke = (document.documentElement?.dataset?.motion ?? (matchMedia("(prefers-reduced-motion: reduce)").matches && "less")) === "less" ? 0 : setInterval(fun, 2200);
     fun();
     document.body.append(box);
     title.textContent = "Measuring this screen";

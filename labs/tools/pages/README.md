@@ -17,9 +17,9 @@ page for each lab, and nothing dresses it up again after it has loaded.
 | `dates.mjs` | When each lab was last changed, from the history of its own files in git, for the order "Last updated". It has no dates without the whole history, so the Pages workflow fetches it, without the files: `fetch-depth: 0` and `filter: blob:none`. `version(root)` is the commit that a page is built from, for `cited()` in `parts.mjs`: the line that says how to cite a lab |
 | `academic.css` | What Academic changes, on every page |
 | `contrast.css` | The colours of a page with more contrast, for either style, dark and light |
-| `view.js` | The menu behind the circle: colours, contrast and style, and graphics in a lab that can be set |
+| `view.js` | The menu behind the circle: colours, contrast, motion and style, and graphics in a lab that can be set |
 | `front.js` | Search, filters, order and size of the pictures, all of it in the address |
-| `lab.js` | The buttons of the bar: a link to the lab as it stands, hiding the settings, full screen |
+| `lab.js` | The buttons of the bar: a link to the lab as it stands, hiding the settings, full screen, or the whole window where the browser has no full screen, as on an iPhone |
 | `loading.js` | The bar while a lab is on its way, by the files that have come, with a line from `lines.json`. It comes after half a second and goes with the first picture |
 | `lines.json` | Those lines: some for every kit, and some for one |
 | `speed.js` | The button "Test all labs on this device" on a front page: opens every lab for a moment and tells its frames a second and its errors. Automatic graphics learns from it. `tools/devices.mjs` on the branch `labs-shared` has it done on a Mac's browsers and on a phone, with one command |
@@ -89,7 +89,9 @@ A lab whose light is drawn brighter than white sets `window.labHdr` to true whil
 
 ## Modern or Academic
 
-The circle, `look`, opens the same small menu on every page of every kit: colours, as the device has them or light or dark, the contrast, and the style. `view.js` has the menu, and `dressed()` has it with it.
+`data-motion` on `<html>` is `"less"` or `"usual"` in the same way, and `physics-kits-motion` tells of a change. Whatever plays by itself asks there, and not the device: a lab, a film, the pictures of a front page.
+
+The circle, `look`, opens the same small menu on every page of every kit: colours, as the device has them or light or dark, the contrast, the motion, and the style. `view.js` has the menu, and `dressed()` has it with it.
 
 Academic is the plain page of a physicist who writes software, laid out as one ruled table across the window: each part of the labs is a row, with its name and what it is about at the
 left and its labs at the right, in cells that share their lines. Arial, black on white, underlined blue links, light grey buttons, and the browser's own boxes and sliders. No bands, shadows or

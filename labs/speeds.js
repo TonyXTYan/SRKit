@@ -70,6 +70,7 @@ export default define({
   readings: ({ angle, speed, rapidity, sum, turn }) => ({ angle, speed, rapidity, sum, turn: turn / DEGREE }),
 
   pictures: { stage: canvas(draw, {
+    hint: null,
     label: "A disc of all speeds, with rest in the middle and the speed of light for its rim. A point is the ship, a ring round it what the ship can throw at one speed. The ring is flattened against the rim. The ship's point can be dragged.",
     cursor: "default",
     hand: gentle({

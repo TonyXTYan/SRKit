@@ -4,7 +4,7 @@
 
 import { advanced } from "./kit/advanced.js";
 import { NAME } from "./kit/brand.js";
-import { controls } from "./kit/controls.js";
+import { controls, staying } from "./kit/controls.js";
 import { holds } from "./kit/define.js";
 import { read } from "./kit/given.js";
 import { mount, playButton } from "./kit/mount.js";
@@ -24,14 +24,17 @@ export function start(demo, page, search) {
   const main = page.querySelector("main");
   const stage = Object.assign(document.createElement("div"), { className: "stage" });
   main.append(stage);
-  const view = mount(stage, demo, { ...options, theme: styled(look), buttons: buttons ?? !demo.bare, caption });
+  const view = mount(stage, demo, { ...options, theme: styled(look), buttons: buttons ?? !demo.bare, caption, hints: true });
   // A demo that wants none on its picture has its Play below it, as on its own page.
   if (demo.bare && buttons === undefined) {
     const row = Object.assign(document.createElement("div"), { className: "buttons inline" });
     main.append(row);
     playButton(view, row);
   }
-  if (form) controls(view, main);
+  if (form) {
+    const box = controls(view, main);
+    if (stay && holds(demo)) staying(view, box);
+  }
   if (more) {
     const under = Object.assign(document.createElement("div"), { className: "more" });
     main.append(under);

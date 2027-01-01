@@ -1,5 +1,5 @@
 // The grid on the front page. Over the still of each card runs the lab itself, small, for as long as it is on the screen, so there are no films
-// to record or to fetch. Someone who asked their system for less motion keeps the stills. The button is for everyone else, or to change that.
+// to record or to fetch. Someone who asked for less motion, on their system or in the menu, keeps the stills. The button is for everyone else, or to change that.
 
 import { style } from "./apart.js";
 import { mount } from "./kit/mount.js";
@@ -8,8 +8,8 @@ import { open } from "./open.js";
 const button = document.querySelector(".motion");
 const cards = [...document.querySelectorAll("[data-lab]")];
 const views = new Map();
-const less = matchMedia("(prefers-reduced-motion: reduce)");
-let moving = !less.matches;
+const less = () => document.documentElement.dataset.motion === "less"; // as the device says, or as the visitor chose in the menu
+let moving = !less();
 
 const start = async (card) => {
   if (views.has(card)) return;
@@ -48,7 +48,7 @@ const turn = () => {
   show();
 };
 button.addEventListener("click", turn);
-less.addEventListener("change", () => { if (less.matches && moving) turn(); });
+addEventListener("physics-kits-motion", () => { if (less() && moving) turn(); });
 for (const its of ["qmkit-theme", "physics-kits-contrast"]) addEventListener(its, () => { // from the menu for the style: tools/look.mjs
   for (const view of views.values()) if (view) view.theme = style();
 });

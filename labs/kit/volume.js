@@ -113,7 +113,7 @@ class Volume {
     this.quad = buffer(gl, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]));
   }
   /** `own(at)` sets what is particular to the kind of volume. */
-  render({ width, height, yaw, pitch, gain = GAIN, cut = 0, look = themes.dark.look, coarse = false }, own) {
+  render({ width, height, yaw, pitch, closer = 1, gain = GAIN, cut = 0, look = themes.dark.look, coarse = false }, own) {
     const { gl, program: { p, at } } = this;
     gl.viewport(0, 0, width, height);
     const back = [Math.sin(yaw) * Math.cos(pitch), -Math.cos(yaw) * Math.cos(pitch), Math.sin(pitch)];
@@ -128,7 +128,7 @@ class Volume {
     gl.uniform3fv(at("right"), right);
     gl.uniform3fv(at("up"), up);
     gl.uniform3fv(at("back"), back);
-    gl.uniform2fv(at("lens"), lens);
+    gl.uniform2fv(at("lens"), lens.map((v) => v / closer));
     gl.uniform1f(at("gain"), gain);
     gl.uniform1f(at("cut"), cut);
     gl.uniform1i(at("steps"), coarse ? COARSE : STEPS);

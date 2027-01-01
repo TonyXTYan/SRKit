@@ -270,6 +270,8 @@ export default define({
         keep.turn = null; // the keys belong to something else on the page now
       },
     }, { takes: () => true }),
+    hint: "Press where a pulse of light should go.",
+    numbers: true,
   }) },
   shape: "tall",
 

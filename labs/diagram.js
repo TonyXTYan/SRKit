@@ -76,6 +76,7 @@ export default define({
   readings: ({ u, gamma, mine, s2, dt, dx }) => ({ you: u, gamma, dt, dx, dt_yours: mine[1][0] - mine[0][0], dx_yours: mine[1][1] - mine[0][1], interval2: s2 }),
 
   pictures: { stage: canvas(draw, {
+    hint: null,
     label: "A spacetime diagram in your own axes, time upwards and distance to the right. Two events, A and B, can be dragged about. As your speed changes they slide along curves, and light lines stay at 45 degrees.",
     cursor: "default",
     hand: {
