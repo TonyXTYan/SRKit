@@ -9,7 +9,7 @@ export async function own({ visit, drawn, button, stage, until, wait, names, lab
   if (names.includes("horizon")) for (const chart of ["nows", "rest", "radar", "seen"]) await visit(`${lab("horizon")}?frame=ship&chart=${chart}&time=2.3`, `frames-horizon-${chart}`, drawn);
   if (names.includes("bell")) for (const chart of ["nows", "radar"]) await visit(`${lab("bell")}?chart=${chart}&time=4.2`, `frames-bell-${chart}`, drawn);
   // The second frame of the labs in which everybody keeps one velocity.
-  for (const [name, frame, time] of [["muons", "muon", 1.9], ["billiards", "centre", 7], ["billiards", "first", 7], ["clock", "riders", 40]]) if (names.includes(name)) await visit(`${lab(name)}?frame=${frame}&time=${time}`, `frames-${name}-${frame}`, drawn);
+  for (const [name, frame, time] of [["muons", "muon", 1.9], ["billiards", "centre", 7], ["billiards", "first", 7], ["clock", "riders", 40], ["ring", "ring", 5], ["speeds", "ship", 62], ["flyby", "own", 9.6]]) if (names.includes(name)) await visit(`${lab(name)}?frame=${frame}&time=${time}`, `frames-${name}-${frame}`, drawn);
   // From home's frame to the traveller's, and all that it can be made of, in the lab on the twins.
   if (!names.includes("twins")) return;
   await visit(lab("twins"), "frames", async (page) => {

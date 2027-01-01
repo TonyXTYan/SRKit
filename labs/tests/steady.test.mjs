@@ -1,4 +1,4 @@
-// The second frame of the labs on muons, billiards and the light clock: against SRKit's own boost of every event, its own hit worked out again in the other frame, and what the textbook has.
+// The second frame of the labs on muons, billiards, the light clock, the spinning ring, adding speeds and the fast die: against SRKit's own boost of every event, its own hit worked out again in the other frame, and what the textbook has.
 //
 //     node --test labs/tests/steady.test.mjs
 
@@ -16,7 +16,10 @@ import clock, { seen as clocks, tick } from "../clock.js";
 import { heat } from "../parts/heat.js";
 import { density, news, press } from "../parts/press.js";
 import { sequence } from "../parts/sequence.js";
-import muons, { LIFE, fall } from "../muons.js";
+import flyby, { above, moment } from "../flyby.js";
+import muons, { fall } from "../muons.js";
+import ring, { rim } from "../ring.js";
+import speeds, { from, thrown } from "../speeds.js";
 
 const C = 0.299792458;
 const DEGREE = Math.PI / 180;
@@ -494,7 +497,122 @@ test("clock: every event of the light in the riders' frame, and in each on the w
   }
 });
 
-// --- all three ---------------------------------------------------------------------------------------------------------------------
+// --- the ring ----------------------------------------------------------------------------------------------------------------------
+
+/** What a lab draws, as [name, …] for each call. */
+const calls = (demo, it, w, h) => {
+  const out = [];
+  const c = new Proxy({}, { get: (_, k) => (k === "measureText" ? (text) => ({ width: 6 * text.length }) : (...rest) => void out.push([k, ...rest])), set: () => true });
+  demo.pictures.stage.still(c, { frame: it.frame, params: it.params, t: it.t, w, h, theme: themeOf("light"), keep: {}, hands: false, room: 0, head: 0, ratio: 1 });
+  return out;
+};
+test("ring: turned with it the lamp stays at the top, and each pulse is where its speed past the lamp puts it", () => {
+  const [w, h] = [600, 600];
+  for (const speed of [0.2, 0.5, 0.9]) for (const share of [0.2, 0.4, 0.95]) {
+    const it = run("ring", { speed, frame: "ring" }, { seed: 1 });
+    it.seek(share * it.end);
+    const { t, there, back } = { ...rim(speed), t: it.t };
+    const bottom = h - 12;
+    const [r, x0, y0] = [w / 2 - 34, w / 2, (bottom + 8) / 2 + 4];
+    const discs = calls(ring, it, w, h).filter(([name]) => name === "arc").map(([, x, y]) => [x - x0, y0 - y]);
+    const has = (a, k) => assert.ok(discs.some(([x, y]) => Math.hypot(x - r * k * Math.sin(a), y - r * k * Math.cos(a)) < 1e-6), `${speed} at ${t}: ${a}`);
+    has(0, 1);
+    if (t < there) has((1 - speed) * t, 1.07);
+    if (t < back) has(-(1 + speed) * t, 0.93);
+    near((1 - speed) * there, 2 * Math.PI, 1e-9, "once round it is back");
+    near((1 + speed) * back, 2 * Math.PI, 1e-9);
+  }
+});
+
+// --- adding speeds -----------------------------------------------------------------------------------------------------------------
+
+test("speeds: with the ship in the middle its throws are a circle and the world goes the other way, and every picture between keeps straight lines and c", () => {
+  for (const [v, w] of [[0.8, 0.6], [0.98, 0.95], [0.3, 0.05]]) {
+    for (let deg = 0; deg < 360; deg += 15) {
+      const one = thrown(v, w, deg * DEGREE);
+      const back = from(v, one.v);
+      near(Math.hypot(...back), w, 1e-9);
+      all(back, one.own, 1e-9);
+      // The textbook's sum, written out, for somebody who goes at u.
+      for (const u of [0.1, 0.5, v]) {
+        const [x, y] = one.v;
+        all(from(u, one.v), [(x - u) / (1 - u * x), (y * Math.sqrt(1 - u * u)) / (1 - u * x)], 1e-9);
+      }
+    }
+    all(from(v, [0, 0]), [-v, 0]);
+    all(from(v, [v, 0]), [0, 0]);
+    // Three velocities on a line stay on one.
+    const [p, q, m] = [[v, 0], thrown(v, w, 1).v, [0, 0]].map((it, i, list) => (i < 2 ? it : [0, 1].map((k) => 0.3 * list[0][k] + 0.7 * list[1][k]))).map((it) => from(0.5, it));
+    near((q[0] - p[0]) * (m[1] - p[1]), (q[1] - p[1]) * (m[0] - p[0]), 1e-9);
+  }
+});
+
+test("speeds: either dot can be dragged to another speed, whichever is not in the middle", () => {
+  for (const [frame, way] of [["world", 1], ["ship", -1]]) {
+    const it = run("speeds", { frame }, { seed: 1 });
+    const state = { frame: it.frame, params: it.params, w: 600, h: 600, room: 0, keep: {}, hands: true };
+    const r = (600 - 26) / 2;
+    const { hand } = speeds.pictures.stage;
+    const set = {};
+    const view = { set: (v) => Object.assign(set, v), pause() {}, seek() {} };
+    hand.down({ x: 300 + way * r * 0.8, y: 14 + r }, state, view);
+    hand.move({ x: 300 + way * r * 0.5, y: 14 + r }, state, view);
+    near(set.speed, 0.5, 5e-3, frame);
+  }
+});
+
+// --- the die -----------------------------------------------------------------------------------------------------------------------
+
+test("die: for itself its light leaves at the slant by which it is seen turned, and the map has it so", () => {
+  for (const speed of [0.3, 0.9, 0.99]) for (const far of [2, 4, 12]) for (const x of [-1.5, 0, 1.7]) {
+    const T = (x * far) / speed + Math.hypot(x * far, far);
+    const it = moment({ speed, far, what: "die" }, T);
+    const gamma = 1 / Math.sqrt(1 - speed * speed);
+    const own = above(it, speed, 1);
+    near(own.was, own.now, 1e-9, "it stands still for itself");
+    near(own.thin, 1);
+    // Straight across is y, so the slant is the way along the track against `far`.
+    near(Math.atan2(own.now - own.eye, far), it.leaves, 1e-9);
+    near(own.eye - own.now, -gamma * (x * far + speed * Math.hypot(x * far, far)), 1e-9, "by the textbook's boost");
+    if (x === 0) { near(it.leaves, Math.asin(speed), 1e-9); near(it.turned, Math.asin(speed), 1e-9); }
+    const camera = above(it, speed, 0);
+    all([camera.was, camera.eye, camera.now, camera.thin], [it.X[0], 0, it.now[0], 1 / gamma], 1e-9, "the camera's map is the one from before");
+    for (const share of [0.2, 0.7]) { // light goes at c in every one
+      const u = Math.tanh(share * Math.atanh(speed));
+      const some = above(it, speed, share);
+      const [sent, got] = [into(u, [it.left, it.X[0]])[0], into(u, [T, 0])[0]];
+      near(Math.hypot(some.was - some.eye, far), got - sent, 1e-9);
+    }
+  }
+});
+
+test("die: nothing of the small map is drawn outside it, on the way from one to the other as well", () => {
+  for (const [w, h] of [[900, 560], [320, 400]]) for (const [speed, far] of [[0.99, 12], [0.9, 4], [0.02, 2]]) for (const over of [0.1, 0.25, 0.5, 0.9, 1]) {
+    const it = run("flyby", { speed, far, frame: "own" }, { seed: 1 });
+    it.seek(it.end);
+    const out = [];
+    const c = new Proxy({}, { get: (_, k) => (k === "measureText" ? (text) => ({ width: 6 * text.length }) : (...rest) => void out.push([k, ...rest])), set: () => true });
+    flyby.pictures.stage.on(over).still(c, { frame: it.frame, params: it.params, t: it.t, w, h, theme: themeOf("light"), keep: {}, hands: false, room: 0, head: 0, ratio: 1 });
+    const from = out.findIndex(([name]) => name === "clip");
+    const to = out.findLastIndex(([name]) => name === "restore");
+    const [, left, top, wide, tall] = out.slice(0, from).findLast(([name]) => name === "rect");
+    assert.ok(left >= 0 && left + wide <= w);
+    const reached = above(it.frame, speed, over);
+    assert.ok(from > 0 && to > from);
+    const outside = out.slice(to).filter(([name]) => name === "lineTo" || name === "arc").filter(([, x, y]) => x > left && y > top && y < top + tall && w > 400);
+    assert.deepEqual(outside, [], `${speed}, ${far}, ${over}, ${reached.was}`);
+  }
+});
+test("speeds: what is the world's says so when the ship is in the middle", () => {
+  const it = at("speeds", { frame: "ship", order: "yes", speed: 0.76, thrown: 0.76 }, 90);
+  const say = Object.assign((v, _, own) => own ?? String(v), { called: () => "", as: (_, v) => v });
+  const { story, rows } = speeds.tell(it.frame, it.params, say);
+  assert.match(story, /for the world/);
+  assert.equal(rows.filter(([name]) => /for the world/.test(name)).length, 3);
+  assert.ok(speeds.tell(it.frame, { ...it.params, frame: "world" }, say).rows.every(([name]) => !/for the world/.test(name)));
+});
+
+// --- all of them ---------------------------------------------------------------------------------------------------------------------
 
 const drawn = (demo, it, w, h, more = {}) => {
   const bad = [];
@@ -508,7 +626,9 @@ const drawn = (demo, it, w, h, more = {}) => {
   return bad;
 };
 const choices = [[muons, { frame: ["ground", "muon"] }, [{}, { speed: 0.9, height: 2 }, { clocks: "same" }]], [billiards, { frame: ["table", "centre", "first"] }, [{}, { off: 0 }, { heavy: 4, speed: 0.98 }, { heavy: 0.25, speed: 0.1 }, { push: 0 }, { push: 0.5, hit: "close" }]],
-  [clock, { frame: ["still", "riders"] }, [{}, { speed: 0 }, { speed: 0.95, shrink: "no" }, { which: "up" }, { which: "lying" }]]];
+  [clock, { frame: ["still", "riders"] }, [{}, { speed: 0 }, { speed: 0.95, shrink: "no" }, { which: "up" }, { which: "lying" }]],
+  [ring, { frame: ["middle", "ring"] }, [{}, { speed: 0 }, { look: "clocks", speed: 0.9 }, { look: "rulers" }]], [speeds, { frame: ["world", "ship"] }, [{}, { speed: 0 }, { speed: 0.98, thrown: 0.95, order: "yes" }, { plain: "no" }]],
+  [flyby, { frame: ["camera", "own"] }, [{}, { speed: 0.02, what: "ball" }, { speed: 0.99, far: 12, what: "row" }]]];
 
 test("every frame draws at every moment, in any size and on the way from another, with no number missing, and has words for it", () => {
   for (const [demo, { frame: frames }, more] of choices) for (const params of more) for (const frame of frames) {

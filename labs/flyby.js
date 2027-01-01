@@ -5,6 +5,8 @@ import { SANS, disc, polyline } from "./kit/draw.js";
 import { canvas } from "./kit/pictures.js";
 import { inside, label } from "./parts/draw.js";
 import { key, lit, shift } from "./kit/shift.js";
+import { mix, over } from "./parts/over.js";
+import { into } from "./parts/slice.js";
 import { camera, going, measured, seen, shape } from "./parts/solid.js";
 import { SECONDS, fast } from "./parts/units.js";
 import SR from "./srkit.js";
@@ -31,10 +33,22 @@ export function moment({ speed, far, what }, T) {
   const now = SR.body.pointAt(body, [0, 0, 0], T).X;
   return {
     T, X, D, now, left: middle.t[0], points: seen(body, it.flat, T, EYE),
-    turned: angle(own) - angle(out), gamma: Math.cosh(w[0]),
+    turned: angle(own) - angle(out), leaves: angle(own), gamma: Math.cosh(w[0]),
     seenSpeed: speed / (1 + speed * (X[0] / long)), // how fast the picture of it moves along the track
     bright: SR.optics.searchlight(D).surfaceBrightness,
   };
+}
+
+const shareOf = ({ frame }) => (frame === "own" ? 1 : 0);
+/**
+ * The small map, from above, as the frame at `share` of the way from the camera's to the die's has it: where the die was when the light left it, where it is when the light gets to the camera, and where the camera
+ * is then. Places along the track, by SRKit's boost of the two events. `thin` is how much shorter the die is along its way.
+ */
+export function above({ T, X, left }, speed, share) {
+  const u = Math.tanh(share * Math.atanh(speed));
+  const own = Math.tanh((1 - share) * Math.atanh(speed));
+  const [[sent, was], [got, eye]] = [into(u, [left, X[0]]), into(u, [T, 0])];
+  return { was, eye, now: was + own * (got - sent), thin: Math.sqrt(1 - own * own) };
 }
 
 class Flyby {
@@ -72,6 +86,7 @@ export default define({
     ghost: choice("The dashed outline is", [["flat", "As it is measured"], ["turned", "At rest, but turned"], ["none", "Left out"]], "flat", { look: true }),
     paint: choice("Colour", [["shift", "Doppler shift"], ["beam", "And brightness"], ["plain", "Plain"]], "shift", { look: true }),
     follow: choice("The camera", [["yes", "Turns with it"], ["no", "Looks straight ahead"]], "yes", { look: true }),
+    frame: choice("The small map is for", [["camera", "The camera"], ["own", "What goes past"]], "camera", { look: true }),
     far: range("Distance of its track", [2, 12, 0.5], 4, { text: (v) => `${v} edges` }),
   },
   presets: {
@@ -85,9 +100,9 @@ export default define({
   simulate: (p) => new Flyby(p),
   readings: ({ D, turned, gamma, seenSpeed, bright, X, now, left, T }) => ({ D, turned: turned / DEGREE, gamma, seenSpeed, bright, x: X[0], now: now[0], light_age: T - left }),
 
-  pictures: { stage: canvas(draw, {
-    label: "A die flies past above a track with sleepers. It is drawn where the light of each of its points left it. A small map from above shows where it is seen and where it is by now.",
-  }) },
+  pictures: { stage: over(canvas(draw, {
+    label: "A die flies past above a track with sleepers. It is drawn where the light of each of its points left it. A small map from above shows where it is seen and where it is by now, or the same as the die has it, for which it is the camera that goes past.",
+  }), shareOf) },
   scrub: { label: "Camera's clock", step: 0.01, text: (t) => `${t.toFixed(2)} s` },
 
   words: [
@@ -95,7 +110,7 @@ export default define({
     "A camera takes in light that arrives together, and light from the far parts of a die left earlier, when the die was further back. That stretches the picture along the way it goes, by just as much as makes a contracted die look like a whole one that is turned.",
     "On a die opposite sides add up to seven. The one is in front and the six at the back.",
   ],
-  tell: ({ D, turned, gamma, seenSpeed, bright, X, T, left }, { speed, what, far }, say) => {
+  tell: ({ D, turned, leaves, gamma, seenSpeed, bright, X, T, left }, { speed, what, far, frame }, say) => {
     const side = X[0] < -0.35 * far ? "coming" : X[0] < 0.35 * far ? "beside" : "going";
     return {
       story: what === "ball"
@@ -112,7 +127,7 @@ export default define({
         ["Doppler factor", D.toFixed(3)],
         ["Brightness of its surface", `${bright >= 100 ? bright.toFixed(0) : bright.toPrecision(3)}×`],
         ["Age of the light", `${(T - left).toFixed(2)} s`],
-        ["Since then it has gone on by", `${(speed * (T - left)).toFixed(2)} edges`],
+        frame === "own" ? ["For itself, its light leaves", `${Math.abs(leaves / DEGREE).toFixed(0)}° ${leaves < 0 ? "ahead of" : "behind"} straight across`] : ["Since then it has gone on by", `${(speed * (T - left)).toFixed(2)} edges`],
       ],
     };
   },
@@ -120,6 +135,7 @@ export default define({
   notes: [
     ["What is computed", "The die is cut into patches. For each corner SRKit finds the one place on its way from which light reaches the camera now, and the Doppler factor of that light. The picture is the ordinary perspective of those places. The dashed outline is where all points are at one instant, moved to where the die is seen."],
     ["How exact “turned” is", "The rays that reach the camera are those that a die at rest would send in another direction, so a small or distant die looks exactly like one at rest that is turned (Terrell and Penrose, 1959). Near the camera its edges also bend. Pick “At rest, but turned” and move the track away to see the two agree."],
+    ["The small map", "It can be drawn for what goes past as well. That stands square and still, as long as it is wide, and the camera flies by. The light that makes the picture leaves it slanting backwards, and so from its back as well. Where the camera sees it squarely beside, the slant is $\\mathrm{arcsin}(v/c)$, which is 64 degrees at $0.9\\,c$, and by just that it looks turned. Late in the flight the camera is far outside the map when it gets the light. The big picture is what one camera takes in at one moment, and no change of frame changes that."],
     ["Units and colours", "Lengths are in edges of the die, and light covers one edge in a second. Colour is the Doppler factor on a scale of its own. With “And brightness” each patch is as bright as D⁴ says, which is right for the whole of its light and not for one colour, on a scale of powers of ten."],
   ],
 });
@@ -212,29 +228,50 @@ function draw(c, state) {
   }
 
   // The map from above: the track, the camera, the light that arrives now, and where the thing is by now.
+  const { over: to } = state;
   const wide = small ? 150 : 250;
-  const scale = wide / (2 * REACH * far + 2);
+  const half = REACH * far + 1;
+  const scale = wide / (2 * half);
   const [mx, my] = [w - wide / 2 - (small ? 10 : 24), (small ? 12 : 22)];
   const tall = far * scale;
-  const top = ([x, y]) => [mx + x * scale, my + 16 + (far - y) * scale];
+  // For itself the die stands still, at the right, as the camera gets its light mostly when it has gone by.
+  const there = above(frame, params.speed, to);
+  const off = mix(there.eye, there.now - params.speed * (half - 1.5), to);
+  const top = (x, y) => [mx + (x - off) * scale, my + 16 + (far - y) * scale];
   c.fillStyle = theme.sheer(0.7);
   c.fillRect(mx - wide / 2 - 6, my - 6, wide + 12, tall + 48);
-  polyline(c, [top([-REACH * far - 1, far]), top([REACH * far + 1, far])], theme.rule, 1);
-  const eye = top([0, 0]);
-  polyline(c, [top(X), eye], shift(D, theme), 1.8);
+  if (to > 0) { // on the way from one map to the other what is late can be off it for a moment, at either end of the light
+    c.save();
+    c.beginPath();
+    c.rect(mx - wide / 2 - 6, my - 6, wide + 12, tall + 48);
+    c.clip();
+  }
+  polyline(c, [[mx - half * scale, top(0, far)[1]], [mx + half * scale, top(0, far)[1]]], theme.rule, 1);
+  const inMap = (x) => Math.abs(x - off) <= half;
+  const [eye, was, by] = [top(there.eye, 0), top(there.was, far), top(there.now, far)];
+  if (to > 0) { // the camera has a way too, and can be outside the map
+    c.globalAlpha = to;
+    polyline(c, [[mx - half * scale, eye[1]], [mx + half * scale, eye[1]]], theme.rule, 1);
+    c.globalAlpha = 1;
+  }
+  const edge = Math.sign(there.eye - off) * half;
+  const cut = inMap(there.eye) ? eye : [mx + edge * scale, was[1] + ((eye[1] - was[1]) * (mx + edge * scale - was[0])) / (eye[0] - was[0])];
+  polyline(c, [was, cut], shift(D, theme), 1.8);
   const s = Math.max(4, 0.5 * scale);
-  const inMap = Math.abs(now[0]) <= REACH * far + 1;
-  if (inMap) {
-    const [x, y] = top(now);
+  const square = () => c.strokeRect(by[0] - s * there.thin, by[1] - s, 2 * s * there.thin, 2 * s);
+  if (inMap(there.now)) {
     c.strokeStyle = theme.ink;
     c.lineWidth = 1.3;
-    c.strokeRect(x - s / frame.gamma, y - s, (2 * s) / frame.gamma, 2 * s);
-    label(c, theme, "now", x, y - s - 5, { align: "center", size: 11, colour: theme.soft });
+    if (to < 1) square();
+    label(c, theme, to > 0.5 ? (params.what === "ball" ? "the ball" : "the die") : "now", by[0], by[1] - s - 5, { align: "center", size: 11, colour: theme.soft });
   }
-  disc(c, ...top(X), s, shift(D, theme));
-  disc(c, ...eye, 3.5, theme.strong);
-  if (!inMap || Math.abs(top(X)[0] - top(now)[0]) > 34) label(c, theme, "seen", top(X)[0], top(X)[1] - s - 5, { align: "center", size: 11, colour: shift(D, theme) });
-  label(c, theme, "camera", eye[0], eye[1] + 16, { align: "center", size: 11, colour: theme.soft });
+  disc(c, ...was, to < 1 ? s : s * 0.55, shift(D, theme));
+  if (to === 1) square();
+  if (inMap(there.eye)) disc(c, ...eye, 3.5, theme.strong);
+  if (to <= 0.5 && (to === 0 || inMap(there.was)) && (!inMap(there.now) || Math.abs(was[0] - by[0]) > 34)) label(c, theme, "seen", was[0], was[1] - s - 5, { align: "center", size: 11, colour: shift(D, theme) });
+  if (to < 1 && inMap(there.eye)) label(c, theme, "camera", eye[0], eye[1] + 16, { align: "center", size: 11, colour: theme.soft });
+  else inside(c, theme, inMap(there.eye) ? "camera, as it gets the light" : "to the camera", Math.min(Math.max(cut[0], mx - wide / 2 + 76), mx + wide / 2 - 76), eye[1] + 16, w, { align: "center", size: 11, colour: theme.soft });
+  if (to > 0) c.restore();
 
   c.font = `12px ${SANS}`;
   if (params.paint !== "plain") key(c, theme, [small ? 12 : 28, small ? 14 : 26, small ? 96 : 130]);
