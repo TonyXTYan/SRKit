@@ -119,7 +119,7 @@ export default define({
   backends: ["js"],
   params: {
     star: choice("The star", [["sun", "The Sun"], ["dwarf", "Sirius B, a white dwarf"], ["neutron", "A neutron star"], ["own", "One of my own"]], "own"),
-    weight: range("Its weight, $GM/(Rc^2)$", [0.002, 0.2, 0.002], 0.05, { text: (v) => v.toFixed(3), when: (p) => p.star === "own" }),
+    weight: range("Its weight, $GM/(Rc^2)$", [0.002, 0.2, 0.002], 0.05, { text: (v) => v.toFixed(3), when: (p) => p.star === "own", note: "How strong gravity is at the star's surface, from its mass $M$ and its radius $R$. Light that just clears the star is turned by about $4GM/(Rc^2)$ radians, and a little more where gravity is strong: 12° at 0.05. The Sun has 0.000002, and a neutron star about 0.17." }),
     pass: range("The ray keeps away", [1, 5.4, 0.05], 1.5, { text: (v) => (v < 1.001 ? "just enough not to hit it" : `${v.toFixed(2)} times as far as it has to`) }),
     also: choice("To compare", [["all", "All"], ["exact", "General relativity"], ["newton", "Newton's pull alone"], ["none", "Nothing"]], "all", { look: true }),
   },

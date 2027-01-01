@@ -61,6 +61,7 @@ class Echo {
     return { t: this.t, half: this.half, far: this.far, curve: this.curve, ...now, most: Math.max(...this.curve.map((p) => p.late)) };
   }
 }
+const day = (d) => (Math.abs(d) < 0.05 ? "behind the Sun" : `${Math.abs(d).toFixed(Math.abs(d) < 9.95 ? 1 : 0)} days ${d < 0 ? "before" : "after"}`);
 const micro = (v) => `${v.toFixed(v < 9.95 ? 2 : 1)} µs`;
 
 export default define({
@@ -81,20 +82,29 @@ export default define({
     "Just past the Sun's edge": { planet: "mars", miss: 1.05 },
   },
   clock: { unit: "days", pace: (p, run) => run.end / 14, rest: 1.5, step: 1 },
+  scrub: { label: "Day", step: 0.25, text: (t, p) => day(t - PLANETS[p.planet][2]) },
   still: (p) => PLANETS[p.planet][2] * 1.12,
   simulate: (p) => new Echo(p),
   readings: ({ late, close, trip, true: t, formula, off }) => ({ late, close, trip, exact: t, formula, off }),
 
   pictures: { stage: canvas(draw, {
-    label: "Above, the Earth and a planet on either side of the Sun, seen from above, with the radar beam between them. Below, how late the echo is, day by day: a sharp peak on the day when the beam goes by next to the Sun.",
+    label: "Above, the Earth and a planet on either side of the Sun, seen from above, with the radar beam between them. Below, how late the echo is, day by day: a sharp peak on the day when the beam goes by next to the Sun. The left and right arrow keys go by a day.",
     cursor: "ew-resize",
+    hand: {
+      cursor: "ew-resize",
+      key(name, state, view) {
+        const by = { ArrowLeft: -1, ArrowRight: 1 }[name];
+        if (!by) return false;
+        view.seek(Math.min(Math.max(view.t + by, 0), view.end));
+      },
+    },
     touch: (x, y, state) => { const { left, wide } = place(state); return ((x - left) / wide) * 2 * state.frame.half; },
   }) },
   words: [
     STORY,
     "Light is slower near a mass, for somebody who times it from far away with their own clock and ruler. The beam also goes a slightly longer way, but that hardly counts.",
     "Irwin Shapiro saw in 1964 that radar was just good enough to notice. The echoes of Venus and Mercury showed it by 1968, and in 2002 radio to the Cassini probe agreed with general relativity to two parts in 100,000.",
-    "Drag along the days.",
+    "Drag along the days, or go by one at a time with the left and right arrow keys.",
   ],
   tell: (f, { planet, law }) => ({
     story: law === "none"
