@@ -97,6 +97,7 @@ export default define({
       ["Time since the start", `${t.toFixed(2)} s`],
     ],
   }),
+  leavesOut: "Gravity, the strain in the ring, and how it was brought to turn. The light follows the rim as if mirrors led it, and none is lost.",
   notes: [
     ["What is computed", "SRKit gives the rim's γ and by how much clocks set round the rim fail to close. Light led along the rim meets a lamp at speed $v$ after $2\\pi r/(c - v)$ or $2\\pi r/(c + v)$, by the clock in the middle, and the tests check that against SRKit and its oracle."],
     ["Getting it to turn", "The ring is taken as turning already, with a radius of one light-second. To spin up a solid disc without straining it is not possible: its rim would have to stretch, as the rulers show. Ehrenfest asked about that in 1909."],

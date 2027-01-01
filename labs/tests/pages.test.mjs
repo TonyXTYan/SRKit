@@ -5,8 +5,11 @@ import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { demos } from "../all.js";
-import { embed, FILMS, front, page, reading } from "../tools/pages.mjs";
+import { defaults } from "../kit/define.js";
+import { html as written } from "../kit/tex.js";
+import { embed, explanation, FILMS, front, page, reading } from "../tools/pages.mjs";
 import { version } from "../tools/pages/dates.mjs";
+import { bounded, settings } from "../tools/pages/explained.mjs";
 import { about, known } from "../tools/pages/parts.mjs";
 import { changed } from "../tools/pages/take.mjs";
 
@@ -30,11 +33,22 @@ test("a lab's page has one way back, and its related labs at the bottom", () => 
 test("every lab leads to its part of the documentation, and to what Lean has proved about it where there is something", () => {
   const docs = readFileSync(new URL("../../docs/labs.md", import.meta.url), "utf8");
   for (const demo of demos) {
-    const [bar] = /<div class="head labbar">.*?<\/div>/s.exec(page(demo));
-    assert.ok(bar.includes(`class="read" href="../../docs/labs.html#${demo.name}"`) && docs.includes(`<a id="${demo.name}"></a>`), demo.name);
+    const [bar, next] = [page(demo), explanation(demo)].map((it) => /<div class="head labbar">.*?<\/div>/s.exec(it)[0]);
+    assert.ok(bar.includes('class="read" href="explained/"') && next.includes(`class="read" href="../../../docs/labs.html#${demo.name}"`) && docs.includes(`<a id="${demo.name}"></a>`), demo.name);
     const { lean } = reading(demo);
     assert.doesNotMatch(bar, /\bLean\b/, "it is told once, under the lab");
     for (const { to } of lean) assert.match(to, /^https:\/\/github\.com\/TonyXTYan\/SRKit\/blob\/main\/lean\/SRKitChecks\/\w+\.lean#L\d+$/);
+  }
+});
+
+test("every lab has a page that explains it, with each of its notes once, what it leaves out and every setting", () => {
+  for (const demo of demos) {
+    assert.ok(bounded(demo), `${demo.name}: give it \`leavesOut\`, or a note on what is left out`);
+    const [main] = /<main[^]*<\/main>/.exec(explanation(demo));
+    const heads = [...main.matchAll(/<h3>(.*?)<\/h3>/g)].map(([, it]) => it).filter((it) => it !== "Under Advanced");
+    assert.deepEqual([...heads].sort(), demo.notes.map(([title]) => written(title)).sort(), demo.name);
+    assert.equal(main.split("<dt>").length - 1, settings(demo, defaults(demo)).length + [.../<section class="read-more"[^]*/.exec(main)[0].matchAll(/<dt>/g)].length, demo.name);
+    assert.doesNotMatch(main.replace(/<[^>]+>/g, " "), /undefined|NaN|\[object|\$|Symbol\(/, demo.name);
   }
 });
 

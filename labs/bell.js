@@ -122,6 +122,7 @@ export default define({
       ],
     };
   },
+  leavesOut: "Gravity, and the string's own weight: it pulls on neither ship, and no wave runs along it.",
   notes: [
     ["What is computed", "Each ship is an SRKit worldline: rest, a burn of constant pull, and coasting. The strip on top cuts both at your now. How long the string has to be is the distance by the now of the rear ship, whose speed changes all the way."],
     ["When it breaks", "The string is taken to break when that distance is more than it can be stretched. A real one would break first where it is most strained, and the news of the pull would run along it more slowly than light."],

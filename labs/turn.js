@@ -138,6 +138,7 @@ export default define({
       ],
     };
   },
+  leavesOut: "What the pushes do to the ship: it is a point that carries gyroscopes. So is gravity, which turns a gyroscope in ways of its own.",
   notes: [
     ["What is computed", "SRKit holds the ship's state as a boost and a rotation, and each push is one more boost along the ship's own axes. The rotation that the picture shows is what then comes out. On the circle each small push is what takes the ship from one point's velocity to the next one's."],
     ["What the arrow is", "An arrow kept by gyroscopes aboard, drawn after the ship's speed is taken off by a plain boost, so that it can be held against the world's directions. While the ship moves, a camera would see the arrow slanted and shortened besides."],

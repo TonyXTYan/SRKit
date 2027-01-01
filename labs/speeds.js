@@ -115,6 +115,7 @@ export default define({
       ],
     };
   },
+  leavesOut: "How long the throw takes, and how heavy the ship and the ball are. Only velocities are put together here, all in one plane, and there is no gravity.",
   notes: [
     ["What is computed", "SRKit puts the ship's velocity and the throw together, at 90 angles for the ring and at one for the ball. The dashed ring is what adding the two as arrows gives, which was right for Galileo and is nearly right for anything slow."],
     ["The disc", "A place on it is a velocity: its direction, and its share of $c$ as the distance from the middle. The thin circles are half a unit of rapidity apart. There is no end of them inside the rim, and each is as far from the last for whoever is there."],

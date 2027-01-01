@@ -140,6 +140,7 @@ export default define({
       ],
     };
   },
+  leavesOut: "Two of the three directions in space, and gravity. With all three the light lines become a cone, and what is said here stays true.",
   notes: [
     ["What is computed", "SRKit's boost carries the two events, and the grid of the frame at rest, into your frame. The curves are the places that an event a second, two and so on from the middle can come to."],
     ["The grid", "The slanting lines are the clocks and the nows of the frame at rest, a second and a light-second apart. In your frame they lean towards the light line from both sides, and never cross it."],
