@@ -6,8 +6,9 @@ import { SANS, disc, polyline, signed } from "./kit/draw.js";
 import { canvas } from "./kit/pictures.js";
 import { inside, label } from "./parts/draw.js";
 import { pitch, shift } from "./kit/shift.js";
+import { over } from "./parts/over.js";
 import { pitchIn } from "./parts/slice.js";
-import { SECONDS } from "./parts/units.js";
+import { SECONDS, fast } from "./parts/units.js";
 import SR from "./srkit.js";
 
 const TURN = 2 * Math.PI;
@@ -20,6 +21,8 @@ export function rim(v, r = 1) {
   const [there, back] = [(TURN * r) / (1 - v), (TURN * r) / (1 + v)]; // when light that goes with the ring, and against it, meets its lamp again
   return { gamma: orbit.gamma, there, back, late: there - back, gap: v < 1e-6 ? 0 : orbit.sagnac, round: TURN * r * orbit.gamma, period: orbit.period, thomas: orbit.thomas };
 }
+const shareOf = ({ frame }) => (frame === "ring" ? 1 : 0);
+
 class Ring {
   t = 0;
   constructor(params) { this.set(params); }
@@ -53,9 +56,11 @@ export default define({
   params: {
     look: choice("Round the rim", [["light", "Light, both ways"], ["clocks", "Clocks"], ["rulers", "Rulers"]], "light"),
     speed: range("Speed of the rim", [0, 0.9, 0.01], 0.5, { of: "speed", text: (v) => `$${v.toFixed(2)}\\,c$` }),
+    frame: choice("The picture is for", [["middle", "The middle, which stands still"], ["ring", "The ring, which turns"]], "middle", { look: true }),
   },
   presets: {
     "Light both ways": { look: "light", speed: 0.5 },
+    "As the ring has it": { look: "light", speed: 0.5, frame: "ring" },
     "Clocks that cannot agree": { look: "clocks", speed: 0.5 },
     "More rulers than at rest": { look: "rulers", speed: 0.8 },
   },
@@ -65,10 +70,10 @@ export default define({
   simulate: (p) => new Ring(p),
   readings: ({ t, gamma, late, gap, round, home, there, back }) => ({ t, gamma, late, late_aboard: late / gamma, gap, round, back_with: there, back_against: back, returned: home.filter(Boolean).length }),
 
-  pictures: { stage: canvas(draw, {
+  pictures: { stage: over(canvas(draw, {
     numbers: true,
-    label: "A ring seen from above, turning. Two pulses of light leave a lamp on its rim and go round, one with the ring and one against it. The one against the ring meets the lamp first.",
-  }) },
+    label: "A ring seen from above, turning. Two pulses of light leave a lamp on its rim and go round, one with the ring and one against it. The one against the ring meets the lamp first. The picture can also turn with the ring, so that the lamp stands still and one pulse goes round faster than the other.",
+  }), shareOf) },
   sound: {
     says: "A note as each pulse gets back to the lamp. The lamp finds both at the pitch that they were sent with.",
     hear: ({ frame, params, t }, was) => (params.look === "light" ? [frame.back, frame.there].filter((at) => at > was.t && at <= t).map((at) => ({ body: "tone", pitch: pitch(1), seconds: 0.4, loud: 0.25, t: at })) : []),
@@ -78,12 +83,13 @@ export default define({
     "Light doesn't care how fast its lamp goes. But the lamp moves on while the light is under way: it runs away from one pulse and comes to meet the other. The gap in time tells you that you turn, with no need to look outside. That is how a ring laser or a fibre gyroscope works in an aircraft.",
     "The clocks tell the same story. Each is set by its neighbour, by light, with all the care you like. Go once round, and the last does not agree with the first. On something that turns there is no one now for all of it.",
   ],
-  tell: ({ late, gamma, gap, round, home, t }, { look, speed }, say) => ({
+  tell: ({ late, gamma, gap, round, home, t }, { look, speed, frame }, say) => ({
     story: speed < 0.005
       ? "The ring is at rest. Light needs as long either way, clocks agree, and the rulers fit."
       : look === "light"
         ? home[0]
           ? `Both are back. The pulse that went with the ring came ${late.toFixed(2)} s after the other one.`
+          : frame === "ring" ? `The lamp stands still here. By the clock in the middle one pulse goes round at ${fast(say, 1 - speed)} and the other at ${fast(say, 1 + speed)}, so they come back apart.`
           : home[1] ? "The pulse against the ring is back at the lamp. The other one is still chasing it." : "Both pulses go at $c$, as seen from the middle. The lamp goes to meet one of them."
         : look === "clocks"
           ? `Each clock agrees with its neighbours, as light between them shows. Yet once round the last is ${gap.toFixed(2)} s behind the first, and those two stand side by side.`
@@ -100,23 +106,26 @@ export default define({
   leavesOut: "Gravity, the strain in the ring, and how it was brought to turn. The light follows the rim as if mirrors led it, and none is lost.",
   notes: [
     ["What is computed", "SRKit gives the rim's γ and by how much clocks set round the rim fail to close. Light led along the rim meets a lamp at speed $v$ after $2\\pi r/(c - v)$ or $2\\pi r/(c + v)$, by the clock in the middle, and the tests check that against SRKit and its oracle."],
+    ["As the ring has it", "That picture turns with the ring and keeps the clock of the middle. A frame that turns is no frame of somebody who keeps one velocity, and light need not have one speed in it. For whoever stands on the rim, with a clock and a short ruler at hand, each pulse goes by at $c$ all the same. It is only once all the way round that the two differ. The pictures on the way turn at a part of the ring's rate."],
     ["Getting it to turn", "The ring is taken as turning already, with a radius of one light-second. To spin up a solid disc without straining it is not possible: its rim would have to stretch, as the rulers show. Ehrenfest asked about that in 1909."],
     ["The Earth", "It turns as well. Clocks set from one to the next round the equator would be out by 207 billionths of a second, and satellite navigation has to put that right."],
   ],
 });
 
 function draw(c, state) {
-  const { frame, params, theme, w, h, room } = state;
+  const { frame, params, theme, w, h, room, over: to } = state;
   const small = w < 560;
   const bottom = h - room - (small ? 8 : 12);
   const r = Math.max(Math.min((bottom - 40) / 2, w / 2 - 34) - (params.look === "clocks" ? 14 : 0), 16);
   const [x0, y0] = [w / 2, (bottom + 8) / 2 + 4];
   const at = (a, k = 1) => [x0 + r * k * Math.sin(a), y0 - r * k * Math.cos(a)]; // it starts at the top and turns clockwise
+  const { D, home } = frame;
+  const turned = to * frame.lamp; // how far the picture has turned with the ring
+  const lamp = frame.lamp - turned;
   const arc = (a, b, k) => {
     const n = Math.max(2, Math.ceil(Math.abs(b - a) * 24));
     return Array.from({ length: n + 1 }, (_, i) => at(a + ((b - a) * i) / n, k));
   };
-  const { lamp, D, home } = frame;
   const text = small ? 11 : 12;
   c.font = `${text}px ${SANS}`;
   disc(c, x0, y0, r, theme.veil(0.04), theme.soft, params.look === "rulers" ? 1 : 3);
@@ -125,13 +134,13 @@ function draw(c, state) {
 
   if (params.look === "light") {
     // The ways that the two have gone lie a little outside and a little inside the rim.
-    const ways = [[frame.with, 1.07, D[0], home[0]], [frame.against, 0.93, D[1], home[1]]];
+    const ways = [[frame.with, 1.07, D[0], home[0]], [frame.against, 0.93, D[1], home[1]]].map(([gone, ...more]) => [gone - to * params.speed * Math.abs(gone), ...more]); // light has gone as far as it has been under way
     for (const [to, k, d, back] of ways) {
       polyline(c, arc(0, to, k), shift(d, theme, { alpha: back ? 0.45 : 1 }), 3);
       if (!back) disc(c, ...at(to, k), 5, shift(d, theme));
     }
     disc(c, ...at(lamp), 8, theme.strong, theme.paper, 2);
-    polyline(c, [at(0, 0.88), at(0, 1.12)], theme.soft, 1.4);
+    polyline(c, [at(-turned, 0.88), at(-turned, 1.12)], theme.soft, 1.4);
     const p = at(lamp, 0.8);
     inside(c, theme, home[0] ? "lamp: both back" : home[1] ? "lamp: one back" : "lamp", p[0], p[1] + 4, w, { align: "center", size: text, colour: theme.ink });
     label(c, theme, `${frame.t.toFixed(1)} s`, x0, y0 + 26, { align: "center", size: 15, colour: theme.ink });
@@ -147,7 +156,8 @@ function draw(c, state) {
       polyline(c, [[x, y], [x + small2 * 0.8 * Math.sin(hand), y - small2 * 0.8 * Math.cos(hand)]], hot ? theme.strong : theme.ink, 2);
       if (hot) {
         const q = at(a, last ? 1 - (5.2 * small2) / r : 1 + (1.9 * small2) / r);
-        inside(c, theme, `${last ? "last" : "first"} ${signed(value, 1)}`, q[0], q[1] + 4, w, { align: "center", size: text, colour: theme.strong });
+        const top = to > 0.5 && !last; // it stays at the top there, with no room over it
+        inside(c, theme, `${last ? "last" : "first"} ${signed(value, 1)}`, top ? x + small2 + 7 : q[0], top ? y : q[1] + 4, w, { align: top ? "left" : "center", size: text, colour: theme.strong });
       }
     });
     label(c, theme, small ? "each is set by" : "each is set by the one before it", 12, 20, { size: text, colour: theme.soft });

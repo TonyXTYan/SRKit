@@ -148,7 +148,10 @@ the die only follows close behind its own picture.
 SRKit: `body.seenBatch` for where each corner's light left it and its Doppler factor, `body.pointAt` for one instant, `optics.aberrate` for the turn, `optics.searchlight` for the brightness.
 Oracle: SR-127 (brightness squarely beside, $1/\gamma^4$ at 0.9 c), SR-128 (a ball's round image), SR-136 and SR-137 (a rod that comes and goes). The tests also compare every corner with the formula above.
 
-Settings: `speed`, `what` (`die`, `ball`, `row`), `ghost` (`flat`, `turned`, `none`), `paint` (`shift`, `beam`, `plain`), `follow` (`yes`, `no`), `far` in edges.
+**The small map** can be drawn for the die as well (`frame=own`). There the die stands square and still, and the camera flies past at −v. The light that the camera takes in now left the die at $\theta'$, and squarely beside that is $\arcsin v$ behind straight across, 64.2° at 0.9 c: the angle by which the die looks turned. The camera gets that light $\gamma v$ times the distance of the track further on, 8.3 edges in the example, and can be outside the map.
+The way from one map to the other goes by rapidity, so the maps between are somebody's too. The big picture is what one camera takes in at one event, and a change of frame does nothing to that.
+
+Settings: `frame` of the map (`camera`, `own`), `speed`, `what` (`die`, `ball`, `row`), `ghost` (`flat`, `turned`, `none`), `paint` (`shift`, `beam`, `plain`), `follow` (`yes`, `no`), `far` in edges.
 
 <a id="barn"></a>
 
@@ -315,7 +318,10 @@ Swap the two, so that a ship goes as the ball did and throws as the ship went. T
 SRKit: `optics.compose`.
 Oracle: SR-143 and SR-144 (forwards and sideways), SR-131 and SR-132 (the angle between the two orders).
 
-Settings: `speed` of the ship, `thrown`, `order` (`no`, `yes`), `plain` (`yes`, `no`). The time is the angle of the throw, in degrees.
+**With the ship in the middle** (`frame=ship`) −v is put before every velocity. The throws are a circle of radius w, the world is at −v, and the rim stays where it is. The formula above is a ratio of two sums with one denominator for both parts, so straight lines on the disc stay straight. The ellipse and the circle are one thing, had by two observers, and each picture on the way is that of a third.
+The dashed circle fades on the way, as it can go past c and there is no such velocity to take over.
+
+Settings: `frame` (`world`, `ship`), `speed` of the ship, `thrown`, `order` (`no`, `yes`), `plain` (`yes`, `no`). The time is the angle of the throw, in degrees.
 
 <a id="turn"></a>
 
@@ -460,7 +466,10 @@ Rulers along the rim are shorter by γ, and rulers across are not. So $2\pi r\ga
 SRKit: `orbit.ofSpeed` for γ and for the clocks, and the boost for the colours, which are those of the light for the middle. The lamp gets both pulses back at the pitch that it sent.
 Oracle: SR-159 and SR-160 (the delay on both clocks), SR-161 and SR-162 (the clocks once round), SR-164 (the rim by its own rulers).
 
-Settings: `look` (`light`, `clocks`, `rulers`), `speed` of the rim. The radius is one light-second.
+**Turning with the ring** (`frame=ring`) the lamp stands still, and the pulses go round at $1-v$ and $1+v$ by the clock in the middle, whose time the picture keeps. Each has 2π to go, which gives the times above at once. A turning frame is no frame of somebody who keeps one velocity, and light need not go at one speed in it. Beside every point of the rim it still goes at c for whoever stands there.
+The angle is $\varphi'=\varphi-vt/r$, and the pictures on the way turn at a part of that rate.
+
+Settings: `frame` (`middle`, `ring`), `look` (`light`, `clocks`, `rulers`), `speed` of the rim. The radius is one light-second.
 
 <a id="billiards"></a>
 
