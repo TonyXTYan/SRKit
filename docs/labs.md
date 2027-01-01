@@ -92,12 +92,19 @@ t=t_s(\tau)+X\sinh\varphi(\tau),\qquad x=x_s(\tau)+X\cosh\varphi(\tau)
 ```
 
 
-While the ship is pulled by g these lines turn about one event, at $X=-1/g$. The area that the map keeps, its Jacobian, is $1+gX$. So as long as $1+gX>0$ it is one to one, and beyond that event the nows run backwards. The ship pulls towards home at the turn, so home lies on the good side and the place where they cross is $c^2/|g|$ past the star: 0.97 light-years at 1 g.
+While the ship is pulled by g these lines turn about one event, at $X=-1/g$. The area that the map keeps, its Jacobian, is $1+gX$. Where $1+gX>0$ the nows run forwards, and beyond that event they run backwards. That side changes with the sign of g, and the place where they cross is $c^2/|g|$ from the ship, 0.97 light-years at 1 g:
+
+- While the ship speeds up away from home, and again while it brakes to stop there, they run backwards on *home's* side, further out than that.
+- While it pulls for home, from the flip on the way out to the flip on the way back, they do so on the far side, past the star.
+
+Home itself is never there. Speeding up from rest beside it the ship has it at $X=-(1-1/\cosh\varphi)/g$, always short of $-1/g$, and the stop is the same backwards in time. With coasting between there is a part like these for each burn, and none while the ship coasts.
 Home, at the distance X, goes away at $v(1+gX)$ by these nows, with g above 0 for a pull towards home. The lab's engine changes its pull at once, so home's line has a corner where it starts, stops or flips, and so has all light that is on its way then. With a stop of the engine at 0.8 c, 6.2 light-years and 2 g, home's rate goes from 0.8 to 6.6 light-years per year aboard in no time.
 A turn at once is the limit of a hard pull. The crossing is then at the ship itself, and the nows swing round it in no time:
 
 - Towards home they pass over $2vL/c^2$ of home's years, 6.4 in the example, all at one time aboard. Home goes out from $L/\gamma$ to L and back meanwhile, because half way through the swing the ship is at rest. The diagram draws those years as one level line, which is the darker wedge of home's frame folded up.
-- Past the star they pass over events again that they have been at. The lab shades that part, and an event in it has three places: one on the way out, one in the turn and one on the way back. What the lab draws, home, the star, the ship and the light between them, is on the good side and has one.
+- Past the star they pass over events again that they have been at, and so they do past home in the leaps at the start and at the end.
+
+The lab shades every part where the nows run backwards. Such a part has an edge at $-1/g$ and none further out, so the shade only fades towards the edge of the picture. An event in it is on three nows or more, always one more forwards than backwards. What the lab draws, home, the star, the ship and the light between them, is never in one of these parts.
 
 **Its radar** (`radar`) puts an event at the time $\frac12(\tau_1+\tau_2)$ and the distance $\frac12(\tau_2-\tau_1)$. On home's side a ping goes out with one w and comes back with one u, so time less place is a function of u alone and time plus place one of w alone.
 Its slope goes by φ alone, so home's line and the star's have no corner by radar as long as the velocity doesn't leap, where by the nows they have one at each change of the pull. Both grow, so it is one to one, all of spacetime is in it once, and light goes at 45°. At a turn at once it has a kink but no leap. Home's years are then in three parts. Home stands still while pings that left before the turn come back after it, and in this stretch its clock runs at $e^{\varphi}$ of the ship's. Before and after, it runs at $1/\gamma$.

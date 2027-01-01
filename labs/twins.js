@@ -6,7 +6,7 @@ import { STORY, choice, define, range } from "./kit/define.js";
 import { SANS, disc, polyline, signed } from "./kit/draw.js";
 import { canvas } from "./kit/pictures.js";
 import { arrow, dial, inside, label, years } from "./parts/draw.js";
-import { CHARTS, FRAME, along, byRadar, curve, gliding, parts, pieces, rideOf, screens, selecting, selector, state as stateAt, states, until } from "./parts/frames.js";
+import { CHARTS, FRAME, along, byRadar, curve, folds, gliding, parts, pieces, rideOf, screens, selecting, selector, state as stateAt, states, until } from "./parts/frames.js";
 import { pitch, shift } from "./kit/shift.js";
 import { YEARS } from "./parts/units.js";
 import SR from "./srkit.js";
@@ -54,12 +54,12 @@ export function trip({ way, distance: d, speed, pull }) {
   const mine = pieces(segs, { before: 0, after: 0 });
   return { ship, home, whole, T, tau, turn, fromHome, fromShip, peak: ship.vmax(), pieces: mine, swing: swing(mine) };
 }
-/** The turn: the ship when it begins to pull for home and when it stops, each with its now at home, and how far behind the star, on a hard pull hardly at all, its nows cross. */
+/** The turn: the ship when it begins to pull for home and when it stops, each with its now at home, and how far behind a ship that is pulled, on a hard pull hardly at all, its nows cross. */
 function swing(list) {
   const turning = list.filter((p) => p.g < 0 || p.to < p.phi);
   const [a, b] = [turning[0], turning.at(-1)];
   const ends = [{ tau: a.tau, t: a.t, x: a.x, phi: a.phi }, b.to === undefined ? stateAt(list, b.tau + b.hi) : { tau: b.tau, t: b.t, x: b.x, phi: b.to }];
-  return { ends, home: ends.map(({ t, x, phi }) => t - x * Math.tanh(phi)), cross: a.g ? -1 / a.g : 0 };
+  return { ends, home: ends.map(({ t, x, phi }) => t - x * Math.tanh(phi)), cross: a.g ? 1 / Math.abs(a.g) : 0 };
 }
 /** Home by the ship's radar at a time of the ship's own: the event at home whose ping and echo lie evenly round it, and how far away that makes home. */
 export function radarOf({ whole, T }, tau) {
@@ -139,12 +139,12 @@ export function layout(state) {
   return { small, low, clocks, at, pick: { x: w / 2, y: low + (small ? 13 : 15), wide: small ? Math.min(w * 0.36, 130) : 130, size: 12 } };
 }
 /** What there is to say in the ship's frame. Null in home's. */
-function aboardStory({ tau, x, D, phi, swing: { ends: [a, b], home }, radar }, { way, chart, frame }, long, say) {
+function aboardStory({ tau, x, D, phi, swing: { ends: [a, b], home, cross }, radar }, { way, chart, frame }, long, say) {
   if (frame !== "ship") return null;
   const far = (it, n = 2) => say(it, "length", `${it.toFixed(n)} light-years`);
   const back = tau >= (a.tau + b.tau) / 2;
   if (chart === "nows") {
-    return `Every level line is one of the ship's nows. Before the turn and after it home's clock runs slow. ${way === "sharp" ? `In the turn ${long(home[1] - home[0], 1)} of home go by in no time aboard` : `While the ship pulls for home, ${long(b.tau - a.tau, 1)} aboard, ${long(home[1] - home[0], 1)} go by there`}, and beyond the star its nows go back over years that they have been at.${way === "sharp" ? "" : ` The corners are where the engine ${way === "always" ? "flips" : "starts or stops"}, which here takes no time.`}`;
+    return `Every level line is one of the ship's nows. Before the turn and after it home's clock runs slow. ${way === "sharp" ? `In the turn ${long(home[1] - home[0], 1)} of home go by in no time aboard` : `While the ship pulls for home, ${long(b.tau - a.tau, 1)} aboard, ${long(home[1] - home[0], 1)} go by there`}. ${way === "sharp" ? "Beyond the star its nows go" : `In the dark parts, more than ${far(cross)} from the ship on the side that its engine pushes from, its nows go`} back over events that they have been at.${way === "sharp" ? "" : ` The corners are where the engine ${way === "always" ? "flips" : "starts or stops"}, which here takes no time.`}`;
   }
   if (chart === "radar") {
     return `Home is put half way between a ping and its echo. Nothing leaps and nothing comes twice: ${way === "sharp" ? "while pings go out before the turn and come back after it, home stands still and its clock runs fast" : "home's fast years are spread over a longer time than the turn"}. It is ${far(radar.away)} away now.`;
@@ -282,7 +282,7 @@ export default define({
   },
   notes: [
     ["What is computed", "SRKit builds the trip as a worldline and gives its proper time, the light between ship and home as the crossing of a light cone with a worldline, and the ship's line of now from a boost. Nothing is stepped, so any time can be gone to at once."],
-    ["The ship's frame", "One that changes its velocity has no single frame. \"Its nows, one on another\" takes each of its moments with all that is then at one time for it, and how far away that is. In a turn at once those nows swing round the ship: home's years between go by in no time, and past the ship they go over events again. With an engine home's line and the light have a corner where the pull starts, stops or flips, because it changes at once. By those nows home goes away at $v(1+gX/c^2)$, with $g$ above 0 for a pull towards home and $X$ how far away home is, so its rate leaps with the pull. \"Its rest frame now\" is the one frame of its velocity at the moment. \"Its radar\" puts an event half way between a ping and its echo, with half the time between them as the distance. \"What it sees\" puts an event back along its light by the time that the light took. The ship is taken to be at rest at home before the trip and after it."],
+    ["The ship's frame", "One that changes its velocity has no single frame. \"Its nows, one on another\" takes each of its moments with all that is then at one time for it, and how far away that is. In a turn at once those nows swing round the ship: home's years between go by in no time, and past the ship they go over events again. With an engine they cross $c^2/g$ from the ship, on the side that its engine pushes from: home's side while the ship speeds up away from home, the far side while it pulls for home. Beyond that they go back, without end, and the dark parts of the picture fade only because it has an edge. Home is never in them. With an engine home's line and the light have a corner where the pull starts, stops or flips, because it changes at once. By those nows home goes away at $v(1+gX/c^2)$, with $g$ above 0 for a pull towards home and $X$ how far away home is, so its rate leaps with the pull. \"Its rest frame now\" is the one frame of its velocity at the moment. \"Its radar\" puts an event half way between a ping and its echo, with half the time between them as the distance. \"What it sees\" puts an event back along its light by the time that the light took. The ship is taken to be at rest at home before the trip and after it."],
     ["On the way from one frame to the other", "For its rest frame now the diagram goes over by rapidity, and each picture on the way is a frame that somebody has. For the others each point goes straight from its one place to its other, which is a drawing and no frame. By radar light keeps to 45 degrees on the way as well."],
     ["Where the years are", "Turning at once at speed $v$ and distance $x$, the ship's now at home moves on by $2vx/c^2$. With an engine the same years go by during the burn, in no jump. Neither is something that happens at home: it is the ship that changes what it calls now."],
     ["What is left out", "A turn at once would need no time and no end of force. It is the limit of a hard burn, and the clocks go to the same values. The star and home are at rest with each other, and nothing here has gravity."],
@@ -340,6 +340,7 @@ function draw(c, state) {
   const now = byEcho ? frame.radar.now : frame.now;
   const way = (a, b) => along(a, b, at).map(at);
   const ship = at([t, x]);
+  const edges = [0, clocks - (small ? 30 : 80)]; // clear of the clocks' names
   /** The way between two events, all of it or what has happened by the now of the frame that is drawn. */
   const trace = ([a, b], style, width, { dash = [], all = true } = {}) => {
     const events = along(a, b, at);
@@ -359,7 +360,7 @@ function draw(c, state) {
   c.rect(0, 0, clocks - 30, low);
   c.clip();
 
-  if (chart === "nows" && ride > 0 && !state.was) theTurn(c, { ...state, params: { ...params, ride } }, at, way);
+  if (chart === "nows" && ride > 0 && !state.was) sweeps(c, { ...state, params: { ...params, ride } }, at, way, edges);
 
   // Home's calendar, and the ship's where the ship is the one that stands still.
   const every = T > 60 ? 10 : T > 24 ? 5 : 1;
@@ -422,9 +423,18 @@ function draw(c, state) {
   const s = at([total.turn, distance]);
   if (hands) disc(c, ...s, keep.grip?.star || keep.over === "star" ? 15 : 11, theme.sheer(0.6), keep.grip?.star || keep.over === "star" ? theme.strong : theme.rule, 1.5);
   disc(c, ...s, 5, theme.strong);
+  // Its name stands clear of the line from which on the ship's nows go back.
+  const turned = ride > 0.5 && chart === "nows" ? shades(mine, at, edges).find(({ side }) => side > 0)?.near[0][0] ?? Infinity : Infinity;
   const beside = s[0] + (hands ? 112 : 46) < clocks - 50; // on a narrow screen a far star has no room for its name on the right, so that goes on the left, where the two ways open
-  const name = hands ? "star: drag me" : ride <= 0.5 ? "star" : small ? "turn" : "turn, at the star";
-  inside(c, theme, name, s[0] + (beside ? 18 + 8 * ride : -18), s[1] + 4, clocks - 50, { align: beside ? "left" : "right", colour: theme.soft, size: 12 });
+  let name = hands ? "star: drag me" : ride <= 0.5 ? "star" : small ? "turn" : "turn, at the star";
+  let from = s[0] + (beside ? 18 + 8 * ride : -18);
+  c.font = `12px ${SANS}`;
+  const ends = (text) => from + c.measureText(text).width + 5;
+  if (beside && ends(name) > turned) {
+    if (ends("turn") <= turned) name = "turn";
+    else from = Math.max(from, turned + 10);
+  }
+  inside(c, theme, name, from, s[1] + 4, clocks - 50, { align: beside ? "left" : "right", colour: theme.soft, size: 12 });
 
   // What the ship calls now, and the light by which it sees home.
   if (shown.includes("now") && x > 1e-6) {
@@ -468,9 +478,9 @@ function echoes(list, tau, away, at) {
   const bends = states(list).map((it) => Math.abs(it.tau - tau)).filter((d) => d > 0 && d < away);
   return curve((d) => byRadar(list, tau, -d), [away, ...bends.sort((a, b) => b - a), 0], at);
 }
-/** What the ship's nows sweep over in the turn: home's years on the one side, and beyond the star events that they have been at before, in the other order. */
-function theTurn(c, state, at, way) {
-  const { frame: { pieces: list, swing: { ends: [a, b], home, cross } }, params: { ride, distance }, theme, w } = state;
+/** What the ship's nows sweep over in the turn at home, and every place where they go back over events that they have been at, which has an edge at the ship's end and none further out. */
+function sweeps(c, state, at, way, edges) {
+  const { frame: { pieces: list, swing: { ends: [a, b], home } }, params: { ride }, theme, w } = state;
   c.globalAlpha = Math.min(1, 4 * ride);
   const fill = (points, style) => {
     c.beginPath();
@@ -482,16 +492,36 @@ function theTurn(c, state, at, way) {
   };
   const turning = states(list).filter((s) => s.tau >= a.tau && s.tau <= b.tau && s.phi <= a.phi + 1e-9 && s.phi >= b.phi - 1e-9);
   fill([...way([home[0], 0], [home[1], 0]), ...way([home[1], 0], [b.t, b.x]), ...turning.map((s) => at([s.t, s.x])).reverse(), ...way([a.t, a.x], [home[0], 0])], theme.veil(0.1));
-  // Past where its nows cross they go back.
-  const spot = (s, d) => at.spot([s.t + d * Math.sinh(s.phi), s.x + d * Math.cosh(s.phi)], [s.tau, d]);
-  const reach = cross + distance / 2;
-  fill([...turning.map((s) => spot(s, cross)), ...turning.map((s) => spot(s, reach)).reverse()], theme.veil(0.2));
+  const back = shades(list, at, edges);
+  for (const { near, far } of back) {
+    const from = near.reduce((sum, [x]) => sum + x, 0) / near.length;
+    const fade = c.createLinearGradient(from, 0, far[0][0], 0);
+    fade.addColorStop(0, theme.veil(0.2));
+    fade.addColorStop(1, theme.veil(0));
+    fill([...near, ...far.slice().reverse()], fade);
+  }
   c.globalAlpha = 1;
   if (ride < 0.9 || w < 560) return;
   const [hx] = at([home[0], 0]);
   const [sx, sy] = at([a.t, a.x]);
   if (sx - hx > 70) label(c, theme, `${(home[1] - home[0]).toFixed(1)} years of home`, (hx + sx) / 2, sy + 19, { align: "center", colour: theme.ink, size: 12 });
-  const [[lx], [rx]] = [spot(b, cross), spot(b, reach)];
-  const ry = spot(b, reach)[1];
-  if (rx - lx > 90) label(c, theme, "here its nows go back", (lx + rx) / 2, ry - 14, { align: "center", colour: theme.ink, size: 12 });
+  for (const { side, near, far } of back) {
+    const [x, low, high] = [near[0][0], near[0][1], near.at(-1)[1]];
+    if (Math.abs(far[0][0] - x) < 130) continue;
+    const thin = low - high < (side > 0 ? 70 : 24); // the star's name is half way up on the right
+    if (thin && side < 0) continue;
+    label(c, theme, "here its nows go back", x + 10 * side, thin ? high - 14 : side > 0 ? high + 20 : (low + high) / 2 + 4, { align: side > 0 ? "left" : "right", colour: theme.ink, size: 12 });
+  }
+}
+/** The places in the picture where the ship's nows go back, `{ side, near, far }` for each pull: the line in which they cross, from below upwards, and the edge of the picture, `edges` being the two. */
+export function shades(list, at, [left, right]) {
+  return folds(list).flatMap(({ side, cross, states: along }) => {
+    const ends = along.map((s) => {
+      const spot = (d) => at.spot([s.t + d * Math.sinh(s.phi), s.x + d * Math.cosh(s.phi)], [s.tau, d]);
+      const [p, q] = [spot(side * cross), spot(side * (cross + 1))];
+      const more = ((side > 0 ? right : left) - p[0]) / (q[0] - p[0]);
+      return [p, [p[0] + more * (q[0] - p[0]), p[1] + more * (q[1] - p[1])], more];
+    });
+    return ends.some(([, , more]) => !(more > 0)) ? [] : [{ side, near: ends.map(([p]) => p), far: ends.map(([, q]) => q) }];
+  });
 }

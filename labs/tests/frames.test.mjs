@@ -15,9 +15,9 @@ import { randomFrom } from "../kit/run.js";
 import { themeOf } from "../kit/style.js";
 import { Units } from "../kit/units.js";
 import { component } from "../texcast.js";
-import { CHARTS, along, byRadar, nows, parts, pieces, pings, place, rideOf, screens, selecting, state, states, until } from "../parts/frames.js";
+import { CHARTS, along, byRadar, folds, nows, parts, pieces, pings, place, rideOf, screens, selecting, state, states, until } from "../parts/frames.js";
 import SR from "../srkit.js";
-import twins, { layout, moment, onShip, radarOf, trip } from "../twins.js";
+import twins, { layout, moment, onShip, radarOf, shades, trip } from "../twins.js";
 
 const near = (a, b, by = 1e-9, what = "") => assert.ok(Math.abs(a - b) <= by * Math.max(1, Math.abs(b)), `${what} ${a}, not ${b}`);
 const all = (a, b, by, what) => a.forEach((v, i) => near(v, b[i], by, what));
@@ -282,6 +282,63 @@ test("nows: home's corner where the pull starts is the jump from v to v(1 + gX),
   }
 });
 
+/** How fast the time of an event by the traveller's nows goes with their own clock, which is 1 + gX: by SRKit's boosts of two moments close together, with nothing of the lab's. */
+const pace = (it, tau, X, d = 1e-5) => {
+  const [a, b, c] = [tau, tau - d, tau + d].map((s) => it.whole.atTau(s));
+  const on = SR.optics.boost([-signed(a), 0, 0], 0, [X, 0, 0]);
+  const e = [a.t + on.t, a.X[0] + on.X[0]];
+  const late = (s) => SR.optics.boost([signed(s), 0, 0], e[0] - s.t, [e[1] - s.X[0], 0, 0]).t; // how long after that moment the event is, by its now
+  return (late(b) - late(c)) / (2 * d);
+};
+test("folds: the nows run backwards in them and nowhere else, on home's side as well, by the sign of 1 + gX from SRKit's boosts", () => each((it, p, what) => {
+  const list = folds(it.pieces);
+  const sides = list.map(({ side }) => side);
+  assert.deepEqual(sides, [-1, 1, -1], `${what}: home's side as it leaves, past the star in the turn, home's side as it stops`);
+  if (p.way === "sharp") return assert.ok(list.every(({ cross }) => cross === 0), what);
+  const G = p.pull * SR.units.G_PER_YEAR;
+  const of = (tau) => list.find(({ states: s }) => tau > s[0].tau && tau < s.at(-1).tau);
+  const count = { in: 0, out: 0 };
+  const even = (from, to, n) => Array.from({ length: n }, (_, i) => from + ((to - from) * (i + 0.5)) / n);
+  for (const tau of [...even(0, it.tau, 47), ...list.flatMap(({ states: s }) => even(s[0].tau, s.at(-1).tau, 9))]) {
+    if (it.pieces.some((q) => Math.abs(q.tau - tau) < 1e-3)) continue;
+    const fold = of(tau);
+    for (let X = -8.03; X < 8; X += 0.37) {
+      const rate = pace(it, tau, X);
+      if (Math.abs(rate) < 1e-3) continue;
+      const back = !!fold && X * fold.side > fold.cross;
+      count[back ? "in" : "out"]++;
+      assert.equal(rate < 0, back, `${what}: ${rate} at ${X} light-years, ${tau} aboard`);
+      near(rate, fold ? 1 - fold.side * G * X : 1, 1e-4, what);
+    }
+  }
+  assert.ok(count.in > 200 && count.out > 200, JSON.stringify(count));
+}));
+test("folds: what the lab draws is never in one, home least of all", () => each((it, p, what) => {
+  for (const { side, cross, states: s } of folds(it.pieces)) {
+    for (const { t, x, phi } of s) {
+      for (const place of [0, p.distance]) assert.ok(side * ((place - x) / Math.cosh(phi)) <= cross + 1e-9, `${what}: ${place} at ${t}`);
+    }
+  }
+}));
+test("twins: the picture shades every place where the nows go back, from where they cross to the edge of the picture", () => each((it, p, what) => {
+  const params = { ...p, frame: "ship", chart: "nows" };
+  const now = state(it.pieces, it.tau * 0.6);
+  const { at, clocks } = layout({ frame: { total: { home: it.T, ship: it.tau, turn: it.turn }, pieces: it.pieces, ...now }, params, w: 900, h: 560, room: 0 });
+  const edges = [0, clocks];
+  const shown = shades(it.pieces, at, edges);
+  const [x0] = at([now.t, now.x]);
+  const year = at.spot([0, 0], [0, 1])[0] - at.spot([0, 0], [0, 0])[0]; // a light-year of the picture
+  for (const { side, cross, states: s } of folds(it.pieces)) {
+    const one = shown.find(({ near: [[, y]] }) => Math.abs(y - at.spot([0, 0], [s[0].tau, 0])[1]) < 1e-6);
+    const edge = edges[side > 0 ? 1 : 0];
+    if (side * (edge - x0) <= cross * year) { assert.equal(one, undefined, what); continue; }
+    assert.equal(one.side, side);
+    for (const [x] of one.near) near(x, x0 + side * cross * year, 1e-9, what);
+    for (const [x] of one.far) near(x, edge, 1e-9, what);
+    near(one.near.at(-1)[1], at.spot([0, 0], [s.at(-1).tau, 0])[1], 1e-9, what);
+  }
+}));
+
 test("until: what lies below the now of a diagram, up to where a line first goes above it", () => {
   assert.deepEqual(until([[0, 10], [10, 0]], 4), [[0, 10], [6, 4]]);
   assert.deepEqual(until([[0, 3], [10, 0]], 4), []);
@@ -392,7 +449,7 @@ test("twins: every frame draws at every moment, in any size, with no number miss
       it.seek(share * it.end);
       const bad = [];
       const note = (name) => (...rest) => void (rest.some((v) => typeof v === "number" && !Number.isFinite(v)) && bad.push([name, ...rest]));
-      const c = new Proxy({}, { get: (_, k) => (k === "measureText" ? (text) => ({ width: 6 * text.length }) : note(k)), set: () => true });
+      const c = new Proxy({}, { get: (_, k) => (k === "measureText" ? (text) => ({ width: 6 * text.length }) : k === "createLinearGradient" ? (...rest) => (note(k)(...rest), { addColorStop() {} }) : note(k)), set: () => true });
       twins.pictures.stage.still(c, { frame: it.frame, params: { ...it.params, ride }, t: it.t, w, h, theme, keep: {}, hands: false, room: 0, head: 0, ratio: 1 });
       assert.deepEqual(bad, [], `${way}, ${chart}, ${ride}, ${share}`);
     }

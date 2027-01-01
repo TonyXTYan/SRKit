@@ -102,6 +102,22 @@ export function nows(list, [t, x]) {
   }
   return out;
 }
+/**
+ * Where the traveller's nows run backwards, a stretch of their time for each pull and each leap: `{ side, cross, states }`. During these `states` an event does, if it is more than `cross` away by the
+ * now on the `side` that the pull comes from, 1 for the right and −1 for the left. Nothing ends these parts of a now further out. An even pull `g` has 1/|g| for `cross`, and a leap has 0.
+ */
+export function folds(list) {
+  const out = [];
+  let was = 0;
+  for (const p of list) {
+    const pull = p.to === undefined ? p.g : (p.to - p.phi) * Infinity;
+    const all = states([p]);
+    if (pull && (pull === was || abs(pull - was) < 1e-9)) out.at(-1).states.push(...all.slice(1));
+    else if (pull) out.push({ side: -sign(pull), cross: 1 / abs(pull), states: all });
+    was = pull;
+  }
+  return out;
+}
 
 // --- the frames ------------------------------------------------------------------------------------------------------------------
 
