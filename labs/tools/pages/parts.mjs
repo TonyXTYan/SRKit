@@ -90,14 +90,15 @@ ${cite && `<dt>Cite</dt><dd>${cite}</dd>`}
 </dl>
 </section>`;
 
-/** The bar over a lab: one way back, to all labs of the kit, and what a visitor can do with the page. `read` is for reads(), and `look` is the kit's button for dark and light. */
-export const bar = ({ kit, home, read, look = "", own = "" }) => `<div class="head labbar">
+/** The bar over a lab: one way back, to all labs of the kit, and what a visitor can do with the page. `read` is for reads(), `look` is the kit's button for dark and light,
+ * and with `lab: false` the page is no lab, such as a benchmark or a scene for a headset, and has nothing to copy, hide or fill the screen with. */
+export const bar = ({ kit, home, read, look = "", own = "", lab = true }) => `<div class="head labbar">
 <a class="all" href="${home}" aria-label="All ${safe(kit)} labs">${icon("M15 5l-7 7 7 7")}<span><i>All </i>${safe(kit)}<i> labs</i></span></a>
 <span class="told" role="status"></span>
 ${reads(read)}
-${own && `<div class="own" role="group" aria-label="More for this lab">${own}</div>\n`}${tool("link", "Copy a link to the lab as it stands", "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1")}
+${!lab ? "" : `${own && `<div class="own" role="group" aria-label="More for this lab">${own}</div>\n`}${tool("link", "Copy a link to the lab as it stands", "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1")}
 ${tool("side", "Hide the settings (S)", "M4 5h16v14H4zM15 5v14", ' aria-pressed="false"')}
-${tool("full", "Full screen (F)", "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5", ' aria-pressed="false"')}
+${tool("full", "Full screen (F)", "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5", ' aria-pressed="false"')}`}
 ${look}
 </div>`;
 /**

@@ -60,8 +60,8 @@ let forms = 0;
 /**
  * A form with a control for each setting. It follows the settings when something else changes them. The advanced ones are left out, or
  * with `advanced: true` they are the only ones. Where a demo has `groups`, each is a page of the form with a tab for it, and has all of its settings,
- * advanced or not. Where a demo is `compact`, long choices and the presets are lists that open, the choice that already stands on the picture as `modes` is
- * left out. In place of a view it takes anything with `demo.params`, `params`, `set` and `on`.
+ * advanced or not. The choice that already stands on the picture as `modes` is left out, unless it has a note. Where a demo is `compact`, long choices and the presets are lists that open.
+ * In place of a view it takes anything with `demo.params`, `params`, `set` and `on`.
  */
 export function controls(view, parent, { advanced = false } = {}) {
   const { demo } = view;
@@ -70,7 +70,7 @@ export function controls(view, parent, { advanced = false } = {}) {
   form.addEventListener("submit", (e) => e.preventDefault());
   const pages = demo.groups && !advanced ? tabs(demo, form, id) : null;
   const close = Boolean(pages) || Boolean(demo.compact);
-  const rows = Object.entries(demo.params).filter(([name, p]) => !(demo.compact && name === demo.modes) && (p.group ? Boolean(pages) : Boolean(p.advanced) === advanced)).map(([name, p]) => {
+  const rows = Object.entries(demo.params).filter(([name, p]) => !(name === demo.modes && (demo.compact || (view.main?.bar && !p.note))) && (p.group ? Boolean(pages) : Boolean(p.advanced) === advanced)).map(([name, p]) => {
     const place = p.group ? pages[p.group] : form;
     const label = () => labelled(typeof p.label === "function" ? p.label(view.params) : p.label, p, view.units?.as);
     const gone = () => Boolean((p.when && !p.when(view.params)) || p.off?.(view.params)); // what doesn't count just now has no control
