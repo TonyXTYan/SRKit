@@ -257,6 +257,14 @@ class Shown {
         e.preventDefault();
         if (tell("zoom", { ...spot(e), by: Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.01)) }) !== false) view.handled();
       });
+      let grown = 1; // Safari on a Mac has events of its own for a trackpad. On a phone they come with the fingers, which count already
+      on("gesturestart", (e) => (e.preventDefault(), (grown = 1)));
+      on("gesturechange", (e) => {
+        e.preventDefault();
+        if (this.fingers.size) return;
+        if (tell("zoom", { ...spot(e), by: e.scale / grown }) !== false) view.handled();
+        grown = e.scale;
+      });
       let was = null;
       on("pointermove", (e) => {
         if (!this.fingers.has(e.pointerId)) return;

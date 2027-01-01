@@ -584,6 +584,9 @@ test("zoom: the wheel with Ctrl and two fingers, and the wheel alone is the page
   finger("pointerup", 1, 60, 61);
   finger("pointerup", 2, 180, 61);
   near(view.params.zoom, 2 * was, 0.1, "twice as far apart");
+  const now = view.params.zoom;
+  for (const [type, scale] of [["gesturestart", 1], ["gesturechange", 1.2], ["gesturechange", 1.5]]) canvas.fire(type, { scale, clientX: 100, clientY: 75, preventDefault() {} });
+  near(view.params.zoom, 1.5 * now, 0.1, "a trackpad in Safari");
 });
 test("scales: every frame draws on every scale and enlarged, with no number missing", () => {
   const theme = themeOf("light");

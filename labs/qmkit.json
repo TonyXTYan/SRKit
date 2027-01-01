@@ -106,7 +106,7 @@
   "kit/mount.js": {
    "from": "demos/kit/mount.js",
    "changed": true,
-   "sha256": "ad859cf14e7353bd779b8bb67556acb372cb877e5427f2555b3de0668e4f6377"
+   "sha256": "40af6d1513189c18c168547fdf967b87d8eeda07c8dbc399f103918b547aa1e2"
   },
   "kit/mp4.js": {
    "from": "demos/kit/mp4.js",
