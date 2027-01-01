@@ -476,13 +476,24 @@ At high speed the energies $\sqrt{m^2+p^2}$ add up instead. Take the hit that sh
 
 so $2\alpha=81.8^\circ$ for 0.8 c, and it closes as the speed goes up. Uneven hits part at an angle between that and 90°.
 
-The lab can show that frame (`frame=centre`). Its speed is $`V=\frac{m\gamma v}{m\gamma+1}`$ for a first ball of m times the other's mass. There the two part back to back at the speeds that they came with, and both are hit at one time, while in the table's frame the turns in their ways are 0.46 s apart at 0.8 c. Newton has 180° there as well. All of the difference is in how to get back: he adds V to both velocities, and SRKit boosts them.
+The lab can show that frame (`frame=centre`). Its speed is $`V=\frac{m\gamma v}{m\gamma+1}`$ for a first ball of m times the other's mass. There the two part back to back at the speeds that they came with, and both are hit at one time, while in the table's frame the turns in their ways are 0.40 s apart at 0.8 c. Newton has 180° there as well. All of the difference is in how to get back: he adds V to both velocities, and SRKit boosts them.
 In the first ball's frame (`frame=first`) the other one comes. Equal balls part at the same angle as for the table, as nothing tells which of them was hit. The way from one frame to another goes by rapidity, so each picture on it is somebody's. The tests let SRKit work out the hit anew in each frame.
 
-SRKit: `collide.contact` for the touch and what comes of it.
+Where do they touch? In the frame where the momenta cancel both are flat along x, $`g=\sqrt{1-w^2}`$ as thick as they are wide, each by its own speed w. Where two outlines touch they have one normal n, and on an ellipse that is g as thick as wide the point with that normal is at
+
+```math
+\frac{R}{h}\left(g^2n_x,\;n_y\right),\qquad h^2=g^2n_x^2+n_y^2
+```
+
+from its middle. Their middles pass each other at the distance $`R\,n_y(1/h_1+1/h_2)`$, which has to be `off` times 2R, and that gives n. Smooth balls push each other along n. So both momenta are mirrored there, and nothing else can keep energy and momentum. What touches first is a question of whose now it is, as with any two outlines that close on each other along a line. The lab takes the centre of momentum, as SRKit does for a touch of its own, and there the balls never reach into each other for anybody. Slow balls have $g=1$ and $`n_y`$ is `off` itself. At 0.8 c and 60% off it is 0.545, and the two part at 82.5°.
+Until 2 January 2027 the lab took $`n_y`$ as `off` at any speed, which is `collide.contact`'s definition of a touch, middles two radii apart. That has 82.1° there, and flat balls that turn before they meet. Newton's dashed ways are for the same n.
+
+Near the hit the playing slows down and the picture comes closer (`hit=close`; `plain` leaves that out, and so does a wish for less motion for the coming closer). A ring of light goes out from the touch. Each ball turns at one time in the centre of momentum, so in another frame its parts turn one after another. Every point of an outline is carried over on its own, and while a ball turns it looks bent. The touch lies between the two turns for the table, so the middle of the first ball turns before it: turning at once is faster than any news could cross a ball, and only an idea. How an outline goes over from flat along the old way to flat along the new, in the time that light takes to cross the ball at rest, is a drawing.
+
+SRKit: `collide.elastic` for what comes of the touch, and `optics.boost` for the rest.
 Oracle: SR-141 (the angle at 0.8 c), SR-142 (straight on, one mass against two). The tests also add up energy and momentum before and after.
 
-Settings: `speed`, `off` the middle as a share of a graze, `heavy` for the first ball's mass against the other's, `frame` (`table`, `centre`, `first`), `old` (`yes`, `no`) for Newton's way.
+Settings: `speed`, `off` the middle as a share of a graze, `heavy` for the first ball's mass against the other's, `frame` (`table`, `centre`, `first`), `hit` (`close`, `plain`), `old` (`yes`, `no`) for Newton's way.
 
 <a id="gravity"></a>
 
