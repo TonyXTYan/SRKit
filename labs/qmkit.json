@@ -276,7 +276,7 @@
   "tests/browsers.mjs": {
    "from": "tests/browsers.mjs",
    "changed": true,
-   "sha256": "2be14e128c538111a3c2b0db0017c983f61ed4b428c08a5ffc0986cc15124ae7"
+   "sha256": "7ce06fe9c8750d44b2a89e0db1c63d1f06fa4873470a3db766842a85c734c0b5"
   }
  }
 }

@@ -62,6 +62,9 @@ const CHANGES = {
   "tests/browsers.mjs": [
     ['"/QMKit/", LAB = (name) => `demo/', '"/SRKit/", LAB = (name) => `lab/'], ['["bloch", "bloch", "hofstadter"]', '["hail", "twins", "twins"]'],
     ['"../demos/all.js"', '"../all.js"'], ["node tests/browsers.mjs", "node labs/tests/browsers.mjs", "all"],
+    // and what these labs have of their own
+    ['import { reach } from "../tools/pages/reach.mjs";\n', 'import { reach } from "../tools/pages/reach.mjs";\nimport { own } from "./own-browsers.mjs";\n'],
+    ["  // Another system of units,", "  await own({ visit, drawn, button, stage, until, wait, names, lab: LAB, shots, screen });\n  // Another system of units,"],
   ],
   "tools/look.mjs": [['"../demos/kit/', '"../kit/', "all"]],
 };

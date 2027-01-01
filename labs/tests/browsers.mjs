@@ -12,6 +12,7 @@ import { createRequire } from "node:module";
 import { extname, join, resolve } from "node:path";
 import { demos } from "../all.js";
 import { reach } from "../tools/pages/reach.mjs";
+import { own } from "./own-browsers.mjs";
 
 const AT = "/SRKit/", LAB = (name) => `lab/${name}/`;
 /** One lab that a stroke over its middle changes, one that plays by itself, and one with numbers of its own units in its picture: for what the page does on every lab. */
@@ -179,24 +180,7 @@ await Promise.all(SCREENS.map(async ([engine, screen, options]) => {
     await page.locator('.view [data-row="colours"] label', { hasText: "Light" }).click();
     await until(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor === "rgb(255, 255, 255)"), "light colours");
   });
-  // From home's frame to the traveller's and through all that it can be made of, in the lab on the twins.
-  if (names.includes("twins")) {
-    await visit(LAB("twins"), "frames", async (page) => {
-      await drawn(page);
-      if (await button(page, "Pause").isVisible()) await button(page, "Pause").click();
-      const ride = page.locator('input[data-param="ride"]').first();
-      assert.equal(await ride.inputValue(), "0");
-      const before = await stage(page).screenshot();
-      await stage(page).focus();
-      await page.keyboard.press("f");
-      await until(async () => (await ride.inputValue()) === "1", "the key F goes to the ship's frame");
-      await wait(300);
-      await page.screenshot({ path: join(shots, `frames-under-way-${screen}.png`) });
-      await wait(1500);
-      assert.ok(!before.equals(await stage(page).screenshot()), "and the picture with it");
-    });
-    for (const chart of ["nows", "rest", "radar", "seen"]) await visit(`${LAB("twins")}?ride=1&chart=${chart}&time=4`, `frames-${chart}`, drawn);
-  }
+  await own({ visit, drawn, button, stage, until, wait, names, lab: LAB, shots, screen });
   // Another system of units, where the picture keeps its own and says so.
   await visit(`embed/${KEEPS}/?units=si`, "units", async (page) => {
     await page.locator("canvas").first().waitFor();
