@@ -63,6 +63,10 @@ bodies, horizons for any event, steered acceleration, circular orbits, Sagnac; w
 planes, rotation vectors, clocks along a chain, sampled motion, the inbox, last light. `thomas_turns` (`Gaps.lean`): a gyroscope
 carried round a circle turns by `−2π(γ − 1)` a lap.
 
+**The frames of a traveller who changes velocity** (`Frames.lean`; `labs/parts/frames.js`, which draws them). All the nows of an even pull `g` go
+through one event (`now_about_pivot`, `pivot_fixed`), and the map that they make keeps the area `1 + gX` (`nows_jacobian`), so it runs backwards beyond that event.
+`years_in_the_turn`: a turn at once passes over `2vx` of home's time. `radar_injective`: radar puts no two events in one place, and neither do the labs' pictures on the way to it (`on_the_way`).
+
 **The gravity patch** (`NBody.lean`, `Integrators.lean`, `ClosePass.lean`, `Kepler.lean`; `srkit-gravity`: Newtonian and first post-Newtonian forces on special
 relativity, not general relativity). The softened Newtonian forces keep momentum, angular momentum and energy. Yoshida's weights
 are the only real solution of their equations. The leapfrog in `dt = ds/U` keeps two bodies exactly on their orbit, whatever the
