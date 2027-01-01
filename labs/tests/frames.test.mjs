@@ -17,8 +17,9 @@ import { Units } from "../kit/units.js";
 import { component } from "../texcast.js";
 import { CHARTS, along, byRadar, folds, nows, parts, pieces, pings, place, rideOf, screens, selecting, state, states, until } from "../parts/frames.js";
 import { changes, direction, engine, pulling, tag } from "../parts/engine.js";
+import { SCALES, scaled } from "../parts/scales.js";
 import SR from "../srkit.js";
-import twins, { homeMarks, layout, moment, onShip, radarOf, shades, trip } from "../twins.js";
+import twins, { homeMarks, layout, moment, onShip, radarOf, shades, ticks, trip } from "../twins.js";
 
 const near = (a, b, by = 1e-9, what = "") => assert.ok(Math.abs(a - b) <= by * Math.max(1, Math.abs(b)), `${what} ${a}, not ${b}`);
 const all = (a, b, by, what) => a.forEach((v, i) => near(v, b[i], by, what));
@@ -492,6 +493,141 @@ test("twins: speed and pull are told with their directions, and the flips with t
   assert.deepEqual(at({ way: "sharp", speed: 0.8 }, 4), ["0.80c towards home", "none but for the turn at once"]);
   assert.equal(direction(0, "neither"), "neither");
 });
+const SCALED = [{ scale: "log" }, { scale: "log45" }, { scale: "penrose" }, { scale: "tanh", core: 3 }, { scale: "mixed", across: "atan", upwards: "log" }, { scale: "mixed", across: "log", upwards: "lin", core: 0.2 }];
+test("scales: there and back, as they are near the ship, and light at 45 degrees on those that say so", () => {
+  assert.equal(scaled({ scale: "lin" }), null);
+  assert.equal(scaled({ scale: "mixed", across: "lin", upwards: "lin" }), null);
+  const r = randomFrom(3);
+  for (const params of SCALED) {
+    const warp = scaled(params);
+    const what = JSON.stringify(params);
+    for (let i = 0; i < 400; i++) {
+      const centre = [6 * r() - 3, 6 * r() - 3];
+      const e = centre.map((v) => v + (r() - 0.5) * 10 * warp.core);
+      const p = warp.put(e, centre);
+      all(warp.back(p, centre), e, 1e-7, what);
+      p.forEach((v, k) => assert.ok(Math.abs(v - centre[k]) < warp.ends[k], what));
+      const near0 = centre.map((v) => v + (r() - 0.5) * 1e-3 * warp.core);
+      all(warp.put(near0, centre), near0, 1e-9, `${what}: near the ship`);
+      const d = (r() - 0.5) * 20; // along a ray of light either way
+      for (const way of [1, -1]) {
+        const q = warp.put([e[0] + d, e[1] + way * d], centre);
+        if (warp.light) near(q[0] - p[0], way * (q[1] - p[1]), 1e-9, what);
+      }
+    }
+    assert.equal(warp.light, ["log45", "penrose", "tanh"].includes(params.scale));
+  }
+  assert.ok(!scaled({ scale: "penrose" }).back([2, 0], [0, 0]).every(Number.isFinite), "nothing is outside of the diamond");
+});
+test("scales: the whole trip stays in the picture at every moment, and every drawn line is within a fifth of a point of the true one", () => {
+  for (const params of [{}, ...SCALED]) for (const [chart] of CHARTS) for (const frame of ["home", "ship"]) for (const way of ["always", "sharp"]) {
+    const it = run("twins", { ...params, chart, frame, way }, { seed: 1 });
+    for (const share of [0.05, 0.3, 0.55, 0.9]) {
+      it.seek(share * it.end);
+      const { at, low, clocks } = layout({ frame: it.frame, params: it.params, w: 900, h: 560, room: 0 });
+      const what = `${JSON.stringify(params)}, ${chart}, ${frame}, ${way}, ${share}`;
+      const { total, t, x } = it.frame;
+      for (const line of [[[0, 0], [total.home, 0]], [[t, x], [it.frame.seen, 0]], [[0, 4], [total.home, 4]]]) {
+        const points = along(...line, at).map(at);
+        if (line[1][1] === 0) for (const [px, py] of points) assert.ok(px > -2 && px < clocks && py > -2 && py < low + 2, `${what}: ${px}, ${py}`);
+        if (chart === "seen" && frame === "ship") continue; // it tears, which has a test of its own
+        for (let i = 1; i < 60; i++) {
+          const e = [0, 1].map((k) => line[0][k] + (i / 60) * (line[1][k] - line[0][k]));
+          const [px, py] = at(e);
+          const off = Math.min(...points.slice(1).map(([bx, by], j) => {
+            const [ax, ay] = points[j];
+            const [dx, dy] = [bx - ax, by - ay];
+            const f = Math.min(Math.max(((px - ax) * dx + (py - ay) * dy) / Math.max(dx * dx + dy * dy, 1e-12), 0), 1);
+            return Math.hypot(ax + f * dx - px, ay + f * dy - py);
+          }));
+          assert.ok(off < 0.25, `${what}: ${off} off at ${e}`);
+        }
+      }
+    }
+  }
+});
+test("scales: whoever's frame it is keeps a straight upright line on every scale, in the middle of the diamond, and light stays at 45 degrees where it should", () => {
+  for (const params of SCALED) for (const way of ["always", "sharp"]) for (const [frame, chart] of [["home", "radar"], ["ship", "nows"], ["ship", "radar"], ["ship", "rest"]]) {
+    const it = run("twins", { ...params, frame, chart, way }, { seed: 1 });
+    for (const share of [0.07, 0.4, 0.55, 0.9]) {
+      it.seek(share * it.end);
+      const { total, pieces: list, tau, t, x } = it.frame;
+      const { at } = layout({ frame: it.frame, params: it.params, w: 900, h: 560, room: 0 });
+      const what = `${JSON.stringify(params)}, ${way}, ${frame}, ${chart}, ${share}`;
+      const ship = (n) => { const s = state(list, n); return at([s.t, s.x]); };
+      if (frame === "home") for (const n of [-50, 0, 1, 3, 7, total.home, 90]) near(at([n, 0])[0], at.middle[0], 1e-6, what);
+      else if (chart !== "rest") for (const n of [0, 1, 2.2, 4, total.ship]) near(ship(n)[0], at.middle[0], 1e-6, what);
+      else {
+        const [a, b] = [ship(tau - 1e-4), ship(tau + 1e-4)]; // where the ship is now its line is upright, and that is all
+        assert.ok(Math.abs(b[0] - a[0]) < 1e-3 * Math.abs(b[1] - a[1]), what);
+      }
+      all(at(frame === "home" ? [t, 0] : [t, x]), at.middle, 1e-6, `${what}: the middle`);
+      if (!scaled(params).light || chart === "nows") continue;
+      for (const way of [1, -1]) {
+        const [p, q] = [at([2, 1]), at([2.6, 1 + way * 0.6])];
+        if (chart === "rest" || frame === "home") near(q[0] - p[0], way * (p[1] - q[1]), 1e-6, `${what}: light`);
+      }
+    }
+  }
+});
+test("zoom: what is under the hand stays there, the ship stays in its place while it plays, and back at 1 all is as before", () => {
+  const { hand } = twins.pictures.stage;
+  for (const params of [{ frame: "ship", chart: "seen" }, { frame: "home" }, { frame: "ship", chart: "nows", scale: "log45" }]) {
+    const it = run("twins", params, { seed: 1 });
+    it.seek(0.6 * it.end);
+    const state = { frame: it.frame, params: { ...it.params }, w: 900, h: 560, room: 0, keep: {} };
+    const view = { set: (it) => Object.assign(state.params, it) };
+    const first = layout(state).at;
+    const point = { x: 300, y: 260 };
+    for (const by of [1.5, 1.7, 0.8, 3]) {
+      const held = layout(state).at.far([point.x, point.y]);
+      hand.zoom({ ...point, by }, state, view);
+      all(layout(state).at.near(held), [point.x, point.y], 1e-9, JSON.stringify(params));
+    }
+    near(state.params.zoom, 1.5 * 1.7 * 0.8 * 3, 1e-12);
+    const places = [0.3, 0.6, 0.8].map((share) => { it.seek(share * it.end); const now = { ...state, frame: it.frame, keep: {}, params: { ...state.params, zoom: 50 } }; return layout(now).at([it.frame.t, it.frame.x]); });
+    for (const p of places) assert.ok(Math.hypot(p[0] - places[0][0], p[1] - places[0][1]) < 12, "close up it hardly moves from the middle");
+    hand.key("0", state, view);
+    assert.equal(state.params.zoom, 1);
+    all(layout(state).at([1, 0]), first([1, 0]), 1e-9);
+  }
+});
+test("zoom: the wheel with Ctrl and two fingers, and the wheel alone is the page's", async () => {
+  const { view, canvas } = await open({ frame: "ship", chart: "seen" });
+  const wheel = (more) => { let kept = false; canvas.fire("wheel", { deltaY: -100, deltaMode: 0, clientX: 100, clientY: 75, preventDefault: () => (kept = true), ...more }); return kept; };
+  assert.ok(!wheel({ ctrlKey: false }));
+  assert.equal(view.params.zoom, 1);
+  assert.ok(wheel({ ctrlKey: true }));
+  near(view.params.zoom, Math.E, 0.1);
+  const was = view.params.zoom;
+  const finger = (type, pointerId, clientX, clientY) => canvas.fire(type, { pointerId, pointerType: "touch", button: 0, clientX, clientY });
+  finger("pointerdown", 1, 60, 60);
+  finger("pointerdown", 2, 120, 60);
+  finger("pointermove", 1, 60, 61);
+  finger("pointermove", 2, 180, 61);
+  finger("pointerup", 1, 60, 61);
+  finger("pointerup", 2, 180, 61);
+  near(view.params.zoom, 2 * was, 0.1, "twice as far apart");
+  const now = view.params.zoom;
+  for (const [type, scale] of [["gesturestart", 1], ["gesturechange", 1.2], ["gesturechange", 1.5]]) canvas.fire(type, { scale, clientX: 100, clientY: 75, preventDefault() {} });
+  near(view.params.zoom, 1.5 * now, 0.1, "a trackpad in Safari");
+});
+test("scales: every frame draws on every scale and enlarged, with no number missing", () => {
+  const theme = themeOf("light");
+  for (const params of [{ zoom: 4 }, { zoom: 50 }, ...SCALED, { scale: "penrose", zoom: 6 }]) for (const way of ["always", "sharp"]) for (const [chart] of CHARTS) for (const ride of [0, 0.5, 1]) {
+    const it = run("twins", { way, chart, flashes: "both", ...params }, { seed: 1 });
+    for (const share of [0, 0.4, 1]) {
+      it.seek(share * it.end);
+      const [w, h] = share === 1 ? [320, 200] : [900, 560];
+      const bad = [];
+      const note = (name) => (...rest) => void (rest.some((v) => typeof v === "number" && !Number.isFinite(v)) && bad.push([name, ...rest]));
+      const c = new Proxy({}, { get: (_, k) => (k === "measureText" ? (text) => ({ width: 6 * text.length }) : k === "createLinearGradient" ? (...rest) => (note(k)(...rest), { addColorStop() {} }) : note(k)), set: () => true });
+      for (const was of [null, { chart: "radar", warp: scaled({ scale: "log" }), share: 0.5 }]) twins.pictures.stage.still(c, { frame: it.frame, params: { ...it.params, ride }, was, t: it.t, w, h, theme, keep: {}, hands: true, room: 0, head: 0, ratio: 1 });
+      assert.deepEqual(bad, [], `${JSON.stringify(params)}, ${way}, ${chart}, ${ride}, ${share}`);
+    }
+  }
+  assert.deepEqual(Object.keys(SCALES), ["scale", "across", "upwards", "core"]);
+});
 test("twins: the triangles for the engine can be hidden, and the rings where it flips stay", () => {
   const theme = themeOf("light");
   const drawn = (params) => {
@@ -531,6 +667,41 @@ test("twins: home's line names the ship's now and what it sees, in the picture, 
     assert.deepEqual(none.map(({ text }) => /see/.test(text)), [true]);
   }
   assert.deepEqual([...texts].sort(), ["its now", "its now, by radar", "now", "seen", "what it sees"]);
+});
+test("twins: home's line and the ship's have a mark for every year of their own, in both frames, and both send flashes as the lab opens", () => {
+  const it = run("twins", {}, { seed: 1 });
+  assert.equal(it.params.flashes, "both");
+  const old = twins.older({ distance: 6 });
+  assert.equal(old.flashes, "home", "an old link keeps home's flashes alone");
+  assert.ok(twins.named({ way: "always" }).includes("flashes") && twins.named({ way: "sharp" }).includes("flashes"));
+  for (const frame of ["home", "ship"]) {
+    const { at } = layout({ frame: it.frame, params: { ...it.params, frame }, w: 900, h: 560, room: 0 });
+    const ship = (n) => { const s = state(it.frame.pieces, n); return at([s.t, s.x]); };
+    for (const [place, long, side] of [[(n) => at([n, 0]), it.frame.total.home, -1], [ship, it.frame.total.ship, 1]]) {
+      const marks = ticks(place, long, 1, side);
+      assert.deepEqual(marks.filter((m) => !m.minor).map((m) => m.n), Array.from({ length: Math.floor(long) + 1 }, (_, i) => i));
+      assert.ok(marks.some((m) => m.minor));
+      for (const { n, p, out } of marks) {
+        all(p, place(n), 1e-9, "on the line");
+        near(Math.hypot(...out), 1, 1e-9);
+        assert.ok(side * out[0] >= 0, "away from the other line");
+        const [a, b] = [place(Math.max(n - 0.01, 0)), place(Math.min(n + 0.01, long))];
+        // To the one side or the other, since the line may bend at the mark.
+        const off = [a, b].map((q) => Math.abs(out[0] * (q[0] - p[0]) + out[1] * (q[1] - p[1])) / (Math.hypot(q[0] - p[0], q[1] - p[1]) || Infinity));
+        assert.ok(Math.min(...off.filter((_, i) => n > 0 && n < long || i === (n > 0 ? 0 : 1))) < 0.02, `square to the line at ${n}`);
+      }
+    }
+  }
+  // Where a sharp turn tears home's line in what the ship sees, a mark stays square to the piece that it is on.
+  const sharp = run("twins", { way: "sharp", chart: "seen", speed: 0.8, distance: 4, frame: "ship" }, { seed: 1 });
+  sharp.seek(4.5);
+  const { at } = layout({ frame: sharp.frame, params: sharp.params, w: 900, h: 560, room: 0 });
+  const place = (n) => at([n, 0]);
+  const torn = ticks(place, sharp.frame.total.home, 1, -1).find((m) => m.n === 1);
+  const step = [0.99, 1.01].map(place).map((q) => [q[0] - torn.p[0], q[1] - torn.p[1]]).sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+  assert.ok(Math.hypot(...step[1]) > 10 * Math.hypot(...step[0]), "home's line is torn there");
+  near(Math.hypot(...torn.out), 1, 1e-9);
+  near((torn.out[0] * step[0][0] + torn.out[1] * step[0][1]) / Math.hypot(...step[0]), 0, 1e-9);
 });
 test("tag: the rows stay in the picture and off the ship, wherever it is", () => {
   const c = new Proxy({}, { get: (_, k) => (k === "measureText" ? (text) => ({ width: 6.3 * text.length }) : () => {}), set: () => true });
