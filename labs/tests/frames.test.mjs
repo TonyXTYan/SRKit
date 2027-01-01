@@ -546,6 +546,30 @@ test("scales: the whole trip stays in the picture at every moment, and every dra
     }
   }
 });
+test("scales: whoever's frame it is keeps a straight upright line on every scale, in the middle of the diamond, and light stays at 45 degrees where it should", () => {
+  for (const params of SCALED) for (const way of ["always", "sharp"]) for (const [frame, chart] of [["home", "radar"], ["ship", "nows"], ["ship", "radar"], ["ship", "rest"]]) {
+    const it = run("twins", { ...params, frame, chart, way }, { seed: 1 });
+    for (const share of [0.07, 0.4, 0.55, 0.9]) {
+      it.seek(share * it.end);
+      const { total, pieces: list, tau, t, x } = it.frame;
+      const { at } = layout({ frame: it.frame, params: it.params, w: 900, h: 560, room: 0 });
+      const what = `${JSON.stringify(params)}, ${way}, ${frame}, ${chart}, ${share}`;
+      const ship = (n) => { const s = state(list, n); return at([s.t, s.x]); };
+      if (frame === "home") for (const n of [-50, 0, 1, 3, 7, total.home, 90]) near(at([n, 0])[0], at.middle[0], 1e-6, what);
+      else if (chart !== "rest") for (const n of [0, 1, 2.2, 4, total.ship]) near(ship(n)[0], at.middle[0], 1e-6, what);
+      else {
+        const [a, b] = [ship(tau - 1e-4), ship(tau + 1e-4)]; // where the ship is now its line is upright, and that is all
+        assert.ok(Math.abs(b[0] - a[0]) < 1e-3 * Math.abs(b[1] - a[1]), what);
+      }
+      all(at(frame === "home" ? [t, 0] : [t, x]), at.middle, 1e-6, `${what}: the middle`);
+      if (!scaled(params).light || chart === "nows") continue;
+      for (const way of [1, -1]) {
+        const [p, q] = [at([2, 1]), at([2.6, 1 + way * 0.6])];
+        if (chart === "rest" || frame === "home") near(q[0] - p[0], way * (p[1] - q[1]), 1e-6, `${what}: light`);
+      }
+    }
+  }
+});
 test("zoom: what is under the hand stays there, the ship stays in its place while it plays, and back at 1 all is as before", () => {
   const { hand } = twins.pictures.stage;
   for (const params of [{ frame: "ship", chart: "seen" }, { frame: "home" }, { frame: "ship", chart: "nows", scale: "log45" }]) {

@@ -195,7 +195,7 @@ export function curve(event, cuts, at) {
 }
 /** Events on the straight way from `a` to `b`, with both ends: where one of the frames of `at` may bend it, and as many between as its curve needs. */
 export function along(a, b, at) {
-  const { charts, steps, list, warps = [], now } = at.bends;
+  const { charts, steps, list, warps = [], middles = [] } = at.bends;
   if (list && warps.every((w) => w.light) && !charts.includes("nows") && abs(abs(b[0] - a[0]) - abs(b[1] - a[1])) < 1e-9) { // light is straight by radar, and in what is seen if it comes to the traveller
     const [p, q] = [a, b].map((e) => pings(list, e));
     if (!charts.includes("seen") || abs(p.back - q.back) < 1e-9) return [a, b];
@@ -211,7 +211,7 @@ export function along(a, b, at) {
     if (charts.includes("nows")) cut(([t, x]) => (t - it.t) * cosh(it.phi) - (x - it.x) * sinh(it.phi));
     if (charts.includes("radar") || charts.includes("seen")) for (const way of [1, -1]) cut(([t, x]) => t - way * x - (it.t - way * it.x));
   }
-  for (const warp of warps) out.push(...seeds(warp, a, b, now));
+  for (const warp of warps) for (const middle of middles) out.push(...seeds(warp, a, b, middle));
   // What is seen leaps where the traveller's velocity does, so there it takes a place on either side.
   const all = charts.includes("seen") ? out.flatMap((s) => (s > 0 && s < 1 ? [s - 1e-7, s + 1e-7] : [s])) : out;
   const cuts = [...new Set(all)].sort((p, q) => p - q);
@@ -230,7 +230,7 @@ const box = (points) => {
  *   was           { chart, share } while it changes from one frame to another, with how much of the change is done
  *   outline       ways between two events that are to stay in the picture, `[[a, b], …]`
  *   area          { top, bottom, wide, start, least }: the room in points. `start(width)` is where a diagram of that width begins, and `least` is the least that it shows across
- *   warp          the scale, as `scaled` in scales.js gives it, or null. What is bounded fills the picture with its bounds
+ *   warp          the scale, as `scaled` in scales.js gives it, or null. It is about place 0 of the frame, home or the traveller, at the traveller's time. What is bounded fills the picture with its bounds
  *   zoom          { by, to, pan }: how many times as large it is drawn. The ship goes from its own place to `to` with it, and `pan` is how far somebody has moved it from there
  * In the rest frame each picture on the way is a frame too, that of somebody at a part of the rapidity. In the others the points go straight from the one place to the other, and that is only a drawing.
  */
@@ -239,7 +239,13 @@ export function screens({ pieces: list, now, chart, was = null, ride, outline, a
   const charts = ride > 0 ? [...new Set([chart, ...(was ? [was.chart] : [])])] : [];
   const old = was && (was.warp?.id === warp?.id ? warp : was.warp ?? null);
   const warps = [...new Set([warp, old].filter(Boolean))];
-  const ends = { bends: { charts, steps, list, warps, now } };
+  const turn = ride * now.phi;
+  const middles = !warps.length ? [] : [ // what the scales are about, as events with a rapidity: home, the traveller, and who is at place 0 of a frame between the two
+    ...(ride < 1 ? [{ t: now.t, x: 0, phi: 0 }] : []),
+    ...(ride > 0 ? [now] : []),
+    ...(ride > 0 && ride < 1 && charts.includes("rest") ? [{ t: now.t - (1 - ride) * now.x * sinh(turn), x: now.x - (1 - ride) * now.x * cosh(turn), phi: turn }] : []),
+  ];
+  const ends = { bends: { charts, steps, list, warps, middles } };
   const shown = outline.flatMap(([a, b]) => along(a, b, { bends: { ...ends.bends, warps: [] } }));
   const closer = shown.flatMap((e, i) => (i ? [[(e[0] + shown[i - 1][0]) / 2, (e[1] + shown[i - 1][1]) / 2], e] : [e])); // a tip lies between two of them
   const inside = steps.filter(({ tau }, i) => i > 0 && i < steps.length - 1 && Number.isFinite(tau));
@@ -247,7 +253,7 @@ export function screens({ pieces: list, now, chart, was = null, ride, outline, a
   /** One frame by itself: where it puts an event, scaled so that the outline stays in the picture at every moment of the trip. */
   const some = inside.filter((_, i) => i % Math.ceil(inside.length / 14) === 0); // on a scale of its own the picture goes with the ship, and as few moments as these will do for its size
   const view = (place, moving, on) => {
-    const centre = (it) => place([it.t, it.x], it);
+    const centre = (it) => [place([it.t, it.x], it)[0], 0]; // whoever's frame it is has place 0, and so keeps a straight line on every scale
     const where = on ? (e, it) => on.put(place(e, it), centre(it)) : place;
     const mine = box((moving && !on ? shown : closer).map((e) => where(e, now)));
     const all = on ? [mine, ...some.map((it) => box(closer.map((e) => where(e, it))))] : moving ? [mine, ...inside.map((it) => box(shown.map((e) => where(e, it))))] : [mine];
@@ -263,7 +269,7 @@ export function screens({ pieces: list, now, chart, was = null, ride, outline, a
     const y0 = area.bottom - (scale * (high - (mine[0][1] - mine[0][0]))) / 2;
     const put = ([t, x]) => [x0 + scale * (x - mine[1][0]), y0 - scale * (t - mine[0][0])];
     const back = (p) => (on ? on.back(p, centre(now)) : p);
-    return { scale, width: scale * across, put: on ? (p) => put(on.put(p, centre(now))) : put, to: (e) => put(where(e, now)), from: (px, py) => back([(y0 - py) / scale + mine[0][0], (px - x0) / scale + mine[1][0]]) };
+    return { scale, width: scale * across, middle: put(centre(now)), put: on ? (p) => put(on.put(p, centre(now))) : put, to: (e) => put(where(e, now)), from: (px, py) => back([(y0 - py) / scale + mine[0][0], (px - x0) / scale + mine[1][0]]) };
   };
   const home = view((e) => e, false, warp);
   const mix = (a, b, s) => (s <= 0 ? a : s >= 1 ? b : (e) => { const [p, q] = [a(e), b(e)]; return [p[0] + s * (q[0] - p[0]), p[1] + s * (q[1] - p[1])]; });
@@ -283,7 +289,7 @@ export function screens({ pieces: list, now, chart, was = null, ride, outline, a
   const near = by > 1 ? ([x, y]) => [to[0] + by * (x - ship[0]), to[1] + by * (y - ship[1])] : (p) => p;
   const far = ([x, y]) => [ship[0] + (x - to[0]) / by, ship[1] + (y - to[1]) / by]; // and back to where it would be without the zoom
   return Object.assign((e) => near(flat(e)), {
-    ...ends, scale: home.scale * by, width: home.width, unit: (ride >= 1 ? own : home).scale * by, spot: (e, where) => near(spot(e, where)), from: (x, y) => home.from(...far([x, y])), near, far,
+    ...ends, middle: near(chart === "rest" && ride > 0 ? own.middle : mix(() => home.middle, () => own.middle, ride)()), scale: home.scale * by, width: home.width, unit: (ride >= 1 ? own : home).scale * by, spot: (e, where) => near(spot(e, where)), from: (x, y) => home.from(...far([x, y])), near, far,
   });
 }
 

@@ -1,8 +1,8 @@
-// The scales that a spacetime diagram can be drawn on, as SR Navigator has them: each keeps what is near the ship as it is and draws what is far together. They are about the ship as it is now,
-// at `[time, place]` of whatever frame the diagram is in, and linear within a distance `s` of it. docs/labs.md has them under "From frame to frame".
+// The scales that a spacetime diagram can be drawn on, as SR Navigator has them: each keeps what is near as it is and draws what is far together. They are about whoever is at rest in
+// the frame that the diagram is in, home or the ship, at the time there that the ship is at, and linear within a distance `s` of that. So that one's line stays straight up. docs/labs.md has them under "From frame to frame".
 //
 // On "log axes" a function is applied to the time from now and to the distance, each by itself, and light bends. The three others apply it to the two that light keeps, time less place and time
-// plus place, so every ray of light stays at 45 degrees. arctan and tanh then bring all of spacetime into a diamond round the ship, a Penrose diagram, whose edges are where light comes from and goes to for ever.
+// plus place, so every ray of light stays at 45 degrees. arctan and tanh then bring all of spacetime into a diamond round that place, a Penrose diagram, whose edges are where light comes from and goes to for ever.
 
 import { choice, range } from "../kit/define.js";
 
@@ -17,7 +17,7 @@ const FUNCTIONS = {
 const NULL = { log45: "log", penrose: "atan", tanh: "tanh" };
 const AXES = [["lin", "Linear"], ["log", "Log"], ["atan", "Arctan"], ["tanh", "Tanh"]];
 
-/** The settings for a lab: the scale, what it is made of where time and distance have one each, and how near the ship it is linear. */
+/** The settings for a lab: the scale, what it is made of where time and distance have one each, and how near it is linear. */
 export const SCALES = {
   scale: choice("Scale of the diagram", [["lin", "Linear"], ["log", "Log axes"], ["log45", "Log, light at 45°"], ["penrose", "Penrose (arctan)"], ["tanh", "Penrose (tanh)"], ["mixed", "Time and distance apart"]], "lin", { look: true }),
   across: choice("Distance", AXES, "log", { look: true, when: (p) => p.scale === "mixed" }),
@@ -47,8 +47,8 @@ export function scaled({ scale = "lin", across = "log", upwards = "lin", core = 
 }
 
 /**
- * Where a straight way from `a` to `b` has to be looked at on such a scale, as shares of it, with the ship at `now`. It turns over within about `core` of the places where one of the two numbers that
- * the scale takes is 0: on the ship's two rays of light, or else on the lines of its time and its place, home's or its own. From the place nearest to the ship on it changes more and more slowly.
+ * Where a straight way from `a` to `b` has to be looked at on such a scale, as shares of it, with the middle of the scale at the event `t`, `x` and its line going at the rapidity `phi`. It turns over within about `core` of the places where one of the two numbers that
+ * the scale takes is 0: on the two rays of light through the middle, or else on the lines of its time and its place. From the place nearest to the middle on it changes more and more slowly.
  */
 export function seeds(warp, a, b, { t, x, phi }) {
   const way = [b[0] - a[0], b[1] - a[1]];
