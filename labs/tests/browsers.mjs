@@ -11,6 +11,7 @@ import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { extname, join, resolve } from "node:path";
 import { demos } from "../all.js";
+import { reach } from "../tools/pages/reach.mjs";
 
 const AT = "/SRKit/", LAB = (name) => `lab/${name}/`;
 /** One lab that a stroke over its middle changes, one that plays by itself, and one with numbers of its own units in its picture: for what the page does on every lab. */
@@ -100,13 +101,24 @@ await Promise.all(SCREENS.map(async ([engine, screen, options]) => {
     return n;
   };
   const button = (page, name) => page.getByRole("button", { name, exact: true }).first();
+  /** The Tab key comes to all that a hand can press. WebKit leaves out links and buttons unless somebody asks for them in its settings, so this is for Chromium. */
+  const reached = async (page) => {
+    if (engine !== "chromium") return;
+    if (await button(page, "Pause").isVisible()) await button(page, "Pause").click(); // a lab that plays leaves a computer without a graphics card little time for keys
+    const left = await reach(page);
+    assert.deepEqual(left, [], `the Tab key never comes to ${left.join(", ")}`);
+  };
 
   await visit("", "front", async (page) => {
     await page.locator("#labs").waitFor();
     assert.ok(await page.locator("#labs .card").count() >= demos.length);
+    await reached(page);
   });
   for (const name of names) {
-    await visit(LAB(name), name, drawn);
+    await visit(LAB(name), name, async (page) => {
+      await drawn(page);
+      await reached(page);
+    });
     await visit(`${LAB(name)}explained/`, `${name}-explained`, async (page) => {
       assert.ok(await page.getByRole("heading", { name: "What it leaves out, and where it stops" }).isVisible());
       assert.ok(await page.locator(".labbar .look").isVisible(), "the bar is there");

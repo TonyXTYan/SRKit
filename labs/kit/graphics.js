@@ -5,14 +5,14 @@ import { CHOICES, LEVELS, START } from "./quality.js";
 
 const KEY = "physics-kits-graphics";
 const AS_IS = { choice: "auto", labs: {}, last: {} };
-/** What was found in another version of the browser no longer counts. What was chosen does. */
+/** What was found in another version of the browser, or on another graphics card, no longer counts. What was chosen does. */
 const here = () => globalThis.navigator?.userAgent ?? "";
 
 function read() {
   try {
-    const { choice, on, labs, last } = JSON.parse(localStorage.getItem(KEY)) ?? {};
+    const { choice, on, card, labs, last } = JSON.parse(localStorage.getItem(KEY)) ?? {};
     const whole = (it) => (on === here() && it && typeof it === "object" ? it : {});
-    return { choice: CHOICES.includes(choice) ? choice : AS_IS.choice, labs: whole(labs), last: whole(last) };
+    return { choice: CHOICES.includes(choice) ? choice : AS_IS.choice, ...(typeof card === "string" && { card }), labs: whole(labs), last: whole(last) };
   } catch {
     return structuredClone(AS_IS);
   }
@@ -23,6 +23,28 @@ function write(change) {
   try {
     localStorage.setItem(KEY, JSON.stringify({ on: here(), ...now }));
   } catch { /* no storage here */ }
+}
+/** The name that the browser gives the graphics card, or "" where it gives none. */
+function cardName() {
+  const gl = globalThis.OffscreenCanvas && new OffscreenCanvas(1, 1).getContext("webgl");
+  if (!gl) return "";
+  const its = gl.getExtension("WEBGL_debug_renderer_info");
+  const name = gl.getParameter(its ? its.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
+  gl.getExtension("WEBGL_lose_context")?.loseContext(); // a page can only have a few of these at a time
+  return String(name ?? "");
+}
+/** Forgets what was found on another graphics card, as after a laptop was plugged into a faster one. The lab that is open finds its level by itself. Asking takes a moment, so it is done once in a tab, and when nothing else is going on. */
+function notice() {
+  try {
+    if (sessionStorage.getItem(KEY)) return;
+    sessionStorage.setItem(KEY, "asked");
+    const card = cardName();
+    if (!card || card === read().card) return;
+    write((it) => {
+      if (it.card) Object.assign(it, { labs: {}, last: {} });
+      it.card = card;
+    });
+  } catch { /* no storage here, or no such thing as a canvas out of sight */ }
 }
 /** Pictures of the same sort weigh about the same, so what one lab found is where the next begins: on low or medium, which leaves a step down to see whether that helps this one too. */
 const sort = (demo) => (demo.pictures.stage.words ? "flat" : "deep");
@@ -57,6 +79,7 @@ export function keep(kit, view) {
   };
   addEventListener("storage", ({ key }) => key === KEY && follow());
   addEventListener("pageshow", ({ persisted }) => persisted && follow()); // back on a page that the browser had put aside, which has heard nothing meanwhile
+  (globalThis.requestIdleCallback ?? ((f) => setTimeout(f, 3000)))(notice, { timeout: 10000 });
   globalThis.labGraphics = {
     levels: CHOICES,
     get: () => view.quality,

@@ -81,7 +81,8 @@ jobs:
         run: |
           mkdir "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
           npm install --silent --no-audit --no-fund playwright@1.66.1
-          npx playwright install --with-deps chromium webkit > /dev/null
+          get() { timeout 240 npx playwright install --with-deps chromium webkit > /dev/null; } # which hangs now and then, and then does it the second time
+          get || get || get
       - name: Every page in a browser
         run: PLAYWRIGHT_AT="$RUNNER_TEMP/pw" node labs/tests/browsers.mjs _site "$RUNNER_TEMP/shots"
       - uses: actions/upload-artifact@v4
