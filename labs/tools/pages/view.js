@@ -5,6 +5,7 @@
 // just now, or gives "". It is asked when the menu opens, which then has that sentence in place of the levels.
 // A lab whose colours are phases sets `window.labWheel` to true, and the menu has a row for the wheel that the colour-blind can read. The lab draws itself again when it hears of a choice, by the event
 // "physics-kits-wheel". In the same way one whose light is brighter than white, on a screen that can show it, sets `window.labHdr` for as long as that is so, for a row that switches that off and on, and hears "physics-kits-hdr".
+// Where that is not so, `window.labHdrWhy` has the reason in a few words, and the menu says it in that row's place.
 {
   const ROWS = [["colours", "Colours", [["system", "System"], ["light", "Light"], ["dark", "Dark"]]], ["contrast", "Contrast", [["system", "System"], ["usual", "Usual"], ["more", "More"]]], ["motion", "Motion", [["system", "System"], ["usual", "Usual"], ["less", "Less"]]], ["look", "Style", [["modern", "Modern"], ["academic", "Academic"]]]];
   const root = document.documentElement;
@@ -47,11 +48,21 @@
       else if (has) menu.querySelector('[data-row="look"]').insertAdjacentHTML("beforebegin", row(its));
     }
   };
+  // Why a lab whose light could be brighter than white is not: it says so itself, in `window.labHdrWhy`.
+  const unlit = () => {
+    const why = window.labHdr ? "" : window.labHdrWhy ?? "";
+    if (why && !menu.querySelector(".unlit")) menu.querySelector('[data-row="look"]').insertAdjacentHTML("beforebegin", '<div class="row unlit"><span class="which">HDR</span><p class="why"></p></div>');
+    const its = menu.querySelector(".unlit");
+    if (!its) return;
+    its.hidden = !why;
+    its.querySelector(".why").textContent = why && `Off: ${why}.`;
+  };
   const check = () => { for (const it of menu.querySelectorAll("input")) it.checked = it.value === now(it.name); };
   const show = (on) => {
     if (on) {
       graphics();
       own();
+      unlit();
     }
     menu.hidden = !on;
     button.setAttribute("aria-expanded", String(on));

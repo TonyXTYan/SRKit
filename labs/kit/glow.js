@@ -20,17 +20,39 @@ const SHADER = `
   return vec4f(textureLoad(picture, vec2i(at.xy), 0).rgb * (1.0 + ${MORE.toFixed(2)} * g), 1.0);
 }`;
 
+/** Why there is no such light, in the words of the menu. */
+export const WHY = {
+  gpu: "this browser has no WebGPU, which it needs",
+  screen: "this screen, as it is set now, shows nothing brighter than white",
+  card: "the graphics card did not start",
+  tones: "this browser shows nothing brighter than white",
+};
+/** A new canvas with a device that draws on it past white, `{ device, canvas, context, format }`, or `{ why }` by a name in WHY. `over` says whether it is clear where nothing is drawn. */
+export async function brighter(gpu, { over = false } = {}) {
+  const device = await (await gpu?.requestAdapter())?.requestDevice();
+  if (!device) return { why: gpu ? "card" : "gpu" };
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("webgpu");
+  const format = "rgba16float";
+  context?.configure({ device, format, alphaMode: over ? "premultiplied" : "opaque", toneMapping: { mode: "extended" } });
+  // A browser that does not know the setting leaves it out of what it gives back, or cannot give it back at all.
+  if (context?.getConfiguration?.()?.toneMapping?.mode === "extended") return { device, canvas, context, format };
+  device.destroy();
+  return { why: "tones" };
+}
+
 /**
  * The layer over `element`, a canvas with its place in the page. Until it is ready, and where it can't be, `begin()` gives null and nothing is there. `redraw` is called once it is ready.
  *   begin(state)   the context to draw what glows on, empty, or null
  *   show()         puts the picture as it is now on the layer
  */
 export function glowing(element, redraw = () => {}, { gpu = globalThis.navigator?.gpu, media = globalThis.matchMedia, root = globalThis.document?.documentElement } = {}) {
-  let layer = null, gone = false, drawn = false, asked = false, had = false;
+  let layer = null, gone = false, drawn = false, asked = false, had = false, why = null;
   const wide = gpu && media?.("(dynamic-range: high)"); // a window can move to another screen, and a screen can be switched over
   /** Tells the menu, tools/pages/view.js, whether there is anything to switch, and has the picture drawn once more if that has changed, also one that stands still. */
   const tell = () => {
     const now = Boolean(layer && wide.matches);
+    globalThis.labHdrWhy = now || gone ? "" : WHY[!gpu ? "gpu" : !wide?.matches ? "screen" : why] ?? ""; // and why there is not, which is not known while it starts
     if (had === now) return;
     had = globalThis.labHdr = now;
     if (!gone) redraw();
@@ -40,15 +62,10 @@ export function glowing(element, redraw = () => {}, { gpu = globalThis.navigator
     drawn = false;
   };
   const start = async () => {
-    const adapter = await gpu.requestAdapter();
-    const device = await adapter?.requestDevice();
-    if (!device || gone) return device?.destroy();
-    const canvas = document.createElement("canvas");
-    const context = canvas.getContext("webgpu");
-    const format = "rgba16float";
-    context?.configure({ device, format, alphaMode: "premultiplied", toneMapping: { mode: "extended" } });
-    // A browser that does not know the setting leaves it out of what it gives back, or cannot give it back at all.
-    if (context?.getConfiguration?.()?.toneMapping?.mode !== "extended") return device.destroy();
+    const made = await brighter(gpu, { over: true }).catch(() => ({ why: "card" }));
+    if (gone) return made.device?.destroy();
+    if (made.why) return (why = made.why), tell();
+    const { device, canvas, context, format } = made;
     const module = device.createShaderModule({ code: SHADER });
     const pipeline = device.createRenderPipeline({
       layout: "auto", vertex: { module, entryPoint: "corner" }, fragment: { module, entryPoint: "light", targets: [{ format }] }, primitive: { topology: "triangle-list" },
@@ -63,6 +80,7 @@ export function glowing(element, redraw = () => {}, { gpu = globalThis.navigator
       if (gone) return;
       canvas.remove();
       layer = null;
+      why = "card";
       tell();
     });
     tell();
@@ -71,14 +89,17 @@ export function glowing(element, redraw = () => {}, { gpu = globalThis.navigator
   const see = () => {
     if (!asked && !gone && wide.matches && element.parentElement) {
       asked = true;
-      start().catch(() => {});
+      start().catch(() => {
+        why = "card";
+        tell();
+      });
     }
     tell();
   };
   if (wide) {
     see();
     wide.addEventListener?.("change", see);
-  }
+  } else tell();
   return {
     begin({ theme, still, w, h }) {
       if (!layer || still || theme.light || root?.dataset.hdr === "off" || !wide.matches) return clear(), null;
@@ -117,7 +138,7 @@ export function glowing(element, redraw = () => {}, { gpu = globalThis.navigator
       layer?.canvas.remove();
       layer?.device.destroy();
       layer = null;
-      if (wide) tell();
+      tell();
     },
   };
 }
