@@ -13,7 +13,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const COMMIT = "388d10e456f8dbeb3e6cee09bb0ea3acb78aaf02";
+export const COMMIT = "4da0af262d146764fb9dd87a06848da2376b3606";
 const labs = fileURLToPath(new URL("..", import.meta.url));
 
 const kit = (names) => names.split(" ").map((name) => [`demos/kit/${name}.js`, `kit/${name}.js`]);
@@ -21,7 +21,7 @@ const kit = (names) => names.split(" ").map((name) => [`demos/kit/${name}.js`, `
 const FILES = [
   ...kit("advanced axes colour controls conventions define draw effects film gathered gentle given glow graphics known later line mount mp4 panel pictures plain quality run saving share shift soft sound still style surface switches tex thread units volume worker zip"),
   ["demos/open.js", "open.js"], ["demos/page.js", "page.js"], ["demos/main.js", "main.js"], ["demos/embed.js", "embed.js"], ["demos/apart.js", "apart.js"], ["demos/style.css", "style.css"],
-  ["tools/look.mjs", "tools/look.mjs"], ["tools/ahead.mjs", "tools/ahead.mjs"], ["tools/fresh.mjs", "tools/fresh.mjs"],
+  ["tools/look.mjs", "tools/look.mjs"], ["tools/ahead.mjs", "tools/ahead.mjs"], ["tools/fresh.mjs", "tools/fresh.mjs"], ["tools/script.mjs", "tools/script.mjs"], ["demos/texcast.js", "texcast.js"],
   ["tests/js/page.mjs", "tests/page.mjs"], ["tests/browsers.mjs", "tests/browsers.mjs"],
 ];
 /** The typeface of the numbers and formulas, with its licence: bytes, taken as they are. */
@@ -31,9 +31,9 @@ const name = (path) => `import { NAME } from "${path}";\n`;
 const CHANGES = {
   // Names and addresses of the project, which kit/brand.js has.
   "kit/advanced.js": [
-    ['import { DEFAULT, themes } from "./style.js";\n', 'import { DEFAULT, themes } from "./style.js";\nimport { SITE } from "./brand.js";\n'],
+    ['import { DEFAULT, themes } from "./style.js";\n', 'import { DEFAULT, themes } from "./style.js";\nimport { NAME, SITE } from "./brand.js";\n'],
     ['const SITE = "https://tonyxtyan.github.io/QMKit/embed/";\n', ""],
-    ['    button(copies, "Copy for a TeXCast slide", copy(asSlide));\n', ""], // there is no script for slides yet
+    ["script=qmkit-demos.js", "script=${NAME}-labs.js"], ["]{qmkit-${", "]{${NAME}-${"],
     [" With a seed of your own, Automatic is the same on every device: JavaScript and the usual grid.", ""], // there is one backend, and no grid
     ["{ js: \"JavaScript\",", "{ js: \"SRKit\","], // what works a lab out
   ],
@@ -51,6 +51,10 @@ const CHANGES = {
   "kit/switches.js": [
     ['import { turnTo, wheel } from "./colour.js";\n', ""],
     ['    row("Phase", [["usual", "Usual"], ["safe", "Colour-blind safe"]], wheel, (value) => (turnTo(value), wear())),\n', ""],
+  ],
+  "texcast.js": [
+    ["// QMKit's demos as TeXCast components, qmkit-tunnelling and so on. In a slide:", "// The labs as TeXCast components, by the name of the kit and the lab. In a slide, as QMKit has it:"],
+    ['import { demos } from "./all.js";\n', `import { demos } from "./all.js";\n${name("./kit/brand.js")}`], ["component(`qmkit-${", "component(`${NAME}-${"],
   ],
   "kit/share.js": [['const KIT = "QMKit";\n', 'const KIT = "SRKit";\n']],
   "embed.js": [['import { advanced } from "./kit/advanced.js";\n', `import { advanced } from "./kit/advanced.js";\n${name("./kit/brand.js")}`], ["`QMKit, ${demo.name}", "`${NAME}, ${demo.name}"]],
