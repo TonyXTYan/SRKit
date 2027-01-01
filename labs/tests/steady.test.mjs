@@ -11,7 +11,7 @@ import { themeOf } from "../kit/style.js";
 import { $, parse, run as pass, settle } from "./page.mjs";
 import { into } from "../parts/slice.js";
 import SR from "../srkit.js";
-import billiards, { hit, seen as table, shareOf } from "../billiards.js";
+import billiards, { hit, nearness, outline, seen as table, shareOf } from "../billiards.js";
 import clock, { seen as clocks, tick } from "../clock.js";
 import flyby, { above, moment } from "../flyby.js";
 import muons, { fall } from "../muons.js";
@@ -70,20 +70,92 @@ test("muons: a world in which clocks did not run slow has no frame of theirs, an
 // --- billiards ---------------------------------------------------------------------------------------------------------------------
 
 const sets = [[0.8, 0.6, 1], [0.95, -0.5, 3], [0.3, 0.9, 0.25], [0.98, 0.1, 1]];
-test("billiards: the hit worked out anew by SRKit in the other frame is the one that the lab shows there", () => {
+const proper = (v) => [v[0], v[1], 0].map((k) => k / Math.sqrt(1 - v[0] ** 2 - v[1] ** 2));
+/** How far two closed outlines are from each other, by the corners of each against the edges of the other; below 0 where one reaches into the other. */
+const between = (p, q) => {
+  let least = Infinity;
+  for (const [one, two] of [[p, q], [q, p]]) for (const [x, y] of one) {
+    let inside = false;
+    two.forEach(([ax, ay], i) => {
+      const [bx, by] = two[(i + 1) % two.length];
+      const s = Math.min(Math.max(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2 || 1), 0), 1);
+      least = Math.min(least, Math.hypot(ax + s * (bx - ax) - x, ay + s * (by - ay) - y));
+      if (ay > y !== by > y && x < ax + ((y - ay) / (by - ay)) * (bx - ax)) inside = !inside;
+    });
+    if (inside) return -1;
+  }
+  return least;
+};
+/** How far the corners of one outline are inside the other at most. */
+const inTo = (p, q) => Math.max(...[[p, q], [q, p]].flatMap(([one, two]) => one.map((c) => (between([c], two) < 0 ? Math.min(...two.map((d) => Math.hypot(c[0] - d[0], c[1] - d[1]))) : 0))));
+test("billiards: the flat balls touch where their momenta cancel, every frame has that event, and SRKit sends them off along the normal there", () => {
   for (const [speed, off, heavy] of sets) for (const frame of ["table", "centre", "first"]) {
     const it = at("billiards", { speed, off, heavy, frame }, 0).frame;
+    const flat = (X, v) => Array.from({ length: 720 }, (_, i) => [X[0] + 0.5 * Math.sqrt(1 - v * v) * Math.cos((i * Math.PI) / 360), X[1] + 0.5 * Math.sin((i * Math.PI) / 360)]);
     const u = Math.tanh(shareOf({ frame, speed, heavy }) * Math.atanh(speed));
-    const proper = (V) => { const v = (V - u) / (1 - V * u); return [v / Math.sqrt(1 - v * v), 0, 0]; };
-    // Both start from where SRKit's boost puts them at one time of the new frame.
-    const line = (x, V) => { const [t0, x0] = into(u, [0, x]); const v = (V - u) / (1 - V * u); return x0 - v * t0; }; // at the new time 0
-    const again = SR.collide.contact({ t: 0, X: [line(-3.5, speed), off, 0], u: proper(speed), m: heavy, r: 0.5 }, { t: 0, X: [line(0, 0), 0, 0], u: proper(0), m: 1, r: 0.5 });
-    const plain = (p) => p.map((k) => k / Math.sqrt(1 + p[0] ** 2 + p[1] ** 2));
-    all(it.out[0], plain(again.ua), 1e-9, `${frame} first`);
-    all(it.out[1], plain(again.ub), 1e-9, `${frame} other`);
-    near(it.apart, again.ea.t - again.eb.t, 1e-9, "the two kinks");
-    near(it.ea[0] - it.eb[0], again.ea.X[0] - again.eb.X[0], 1e-9);
+    const V = [speed, 0].map((v) => (v - u) / (1 - v * u));
+    const gap = (t) => between(flat([it.start[0] + V[0] * t, off], V[0]), flat([it.from[0] + V[1] * t, 0], V[1]));
+    if (frame === "centre") { // by looking for it: two flat balls that go at their speeds, and when their outlines first meet
+      let [lo, hi] = [it.touch.t - 0.5, it.touch.t + 0.01 / speed];
+      assert.ok(gap(lo) > 0 && gap(hi) < 0, "nowhere near, and into each other if they went on");
+      for (let i = 0; i < 20; i++) gap((lo + hi) / 2) > 0 ? (lo = (lo + hi) / 2) : (hi = (lo + hi) / 2);
+      near(lo, it.touch.t, 1e-4, `${speed} ${off} ${heavy}: the time of the touch`);
+    }
+    const c = at("billiards", { speed, off, heavy, frame: "centre" }, 0).frame;
+    for (const [e, k] of [[c.ea, 0], [c.eb, 1]]) { // the same step from each turn to the touch, by SRKit's boost
+      const W = (Math.tanh(shareOf({ frame: "centre", speed, heavy }) * Math.atanh(speed)) - u) / (1 - u * Math.tanh(shareOf({ frame: "centre", speed, heavy }) * Math.atanh(speed)));
+      const [t, x] = into(-W, [0, c.touch.X[0] - e[0]]);
+      near(-it.turns[k].off[0], t, 1e-9);
+      near(-it.turns[k].off[1], x, 1e-9);
+    }
+    for (const [X, v] of [[it.start, V[0]], [it.from, V[1]]]) near(((it.touch.X[0] - X[0] - v * it.touch.t) ** 2) / (1 - v * v) + (it.touch.X[1] - X[1]) ** 2, 0.25, 1e-9, "on both outlines");
+    // The push has no part along the outlines, and none along the sum of the momenta.
+    const [p, q] = [proper([V[0], 0]), proper(it.out[0])];
+    const energy = (k) => Math.hypot(1, k[0], k[1]);
     near(it.energy, it.after, 1e-9);
+    for (const k of [0, 1]) near(heavy * q[k] + proper(it.out[1])[k], heavy * p[k] + proper([V[1], 0])[k], 1e-9);
+    if (frame === "centre") {
+      const r = [it.touch.X[0] - it.ea[0], it.touch.X[1] - it.ea[1]];
+      const n = [r[0] / (1 - V[0] ** 2), r[1]]; // square to the ellipse there
+      near(n[0] * (q[1] - p[1]) - n[1] * (q[0] - p[0]), 0, 1e-9);
+      near(energy(p), energy(q), 1e-9);
+    }
+  }
+});
+
+test("billiards: slow balls touch as SRKit's own rule has it, and straight on is the same at any speed", () => {
+  const rule = ({ speed, off, heavy }) => SR.collide.contact({ t: 0, X: [-3.5, off, 0], u: proper([speed, 0]), m: heavy, r: 0.5 }, { t: 0, X: [0, 0, 0], u: [0, 0, 0], m: 1, r: 0.5 });
+  for (const p of [{ speed: 1e-4, off: 0.6, heavy: 1 }, { speed: 1e-4, off: -0.9, heavy: 3 }, { speed: 0.98, off: 0, heavy: 3 }, { speed: 0.5, off: 0, heavy: 0.25 }]) {
+    const [a, b] = [hit(p), rule(p)];
+    for (const k of ["ua", "ub"]) a[k].forEach((v, i) => near(v / p.speed, b[k][i] / p.speed, 1e-7, k));
+  }
+});
+
+test("billiards: the outlines meet in the touch and nowhere reach into each other, and before they are hit they are as they were", () => {
+  for (const [speed, off, heavy] of [...sets, [0.98, 0.75, 1], [0.98, 0, 4], [0.9, -0.95, 0.25]]) for (const frame of ["table", "centre", "first"]) {
+    const it = at("billiards", { speed, off, heavy, frame }, 0).frame;
+    const what = `${frame} ${speed} ${off} ${heavy}`;
+    const both = (t) => [0, 1].map((i) => outline(it, i, t, 180));
+    assert.ok(between(...both(it.touch.t - 1e-3)) < 6e-3, what);
+    for (let t = it.touch.t - 3; t < it.touch.t + 3; t += 0.0903) assert.ok(between(...both(t)) >= 0 || inTo(...both(t)) < 2e-3, `${what}: into each other at ${t - it.touch.t} from the touch`);
+    for (const [i, kink] of [it.ea, it.eb].entries()) {
+      const early = Math.min(...it.turns.map(({ off: [t] }) => t)) + it.touch.t - 3; // long before
+      const v = it.turns[i].ways[0];
+      const middle = kink.map((x, k) => x + v[k] * (early - it.touch.t - it.turns[i].off[0]));
+      for (const [x, y] of outline(it, i, early)) near((x - middle[0]) ** 2 / (1 - v[0] ** 2) + (y - middle[1]) ** 2, 0.25, 1e-9, what);
+    }
+  }
+});
+
+test("billiards: near the hit it plays slowly and comes close, where that is wanted, and it gets to the end all the same", () => {
+  const plays = (params) => { const it = run("billiards", params, { seed: 1 }); const end = it.end; let n = 0; while (it.t < end - 1e-9 && n++ < 3000) it.advance(it.pace / 60); return n / 60; };
+  for (const speed of [0.1, 0.8, 0.98]) for (const frame of ["table", "centre", "first"]) {
+    near(plays({ speed, frame, hit: "plain" }), 7, 0.01);
+    const long = plays({ speed, frame });
+    assert.ok(long > 7 && long < 13, `${speed} ${frame}: ${long} s`);
+    const it = at("billiards", { speed, frame }, 0).frame;
+    assert.equal(nearness(it, speed, 0), 0, "it opens as it always did");
+    for (const t of [it.touch.t, ...it.turns.map(({ off: [t] }) => t + it.touch.t)]) assert.equal(nearness(it, speed, t), 1);
   }
 });
 
@@ -271,7 +343,7 @@ const drawn = (demo, it, w, h, more = {}) => {
   const note = (name) => (...rest) => {
     if (rest.some((v) => typeof v === "number" && !Number.isFinite(v)) || (name === "arc" && rest[2] < 0)) bad.push([name, ...rest]);
   };
-  const c = new Proxy({}, { get: (_, k) => (k === "measureText" ? (text) => ({ width: 6 * text.length }) : note(k)), set: () => true });
+  const c = new Proxy({}, { get: (_, k) => (k === "measureText" ? (text) => ({ width: 6 * text.length }) : k === "createRadialGradient" ? (...rest) => (note(k)(...rest), { addColorStop() {} }) : note(k)), set: () => true });
   const state = { frame: it.frame, params: it.params, t: it.t, w, h, theme: themeOf("light"), keep: {}, hands: true, room: 0, head: 0, ratio: 1 };
   if (more.over === undefined) demo.pictures.stage.still(c, state);
   else demo.pictures.stage.on(more.over).still(c, state);
