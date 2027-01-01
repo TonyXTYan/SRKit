@@ -39,6 +39,11 @@ const CHANGES = {
     // `demo.named(params)` has the settings that a link says even where they are as the lab starts with them
     ["(demo.params[name].brings ? demo.params[name].value : value) ?", "(demo.params[name].brings ? demo.params[name].value : value) && !demo.named?.(params).includes(name) ?"],
   ],
+  // `waits(params)` of a choice is true while it is there to see and not to press: it stands grey
+  "kit/controls.js": [
+    ["        set.hidden = gone();\n        for (const [input, value] of inputs) input.checked = view.params[name] === value;", "        set.hidden = gone();\n        set.disabled = Boolean(p.waits?.(view.params));\n        for (const [input, value] of inputs) input.checked = view.params[name] === value;"],
+  ],
+  "style.css": [["button:disabled { opacity: 0.4; cursor: default; }\n", "button:disabled { opacity: 0.4; cursor: default; }\nfieldset:disabled { opacity: 0.4; }\nfieldset:disabled :is(label, input) { cursor: default; }\n"]],
   // `demo.older(params, own)` gives an address from before a lab got other settings to start with the ones that it was made with
   "kit/given.js": [["Object.entries(renamed(demo, params))", "Object.entries(renamed(demo, demo.older?.(params, own) ?? params))"]],
   "kit/film.js": [['import { settle } from "./define.js";\n', `import { settle } from "./define.js";\n${name("./brand.js")}`], ["`qmkit-${demo.name}", "`${NAME}-${demo.name}", "all"]],
