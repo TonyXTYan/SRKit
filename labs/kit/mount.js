@@ -365,6 +365,7 @@ class Shown {
     const pins = this.drawn.draw(state) ?? [];
     if (this.held) this.#beside();
     if (!this.drawn.lost) this.draws++;
+    this.placed?.(); // what stands over the buttons, now that their height is known
     if (this.drawn.failed && this.notice.hidden) this.#say("This picture's graphics did not start in this browser.");
     const size = `${this.units ? (canvas.clientWidth / this.units).toFixed(4) : 1} ${view.theme.name}`;
     if (size !== this.#size) {
@@ -1285,12 +1286,14 @@ function hintOf(view, signal) {
   way.style.margin = "0";
   const show = () => {
     const now = words();
-    way.hidden = !now;
+    way.hidden = !now || !view.main.draws; // with the first picture comes how high the buttons are
     if (now && way.textContent !== now) way.textContent = now;
     way.style.bottom = `${view.main.under + 16}px`; // over the buttons
   };
+  view.main.placed = show;
   const offs = [view.on("frame", show), view.on("hand", () => {
     offs.forEach((off) => off());
+    view.main.placed = null;
     way.style.opacity = "0";
     const gone = setTimeout(() => way.remove(), 400);
     signal.addEventListener("abort", () => clearTimeout(gone));
