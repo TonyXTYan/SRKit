@@ -12,6 +12,7 @@ import { settle as settled } from "../kit/define.js";
 import { read } from "../kit/given.js";
 import { randomFrom } from "../kit/run.js";
 import { themeOf } from "../kit/style.js";
+import { component } from "../texcast.js";
 import { CHARTS, along, byRadar, nows, parts, pieces, pings, place, screens, state, states, until } from "../parts/frames.js";
 import SR from "../srkit.js";
 import twins, { moment, radarOf, trip } from "../twins.js";
@@ -306,7 +307,21 @@ test("twins: a link from before the lab opened on the engine shows the trip that
   assert.deepEqual(asked("?seed=5"), ["sharp", 1, 4, 0.8], "every copied link has a seed");
   assert.deepEqual(asked("?way=burn&distance=6"), ["burn", 2, 6, 0.8]);
   assert.deepEqual(asked("?way=burn&pull=1"), ["burn", 1, 4, 0.8]);
-  for (const fresh of ["", "?theme=light", "?ride=1&chart=radar&time=4", "?way=always"]) assert.deepEqual(asked(fresh), ["always", 1, 4, 0.8], fresh);
+  for (const fresh of ["", "?theme=light", "?way=always", "?way=always&ride=1&time=4"]) assert.deepEqual(asked(fresh), ["always", 1, 4, 0.8], fresh);
+  // The same on a slide, drawn and alive: the docs' old example, and a pull that an old slide left out.
+  const slide = component(twins);
+  const box = { width: 88, height: 56 };
+  const way = (values) => { parse('<body><div id="a"></div></body>'); const it = slide.mount($("a"), { time: 0 }, box); it.update(values); const { params } = it.view; it.destroy(); return params.way; };
+  for (const [old, now] of [[{ distance: 4, speed: 0.8, time: 2 }, { way: "sharp", distance: 4, speed: 0.8, time: 2 }], [{ way: "burn", distance: 6, time: 2 }, { way: "burn", pull: 2, distance: 6, time: 2 }]]) {
+    assert.equal(slide.svg(old, box), slide.svg(now, box));
+    assert.notEqual(slide.svg(old, box), slide.svg({ ...now, way: "always", pull: 1 }, box));
+    parse('<body><div id="a"></div></body>');
+    const it = slide.mount($("a"), old, box);
+    await pass(2);
+    assert.deepEqual([it.view.params.way, it.view.params.pull], [now.way, now.pull ?? 1]);
+    it.destroy();
+  }
+  assert.deepEqual([{}, { time: 3 }, { ride: 1 }, { way: "always" }].map(way), ["sharp", "sharp", "sharp", "always"], "one trip at every step of a slide");
   const { view } = await open();
   for (const params of [{}, { distance: 6 }, { way: "burn", pull: 1 }, { way: "burn", pull: 2 }, { way: "sharp" }]) {
     const all = settled(twins, params);

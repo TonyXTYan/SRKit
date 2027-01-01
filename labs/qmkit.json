@@ -266,7 +266,7 @@
   "texcast.js": {
    "from": "demos/texcast.js",
    "changed": true,
-   "sha256": "fd5509b38b65ccb9f33a32c70ecfa9dd55e7f15540976c45d238446b6d4fc581"
+   "sha256": "f37c0ca74f0efecf0da27cd2fb921732d949a60d4151ec0dcf4558fe7f9cc8fb"
   },
   "tests/page.mjs": {
    "from": "tests/js/page.mjs",

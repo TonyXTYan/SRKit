@@ -19,7 +19,7 @@ const POINTS = 4.4; // points to the slide's millimetre: with 13-point words in 
 /** What a slide gives, sorted into the demo's settings and the rest. It has every setting, so that one which a later step brought is as it was again on the way back. */
 function sort(demo, values) {
   const { params: given, own, number, angles } = split(demo, values);
-  const params = settle(demo, given);
+  const params = settle(demo, demo.older?.(given, { time: 0 }) ?? given);
   if (!(demo.sound?.setting in given)) delete params[demo.sound?.setting]; // that is for `sound`
   return {
     params, own, time: number("time") ?? null, seed: number("seed") ?? 1, theme: own.theme ?? "light", picture: own.picture ?? "stage",

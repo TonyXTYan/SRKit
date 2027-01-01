@@ -176,13 +176,11 @@ export default define({
     flashes: choice("A flash every birthday, from", [["home", "Home"], ["ship", "The ship"], ["none", "Nobody"]], "home", { look: true }),
   },
   // Until January 2027 the lab started with a turn at once and 2 g, and its links left out what was as the lab started. So a link now always says these two, and one that
-  // does not say how the ship turns is an old one. A link that names a frame is not.
+  // does not say how the ship turns is an old one. A bare address is not, and starts the lab as it is now.
   named: ({ way }) => (way === "sharp" ? ["way"] : ["way", "pull"]),
   older: (given, own = {}) => {
-    const old = (names, all) => names.some((name) => all[name] !== undefined);
     if (given.way === "burn") return { pull: 2, ...given };
-    if (given.way !== undefined || old(["ride", "chart"], given) || !(old(["distance", "speed", "pull", "show", "flashes"], given) || old(["time", "seed"], own))) return given;
-    return { way: "sharp", ...given };
+    return given.way === undefined && [...Object.values(given), own.time, own.seed].some((it) => it !== undefined) ? { way: "sharp", ...given } : given;
   },
   presets: {
     "The textbook trip": { way: "sharp", distance: 4, speed: 0.8 },

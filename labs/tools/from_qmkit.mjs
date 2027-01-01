@@ -59,6 +59,7 @@ const CHANGES = {
   "texcast.js": [
     ["// QMKit's demos as TeXCast components, qmkit-tunnelling and so on. In a slide:", "// The labs as TeXCast components, by the name of the kit and the lab. In a slide, as QMKit has it:"],
     ['import { demos } from "./all.js";\n', `import { demos } from "./all.js";\n${name("./kit/brand.js")}`], ["component(`qmkit-${", "component(`${NAME}-${"],
+    ["const params = settle(demo, given);", "const params = settle(demo, demo.older?.(given, { time: 0 }) ?? given);"], // as in kit/given.js, and the same at every step of a slide, whether it has a time or not
   ],
   "kit/share.js": [['const KIT = "QMKit";\n', 'const KIT = "SRKit";\n']],
   "embed.js": [['import { advanced } from "./kit/advanced.js";\n', `import { advanced } from "./kit/advanced.js";\n${name("./kit/brand.js")}`], ["`QMKit, ${demo.name}", "`${NAME}, ${demo.name}"]],

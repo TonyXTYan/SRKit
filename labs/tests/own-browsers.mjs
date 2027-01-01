@@ -22,5 +22,5 @@ export async function own({ visit, drawn, button, stage, until, wait, names, lab
     await wait(1500);
     assert.ok(!before.equals(await stage(page).screenshot()), "and the picture with it");
   });
-  for (const chart of ["nows", "rest", "radar", "seen"]) await visit(`${lab("twins")}?ride=1&chart=${chart}&time=4`, `frames-${chart}`, drawn);
+  for (const chart of ["nows", "rest", "radar", "seen"]) await visit(`${lab("twins")}?way=always&ride=1&chart=${chart}&time=4`, `frames-${chart}`, drawn);
 }
