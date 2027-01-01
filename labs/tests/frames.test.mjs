@@ -18,7 +18,7 @@ import { component } from "../texcast.js";
 import { CHARTS, along, byRadar, folds, nows, parts, pieces, pings, place, rideOf, screens, selecting, state, states, until } from "../parts/frames.js";
 import { changes, direction, engine, pulling, tag } from "../parts/engine.js";
 import SR from "../srkit.js";
-import twins, { layout, moment, onShip, radarOf, shades, trip } from "../twins.js";
+import twins, { homeMarks, layout, moment, onShip, radarOf, shades, trip } from "../twins.js";
 
 const near = (a, b, by = 1e-9, what = "") => assert.ok(Math.abs(a - b) <= by * Math.max(1, Math.abs(b)), `${what} ${a}, not ${b}`);
 const all = (a, b, by, what) => a.forEach((v, i) => near(v, b[i], by, what));
@@ -508,6 +508,29 @@ test("twins: the triangles for the engine can be hidden, and the rings where it 
   assert.deepEqual(off, { fills: 1, rings: 2 }, "the arrow beside the ship and the two flips are left");
   assert.equal(on.rings, 2);
   assert.ok(!["#a80d0e", "#364dc0"].includes(theme.apart[1]) && theme.apart[1] !== theme.apart[2]);
+});
+test("twins: home's line names the ship's now and what it sees, in the picture, off each other and off the line", () => {
+  const c = { measureText: (text) => ({ width: 6.3 * text.length }) };
+  const theme = themeOf("light");
+  const texts = new Set();
+  for (const way of ["always", "burn", "sharp"]) for (const [chart] of CHARTS) for (const frame of ["home", "ship"]) for (const [w, h] of [[340, 420], [690, 560], [1100, 600]]) {
+    const it = run("twins", { way, chart, frame }, { seed: 1 });
+    for (let i = 1; i < 40; i++) {
+      it.seek((it.end * i) / 40);
+      const { at } = layout({ frame: it.frame, params: it.params, w, h, room: 0 });
+      const marks = homeMarks(c, { frame: it.frame, params: it.params, theme }, at, "red");
+      const what = `${way}, ${chart}, ${frame}, ${w}, ${i}: ${JSON.stringify(marks)}`;
+      assert.equal(marks.length, 2, what);
+      const [now, seen] = marks;
+      for (const { text } of marks) texts.add(text);
+      assert.ok(marks.every((m) => m.x - m.wide > 0 && m.x < w && m.y > 0 && m.y < h), what);
+      assert.ok(seen.y - now.y > 13 || now.x < seen.x - seen.wide || seen.x < now.x - now.wide, what);
+      for (const [m, when] of [[now, chart === "radar" ? it.frame.radar.now : it.frame.now], [seen, it.frame.seen]]) near(m.x + 13, at([when, 0])[0], 1e-9, what);
+    }
+    const none = homeMarks(c, { frame: it.frame, params: { ...it.params, show: "seen" }, theme }, layout({ frame: it.frame, params: it.params, w, h, room: 0 }).at, "red");
+    assert.deepEqual(none.map(({ text }) => /see/.test(text)), [true]);
+  }
+  assert.deepEqual([...texts].sort(), ["its now", "its now, by radar", "now", "seen", "what it sees"]);
 });
 test("tag: the rows stay in the picture and off the ship, wherever it is", () => {
   const c = new Proxy({}, { get: (_, k) => (k === "measureText" ? (text) => ({ width: 6.3 * text.length }) : () => {}), set: () => true });

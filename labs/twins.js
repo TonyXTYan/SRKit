@@ -355,20 +355,23 @@ function draw(c, state) {
     const points = events.map(at);
     for (const it of parts(events, all ? points : until(points, ship[1]))) polyline(c, it.points, style, it.gap ? 1 : width, it.gap ? [1, 5] : dash);
   };
+  c.font = `12px ${SANS}`;
+  const marks = homeMarks(c, state, at, shift(D, theme));
+  const free = (x0, x1, y) => !marks.some((m) => x1 > m.x - m.wide - 4 && x0 < m.x + 4 && Math.abs(y - m.y) < 13);
   const year = (it) => {
     if (!it) return;
     c.fillStyle = theme.soft;
     const words = it.from === it.to ? String(it.from) : `${it.from} to ${it.to}`;
     const wide = c.measureText(words).width;
-    c.fillText(words, Math.max(it.x + 9 * it.nx + (wide / 2) * (1 + it.nx), wide + 3), it.y + 13 * it.ny);
+    const [x1, y1] = [Math.max(it.x + 9 * it.nx + (wide / 2) * (1 + it.nx), wide + 3), it.y + 13 * it.ny];
+    if (free(x1 - wide, x1, y1)) c.fillText(words, x1, y1);
   };
-  c.font = `12px ${SANS}`;
   c.save();
   c.beginPath();
   c.rect(0, 0, clocks - 30, low);
   c.clip();
 
-  if (chart === "nows" && ride > 0 && !state.was) sweeps(c, { ...state, params: { ...params, ride } }, at, way, edges);
+  if (chart === "nows" && ride > 0 && !state.was) sweeps(c, { ...state, params: { ...params, ride } }, at, way, edges, free);
 
   // Home's calendar, and the ship's where the ship is the one that stands still.
   const every = T > 60 ? 10 : T > 24 ? 5 : 1;
@@ -458,6 +461,7 @@ function draw(c, state) {
     arrow(c, ...line.slice(-2), shift(D, theme), 2.6, 11);
     disc(c, ...at([seen, 0]), 4.5, shift(D, theme));
   }
+  for (const { text, x: mx, y: my, colour } of marks) label(c, theme, text, mx, my + 4, { align: "right", colour, size: 12 });
   if (state.hands) disc(c, ...ship, keep.grip?.ship || keep.over === "ship" ? 15 : 11, theme.sheer(0.4), keep.grip?.ship || keep.over === "ship" ? theme.strong : theme.rule, 1.5);
   disc(c, ...ship, 6.5, theme.strong, theme.paper, 2);
 
@@ -497,13 +501,39 @@ function draw(c, state) {
   if (!small && ride <= 0) c.fillText("light goes at 45°", hx + 40, hy + 17);
   selector(c, state, pick, ride, NAMES);
 }
+/**
+ * The names of the two places on home's line that the lines from the ship go to, `{ text, x, y, wide, colour }`: its now, which is that of its radar where the frame is, and what it sees. They end
+ * at `x`, left of the line, where no line goes, and keep off each other. Where home's line comes too near the edge at any time of the trip they are short.
+ */
+export function homeMarks(c, { frame: { x, now, seen, radar, total }, params: { show, chart }, theme }, at, light) {
+  if (!(x > 1e-6)) return [];
+  const byEcho = chart === "radar";
+  const wanted = [
+    { id: "now", when: byEcho ? radar.now : now, long: byEcho ? "its now, by radar" : "its now", brief: "now", colour: theme.ink },
+    { id: "seen", when: seen, long: "what it sees", brief: "seen", colour: light },
+  ].filter(({ id }) => SHOW[show].includes(id));
+  const least = Math.min(...Array.from({ length: 25 }, (_, i) => at([(total.home * i) / 24, 0])[0]).filter(Number.isFinite));
+  const out = wanted.map(({ when, long, brief, colour }) => {
+    const [mx, my] = at([when, 0]);
+    const [[px, py], [qx, qy]] = [-0.01, 0.01].map((d) => at([Math.min(Math.max(when + d, 0), total.home), 0]));
+    const lean = (px - qx) / Math.max(Math.hypot(px - qx, py - qy), 1e-6); // how far home's line lies on its side there, and which way: the name goes below it or above
+    const text = least - 13 - c.measureText(long).width > 6 ? long : brief;
+    return { text, x: mx - 13, y: my + 10 * (Number.isFinite(lean) ? lean : 0), wide: c.measureText(text).width, colour };
+  });
+  if (out.length === 2 && out[1].y - out[0].y < 16) { // the now is the later of the two, and so the higher
+    const floor = at([0, 0])[1];
+    out[1].y = Math.min((out[0].y + out[1].y) / 2 + 8, floor);
+    out[0].y = out[1].y - 16;
+  }
+  return out;
+}
 /** The ship's radar now from home to the ship: the events that lie evenly between a ping and its echo round the time `tau`. */
 function echoes(list, tau, away, at) {
   const bends = states(list).map((it) => Math.abs(it.tau - tau)).filter((d) => d > 0 && d < away);
   return curve((d) => byRadar(list, tau, -d), [away, ...bends.sort((a, b) => b - a), 0], at);
 }
 /** What the ship's nows sweep over in the turn at home, and every place where they go back over events that they have been at, which has an edge at the ship's end and none further out. */
-function sweeps(c, state, at, way, edges) {
+function sweeps(c, state, at, way, edges, free) {
   const { frame: { pieces: list, swing: { ends: [a, b], home } }, params: { ride }, theme, w } = state;
   c.globalAlpha = Math.min(1, 4 * ride);
   const fill = (points, style) => {
@@ -534,7 +564,9 @@ function sweeps(c, state, at, way, edges) {
     if (Math.abs(far[0][0] - x) < 130) continue;
     const thin = low - high < (side > 0 ? 70 : 24); // the star's name is half way up on the right
     if (thin && side < 0) continue;
-    label(c, theme, "here its nows go back", x + 10 * side, thin ? high - 14 : side > 0 ? high + 20 : (low + high) / 2 + 4, { align: side > 0 ? "left" : "right", colour: theme.ink, size: 12 });
+    const y = thin ? high - 14 : side > 0 ? high + 20 : (low + high) / 2 + 4;
+    if (side < 0 && !free(x - 10 - c.measureText("here its nows go back").width, x - 10, y - 4)) continue;
+    label(c, theme, "here its nows go back", x + 10 * side, y, { align: side > 0 ? "left" : "right", colour: theme.ink, size: 12 });
   }
 }
 /** The places in the picture where the ship's nows go back, `{ side, near, far }` for each pull: the line in which they cross, from below upwards, and the edge of the picture, `edges` being the two. */
