@@ -5,24 +5,40 @@
 // after that moment as it was stopped before it. So the ball ends as the one that it was, and goes off as fast as it came. With s below β no news outruns the wall. Then the wall gets everywhere first, and the ball is pressed flat.
 
 const memo = new Map();
+/**
+ * How dense a part is while it is held, against the ball before the hit, for who goes with it each time. The news gets to it along a straight way from a point of the face, at the angle θ from the wall's own way, so τ falls towards the
+ * wall by cos θ / s. Parts that are dn apart and stop dτ apart end g⁻¹(1 + β dτ/dn) dn apart.
+ */
+export function density(beta, sound, n, l) {
+  if (sound <= beta) return Infinity;
+  const [p, q] = [n * 0.999, l * 0.999]; // on the face itself it has no way to go
+  const a = source(beta, sound, p, q);
+  const cos = (Math.cos(a) - p) / Math.hypot(p - Math.cos(a), q - Math.sin(a));
+  return Math.sqrt(1 - beta * beta) / (1 - (beta / sound) * cos);
+}
 /** When a part at `[n, l]` of a ball of radius 1 is stopped, by the ball's own clock from when the wall is at its face: `n` is towards the wall and `l` along it. */
 export function news(beta, sound, n, l) {
   const wall = (1 - n) / beta;
   if (sound <= beta) return wall;
-  const by = (a) => (1 - Math.cos(a)) / beta + Math.hypot(n - Math.cos(a), l - Math.sin(a)) / sound;
+  return Math.min(wall, by(beta, sound, n, l)(source(beta, sound, n, l)));
+}
+const by = (beta, sound, n, l) => (a) => (1 - Math.cos(a)) / beta + Math.hypot(n - Math.cos(a), l - Math.sin(a)) / sound;
+/** From which point of the face the first news comes, as its angle. */
+function source(beta, sound, n, l) {
+  const when = by(beta, sound, n, l);
   const N = 40;
   let best = 0;
-  for (let i = -N; i <= N; i++) if (by((i * Math.PI) / (2 * N)) < by(best)) best = (i * Math.PI) / (2 * N);
+  for (let i = -N; i <= N; i++) if (when((i * Math.PI) / (2 * N)) < when(best)) best = (i * Math.PI) / (2 * N);
   let [lo, hi] = [best - Math.PI / (2 * N), best + Math.PI / (2 * N)];
-  for (let i = 0; i < 30; i++) { const [p, q] = [lo + (hi - lo) / 3, hi - (hi - lo) / 3]; by(p) < by(q) ? (hi = q) : (lo = p); }
-  return Math.min(wall, by((lo + hi) / 2));
+  for (let i = 0; i < 30; i++) { const [p, q] = [lo + (hi - lo) / 3, hi - (hi - lo) / 3]; when(p) < when(q) ? (hi = q) : (lo = p); }
+  return (lo + hi) / 2;
 }
 const ROUND = 96, ACROSS = 30, DEEP = 24;
-/** The parts that a picture goes by, each as `[n, l, when it is stopped]`, for a ball of radius 1: those of its rim, and rows of them through it, from the face to the far side. */
+/** The parts that a picture goes by, each as `[n, l, when it is stopped, how dense it is then]`, for a ball of radius 1: those of its rim, and rows of them through it, from the face to the far side. */
 function grid(beta, sound) {
   const key = `${beta} ${sound}`;
   if (!memo.has(key)) {
-    const part = (n, l) => [n, l, news(beta, sound, n, l)];
+    const part = (n, l) => [n, l, news(beta, sound, n, l), density(beta, sound, n, l)];
     const rim = Array.from({ length: ROUND }, (_, i) => part(Math.cos((2 * Math.PI * i) / ROUND), Math.sin((2 * Math.PI * i) / ROUND)));
     const rows = Array.from({ length: ACROSS + 1 }, (_, j) => {
       const a = (Math.PI * (j / ACROSS - 0.5)) * 0.98;

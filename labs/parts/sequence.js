@@ -30,12 +30,12 @@ export function sequence(first, last, end) {
   for (const [step, a, b] of [[coarse, 0, from], [fine, from, to], [coarse, to, end]]) for (let k = Math.ceil(a / step - 1e-9); k * step <= b + 1e-9; k++) if (!marks.length || k * step > marks.at(-1) + 1e-9) marks.push(k * step);
   return { first, last, end, from, to, coarse, fine, marks, share: (t) => along(clamp(t, end), 0, 1), time: (share) => along(clamp(share, 1), 1, 0) };
 }
-/** Draws it on the line `{ x0, x1, y }`, with names for `first` and `last`. `on` is for a hand that is there. */
-export function timeline(c, { theme, hands, w }, { x0, x1, y }, it, t, { on = false, names: [one, other] }) {
+/** Draws it on the line `{ x0, x1, y }`, with names for `first` and `last`. `on` is for a hand that is there, and `hot` the colour between the two. */
+export function timeline(c, { theme, hands, w }, { x0, x1, y }, it, t, { on = false, hot, names: [one, other] }) {
   const x = (v) => x0 + it.share(v) * (x1 - x0);
   const size = w < 560 ? 11 : 12;
   polyline(c, [[x0, y], [x1, y]], theme.rule, 2);
-  polyline(c, [[x(it.first), y], [x(it.last), y]], theme.apart[1], 3);
+  polyline(c, [[x(it.first), y], [x(it.last), y]], hot, 3);
   for (const v of it.marks) polyline(c, [[x(v), y - 3], [x(v), y + 3]], theme.rule, 1);
   for (const v of [0, it.first, it.last, it.end]) polyline(c, [[x(v), y - 6], [x(v), y + 6]], theme.soft, 1.5);
   c.font = `${size}px ${SANS}`;

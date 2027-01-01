@@ -529,6 +529,14 @@ From when the far side has stopped everything runs backwards, since a bounce tha
 
 If s is below β no push outruns the wall. All of the ball is pressed flat against it, and there is no bounce. At 0.8 c and 60% off that is so below 0.44 c. Sound goes at 5.9 km/s in steel, 0.00002 c, and at 18 km/s in diamond. So no real ball could bounce like this, and the lab shows the opening hit for the stiffest stuff there can be, with s = c. `push=0` is steel. How hard the parts press on each other is not worked out, so no equation of state and no shock. Between balls of unlike mass the wall wouldn't quite stand still, and as smooth balls slide along each other, part of each face ends up with nothing in front of it.
 
+The colours say how dense a part is while it is held, against the ball before the hit and for who is held with it, so they are the same in every frame. The first news comes to it along a straight way, at an angle θ from the wall's own, so $`\partial\tau/\partial n=-\cos\theta/s`$, and parts that were dn apart end up closer by
+
+```math
+\frac{\rho_0}{\rho}=\frac{1-(\beta/s)\cos\theta}{\sqrt{1-\beta^2}}
+```
+
+Straight on with s = c the density goes up by $`\sqrt{(1+\beta)/(1-\beta)}`$. At 0.8 c and 60% off it is 1.28 to 1.60. The colour goes by the logarithm, from 1 to the most that there is in the hit.
+
 Each part is carried over to the other frames on its own, by the two events in which it stops and leaves. For the table the middle of the first ball stops before the other's.
 
 The handle under the picture goes through the time, and so does "Time" beside it. Half of the rail is for the hit and a little before and after, so that a hand can go through it slowly (`labs/parts/sequence.js`). It starts where anybody in the frame shown first has parts stopped, which for the table is 0.01 s before the touch at 0.8 c.
@@ -539,7 +547,7 @@ The line of each ball follows the mean of its parts, by their mass at rest. Outs
 SRKit: `collide.elastic` for what comes of the touch, and `optics.boost` for the rest.
 Oracle: SR-141 (the angle at 0.8 c), SR-142 (straight on, one mass against two). The tests also add up energy and momentum before and after.
 
-Settings: `speed`, `off` the middle as a share of a graze, `heavy` for the first ball's mass against the other's, `frame` (`centre`, `table`, `first`), `push`, the speed of sound in the balls against c, `hit` (`plain`, `close`), `old` (`yes`, `no`) for Newton's way.
+Settings: `speed`, `off` the middle as a share of a graze, `heavy` for the first ball's mass against the other's, `frame` (`centre`, `table`, `first`), `push`, the speed of sound in the balls against c, `hit` (`plain`, `close`), `old` (`yes`, `no`) for the Newtonian paths.
 
 <a id="gravity"></a>
 
