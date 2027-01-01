@@ -17,7 +17,7 @@ export const SPEEDS = [0.1, 0.25, 0.5, 1, 2, 4, 10].map((v) => [v, `${{ 0.25: "Â
 export const form = (params, get, set, on) => ({ demo: { params }, get params() { return get(); }, set, on });
 
 /** The settings of a view that are not as the demo starts with them. */
-const changed = ({ demo, params }) => Object.entries(usual(demo, params)).flatMap(([name, value]) => (params[name] === (demo.params[name].brings ? demo.params[name].value : value) ? [] : [[name, params[name]]]));
+const changed = ({ demo, params }) => Object.entries(usual(demo, params)).flatMap(([name, value]) => (params[name] === (demo.params[name].brings ? demo.params[name].value : value) && !demo.named?.(params).includes(name) ? [] : [[name, params[name]]]));
 /** The same for elsewhere: with a seed "auto" means JavaScript and the usual grid, so where this device has chosen something else, that is named. */
 const kept = (view) => changed({ demo: view.demo, params: Object.fromEntries(Object.entries(view.resolved).map(([name, v]) => [name, view.params[name] === "auto" && v === { backend: "js", grid: "usual" }[name] ? "auto" : v])) });
 const HOW = { js: "SRKit", rust: "Rust", webgpu: "the graphics card" };

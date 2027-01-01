@@ -21,7 +21,7 @@
   "kit/advanced.js": {
    "from": "demos/kit/advanced.js",
    "changed": true,
-   "sha256": "f36e663f78086f9031a18cfb2cb3ab0b752ffd1a3886cf66aa17a653da06c427"
+   "sha256": "6859b970ee082b406b7704e353e8ad0418f7d4cf588e41cf057b0e454eb3399d"
   },
   "kit/axes.js": {
    "from": "demos/kit/axes.js",
@@ -75,8 +75,8 @@
   },
   "kit/given.js": {
    "from": "demos/kit/given.js",
-   "changed": false,
-   "sha256": "119b642706d04892b139f1dd98667720f4d9786e7d7ea891cb4d141e6fbca632"
+   "changed": true,
+   "sha256": "5e44817ac3a8b2cdfbb0e8b39ec4211023d8fad43eb0c525285a65e6761b1625"
   },
   "kit/glow.js": {
    "from": "demos/kit/glow.js",

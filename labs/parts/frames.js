@@ -17,7 +17,7 @@ export const CHARTS = [["nows", "Its nows, one on another"], ["rest", "Its rest 
 
 const EVER = 1e12; // for the time before the first segment and after the last: a frame has to be plain numbers, so it is not without end
 const FINE = 0.15; // the most that the rapidity changes from one of the `states` to the next
-const OFF = 0.1; // the furthest, in points of the picture, that a drawn curve may be from the true one
+const OFF = 0.1; // how far, in points of the picture, the middle of a straight piece may be from the true curve. The rest of it then stays within twice that, which the tests look at
 const { cosh, sinh, tanh, atanh, log1p, hypot, sqrt, sign, abs, min, max } = Math;
 
 // --- the one who travels ---------------------------------------------------------------------------------------------------------
@@ -146,7 +146,7 @@ export const states = (list) => list.flatMap((p) => {
 // --- the picture -----------------------------------------------------------------------------------------------------------------
 
 /**
- * Events along a curve, close enough together that the straight lines between their places in the picture are nowhere further than `OFF` from the curve. `event(s)` gives the curve,
+ * Events along a curve, close enough together that the straight lines between their places in the picture pass for the curve: the middle of each is within `OFF` of it. `event(s)` gives the curve,
  * and `cuts` are the values of `s`, in order and with both ends, at which it may have a corner.
  */
 export function curve(event, cuts, at) {

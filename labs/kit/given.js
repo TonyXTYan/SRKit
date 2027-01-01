@@ -54,7 +54,7 @@ export function read(demo, search) {
   const isNumber = (v) => Number.isFinite(+v);
   const numeric = (name) => (allowed(name, isNumber, "is a number") === undefined ? undefined : number(name));
   const kept = {};
-  for (const [name, value] of Object.entries(renamed(demo, params))) {
+  for (const [name, value] of Object.entries(renamed(demo, demo.older?.(params, own) ?? params))) {
     try {
       kept[name] = settle(demo, { [name]: value }, {})[name];
     } catch (e) {

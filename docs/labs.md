@@ -110,12 +110,12 @@ For `nows`, `radar` and `seen` the pictures on the way are only drawings: each p
 
 The star can be dragged in home's frame only. In the ship's it is where the ship is at the turn, wherever that is. The key F goes from one frame to the other.
 
-`labs/parts/frames.js` has the four maps and the way between them for any lab with somebody who travels along a line. Its `along` takes as many points as keep a drawn curve within a tenth of a point of the true one.
+`labs/parts/frames.js` has the four maps and the way between them for any lab with somebody who travels along a line. Its `along` puts points on a drawn curve until it is within a fifth of a point of the true one.
 
 SRKit: `plan.line` for each leg, `Worldline.atTau`, `recv` and `send` for the light, `optics.boost` for the line of now, `optics.aberrate` for D, `Worldline.radar` for the radar's now.
 Oracle: SR-76 and SR-77 (Proxima at 1 g), SR-153 to SR-155 (both clocks of a trip with the engine, and the years that now sweeps over). The maps are closed forms of the lab's own. The tests hold them to SRKit's boost, radar and light, at thousands of events.
 
-Settings: `way` (`always`, the engine on all the way, `burn`, with coasting between, `sharp`), `distance` in light-years, `speed`, `pull` in g, `ride` from 0, home's frame, to 1, the ship's, `chart` (`nows`, `rest`, `radar`, `seen`), `show` (`both`, `now`, `seen`, `none`), `flashes` (`home`, `ship`, `none`).
+Settings: `way` (`always`, the engine on all the way, `burn`, with coasting between, `sharp`), `distance` in light-years, `speed`, `pull` in g, `ride` from 0, home's frame, to 1, the ship's, `chart` (`nows`, `rest`, `radar`, `seen`), `show` (`both`, `now`, `seen`, `none`), `flashes` (`home`, `ship`, `none`). An address with settings but no `way` is from before the lab opened on the engine, and keeps its turn at once. One with `way=burn` and no `pull` keeps its 2 g.
 
 <a id="flyby"></a>
 
@@ -648,7 +648,7 @@ A lab that you opened once on the site works again without a network, on a train
 Paste this where the lab should be, in any page that takes HTML:
 
 ```html
-<iframe src="https://tonyxtyan.github.io/SRKit/embed/twins/?distance=6&caption=on" title="The twin paradox"
+<iframe src="https://tonyxtyan.github.io/SRKit/embed/twins/?way=always&distance=6&caption=on" title="The twin paradox"
   style="width: 100%; height: 480px; border: 0" loading="lazy"></iframe>
 ```
 
@@ -690,7 +690,7 @@ From code, as modules:
 
 ```latex
 \Component[in=figure,align=center,script=srkit-labs.js,width=88,height=56,
-  params={distance=4,speed=0.8,time=0},
+  params={way=sharp,distance=4,speed=0.8,time=0},
   at={2}{time=3,duration=4},
   at={3}{time=6,duration=4}]{srkit-twins}
 ```

@@ -36,7 +36,11 @@ const CHANGES = {
     ["script=qmkit-demos.js", "script=${NAME}-labs.js"], ["]{qmkit-${", "]{${NAME}-${"],
     [" With a seed of your own, Automatic is the same on every device: JavaScript and the usual grid.", ""], // there is one backend, and no grid
     ["{ js: \"JavaScript\",", "{ js: \"SRKit\","], // what works a lab out
+    // `demo.named(params)` has the settings that a link says even where they are as the lab starts with them
+    ["(demo.params[name].brings ? demo.params[name].value : value) ?", "(demo.params[name].brings ? demo.params[name].value : value) && !demo.named?.(params).includes(name) ?"],
   ],
+  // `demo.older(params, own)` gives an address from before a lab got other settings to start with the ones that it was made with
+  "kit/given.js": [["Object.entries(renamed(demo, params))", "Object.entries(renamed(demo, demo.older?.(params, own) ?? params))"]],
   "kit/film.js": [['import { settle } from "./define.js";\n', `import { settle } from "./define.js";\n${name("./brand.js")}`], ["`qmkit-${demo.name}", "`${NAME}-${demo.name}", "all"]],
   "kit/saving.js": [['import { SPEEDS, form, part } from "./advanced.js";\n', `import { SPEEDS, form, part } from "./advanced.js";\n${name("./brand.js")}`], ["`qmkit-${demo.name}", "`${NAME}-${demo.name}", "all"]],
   "page.js": [

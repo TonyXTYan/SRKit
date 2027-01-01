@@ -7,6 +7,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { $, parse, run as pass, settle } from "./page.mjs";
 import { mount, run } from "../index.js";
+import { asLink } from "../kit/advanced.js";
+import { settle as settled } from "../kit/define.js";
+import { read } from "../kit/given.js";
 import { randomFrom } from "../kit/run.js";
 import { themeOf } from "../kit/style.js";
 import { CHARTS, along, byRadar, nows, parts, pieces, pings, place, screens, state, states, until } from "../parts/frames.js";
@@ -293,6 +296,24 @@ test("twins: every frame draws at every moment, in any size, with no number miss
       assert.deepEqual(bad, [], `${way}, ${chart}, ${ride}, ${share}`);
     }
   }
+});
+
+test("twins: a link from before the lab opened on the engine shows the trip that it was made for, and a new one says its own", async () => {
+  const asked = (search) => { const { params } = read(twins, search).options; const all = settled(twins, params); return [all.way, all.pull, all.distance, all.speed]; };
+  assert.deepEqual(asked("?time=2&distance=6"), ["sharp", 1, 6, 0.8]);
+  assert.deepEqual(asked("?distance=6&caption=on"), ["sharp", 1, 6, 0.8], "a frame on somebody's page");
+  assert.deepEqual(asked("?speed=0.7&seed=5"), ["sharp", 1, 4, 0.7]);
+  assert.deepEqual(asked("?seed=5"), ["sharp", 1, 4, 0.8], "every copied link has a seed");
+  assert.deepEqual(asked("?way=burn&distance=6"), ["burn", 2, 6, 0.8]);
+  assert.deepEqual(asked("?way=burn&pull=1"), ["burn", 1, 4, 0.8]);
+  for (const fresh of ["", "?theme=light", "?ride=1&chart=radar&time=4", "?way=always"]) assert.deepEqual(asked(fresh), ["always", 1, 4, 0.8], fresh);
+  const { view } = await open();
+  for (const params of [{}, { distance: 6 }, { way: "burn", pull: 1 }, { way: "burn", pull: 2 }, { way: "sharp" }]) {
+    const all = settled(twins, params);
+    view.set(all);
+    assert.deepEqual(settled(twins, read(twins, asLink(view)).options.params), all, `there and back: ${asLink(view)}`);
+  }
+  view.destroy();
 });
 
 test("twins: a change of frame glides, and is there at once for somebody who wants less motion", async () => {
