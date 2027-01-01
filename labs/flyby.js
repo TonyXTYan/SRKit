@@ -116,6 +116,7 @@ export default define({
       ],
     };
   },
+  leavesOut: "Shadows, and any light but its own: every patch shines alike. It doesn't turn, bend or speed up on its way.",
   notes: [
     ["What is computed", "The die is cut into patches. For each corner SRKit finds the one place on its way from which light reaches the camera now, and the Doppler factor of that light. The picture is the ordinary perspective of those places. The grey outline is where all points are at one instant, moved to where the die is seen."],
     ["How exact “turned” is", "The rays that reach the camera are those that a die at rest would send in another direction, so a small or distant die looks exactly like one at rest that is turned (Terrell and Penrose, 1959). Near the camera its edges also bend. Pick “At rest, but turned” and move the track away to see the two agree."],

@@ -13,6 +13,7 @@ page for each lab, and nothing dresses it up again after it has loaded.
 | `below.css` | Related labs and the row of kits under a lab whose page has a style sheet of its own |
 | `base.css` | The page itself, for a site that hasn't QMKit's sheet |
 | `site.mjs` | Builds the whole site of a kit that has no builder of its own, from its folder `labs/` |
+| `explained.mjs` | The page that explains a lab, `<lab>/explained/`, for the kits whose labs are written with `kit/define.js`: what it shows, the physics, how it is worked out, what it leaves out and what can be set, all from what the lab declares. The notes of a lab go to their part by their titles, and `bounded()` tells a kit's tests whether a lab says what it leaves out |
 | `docs.mjs` | The documentation of a kit in the same look: a kit makes the text of its pages, and this puts the bar, the list of pages and the row of kits round it. `docs.css` and `docs.js` are its style and its script |
 | `dates.mjs` | When each lab was last changed, from the history of its own files in git, for the order "Last updated". It has no dates without the whole history, so the Pages workflow fetches it, without the files: `fetch-depth: 0` and `filter: blob:none`. `version(root)` is the commit that a page is built from, for `cited()` in `parts.mjs`: the line that says how to cite a lab |
 | `academic.css` | What Academic changes, on every page |

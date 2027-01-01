@@ -54,7 +54,7 @@ export const base = () => file("base.css");
 /** Goes on <html>, so that the page has the accent of its kit. */
 export const dress = (kit) => `data-kit="${kit}"`;
 
-const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+export const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const tool = (what, words, d, more = "") => `<button class="tool ${what}" type="button" aria-label="${words}" title="${words}"${more} hidden>${icon(d)}</button>`;
 
 /** Theorems as links. `its` are `[file, theorem, words]`, `dir` is the folder that has the files and `at` its address. A page is built from the commit that it links to,
@@ -67,8 +67,8 @@ export const proved = (dir, at, its = []) => its.map(([name, theorem, words]) =>
   return { to: `${at}${name}.lean#L${n + 1}`, words };
 });
 const PAGE = "M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"; // a page: a book is what the guide of a workbench has
-/** The way to the documentation, in the bar of a lab: `docs` is `{ to, words, near }`, the part about this lab, or with `near` the closest one. What Lean has proved is under the lab. */
-export const reads = ({ docs } = {}) => (docs
+/** The way to the documentation, in the bar of a lab: `docs` is `{ to, words, near }`, the part about this lab, or with `near` the closest one. What Lean has proved is under the lab. A lab with a page that explains it has the way there instead, and that page has the one to the documentation. */
+export const reads = ({ explained, docs } = {}) => (explained ? `<a class="read" href="explained/" title="What it shows, how it is worked out, and what it leaves out">${icon(PAGE)}<span>Explained</span></a>` : docs
   ? `<a class="read" href="${docs.to}" title="${safe(`Documentation${docs.near ? ", the closest part" : ""}: ${docs.words}`)}">${icon(PAGE)}<span>Documentation</span></a>` : "");
 /** How to cite a lab, as one line to copy: who made it, its title, its kit, and the commit that the page was built from, which says everything about the page. `made` is what version()
  *  in dates.mjs gives, and without it there is no line. A page built from files that no commit has says so. */
@@ -79,9 +79,10 @@ export const cited = (kit, title, made) => {
 };
 const way = ([to, words]) => `<a href="${to}">${safe(words)}</a>`;
 /** What there is to read, in words, on every lab's page under the lab. `lean` is what proved() gives, and a lab that has no theorem says nothing of Lean. `docs.all` leads to all of the
- *  kit's documentation and `proofs` to all that is proved for it, `links` are the kit's own, each `[address, words]`, and `cite` is what cited() gives. */
-export const readMore = ({ docs, lean = [], proofs, links = [], cite = "" } = {}) => `<section class="read-more" aria-label="Read more">
+ *  kit's documentation, `explained` is for a lab that has such a page (explained.mjs), and `proofs` to all that is proved for it, `links` are the kit's own, each `[address, words]`, and `cite` is what cited() gives. */
+export const readMore = ({ explained = false, docs, lean = [], proofs, links = [], cite = "" } = {}) => `<section class="read-more" aria-label="Read more">
 <dl>
+${explained ? `<dt>Explained</dt><dd><a href="explained/">What it shows, how it is worked out, and what it leaves out</a></dd>` : ""}
 ${docs ? `<dt>Documentation</dt><dd><a href="${docs.to}">${safe(docs.words)}</a>${docs.near ? " is the closest part. None is about this lab alone." : ""}${docs.all ? `<br>\n${way(docs.all)}` : ""}</dd>` : ""}
 ${lean.length ? `<dt>Supported by Lean</dt><dd>${[...lean.map(({ to, words }) => [to, words[0].toUpperCase() + words.slice(1)]), ...(proofs ? [proofs] : [])].map(way).join("<br>\n")}<br>\n<small>Lean proves the formulas, in exact arithmetic. Tests check that the program follows them.</small></dd>` : ""}
 ${links.length ? `<dt>Use it</dt><dd>${links.map(way).join("<br>\n")}</dd>` : ""}

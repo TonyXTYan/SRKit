@@ -108,7 +108,7 @@ export function define(demo) {
     kind: "educational", line: "", thumb: {}, still: 0, readings: () => ({}), tell: () => ({}), presets: {}, buttons: [], words: [STORY], ...demo, backends,
     ...(demo.tell && (demo.units || conventionsOf(demo).length) && { tell: (frame, params, say = plainly) => demo.tell(frame, params, say) }),
     params: backends.length > 1 ? { ...demo.params, backend: workers(Object.keys(WORKERS).filter((id) => backends.includes(id))) } : demo.params,
-    notes: sound?.says ? [...notes, ["What you hear", sound.says]] : notes,
+    notes: [...notes, ...(demo.leavesOut ? [["What is left out", demo.leavesOut]] : []), ...(sound?.says ? [["What you hear", sound.says]] : [])],
   });
 }
 

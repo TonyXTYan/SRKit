@@ -27,6 +27,7 @@ const open = () => caches.open(NAME);
 const kept = async (url) => (await open()).match(plain(url), { ignoreVary: true });
 
 const ONLINE = /<meta name="offline" content="none">/; // a lab that says so fetches too much as it runs, and is never kept
+const EXPLAINED = /<a class="read" href="explained\/"/; // a lab with a page that explains it, which is kept with the lab
 /** The tags of a page, without what is inside its scripts, whose words may look like tags. */
 const tagsOf = (text) => text.replace(/(<script\b[^>]*>)[\s\S]*?(?=<\/script\b[^>]*>)/gi, "$1");
 
@@ -86,6 +87,7 @@ async function keep(page) {
   arrived.delete(page);
   await Promise.all([...arrived].map(([url, answer]) => store.put(url, answer)));
   await store.put(page, first); // the last of them, so a page that is there has everything
+  if (EXPLAINED.test(await (await store.match(page, { ignoreVary: true })).text())) await keep(`${page}explained/`).catch(() => {}); // the lab works without it
 }
 const pagesKept = async () => (await (await open()).keys()).map(({ url }) => url).filter(isPage);
 const marksIn = (text) => [...new Set([...text.matchAll(/[?&]v=([0-9a-f]{10})\b/g)].map(([, it]) => it))];

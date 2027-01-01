@@ -1,4 +1,4 @@
-// Writes the pages of the labs from labs/all.js: OUT/lab/<name>/ for each lab, OUT/embed/<name>/ the same by itself for a frame on another
+// Writes the pages of the labs from labs/all.js: OUT/lab/<name>/ for each lab, OUT/lab/<name>/explained/ for what explains it, OUT/embed/<name>/ the same by itself for a frame on another
 // page, and the grid of them into the front page, which is site/index.html. No lab is named here. After QMKit's tools/pages.mjs.
 //
 //     node labs/tools/pages.mjs OUT       tools/build_labs.sh runs it, after copying the scripts
@@ -7,7 +7,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { demos } from "../all.js";
-import { STORY } from "../kit/define.js";
+import { STORY, defaults } from "../kit/define.js";
 import { still } from "../kit/still.js";
 import { themes } from "../kit/style.js";
 import { html, plain } from "../kit/tex.js";
@@ -16,6 +16,7 @@ import { fresh } from "./fresh.mjs";
 import { asked, circle, fonts, sheet } from "./look.mjs";
 import { abstract, bar, barScript, checks, cited, css as shared, dress, dressed, finder, foot, intro, list, listScript, look, offline, proved, readMore, related, worker } from "./pages/parts.mjs";
 import { take } from "./pages/assets.mjs";
+import { explained, explainedBar } from "./pages/explained.mjs";
 import { changes, version } from "./pages/dates.mjs";
 import { proofs } from "./proofs.mjs";
 
@@ -31,11 +32,11 @@ const FAILED = `onerror="document.querySelector('.failed').hidden = false"`;
 const failed = (title) => `<p class="use failed" role="alert" hidden>${safe(title)} did not load. It needs WebAssembly. Reload the page to try again.</p>`;
 
 /** Where to read more about a lab: its part of the documentation, and what Lean has proved. */
-export const reading = (demo) => ({
-  docs: { to: `../../docs/labs.html#${demo.name}`, words: demo.title, all: ["../../docs/index.html", "All of SRKit's documentation"] },
+export const reading = (demo, up = "../../") => ({
+  docs: { to: `${up}docs/labs.html#${demo.name}`, words: demo.title, all: [`${up}docs/index.html`, "All of SRKit's documentation"] },
   proofs: ["https://github.com/TonyXTYan/SRKit/blob/main/lean/README.md", "What is proved for SRKit, and how it is used"],
   lean: proved(new URL("../../lean/SRKitChecks/", import.meta.url), "https://github.com/TonyXTYan/SRKit/blob/main/lean/SRKitChecks/", proofs[demo.name]),
-  links: [["../../docs/labs.html#use-one", "Put this lab in your own page or slides"]],
+  links: [[`${up}docs/labs.html#use-one`, "Put this lab in your own page or slides"]],
   cite: cited("SRKit", demo.title, version(join(labs, ".."))),
 });
 
@@ -54,18 +55,12 @@ ${fonts()}
 <body data-demo="${demo.name}">
 
 <a class="skip" href="#demo">Skip to the lab</a>
-${bar({ kit: "SRKit", home: "../../", read: reading(demo), look })}
+${bar({ kit: "SRKit", home: "../../", read: { ...reading(demo), explained: true }, look })}
 
 <main id="demo" tabindex="-1">
 <section class="demo"></section>
 ${failed(demo.title)}
-${readMore(reading(demo))}
-<section class="notes">
-<h2>What is computed, and what is drawn</h2>
-<div class="columns">
-${demo.notes.map(([title, text]) => `<div><h3>${safe(title)}</h3><p>${html(text)}</p></div>`).join("\n")}
-</div>
-</section>
+${readMore({ ...reading(demo), explained: true })}
 </main>
 ${related({ kit: "SRKit", name: demo.name, card: (name) => card(find(name), "../../") })}
 ${foot({ kit: "SRKit", links: [["../../docs/index.html", "Documentation"], CODE] })}
@@ -74,6 +69,30 @@ ${foot({ kit: "SRKit", links: [["../../docs/index.html", "Documentation"], CODE]
 ${barScript()}
 ${offline("../../")}
 <script type="module" src="../main.js" ${FAILED}></script>
+</body>
+</html>
+`;
+
+/** The page that explains a lab, lab/<name>/explained/: what the lab declares about itself, and no script of its own. */
+export const explanation = (demo) => `<!DOCTYPE html>
+<html lang="en" ${dress("SRKit")}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${safe(demo.title)}, explained · SRKit labs</title>
+<meta name="description" content="${safe(`What ${demo.title} shows, how it is worked out, and what it leaves out.`)}">
+${dressed()}
+${fonts()}
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+
+<a class="skip" href="#explained">Skip to the words</a>
+${explainedBar({ title: demo.title, read: reading(demo, "../../../"), look })}
+
+${explained({ demo, start: defaults(demo), line: safe(lineOf(demo)), html, read: reading(demo, "../../../") })}
+${foot({ kit: "SRKit", links: [["../../../docs/index.html", "Documentation"], CODE] })}
+${offline("../../../")}
 </body>
 </html>
 `;
@@ -148,6 +167,7 @@ export function write(out) {
 `);
   for (const demo of demos) {
     put(`lab/${demo.name}/index.html`, ahead(page(demo), join(out, "lab", demo.name), [`../${demo.name}.js`]));
+    put(`lab/${demo.name}/explained/index.html`, explanation(demo));
     put(`embed/${demo.name}/index.html`, ahead(embed(demo), join(out, "embed", demo.name), [`../../lab/${demo.name}.js`]));
     for (const theme of Object.keys(themes)) put(`lab/stills/${demo.name}-${theme}.svg`, still(demo, { params: demo.thumb.params, theme, width: 480, height: 300 }));
   }

@@ -57,6 +57,20 @@
 .read-more dd { margin: 0; max-width: 78ch; text-align: left; }
 .read-more small { color: var(--soft); font-size: 14px; }
 @media (max-width: 640px) { .read-more dl { grid-template-columns: minmax(0, 1fr); gap: 2px; } .read-more dd { margin-bottom: 12px; } }
+/* The page that explains a lab: explained.mjs. */
+.explained { max-width: calc(76ch + 2 * var(--gutter)); margin: 0 auto; padding: 32px var(--gutter) 24px; outline: 0; }
+.explained h1 { margin: 0; white-space: normal; overflow-wrap: break-word; }
+.explained p { color: var(--ink); }
+.explained > .line { margin: 6px 0 14px; max-width: none; color: var(--soft); font-size: 18px; }
+.explained .go { display: inline-flex; align-items: center; min-height: 44px; }
+.explained h2 { margin: 36px 0 10px; }
+.explained h3 { margin: 22px 0 4px; }
+.explained p, .explained dd { overflow-wrap: break-word; }
+.explained section:not(.read-more) dl { display: block; margin: 0; }
+.explained section:not(.read-more) dl > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 2px 24px; padding: 9px 0; border-top: 1px solid var(--line); }
+.explained .read-more { margin-top: 36px; padding-inline: 0; border-top: 1px solid var(--line); }
+.explained math[display="block"] { overflow-x: auto; }
+@media (max-width: 640px) { .explained section:not(.read-more) dl > div { grid-template-columns: minmax(0, 1fr); } }
 /* Its settings hidden, a lab's picture has the whole window under the bar. */
 .split.bare { display: block; }
 .split.bare > .stage { height: calc(100svh - var(--head)); border-bottom: 0; }
