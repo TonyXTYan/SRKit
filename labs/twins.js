@@ -6,6 +6,7 @@ import { SANS, disc, polyline, signed } from "./kit/draw.js";
 import { canvas } from "./kit/pictures.js";
 import { arrow, dial, inside, years } from "./parts/draw.js";
 import { pitch, shift } from "./kit/shift.js";
+import { YEARS } from "./parts/units.js";
 import SR from "./srkit.js";
 
 const O = [0, 0, 0];
@@ -117,9 +118,9 @@ export default define({
   backends: ["js"],
   params: {
     way: choice("The ship turns", [["sharp", "At once"], ["burn", "With its engine"]], "sharp"),
-    distance: range("Distance of the star", [1, 12, 0.1], 4, { text: (v) => `${v.toFixed(1)} light-years` }),
-    speed: range((p) => (p.way === "sharp" ? "Speed" : "Speed at which it stops the engine"), [LEAST, MOST, 0.01], 0.8, { text: (v) => `$${v.toFixed(2)}\\,c$` }),
-    pull: range("Pull of the engine", [0.5, 6, 0.1], 2, { text: (v) => `${v.toFixed(1)} g`, when: (p) => p.way === "burn" }),
+    distance: range("Distance of the star", [1, 12, 0.1], 4, { of: "length", text: (v) => `${v.toFixed(1)} light-years` }),
+    speed: range((p) => (p.way === "sharp" ? "Speed" : "Speed at which it stops the engine"), [LEAST, MOST, 0.01], 0.8, { of: "speed", text: (v) => `$${v.toFixed(2)}\\,c$` }),
+    pull: range("Pull of the engine", [0.5, 6, 0.1], 2, { of: "pull", text: (v) => `${v.toFixed(1)} g`, when: (p) => p.way === "burn" }),
     show: choice("Between the two", [["both", "Both lines"], ["now", "The ship's now"], ["seen", "What it sees"], ["none", "Neither"]], "both", { look: true }),
     flashes: choice("A flash every birthday, from", [["home", "Home"], ["ship", "The ship"], ["none", "Nobody"]], "home", { look: true }),
   },
@@ -128,7 +129,8 @@ export default define({
     "Proxima at one $g$": { way: "burn", distance: 4.2, speed: 0.95, pull: 1 },
     "At a tenth of $c$": { way: "sharp", distance: 4, speed: 0.1 },
   },
-  clock: { unit: "years aboard", pace: (p, run) => run.end / 11, rest: 2.5 },
+  units: YEARS,
+  clock: { unit: "years aboard", real: { unit: "years aboard", of: "time", per: () => 1 }, pace: (p, run) => run.end / 11, rest: 2.5 },
   still: (p) => trip(p).tau * 0.68,
   simulate: (p) => new Trip(p),
   readings: ({ tau, t, now, seen, D, gamma, V, watched, total }) => ({ aboard: tau, home: t, now, seen, D, gamma, V, watched, total_home: total.home, total_ship: total.ship }),
@@ -167,29 +169,30 @@ export default define({
     "There are two ways to ask how old home is while the ship is away. One is what the ship calls now, which follows from how fast it goes. The other is what it sees, by light that left home earlier. They disagree all the way and agree at the end.",
     "The trip is not the same for both twins. Only the ship turns round, and a straight line between two events is the longest way through time.",
   ],
-  tell: ({ tau, t, x, now, seen, D, gamma, V, total }, { way, distance }) => {
+  tell: ({ tau, t, x, now, seen, D, gamma, V, total }, { way, distance }, say) => {
+    const long = (it, n = 2) => say(it, "time", years(it, n));
     const back = V < -1e-9;
     const done = tau >= total.ship - 1e-9;
     const jump = 2 * total.peak * distance; // v x on either side of the turn
     const got = Math.max(0, Math.floor(seen + 1e-9));
     return {
       story: done
-        ? `Together again. ${years(total.ship)} went by aboard and ${years(total.home)} at home. Both counts are right, and everybody can see them side by side.`
+        ? `Together again. ${long(total.ship)} went by aboard and ${long(total.home)} at home. Both counts are right, and everybody can see them side by side.`
         : way === "sharp" && Math.abs(tau - total.ship / 2) < total.ship * 0.035
-          ? `The turn. The ship's now at home leaps by ${years(jump, 1)}, because its now tilts the other way. What it sees of home does not leap at all.`
+          ? `The turn. The ship's now at home leaps by ${long(jump, 1)}, because its now tilts the other way. What it sees of home does not leap at all.`
           : back
             ? `On the way back the ship meets home's light head-on, so it sees home's clock run ${D.toFixed(2)} times as fast as its own.`
             : D < 1 - 1e-6
               ? `On the way out home's light has to catch up, so the ship sees home's clock run at ${D.toFixed(2)} of its own. By its own now that clock runs slow too, at ${(1 / gamma).toFixed(2)}.`
               : "The ship is at rest beside the star, or about to leave.",
-      figure: [tau.toFixed(2), `years aboard, ${t.toFixed(2)} at home by home's clocks`],
+      figure: [long(tau), `aboard, ${long(t)} at home by home's clocks`],
       rows: [
-        ["Home, by the ship's now", years(now)],
-        ["Home, as the ship sees it", years(seen)],
+        ["Home, by the ship's now", long(now)],
+        ["Home, as the ship sees it", long(seen)],
         ["Home's clock is seen to run", `${D.toFixed(2)}×`],
         ["Home's birthdays seen so far", String(got)],
-        ["Distance, as home has it", `${signed(x, 2)} light-years`],
-        ["Whole trip", `${total.ship.toFixed(2)} years aboard, ${total.home.toFixed(2)} at home`],
+        ["Distance, as home has it", say(x, "length", `${signed(x, 2)} light-years`)],
+        ["Whole trip", `${long(total.ship)} aboard, ${long(total.home)} at home`],
       ],
     };
   },

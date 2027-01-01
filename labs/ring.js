@@ -7,6 +7,7 @@ import { canvas } from "./kit/pictures.js";
 import { inside, label } from "./parts/draw.js";
 import { pitch, shift } from "./kit/shift.js";
 import { pitchIn } from "./parts/slice.js";
+import { SECONDS } from "./parts/units.js";
 import SR from "./srkit.js";
 
 const TURN = 2 * Math.PI;
@@ -51,13 +52,14 @@ export default define({
   backends: ["js"],
   params: {
     look: choice("Round the rim", [["light", "Light, both ways"], ["clocks", "Clocks"], ["rulers", "Rulers"]], "light"),
-    speed: range("Speed of the rim", [0, 0.9, 0.01], 0.5, { text: (v) => `$${v.toFixed(2)}\\,c$` }),
+    speed: range("Speed of the rim", [0, 0.9, 0.01], 0.5, { of: "speed", text: (v) => `$${v.toFixed(2)}\\,c$` }),
   },
   presets: {
     "Light both ways": { look: "light", speed: 0.5 },
     "Clocks that cannot agree": { look: "clocks", speed: 0.5 },
     "More rulers than at rest": { look: "rulers", speed: 0.8 },
   },
+  units: SECONDS,
   clock: { unit: "s", pace: (p, run) => run.end / (p.look === "light" ? 11 : 14), rest: 1.5, step: 0.5 },
   still: (p) => (p.look === "light" ? rim(p.speed).there * 0.62 : 5),
   simulate: (p) => new Ring(p),
@@ -75,7 +77,7 @@ export default define({
     "Light doesn't care how fast its lamp goes. But the lamp moves on while the light is under way: it runs away from one pulse and comes to meet the other. The gap in time tells you that you turn, with no need to look outside. That is how a ring laser or a fibre gyroscope works in an aircraft.",
     "The clocks tell the same story. Each is set by its neighbour, by light, with all the care you like. Go once round, and the last does not agree with the first. On something that turns there is no one now for all of it.",
   ],
-  tell: ({ late, gamma, gap, round, home, t }, { look, speed }) => ({
+  tell: ({ late, gamma, gap, round, home, t }, { look, speed }, say) => ({
     story: speed < 0.005
       ? "The ring is at rest. Light needs as long either way, clocks agree, and the rulers fit."
       : look === "light"
@@ -87,10 +89,10 @@ export default define({
           : `${RULERS} rulers go round the ring at rest. Now each is shorter, as it moves along its length, and there is room for ${(RULERS * gamma).toFixed(1)}. The way across is not shorter. So the rim is more than π times as long as it is wide, for those who ride it.`,
     figure: look === "light" ? [`${late.toFixed(2)} s`, "between the two pulses' getting back"] : look === "clocks" ? [`${gap.toFixed(2)} s`, "is what the clocks are out by, once round"] : [`${(round / 2).toFixed(3)}`, `times as long as wide, where π is ${Math.PI.toFixed(3)}`],
     rows: [
-      ["Radius of the ring", "1 light-second"],
+      ["Radius of the ring", say(1, "length", "1 light-second")],
       ["Between the pulses, on the lamp's clock", `${(late / gamma).toFixed(3)} s`],
       ["Clocks out, once round", `${gap.toFixed(3)} s`],
-      ["Length of the rim, by its own rulers", `${round.toFixed(3)} light-seconds`],
+      ["Length of the rim, by its own rulers", say(round, "length", `${round.toFixed(3)} light-seconds`)],
       ["Time since the start", `${t.toFixed(2)} s`],
     ],
   }),

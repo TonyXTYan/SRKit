@@ -6,6 +6,7 @@ import { canvas } from "./kit/pictures.js";
 import { inside, label } from "./parts/draw.js";
 import { key, shift } from "./kit/shift.js";
 import { rail, railHand } from "./parts/slice.js";
+import { YEARS, fast } from "./parts/units.js";
 import SR from "./srkit.js";
 
 const STARS = 1000;
@@ -67,8 +68,8 @@ export default define({
   line: "Speed up, and the stars crowd together ahead of you.",
   backends: ["js"],
   params: {
-    top: range("Up to a speed of", [0.5, 0.99, 0.01], 0.95, { text: (v) => `$${v.toFixed(2)}\\,c$` }),
-    pull: range("Pull of the engine", [0.5, 3, 0.1], 1, { text: (v) => `${v.toFixed(1)} g` }),
+    top: range("Up to a speed of", [0.5, 0.99, 0.01], 0.95, { of: "speed", text: (v) => `$${v.toFixed(2)}\\,c$` }),
+    pull: range("Pull of the engine", [0.5, 3, 0.1], 1, { of: "pull", text: (v) => `${v.toFixed(1)} g` }),
     count: choice("What to show", [["all", "All of it"], ["place", "Only where stars are"], ["light", "Only what light does"]], "all", { look: true }),
     rings: choice("Circles that stay with the stars", [["yes", "Shown"], ["no", "Hidden"]], "yes", { look: true }),
   },
@@ -77,7 +78,8 @@ export default define({
     "$0.95\\,c$": { top: 0.95 },
     "$0.99\\,c$": { top: 0.99 },
   },
-  clock: { unit: "years aboard", pace: (p, run) => run.end / 10, rest: 2.5, step: 0.1 },
+  units: YEARS,
+  clock: { unit: "years aboard", real: { unit: "years aboard", of: "time", per: () => 1 }, pace: (p, run) => run.end / 10, rest: 2.5, step: 0.1 },
   still: (p) => (0.86 * Math.atanh(p.top)) / (p.pull * SR.units.G_PER_YEAR),
   simulate: (p, { random }) => new Sky(p, random),
   readings: ({ speed, D, bright, half, ahead }) => ({ speed, D, bright, half: half / DEGREE, ahead }),
@@ -92,14 +94,14 @@ export default define({
     "Walk through rain that falls straight down and it comes at you from the front. Light does the same, by a rule that keeps its speed. What was beside you is seen ahead, and at last nearly all the sky is.",
     "While you speed up the stars ahead shrink towards one point, as if you were backing away from them. It is what going forward looks like.",
   ],
-  tell: ({ speed, D, bright, half, ahead, t }) => ({
+  tell: ({ speed, D, bright, half, ahead, t }, params, say) => ({
     story: speed < 0.01
       ? "The ship is at rest. The stars are spread evenly, half of them ahead and half behind."
-      : `At $${speed.toFixed(2)}\\,c$ everything that was ahead of you is within ${(half / DEGREE).toFixed(0)}° of dead ahead, and ${Math.round(100 * ahead)}% of the stars are in the front half of your sky.`,
+      : `At ${fast(say, speed)} everything that was ahead of you is within ${(half / DEGREE).toFixed(0)}° of dead ahead, and ${Math.round(100 * ahead)}% of the stars are in the front half of your sky.`,
     figure: [`${(half / DEGREE).toFixed(0)}°`, "from dead ahead is where you see what is really beside you"],
     rows: [
-      ["Speed", `$${speed.toFixed(3)}\\,c$`],
-      ["Time at this pull", `${t.toFixed(2)} years aboard`],
+      ["Speed", fast(say, speed, 3)],
+      ["Time at this pull", `${say(t, "time", `${t.toFixed(2)} years`)} aboard`],
       ["Pitch of light from ahead", `${D.toFixed(2)}×`],
       ["A star like the Sun ahead looks", `${(Math.round((SUN * D) / 10) * 10).toLocaleString("en-AU")} K hot`],
       ["and brighter by", `${bright.toFixed(1)}×`],

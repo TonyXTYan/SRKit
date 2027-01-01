@@ -13,7 +13,7 @@ import { themes } from "../kit/style.js";
 import { html, plain } from "../kit/tex.js";
 import { ahead } from "./ahead.mjs";
 import { fresh } from "./fresh.mjs";
-import { asked, fonts, sheet } from "./look.mjs";
+import { asked, circle, fonts, sheet } from "./look.mjs";
 import { abstract, bar, barScript, checks, cited, css as shared, dress, dressed, finder, foot, intro, list, listScript, look, offline, proved, readMore, related, worker } from "./pages/parts.mjs";
 import { take } from "./pages/assets.mjs";
 import { changes, version } from "./pages/dates.mjs";
@@ -93,7 +93,7 @@ ${asked}
 <body class="embed" data-demo="${demo.name}">
 ${failed(demo.title)}
 <main></main>
-<footer><a href="${at}${demo.name}/" target="_blank" rel="noopener">${safe(demo.title)}, in SRKit</a></footer>
+<footer><a href="${at}${demo.name}/" target="_blank" rel="noopener">${safe(demo.title)}, in SRKit</a>${circle}</footer>
 <noscript><p>${safe(demo.title)}: ${safe(lineOf(demo))} It is worked out in your browser, so it needs JavaScript.</p></noscript>
 <script type="module" src="${at}embed.js" ${FAILED}></script>
 </body>

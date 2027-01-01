@@ -5,6 +5,7 @@ import { SANS, disc, polyline } from "./kit/draw.js";
 import { canvas } from "./kit/pictures.js";
 import { arrow, inside, label } from "./parts/draw.js";
 import { shift } from "./kit/shift.js";
+import { YEARS as IN_YEARS, fast } from "./parts/units.js";
 import SR from "./srkit.js";
 
 const DEGREE = Math.PI / 180;
@@ -55,7 +56,7 @@ export default define({
   line: "This cloud crosses the sky at five times the speed of light. Nothing in it does.",
   backends: ["js"],
   params: {
-    speed: range("Speed of the cloud", [0.3, 0.99, 0.01], 0.98, { text: (v) => `$${v.toFixed(2)}\\,c$` }),
+    speed: range("Speed of the cloud", [0.3, 0.99, 0.01], 0.98, { of: "speed", text: (v) => `$${v.toFixed(2)}\\,c$` }),
     angle: range("Its way, off the way to us", [2, 120, 1], 12, { text: (v) => `${v}°` }),
   },
   presets: {
@@ -63,7 +64,8 @@ export default define({
     "Straight across": { speed: 0.98, angle: 90 },
     "The galaxy M87, about": { speed: 0.99, angle: 17 },
   },
-  clock: { unit: "years", pace: (p, run) => run.end / 11, rest: 2, step: 1 },
+  units: IN_YEARS,
+  clock: { unit: "years", real: { unit: "years", of: "time", per: () => 1 }, pace: (p, run) => run.end / 11, rest: 2, step: 1 },
   still: 11.5,
   simulate: (p) => new Jet(p),
   readings: ({ t, across, D, last, X }) => ({ t, across, D, seen_in: last, went: X[0] }),
@@ -76,20 +78,23 @@ export default define({
     "The cloud nearly keeps up with its own light. What it sends in the tenth year has far less of the way left to go, and gets here soon after what it sent in the first. So we see ten years of flight in a few months, or a year or two.",
     "Jets from galaxies do look like this: M87's has knots that seem to go at up to six times $c$. Martin Rees worked it out in 1966, before anybody had seen one.",
   ],
-  tell: ({ across, D, last, X, angle, t }, { speed }) => ({
-    story: t < YEARS
-      ? `The cloud goes at $${speed.toFixed(2)}\\,c$, ${angle}° off the way to us, and flashes once a year.`
-      : across > 1
-        ? `${YEARS} years of flight reach us within ${last.toFixed(1)} years. In that time we see it go ${X[0].toFixed(1)} light-years across, which looks like ${across.toFixed(1)} times the speed of light.`
-        : `${YEARS} years of flight reach us within ${last.toFixed(1)} years, and it seems to cross the sky at $${across.toFixed(2)}\\,c$.`,
-    figure: [`$${across.toFixed(2)}\\,c$`, "is how fast it seems to cross the sky"],
-    rows: [
-      ["It goes across at", `$${(speed * Math.sin(angle * DEGREE)).toFixed(2)}\\,c$`],
-      ["Its years are seen in", `${(last / YEARS).toFixed(2)} of a year each`],
-      ["Most, at this speed", `$${(speed / Math.sqrt(1 - speed * speed)).toFixed(2)}\\,c$, at ${(Math.acos(speed) / DEGREE).toFixed(0)}°`],
-      ["Pitch of its light", `${D.toFixed(2)}×`],
-    ],
-  }),
+  tell({ across, D, last, X, angle, t }, { speed }, say) {
+    const time = (v, n) => say(v, "time", `${v.toFixed(n)} years`);
+    return {
+      story: t < YEARS
+        ? `The cloud goes at ${fast(say, speed)}, ${angle}° off the way to us, and flashes once a year.`
+        : across > 1
+          ? `${time(YEARS, 0)} of flight reach us within ${time(last, 1)}. In that time we see it go ${say(X[0], "length", `${X[0].toFixed(1)} light-years`)} across, which looks like ${across.toFixed(1)} times the speed of light.`
+          : `${time(YEARS, 0)} of flight reach us within ${time(last, 1)}, and it seems to cross the sky at ${fast(say, across)}.`,
+      figure: [fast(say, across), "is how fast it seems to cross the sky"],
+      rows: [
+        ["It goes across at", fast(say, speed * Math.sin(angle * DEGREE))],
+        ["A year of its flight is seen in", say(last / YEARS, "time", `${(last / YEARS).toFixed(2)} of a year`)],
+        ["Most, at this speed", `${fast(say, speed / Math.sqrt(1 - speed * speed))}, at ${(Math.acos(speed) / DEGREE).toFixed(0)}°`],
+        ["Pitch of its light", `${D.toFixed(2)}×`],
+      ],
+    };
+  },
   notes: [
     ["What is computed", "SRKit has the cloud as a worldline and the Doppler factor of its light. When a flash gets to somebody ten million light-years away is its time and its distance, and what counts is the difference between flashes."],
     ["The best angle", "At a speed $v$ the cloud seems fastest at an angle of $\\mathrm{arccos}(v/c)$, and then goes at $\\gamma v$. Straight towards us it doesn't seem to move at all, and it is brightest."],

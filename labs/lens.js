@@ -10,6 +10,7 @@ import { key, shades, shift } from "./kit/shift.js";
 import * as exact from "./parts/exact.js";
 import { graze, sight } from "./parts/gravity.js";
 import { angle, doubt, percent, verdict } from "./parts/trust.js";
+import { SECONDS } from "./parts/units.js";
 import SR from "./srkit.js";
 
 const DEGREE = Math.PI / 180;
@@ -118,7 +119,7 @@ export default define({
     show: choice("Light goes by", [["patch", "SRKit's correction"], ["split", "Half and half"], ["exact", "General relativity"], ["none", "Special relativity alone"]], "patch"),
     weight: range("Weight of the star, $GM/(Rc^2)$", [0, 0.2, 0.002], 0.03, { text: (v) => v.toFixed(3) }),
     far: range("You are away from it by", [4, 400, 1], 40, { text: (v) => `${v.toFixed(0)} of its radii`, log: true }),
-    speed: range("You fly towards it at", [0, 0.8, 0.01], 0, { text: (v) => (v ? `$${v.toFixed(2)}\\,c$` : "rest") }),
+    speed: range("You fly towards it at", [0, 0.8, 0.01], 0, { of: "speed", text: (v) => (v ? `$${v.toFixed(2)}\\,c$` : "rest") }),
     off: range("The galaxy goes by", [-2, 2, 0.02], 0.14, { text: (v) => (Math.abs(v) < 0.005 ? "right behind the star" : `${Math.abs(v).toFixed(2)} ${v > 0 ? "above" : "below"}`) }),
     behind: choice("Behind the star", [["galaxy", "A galaxy"], ["net", "A net of squares"]], "galaxy", { look: true }),
   },
@@ -127,6 +128,7 @@ export default define({
     "Fly at it at $0.6\\,c$": { speed: 0.6, weight: 0.03, far: 40 },
     "Where it goes wrong": { weight: 0.17, far: 12, show: "split", behind: "net", speed: 0 },
   },
+  units: SECONDS,
   clock: { unit: "% of the way past", pace: () => 100 / 16, rest: 1.5, step: 1 },
   still: 50,
   thumb: { params: { off: 0.1 } },

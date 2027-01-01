@@ -2,7 +2,7 @@
 // changes the style. The colours themselves are in demos/kit/style.js, and a style added there is in all of this at once.
 
 import { readFileSync } from "node:fs";
-import { dressed as dress } from "./pages/parts.mjs";
+import { dressed as dress, look } from "./pages/parts.mjs";
 import { DEFAULT, PAGE_FONTS, PRINT, themes } from "../kit/style.js";
 
 /** The variables of the style sheets, by the names that style.js has for them. */
@@ -41,6 +41,8 @@ export const dressed = dress();
 
 /** The circle, whose menu has the colours and the style: the same as on the pages of every other kit. */
 export { look as button } from "./pages/parts.mjs";
+/** The same for a frame on another page, which kit/switches.js shows and gives its menu. */
+export const circle = look.replace("<button ", "<button hidden ").replaceAll("View: colours, contrast and style", "View: colours, contrast and animation");
 
 /** For a page in a frame, which goes by its address alone: ?theme=light, and ?wheel=safe for phases that the colour-blind can read. The first script on it, for the same reason as above. */
-export const asked = `<script>/* before anything is drawn, so that a light page never flashes */ { const it = /[?&;]theme=(${Object.keys(themes).filter((name) => name !== DEFAULT).join("|")})(?![^&;])/.exec(location.search); if (it) document.documentElement.dataset.theme = it[1]; if (/[?&;]wheel=safe(?![^&;])/.test(location.search)) document.documentElement.dataset.wheel = "safe"; }</script>`;
+export const asked = `<script>/* before anything is drawn, so that a light page never flashes */ { const it = /[?&;]theme=(${Object.keys(themes).filter((name) => name !== DEFAULT).join("|")})(?![^&;])/.exec(location.search); if (it) document.documentElement.dataset.theme = it[1]; if (/[?&;]theme=device(?![^&;])/.test(location.search)) document.documentElement.dataset.theme = (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") + (matchMedia("(prefers-contrast: more)").matches ? "-contrast" : ""); if (/[?&;]wheel=safe(?![^&;])/.test(location.search)) document.documentElement.dataset.wheel = "safe"; }</script>`;

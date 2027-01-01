@@ -5,6 +5,7 @@ import { SANS, disc, polyline, signed } from "./kit/draw.js";
 import { canvas } from "./kit/pictures.js";
 import { names } from "./parts/draw.js";
 import { into, rail, railHand } from "./parts/slice.js";
+import { SECONDS, fast } from "./parts/units.js";
 
 const TOP = 0.95; // the most speed, either way
 const HALF = 5; // what the diagram shows on either side of the middle, in seconds and light-seconds
@@ -58,7 +59,7 @@ export default define({
   line: "Drag two events about, and find out who may say which came first.",
   backends: ["js"],
   params: {
-    speed: range("Your speed", [-TOP, TOP, 0.01], 0, { text: (v) => (Math.abs(v) < 0.005 ? "at rest" : `$${Math.abs(v).toFixed(2)}\\,c$ to the ${v > 0 ? "right" : "left"}`), when: (p) => p.swing === "no" }),
+    speed: range("Your speed", [-TOP, TOP, 0.01], 0, { of: "speed", text: (v) => (Math.abs(v) < 0.005 ? "at rest" : `$${Math.abs(v).toFixed(2)}\\,c$ to the ${v > 0 ? "right" : "left"}`), when: (p) => p.swing === "no" }),
     swing: choice("Your speed changes", [["yes", "To and fro"], ["no", "By hand"]], "yes"),
     curves: choice("Behind the events", [["both", "Grid and curves"], ["grid", "Their grid"], ["none", "Nothing"]], "both", { look: true }),
     at: spot("Time of A", 0), ax: spot("Place of A", 0), bt: spot("Time of B", 1), bx: spot("Place of B", 2.5),
@@ -68,6 +69,7 @@ export default define({
     "A before B, for all": { at: 0, ax: 0, bt: 2.5, bx: 1 },
     "Joined by light": { at: -1, ax: -1, bt: 1, bx: 1 },
   },
+  units: { ...SECONDS, also: ["length", "interval"] },
   clock: { unit: "of a swing", pace: () => 1 / 9, step: 0.05 },
   still: 0.16,
   simulate: (p) => new Diagram(p),
@@ -118,21 +120,22 @@ export default define({
   conventions: ["signature"],
   tell: ({ u, mine, kind, size, level, dt, s2 }, params, say) => {
     const mineDt = mine[1][0] - mine[0][0];
+    const far = (it, n) => say(it, "length", `${it.toFixed(n)} light-seconds`);
     const first = mineDt > 0 ? "A is first" : "B is first";
     const flat = Math.abs(mineDt) < 0.02;
     return {
       story: kind === "space"
-        ? `${flat ? "For you they are at one time." : `For you ${first}, by ${Math.abs(mineDt).toFixed(2)} s.`} Not even light gets from one to the other in time, so that is nobody's business but yours. At $${Math.abs(level).toFixed(2)}\\,c$ to the ${level > 0 ? "right" : "left"} they are at one time.`
+        ? `${flat ? "For you they are at one time." : `For you ${first}, by ${Math.abs(mineDt).toFixed(2)} s.`} Not even light gets from one to the other in time, so that is nobody's business but yours. At ${fast(say, Math.abs(level))} to the ${level > 0 ? "right" : "left"} they are at one time.`
         : kind === "time"
           ? `For you ${first}, by ${Math.abs(mineDt).toFixed(2)} s, and it is so for everybody. A clock that is at both reads ${size.toFixed(2)} s between them, the least that anyone finds.`
           : "Light can go from the one to the other. That is so for everybody, whatever times and distances they find.",
       figure: [`${Math.abs(mineDt).toFixed(2)} s`, flat ? "between them, for you" : `between them for you, and ${first}`],
       rows: [
-        ["Distance between them, for you", `${Math.abs(mine[1][1] - mine[0][1]).toFixed(2)} light-seconds`],
+        ["Distance between them, for you", far(Math.abs(mine[1][1] - mine[0][1]), 2)],
         ["For somebody at rest", `${Math.abs(dt).toFixed(2)} s`],
-        [kind === "space" ? "Apart, when they are at one time" : "On a clock that is at both", kind === "light" ? null : `${size.toFixed(3)} ${kind === "time" ? "s" : "light-seconds"}`],
-        [`The interval, ${say.called("signature")}`, `${signed(say.as("signature", kind === "light" ? 0 : s2), 3)} square light-seconds`],
-        ["You go at", `$${Math.abs(u).toFixed(2)}\\,c$`],
+        [kind === "space" ? "Apart, when they are at one time" : "On a clock that is at both", kind === "light" ? null : kind === "time" ? `${size.toFixed(3)} s` : far(size, 3)],
+        [`The interval, ${say.called("signature")}`, say(say.as("signature", kind === "light" ? 0 : s2), "interval", `${signed(say.as("signature", kind === "light" ? 0 : s2), 3)} square light-seconds`)],
+        ["You go at", fast(say, Math.abs(u))],
       ],
     };
   },

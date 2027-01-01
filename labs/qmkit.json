@@ -1,6 +1,6 @@
 {
  "source": "https://github.com/TonyXTYan/QMKit",
- "commit": "3a25fd27418c16f70a0ecbf428f77bc3d9b9c81a",
+ "commit": "7390f1c1fbd73b43f233a8d0b71948ab03b7421a",
  "licence": "MIT",
  "files": {
   "fonts/physics-kits-math.woff2": {
@@ -36,7 +36,7 @@
   "kit/controls.js": {
    "from": "demos/kit/controls.js",
    "changed": false,
-   "sha256": "485776a1c77e814e9b6a97362fa9bfe715447ad36c876f086c1bc0b3669a5880"
+   "sha256": "f92c3ebb785e97933dcf35499c83608aa77c659d7d28b2d60e57e2e7b702029c"
   },
   "kit/conventions.js": {
    "from": "demos/kit/conventions.js",
@@ -76,7 +76,7 @@
   "kit/given.js": {
    "from": "demos/kit/given.js",
    "changed": false,
-   "sha256": "033a6a6d71f2e8fb03521cbe8a8e1c5457ffd327ba2026cfc908da8dfdb241d5"
+   "sha256": "a57fa08865922870b724028ec086873e1cb49adcaee186b392631af9252805ec"
   },
   "kit/glow.js": {
    "from": "demos/kit/glow.js",
@@ -178,6 +178,11 @@
    "changed": false,
    "sha256": "74d572fd44e99a3aa5918ed01c0de43446812e1ddd7a7726bf09573467d1deb2"
   },
+  "kit/switches.js": {
+   "from": "demos/kit/switches.js",
+   "changed": true,
+   "sha256": "afbb80933ac265fff2db093ac5e466942d1dd07056c4d11136fb89895ff35947"
+  },
   "kit/tex.js": {
    "from": "demos/kit/tex.js",
    "changed": false,
@@ -226,7 +231,7 @@
   "embed.js": {
    "from": "demos/embed.js",
    "changed": true,
-   "sha256": "7cb024a2acb3ad492af2f752598e3214e70b24c1f86fa8220e21a90098d13bbd"
+   "sha256": "b5145b6601cff317c9cc86fcadf9aa25b5cb7506003e9a47f04c83f8f17ab309"
   },
   "apart.js": {
    "from": "demos/apart.js",
@@ -236,12 +241,12 @@
   "style.css": {
    "from": "demos/style.css",
    "changed": false,
-   "sha256": "8286078c33cf1356f5c17cc51247dc3fd727e4266b8e44f7459c8485fb6c5365"
+   "sha256": "58171ab66b1c0e0448f7b847c73b6ca38653d9e571abe2239113b98fc4c94b9d"
   },
   "tools/look.mjs": {
    "from": "tools/look.mjs",
    "changed": true,
-   "sha256": "c17338fa260cd47c5616756ca81c40d2270e5f7a438c71a57359a4d3aea6a45b"
+   "sha256": "ebd4a93c27f265148df9090a752dcdd10e3d7a0fbde9f11417d911a53abcfac7"
   },
   "tools/ahead.mjs": {
    "from": "tools/ahead.mjs",

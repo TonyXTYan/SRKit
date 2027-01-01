@@ -13,13 +13,13 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const COMMIT = "3a25fd27418c16f70a0ecbf428f77bc3d9b9c81a";
+export const COMMIT = "7390f1c1fbd73b43f233a8d0b71948ab03b7421a";
 const labs = fileURLToPath(new URL("..", import.meta.url));
 
 const kit = (names) => names.split(" ").map((name) => [`demos/kit/${name}.js`, `kit/${name}.js`]);
 /** `[where it is in QMKit, where it is here]`. */
 const FILES = [
-  ...kit("advanced axes colour controls conventions define draw effects film gathered gentle given glow graphics known later line mount mp4 panel pictures plain quality run saving share shift soft sound still style surface tex thread units volume worker zip"),
+  ...kit("advanced axes colour controls conventions define draw effects film gathered gentle given glow graphics known later line mount mp4 panel pictures plain quality run saving share shift soft sound still style surface switches tex thread units volume worker zip"),
   ["demos/open.js", "open.js"], ["demos/page.js", "page.js"], ["demos/main.js", "main.js"], ["demos/embed.js", "embed.js"], ["demos/apart.js", "apart.js"], ["demos/style.css", "style.css"],
   ["tools/look.mjs", "tools/look.mjs"], ["tools/ahead.mjs", "tools/ahead.mjs"], ["tools/fresh.mjs", "tools/fresh.mjs"],
   ["tests/js/page.mjs", "tests/page.mjs"],
@@ -48,6 +48,10 @@ const CHANGES = {
       "    view.theme = style(); // which draws every picture once more\n" +
       "  });\n", ""],
     ['import { movable, style } from "./apart.js";\n', `import { movable, style } from "./apart.js";\n${name("./kit/brand.js")}`], ["`qmkit-${name}`", "`${NAME}-${name}`", "all"], ['remembered("QMKit"', 'remembered("SRKit"'], ['keep("QMKit"', 'keep("SRKit"']], // both sites share one store
+  "kit/switches.js": [
+    ['import { turnTo, wheel } from "./colour.js";\n', ""],
+    ['    row("Phase", [["usual", "Usual"], ["safe", "Colour-blind safe"]], wheel, (value) => (turnTo(value), wear())),\n', ""],
+  ],
   "kit/share.js": [['const KIT = "QMKit";\n', 'const KIT = "SRKit";\n']],
   "embed.js": [['import { advanced } from "./kit/advanced.js";\n', `import { advanced } from "./kit/advanced.js";\n${name("./kit/brand.js")}`], ["`QMKit, ${demo.name}", "`${NAME}, ${demo.name}"]],
   // Another folder.

@@ -6,6 +6,7 @@ import { SANS, disc, polyline } from "./kit/draw.js";
 import { canvas } from "./kit/pictures.js";
 import { arrow, inside, label } from "./parts/draw.js";
 import { doubt, percent } from "./parts/trust.js";
+import { SECONDS } from "./parts/units.js";
 import SR from "./srkit.js";
 
 const TURN = 2 * Math.PI;
@@ -72,7 +73,7 @@ export default define({
   backends: ["js"],
   params: {
     pull: choice("Each star is pulled to where the other", [["retarded", "Was, when the pull left it"], ["extrapolated", "Has got to since, going by that"], ["instant", "Is, at once"]], "retarded"),
-    speed: range("How fast each goes", [0.002, 0.15, 0.001], 0.03, { log: true, text: (v) => `$${v.toFixed(3)}\\,c$` }),
+    speed: range("How fast each goes", [0.002, 0.15, 0.001], 0.03, { log: true, of: "speed", text: (v) => `$${v.toFixed(3)}\\,c$` }),
     arrows: choice("The pull", [["yes", "Shown"], ["no", "Hidden"]], "yes", { look: true }),
   },
   presets: {
@@ -80,6 +81,7 @@ export default define({
     "As it is": { pull: "extrapolated", speed: 0.03 },
     "Faster stars": { pull: "retarded", speed: 0.12 },
   },
+  units: SECONDS,
   clock: { unit: "times round", pace: () => LAPS / 16, rest: 1.5, step: 0.05 },
   still: 2.3,
   simulate: (p) => new Pairing(p),
