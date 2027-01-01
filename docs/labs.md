@@ -220,10 +220,13 @@ s=\ell\sqrt{1-v^2}
 
 The lab can also show a lying clock that does not get shorter. It then falls behind, which is what Michelson and Morley looked for and did not find.
 
+**For somebody who rides along** (`frame=riders`) the two stand still and tick every 12 m, and the first clock goes past at −v. Its light is the one with the slanting way, so it is late by the same γ: 15 m a tick at 0.6 c. The lying clock is 6 m long for its riders. One that kept 6 m for the clock at rest would be 7.5 m long for them, and late as well.
+The way from one frame to the other goes by rapidity, so each picture on it is somebody's. The tests hold every turn of the light to SRKit's boost.
+
 SRKit: `shoot.lightDirection` for the slant of the light, `shoot.lightIntercept` for where it meets a moving mirror.
 Oracle: SR-158 (the tick at 0.6 c).
 
-Settings: `speed`, `which` (`both`, `up`, `lying`), `shrink` (`yes`, `no`).
+Settings: `speed`, `which` (`both`, `up`, `lying`), `shrink` (`yes`, `no`), `frame` (`still`, `riders`).
 
 <a id="bell"></a>
 
@@ -422,10 +425,13 @@ Its clock goes slow by $\gamma=15.8$, and has 3.2 µs for the fall. So $`\exp(-3
 
 Each of the 400 muons has a life drawn from the exponential law, by its own clock.
 
+**In the muons' own frame** (`frame=muon`) each stands where it was made, when the top of the air went by. The air is $h/\gamma$ thick and goes by at v, so the ground is there after $h/(\gamma v)$, which is the 3.2 µs from before. Nothing about the muon's life has to be changed, and the same ones of the 400 are met by the ground.
+The shower is another one, though. For the ground all are made at one height, over 27 µs. For the muons that would be 130 km of them, one above the other, with hardly three in the air at a time. So their picture has a bunch, made while a fifth of the air goes by. It is enlarged to fit, and the way from one picture to the other is a drawing and nobody's frame. A world in which clocks on the move kept time has no such frame, so the choice goes away there.
+
 SRKit: `Worldline.tau` for the fall by the muon's clock.
 The tests compare that with the formula, and the count in 25 runs with what is to be expected. No oracle row is about this one.
 
-Settings: `speed`, `height` in kilometres, `clocks` (`slow`, `same`).
+Settings: `speed`, `height` in kilometres, `clocks` (`slow`, `same`), `frame` (`ground`, `muon`).
 
 <a id="ring"></a>
 
@@ -470,10 +476,13 @@ At high speed the energies $\sqrt{m^2+p^2}$ add up instead. Take the hit that sh
 
 so $2\alpha=81.8^\circ$ for 0.8 c, and it closes as the speed goes up. Uneven hits part at an angle between that and 90°.
 
+The lab can show that frame (`frame=centre`). Its speed is $`V=\frac{m\gamma v}{m\gamma+1}`$ for a first ball of m times the other's mass. There the two part back to back at the speeds that they came with, and both are hit at one time, while in the table's frame the turns in their ways are 0.46 s apart at 0.8 c. Newton has 180° there as well. All of the difference is in how to get back: he adds V to both velocities, and SRKit boosts them.
+In the first ball's frame (`frame=first`) the other one comes. Equal balls part at the same angle as for the table, as nothing tells which of them was hit. The way from one frame to another goes by rapidity, so each picture on it is somebody's. The tests let SRKit work out the hit anew in each frame.
+
 SRKit: `collide.contact` for the touch and what comes of it.
 Oracle: SR-141 (the angle at 0.8 c), SR-142 (straight on, one mass against two). The tests also add up energy and momentum before and after.
 
-Settings: `speed`, `off` the middle as a share of a graze, `heavy` for the first ball's mass against the other's, `old` (`yes`, `no`) for Newton's way.
+Settings: `speed`, `off` the middle as a share of a graze, `heavy` for the first ball's mass against the other's, `frame` (`table`, `centre`, `first`), `old` (`yes`, `no`) for Newton's way.
 
 <a id="gravity"></a>
 

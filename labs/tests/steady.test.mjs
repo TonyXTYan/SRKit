@@ -1,0 +1,190 @@
+// The second frame of the labs on muons, billiards and the light clock: against SRKit's own boost of every event, its own hit worked out again in the other frame, and what the textbook has.
+//
+//     node --test labs/tests/steady.test.mjs
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { mount, run } from "../index.js";
+import { asLink } from "../kit/advanced.js";
+import { themeOf } from "../kit/style.js";
+import { $, parse, run as pass, settle } from "./page.mjs";
+import { into } from "../parts/slice.js";
+import SR from "../srkit.js";
+import billiards, { hit, seen as table, shareOf } from "../billiards.js";
+import clock, { seen as clocks, tick } from "../clock.js";
+import muons, { LIFE, fall } from "../muons.js";
+
+const C = 0.299792458;
+const DEGREE = Math.PI / 180;
+const near = (a, b, by = 1e-9, what = "") => assert.ok(Math.abs(a - b) <= by * Math.max(1, Math.abs(b)), `${what} ${a}, not ${b}`);
+const all = (a, b, by, what) => a.forEach((v, i) => near(v, b[i], by, what));
+const rows = new Map(readFileSync(new URL("../../oracle/oracle.csv", import.meta.url), "utf8").trim().split("\n").slice(1).map((line) => [line.split(",")[0], line.split(",")]));
+const oracle = (id, value) => assert.ok(Math.abs(value / rows.get(id).at(-3) - 1) <= rows.get(id).at(-1), `${id}: ${value}`);
+const at = (name, params, t) => {
+  const it = run(name, params, { seed: 1 });
+  it.seek(t);
+  return it;
+};
+
+// --- muons -------------------------------------------------------------------------------------------------------------------------
+
+test("muons: the same ones get to the ground in both frames, each after the same life by its own clock", () => {
+  for (const [speed, height] of [[0.998, 15], [0.9, 2], [0.9995, 20]]) for (const seed of [1, 7]) {
+    const [ground, own] = ["ground", "muon"].map((frame) => { const it = run("muons", { speed, height, frame }, { seed }); it.seek(it.end); return it.frame; });
+    assert.deepEqual(own.muons.map((m) => m.state), ground.muons.map((m) => m.state));
+    own.muons.forEach((m, i) => near(m.tau, ground.muons[i].tau, 1e-9));
+    assert.equal(own.made, 400);
+    assert.equal(own.there, ground.there);
+  }
+});
+
+test("muons: for them the air is h/γ thick and the ground is there after τ, by SRKit's boost of where the ground is", () => {
+  for (const [speed, height] of [[0.998, 15], [0.95, 4]]) {
+    const { time, tau, gamma } = fall(speed, height);
+    const { frame } = at("muons", { speed, height, frame: "muon" }, tau);
+    // Down is along x. A muon is made at the event 0, and the ground is at x = height.
+    const [when, where] = into(speed, [time * C, height]);
+    near(when / C, tau, 1e-9);
+    near(where, 0, 1e-9);
+    // The ground at the muon's time 0 is at the ground's time t with t = v x.
+    const [same, far] = into(speed, [speed * height, height]);
+    near(same, 0, 1e-12);
+    near(far, frame.length, 1e-9);
+    near(frame.length, height / gamma, 1e-9);
+    near(frame.length / (speed * C), tau, 1e-9, "the air goes by at the muons' speed");
+    near(frame.came, 1, 1e-12);
+  }
+});
+
+test("muons: a world in which clocks did not run slow has no frame of theirs, and keeps the ground's", () => {
+  const [a, b] = ["ground", "muon"].map((frame) => at("muons", { clocks: "same", frame }, 40).frame);
+  assert.deepEqual(a, b);
+  const { params } = muons;
+  assert.equal(params.frame.when({ clocks: "same" }), false);
+});
+
+// --- billiards ---------------------------------------------------------------------------------------------------------------------
+
+const sets = [[0.8, 0.6, 1], [0.95, -0.5, 3], [0.3, 0.9, 0.25], [0.98, 0.1, 1]];
+test("billiards: the hit worked out anew by SRKit in the other frame is the one that the lab shows there", () => {
+  for (const [speed, off, heavy] of sets) for (const frame of ["table", "centre", "first"]) {
+    const it = at("billiards", { speed, off, heavy, frame }, 0).frame;
+    const u = Math.tanh(shareOf({ frame, speed, heavy }) * Math.atanh(speed));
+    const proper = (V) => { const v = (V - u) / (1 - V * u); return [v / Math.sqrt(1 - v * v), 0, 0]; };
+    // Both start from where SRKit's boost puts them at one time of the new frame.
+    const line = (x, V) => { const [t0, x0] = into(u, [0, x]); const v = (V - u) / (1 - V * u); return x0 - v * t0; }; // at the new time 0
+    const again = SR.collide.contact({ t: 0, X: [line(-3.5, speed), off, 0], u: proper(speed), m: heavy, r: 0.5 }, { t: 0, X: [line(0, 0), 0, 0], u: proper(0), m: 1, r: 0.5 });
+    const plain = (p) => p.map((k) => k / Math.sqrt(1 + p[0] ** 2 + p[1] ** 2));
+    all(it.out[0], plain(again.ua), 1e-9, `${frame} first`);
+    all(it.out[1], plain(again.ub), 1e-9, `${frame} other`);
+    near(it.apart, again.ea.t - again.eb.t, 1e-9, "the two kinks");
+    near(it.ea[0] - it.eb[0], again.ea.X[0] - again.eb.X[0], 1e-9);
+    near(it.energy, it.after, 1e-9);
+  }
+});
+
+test("billiards: back to back in the centre of momentum, at one time and as fast as before, and the same for either of two equal balls", () => {
+  for (const [speed, off, heavy] of sets) {
+    const c = at("billiards", { speed, off, heavy, frame: "centre" }, 0).frame;
+    near(c.angle / DEGREE, 180, 1e-6);
+    near(c.apart, 0, 1e-9);
+    all(c.speeds, c.came, 1e-9);
+    const g = c.came.map((v) => 1 / Math.sqrt(1 - v * v));
+    near(heavy * g[0] * c.came[0], g[1] * c.came[1], 1e-9, "the momenta cancel");
+  }
+  const [a, b] = ["table", "first"].map((frame) => at("billiards", { frame }, 0).frame);
+  near(a.angle, b.angle, 1e-9);
+  all(b.speeds, [...a.speeds].reverse(), 1e-9);
+  // Newton has them back to back as well, in the frame that he would take.
+  const { old } = at("billiards", { frame: "centre", speed: 0.95, heavy: 3 }, 0).frame;
+  near(3 * old[0][0], -old[1][0], 1e-9);
+  near(3 * old[0][1], -old[1][1], 1e-9);
+});
+
+test("billiards: the table's picture is the one from before", () => {
+  for (const [speed, off, heavy] of sets) {
+    const was = hit({ speed, off, heavy });
+    for (const t of [0, was.ea.t - 0.1, was.eb.t + 2]) {
+      const { frame } = at("billiards", { speed, off, heavy }, t);
+      const ball = (e, before, after) => e.X.map((x, i) => x + (t < e.t ? before : after)[i] * (t - e.t));
+      all(frame.a, ball(was.ea, [speed, 0, 0], was.v[0]), 1e-9);
+      all(frame.b, ball(was.eb, [0, 0, 0], was.v[1]), 1e-9);
+      all(frame.start, [-3.5, off, 0], 1e-9);
+    }
+  }
+});
+
+// --- the light clock ---------------------------------------------------------------------------------------------------------------
+
+test("clock: what is late is always the one that goes past, by the oracle's tick", () => {
+  const still = at("clock", { speed: 0.6 }, 10).frame;
+  const riders = at("clock", { speed: 0.6, frame: "riders" }, 10).frame;
+  oracle("SR-158", still.one.up);
+  oracle("SR-158", riders.one.rest);
+  near(still.one.rest, 12);
+  for (const k of ["up", "lying"]) near(riders.one[k], 12, 1e-9);
+  near(riders.length, 6);
+  const other = at("clock", { speed: 0.6, frame: "riders", shrink: "no" }, 10).frame;
+  near(other.length, 7.5);
+  near(other.one.lying, 15, 1e-9, "and the one that did not shrink is late for them too");
+});
+
+test("clock: every event of the light in the riders' frame, and in each on the way, is SRKit's boost of the one in the first", () => {
+  for (const speed of [0.1, 0.6, 0.95]) for (const share of [0.25, 0.5, 1]) {
+    const gamma = 1 / Math.sqrt(1 - speed * speed);
+    const u = Math.tanh(share * Math.atanh(speed));
+    const w = Math.tanh((1 - share) * Math.atanh(speed));
+    const pairs = [[tick(0, false), tick(-u, false)], [tick(speed, false), tick(w, false)], [tick(speed, true, 6 / gamma), tick(w, true, 6 * Math.sqrt(1 - w * w))]];
+    for (const [first, then] of pairs) first.forEach((e, i) => {
+      const [t, x] = into(u, [e.t, e.X[0]]);
+      all([then[i].t, then[i].X[0], then[i].X[1]], [t, x, e.X[1]], 1e-9, `${speed}, ${share}`);
+    });
+    const it = clocks({ speed, own: 6 }, share, 30);
+    near(it.behind, -u * 30);
+    near(it.x, w * 30);
+  }
+});
+
+// --- all three ---------------------------------------------------------------------------------------------------------------------
+
+const drawn = (demo, it, w, h, more = {}) => {
+  const bad = [];
+  const note = (name) => (...rest) => {
+    if (rest.some((v) => typeof v === "number" && !Number.isFinite(v)) || (name === "arc" && rest[2] < 0)) bad.push([name, ...rest]);
+  };
+  const c = new Proxy({}, { get: (_, k) => (k === "measureText" ? (text) => ({ width: 6 * text.length }) : note(k)), set: () => true });
+  const state = { frame: it.frame, params: it.params, t: it.t, w, h, theme: themeOf("light"), keep: {}, hands: true, room: 0, head: 0, ratio: 1 };
+  if (more.over === undefined) demo.pictures.stage.still(c, state);
+  else demo.pictures.stage.on(more.over).still(c, state);
+  return bad;
+};
+const choices = [[muons, { frame: ["ground", "muon"] }, [{}, { speed: 0.9, height: 2 }, { clocks: "same" }]], [billiards, { frame: ["table", "centre", "first"] }, [{}, { off: 0 }, { heavy: 4, speed: 0.98 }, { heavy: 0.25, speed: 0.1 }]],
+  [clock, { frame: ["still", "riders"] }, [{}, { speed: 0 }, { speed: 0.95, shrink: "no" }, { which: "up" }, { which: "lying" }]]];
+
+test("every frame draws at every moment, in any size and on the way from another, with no number missing, and has words for it", () => {
+  for (const [demo, { frame: frames }, more] of choices) for (const params of more) for (const frame of frames) {
+    const it = run(demo.name, { ...params, frame }, { seed: 1 });
+    for (let i = 0; i <= 10; i++) {
+      it.seek((it.end * i) / 10);
+      for (const [w, h] of [[320, 200], [900, 560]]) for (const over of [undefined, 0, 0.3, 0.5, 1]) assert.deepEqual(drawn(demo, it, w, h, { over }), [], `${demo.name} ${JSON.stringify(it.params)} ${over} at ${it.t}`);
+      const say = Object.assign((v, _, own) => { assert.ok(Number.isFinite(v)); return own ?? String(v); }, { called: () => "", as: (_, v) => v });
+      assert.doesNotMatch(JSON.stringify(demo.tell(it.frame, it.params, say)), /NaN|undefined|Infinity/, demo.name);
+    }
+  }
+});
+
+test("each lab opens in the frame that it always had, an old link too, and a new link says another", async () => {
+  for (const [demo, { frame: [first, second] }] of choices) {
+    parse('<body><div id="a"></div></body>');
+    const view = mount($("a"), demo.name, { seed: 1, play: false });
+    settle([$("a")]);
+    await pass(2);
+    assert.equal(view.params.frame, first);
+    assert.doesNotMatch(asLink(view), /frame=/);
+    view.set({ frame: second });
+    await pass(3);
+    assert.match(asLink(view), new RegExp(`frame=${second}`));
+    view.destroy();
+  }
+});
