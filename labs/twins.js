@@ -171,19 +171,19 @@ export default define({
     speed: range((p) => (p.way === "sharp" ? "Speed" : "Speed at which it stops the engine"), [LEAST, MOST, 0.01], 0.8, { of: "speed", text: (v) => `$${v.toFixed(2)}\\,c$`, when: (p) => p.way !== "always" }),
     pull: range("Pull of the engine", [0.5, 6, 0.1], 1, { of: "pull", text: (v) => `${v.toFixed(1)} g`, when: (p) => p.way !== "sharp" }),
     ride: range("The diagram is in", [0, 1, 0.01], 0, { look: true, text: (v) => (v <= 0 ? ENDS[0] : v >= 1 ? ENDS[1] : `between the two, ${Math.round(100 * v)}%`) }),
-    chart: choice("The ship's frame is made of", CHARTS, "nows", { look: true }),
+    chart: choice("The ship's frame is made of", CHARTS, "radar", { look: true }),
     show: choice("Lines from home to the ship", [["both", "Both lines"], ["now", "The ship's now"], ["seen", "What it sees"], ["none", "Neither"]], "both", { look: true }),
-    flashes: choice("A flash every birthday, from", [["home", "Home"], ["ship", "The ship"], ["none", "Nobody"]], "home", { look: true }),
+    flashes: choice("A flash every birthday, from", [["home", "Home"], ["ship", "The ship"], ["both", "Both"], ["none", "Nobody"]], "home", { look: true }),
   },
-  // Until January 2027 the lab started with a turn at once and 2 g, and its links left out what was as the lab started. So a link now always says these two, and one that
-  // does not say how the ship turns is an old one. A bare address is not, and starts the lab as it is now.
-  named: ({ way }) => (way === "sharp" ? ["way"] : ["way", "pull"]),
+  // Until January 2027 the lab started with a turn at once, 2 g and the ship's now, and its links left out what was as the lab started. So a link now always says these, and one that
+  // does not is an old one. A bare address is not, and starts the lab as it is now.
+  named: ({ way }) => (way === "sharp" ? ["way", "chart"] : ["way", "pull", "chart"]),
   older: (given, own = {}) => {
-    if (given.way === "burn") return { pull: 2, ...given };
-    return given.way === undefined && [...Object.values(given), own.time, own.seed].some((it) => it !== undefined) ? { way: "sharp", ...given } : given;
+    const bare = [...Object.values(given), own.time, own.seed].every((it) => it === undefined);
+    return bare || given.way === "always" ? given : { way: "sharp", chart: "nows", ...(given.way === "burn" && { pull: 2 }), ...given };
   },
   presets: {
-    "The textbook trip": { way: "sharp", distance: 4, speed: 0.8 },
+    "The textbook trip": { way: "sharp", distance: 4, speed: 0.8, chart: "nows" },
     "Proxima at one $g$": { way: "always", distance: 4.2, pull: 1 },
     "At a tenth of $c$": { way: "sharp", distance: 4, speed: 0.1 },
     "As the ship has it": { way: "always", distance: 4, pull: 1, ride: 1, chart: "nows" },
@@ -235,7 +235,7 @@ export default define({
 
   sound: {
     says: "Each tick is one of home's birthday flashes reaching the ship. Its pitch is the Doppler factor, an octave for each doubling: low and slow on the way out, high and fast on the way back.",
-    hear: ({ frame, params, t }, was) => (params.flashes === "home" ? frame.fromHome.filter((f) => f.tau > was.t && f.tau <= t).map((f) => ({ body: "tone", pitch: pitch(f.D), seconds: 0.35, loud: 0.2, t: f.tau })) : []),
+    hear: ({ frame, params, t }, was) => (["home", "both"].includes(params.flashes) ? frame.fromHome.filter((f) => f.tau > was.t && f.tau <= t).map((f) => ({ body: "tone", pitch: pitch(f.D), seconds: 0.35, loud: 0.2, t: f.tau })) : []),
   },
   words: [
     STORY,
@@ -363,9 +363,9 @@ function draw(c, state) {
   }
 
   // The light of home's birthdays or the ship's.
-  const light = (from, to, arrived, f) => trace([from, to], arrived ? shift(f.D, theme) : theme.rule, arrived ? 1.6 : 1, { all: arrived });
-  if (params.flashes === "home") for (const f of fromHome) light([f.n, 0], [f.t, f.X[0]], f.tau <= tau, f);
-  else if (params.flashes === "ship") {
+  const light = (from, to, arrived, f) => trace([from, to], arrived ? shift(f.D, theme) : theme.rule, arrived ? 1.6 : 1, { all: arrived, dash: f.at !== undefined && params.flashes === "both" ? [7, 4] : [] }); // the ship's are dashed where there are both
+  if (["home", "both"].includes(params.flashes)) for (const f of fromHome) light([f.n, 0], [f.t, f.X[0]], f.tau <= tau, f);
+  if (["ship", "both"].includes(params.flashes)) {
     for (const f of fromShip) {
       if (f.n > tau) break;
       light([f.t, f.X[0]], [f.at, 0], at([f.at, 0])[1] >= ship[1] - 1e-6, f);

@@ -13,11 +13,12 @@ import { railHand } from "./slice.js";
 import SR from "../srkit.js";
 
 /** The frames that a traveller can be given, as options for a setting called `chart`. */
-export const CHARTS = [["nows", "Its nows, one on another"], ["rest", "Its rest frame now"], ["radar", "Its radar"], ["seen", "What it sees"]];
+export const CHARTS = [["radar", "Its radar"], ["nows", "Its nows, one on another"], ["rest", "Its rest frame now"], ["seen", "What it sees"]];
 
 const EVER = 1e12; // for the time before the first segment and after the last: a frame has to be plain numbers, so it is not without end
 const FINE = 0.15; // the most that the rapidity changes from one of the `states` to the next
 const OFF = 0.1; // how far, in points of the picture, the middle of a straight piece may be from the true curve. The rest of it then stays within twice that, which the tests look at
+const BEND = 0.03; // and how much a drawn curve may turn from one piece to the next, in radians: an eye sees a corner of a few degrees where it sees no tenth of a point
 const { cosh, sinh, tanh, atanh, log1p, hypot, sqrt, sign, abs, min, max } = Math;
 
 // --- the one who travels ---------------------------------------------------------------------------------------------------------
@@ -146,7 +147,7 @@ export const states = (list) => list.flatMap((p) => {
 // --- the picture -----------------------------------------------------------------------------------------------------------------
 
 /**
- * Events along a curve, close enough together that the straight lines between their places in the picture pass for the curve: the middle of each is within `OFF` of it. `event(s)` gives the curve,
+ * Events along a curve, close enough together that the straight lines between their places in the picture pass for the curve: the middle of each is within `OFF` of it, and they turn by no more than about `BEND` from one to the next. `event(s)` gives the curve,
  * and `cuts` are the values of `s`, in order and with both ends, at which it may have a corner.
  */
 export function curve(event, cuts, at) {
@@ -157,7 +158,9 @@ export function curve(event, cuts, at) {
     const m = at(e);
     const [dx, dy] = [q[0] - p[0], q[1] - p[1]];
     const off = abs(dx * (m[1] - p[1]) - dy * (m[0] - p[0])) / max(hypot(dx, dy), 1e-9);
-    if (left && off > OFF) {
+    const [ax, ay, bx, by] = [m[0] - p[0], m[1] - p[1], q[0] - m[0], q[1] - m[1]];
+    const bend = hypot(ax, ay) > 0.2 && hypot(bx, by) > 0.2 ? abs(Math.atan2(ax * by - ay * bx, ax * bx + ay * by)) : 0;
+    if (left && (off > OFF || bend > BEND)) {
       go([s[0], mid], p, m, e, left - 1);
       go([mid, s[1]], m, q, r, left - 1);
     } else out.push(r);
@@ -166,14 +169,18 @@ export function curve(event, cuts, at) {
   for (let i = 1; i < cuts.length; i++) {
     const r = event(cuts[i]);
     const q = at(r);
-    go([cuts[i - 1], cuts[i]], p, q, r, abs(cuts[i] - cuts[i - 1]) < 1e-6 ? 0 : 6); // not across a leap
+    go([cuts[i - 1], cuts[i]], p, q, r, abs(cuts[i] - cuts[i - 1]) < 1e-6 ? 0 : 8); // not across a leap
     p = q;
   }
   return out;
 }
 /** Events on the straight way from `a` to `b`, with both ends: where one of the frames of `at` may bend it, and as many between as its curve needs. */
 export function along(a, b, at) {
-  const { charts, steps } = at.bends;
+  const { charts, steps, list } = at.bends;
+  if (list && !charts.includes("nows") && abs(abs(b[0] - a[0]) - abs(b[1] - a[1])) < 1e-9) { // light is straight by radar, and in what is seen if it comes to the traveller
+    const [p, q] = [a, b].map((e) => pings(list, e));
+    if (!charts.includes("seen") || abs(p.back - q.back) < 1e-9) return [a, b];
+  }
   const out = [0, 1];
   const mid = (s) => [a[0] + s * (b[0] - a[0]), a[1] + s * (b[1] - a[1])];
   const cut = (f) => {
@@ -208,13 +215,14 @@ const box = (points) => {
 export function screens({ pieces: list, now, chart, was = null, ride, outline, area }) {
   const steps = states(list);
   const charts = ride > 0 ? [...new Set([chart, ...(was ? [was.chart] : [])])] : [];
-  const ends = { bends: { charts, steps } };
+  const ends = { bends: { charts, steps, list } };
   const shown = outline.flatMap(([a, b]) => along(a, b, ends));
+  const closer = shown.flatMap((e, i) => (i ? [[(e[0] + shown[i - 1][0]) / 2, (e[1] + shown[i - 1][1]) / 2], e] : [e])); // a tip lies between two of them
   const inside = steps.filter(({ tau }, i) => i > 0 && i < steps.length - 1 && Number.isFinite(tau));
 
   /** One frame by itself: where it puts an event, scaled so that the outline stays in the picture at every moment of the trip. */
   const view = (where, moving) => {
-    const mine = box(shown.map((e) => where(e, now)));
+    const mine = box((moving ? shown : closer).map((e) => where(e, now)));
     const all = moving ? [mine, ...inside.map((it) => box(shown.map((e) => where(e, it))))] : [mine];
     const [high, across] = [0, 1].map((i) => max(...all.map((b) => b[i][1] - b[i][0])));
     const most = max(across, area.least ?? 0);
