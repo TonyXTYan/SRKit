@@ -175,17 +175,17 @@ export default define({
     frame: FRAME(NAMES),
     chart: choice("The ship's frame is made of", CHARTS, "radar", { look: true, waits: (p) => p.frame !== "ship" }),
     show: choice("Lines from home to the ship", [["both", "Both lines"], ["now", "The ship's now"], ["seen", "What it sees"], ["none", "Neither"]], "both", { look: true }),
-    flashes: choice("A flash every birthday, from", [["home", "Home"], ["ship", "The ship"], ["both", "Both"], ["none", "Nobody"]], "home", { look: true }),
+    flashes: choice("A flash every birthday, from", [["home", "Home"], ["ship", "The ship"], ["both", "Both"], ["none", "Nobody"]], "both", { look: true }),
     zoom: range("Zoom", [1, MOSTZOOM, 0.1], 1, { look: true, log: true, text: (v) => `${v.toFixed(1)}×` }),
     ...SCALES,
     thorns: choice("Triangles for the way the engine pulls", [["on", "Shown"], ["off", "Hidden"]], "on", { look: true, when: (p) => p.way !== "sharp" }),
   },
-  // Until January 2027 the lab started with a turn at once, 2 g and the ship's now, and its links left out what was as the lab started. So a link now always says these, and one that
+  // Until January 2027 the lab started with a turn at once, 2 g, the ship's now and home's flashes alone, and its links left out what was as the lab started. So a link now always says these, and one that
   // does not is an old one. A bare address is not, and starts the lab as it is now.
-  named: ({ way }) => (way === "sharp" ? ["way", "chart"] : ["way", "pull", "chart"]),
+  named: ({ way }) => (way === "sharp" ? ["way", "chart", "flashes"] : ["way", "pull", "chart", "flashes"]),
   older: (given, own = {}) => {
     const bare = [...Object.values(given), own.time, own.seed].every((it) => it === undefined);
-    return bare || given.way === "always" ? given : { way: "sharp", chart: "nows", ...(given.way === "burn" && { pull: 2 }), ...given };
+    return bare || given.way === "always" ? given : { way: "sharp", chart: "nows", flashes: "home", ...(given.way === "burn" && { pull: 2 }), ...given };
   },
   presets: {
     "The textbook trip": { way: "sharp", distance: 4, speed: 0.8, chart: "nows" },
@@ -410,19 +410,17 @@ function draw(c, state) {
 
   if (chart === "nows" && ride > 0 && !state.was) sweeps(c, { ...state, params: { ...params, ride } }, at, way, edges, free, warp);
 
-  // Home's calendar, and the ship's where the ship is the one that stands still.
-  const every = calendar(T, zoom > 1 ? at.scale : 0);
+  // Home's calendar and the ship's, each on the side away from the other. The marks are drawn on the lines, further down.
+  const calendars = [
+    ticks((n) => at([n, 0]), T, calendar(T, zoom > 1 ? at.scale : 0), -1),
+    ticks((n) => { const it = stateAt(mine, n); return at([it.t, it.x]); }, total.ship, calendar(total.ship, zoom > 1 ? at.unit : 0), 1),
+  ];
   c.textBaseline = "middle";
   c.textAlign = "right";
   let row = null; // years that the frame puts at one time get one name
-  for (let i = 0; i * every <= T + 1e-9; i++) {
-    const n = rounded(i * every);
-    const [px, py] = at([n, 0]);
-    // Out from the line, on the side away from the ship, however flat home's way is in this frame.
-    const [p, q] = [at([Math.max(n - 0.01, 0), 0]), at([Math.min(n + 0.01, T), 0])];
-    const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
-    const [nx, ny] = n > 0 && long > 1e-6 ? [Math.min((q[1] - p[1]) / long, 0), (p[0] - q[0]) / long] : [-1, 0];
-    polyline(c, [[px + 5 * nx, py + 5 * ny], [px, py]], theme.rule, 1);
+  const every = calendar(T, zoom > 1 ? at.scale : 0);
+  for (const { n, p: [px, py], out: [nx, ny], minor } of calendars[0]) {
+    if (minor) continue;
     const named = Boolean(warp) || every < 1 || n % (every * (at.scale * every < 14 ? 5 : 1)) === 0;
     if (row && Math.abs(py - row.y) < 3) Object.assign(row, { x: Math.min(row.x, px), to: n });
     else if (named && (!row || Math.abs(py - row.y) >= 12 || Math.abs(px - row.x) >= 24)) {
@@ -431,24 +429,6 @@ function draw(c, state) {
     }
   }
   year(row);
-  if (ride > 0) {
-    c.globalAlpha = ride;
-    c.textAlign = "left";
-    const step = calendar(total.ship, zoom > 1 ? at.unit : 0);
-    let last = null;
-    for (let i = 1; i * step < total.ship - 1e-9; i++) {
-      const n = rounded(i * step);
-      const s = stateAt(mine, n);
-      const [px, py] = at([s.t, s.x]);
-      polyline(c, [[px, py], [px + 5, py]], theme.rule, 1);
-      if (last !== null && Math.abs(py - last) < 13) continue;
-      last = py;
-      if (!inView([px, py])) continue;
-      c.fillStyle = theme.soft;
-      c.fillText(String(n), px + 14, py);
-    }
-    c.globalAlpha = 1;
-  }
 
   // The light of home's birthdays or the ship's.
   const light = (from, to, arrived, f) => trace([from, to], arrived ? shift(f.D, theme) : theme.rule, arrived ? 1.6 : 1, { all: arrived, dash: f.at !== undefined && params.flashes === "both" ? [7, 4] : [] }); // the ship's are dashed where there are both
@@ -468,7 +448,12 @@ function draw(c, state) {
   polyline(c, went(0, total.ship), theme.line, 2);
   if (tau > 0) polyline(c, went(0, tau), theme.strong, 3);
 
-  const rings = thorns(c, theme, mine, at, { clear: [ship, at([total.turn, distance])], shown: params.thorns === "on" });
+  for (const { p, out: [nx, ny], minor } of calendars.flat()) {
+    const [inner, outer] = minor ? [0, 4] : [4, 7];
+    polyline(c, [[p[0] - inner * nx, p[1] - inner * ny], [p[0] + outer * nx, p[1] + outer * ny]], theme.soft, minor ? 1 : 1.5);
+  }
+
+  const rings = thorns(c, theme, mine, at, { clear: [ship, at([total.turn, distance]), ...calendars[1].filter(({ minor }) => !minor).map(({ p }) => [...p, 7])], shown: params.thorns === "on" });
 
   // The star can be taken hold of.
   trace([[0, distance], [T, distance]], theme.line, 1, { dash: [2, 5] });
@@ -515,11 +500,25 @@ function draw(c, state) {
   if (!small) {
     for (const { does, at: [px, py] } of rings) {
       if (!inView([px, py]) || py > box.top - 12 && py < box.bottom + 12 || Math.abs(py - s[1]) < 18) continue;
-      label(c, theme, `engine ${does}`, px + (ride > 0.5 ? 32 : 14), py + 4, { colour: theme.soft, size: 12 });
+      label(c, theme, `engine ${does}`, px + 34, py + 4, { colour: theme.soft, size: 12 });
     }
   }
 
   const [hx, hy] = at([0, 0]);
+  // The ship's years, where nothing else has a name.
+  c.font = `12px ${SANS}`;
+  c.textAlign = "left";
+  c.textBaseline = "middle";
+  c.fillStyle = theme.ink;
+  let last = null;
+  for (const { n, p, out, minor } of calendars[1]) {
+    const [px, py] = [p[0] + 13 * out[0], p[1] + 13 * out[1]];
+    if (minor || n === 0 || !inView(p) || (last && Math.hypot(px - last[0], py - last[1]) < 14)) continue;
+    if (py > box.top - 7 && py < box.bottom + 7 && px > ship[0] - 10) continue;
+    if ((Math.abs(py - s[1]) < 12 && px > s[0] + 2) || Math.hypot(px - ship[0], py - ship[1]) < 14) continue;
+    c.fillText(String(n), px, py);
+    last = [px, py];
+  }
   if (own) {
     c.font = `12px ${SANS}`;
     c.fillStyle = theme.soft;
@@ -632,6 +631,25 @@ export function folded(list, at) {
     const along = (s) => curve((d) => d, away.map((d) => cross + d), (d) => spot(s, d)).map((d) => spot(s, d));
     return [...edge.map((s) => spot(s, cross)), ...along(last), ...along(first).reverse()].filter((p) => p.every(Number.isFinite));
   });
+}
+/** The marks of a calendar on a line, `place(n)` for the time n up to `long`: `{ n, p, out, minor }` with the way out from the line, to the left for `side` −1 and to the right for 1. Between two of them there are smaller ones, as many as there is room for. */
+export function ticks(place, long, step, side) {
+  const list = [];
+  const mark = (n, minor) => {
+    const [a, b] = [place(Math.max(n - 0.01, 0)), place(Math.min(n + 0.01, long))];
+    const far = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const out = far > 1e-6 ? [side * Math.max((a[1] - b[1]) / far, 0), (side * (b[0] - a[0])) / far] : [side, 0];
+    list.push({ n, p: place(n), out, minor });
+  };
+  for (let i = 0; i * step <= long + 1e-9; i++) {
+    const n = rounded(i * step);
+    mark(n, false);
+    const [p, q] = [place(n), place(Math.min(n + step, long))];
+    const room = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    const parts = room >= 70 ? 4 : room >= 26 ? 2 : 1;
+    for (let k = 1; k < parts; k++) if (n + (k * step) / parts < long) mark(n + (k * step) / parts, true);
+  }
+  return list.filter(({ p }) => p.every(Number.isFinite));
 }
 /** The years, or the parts of one, that have a mark on a line of `long` years: from a large number of them to a small one, and finer where a year is `scale` points long in an enlarged picture. */
 const calendar = (long, scale) => [0.05, 0.1, 0.2, 0.5].find((step) => scale * step >= 45) ?? (long > 60 ? 10 : long > 24 ? 5 : 1);

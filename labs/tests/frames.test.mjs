@@ -19,7 +19,7 @@ import { CHARTS, along, byRadar, folds, nows, parts, pieces, pings, place, rideO
 import { changes, direction, engine, pulling, tag } from "../parts/engine.js";
 import { SCALES, scaled } from "../parts/scales.js";
 import SR from "../srkit.js";
-import twins, { homeMarks, layout, moment, onShip, radarOf, shades, trip } from "../twins.js";
+import twins, { homeMarks, layout, moment, onShip, radarOf, shades, ticks, trip } from "../twins.js";
 
 const near = (a, b, by = 1e-9, what = "") => assert.ok(Math.abs(a - b) <= by * Math.max(1, Math.abs(b)), `${what} ${a}, not ${b}`);
 const all = (a, b, by, what) => a.forEach((v, i) => near(v, b[i], by, what));
@@ -643,6 +643,29 @@ test("twins: home's line names the ship's now and what it sees, in the picture, 
     assert.deepEqual(none.map(({ text }) => /see/.test(text)), [true]);
   }
   assert.deepEqual([...texts].sort(), ["its now", "its now, by radar", "now", "seen", "what it sees"]);
+});
+test("twins: home's line and the ship's have a mark for every year of their own, in both frames, and both send flashes as the lab opens", () => {
+  const it = run("twins", {}, { seed: 1 });
+  assert.equal(it.params.flashes, "both");
+  const old = twins.older({ distance: 6 });
+  assert.equal(old.flashes, "home", "an old link keeps home's flashes alone");
+  assert.ok(twins.named({ way: "always" }).includes("flashes") && twins.named({ way: "sharp" }).includes("flashes"));
+  for (const frame of ["home", "ship"]) {
+    const { at } = layout({ frame: it.frame, params: { ...it.params, frame }, w: 900, h: 560, room: 0 });
+    const ship = (n) => { const s = state(it.frame.pieces, n); return at([s.t, s.x]); };
+    for (const [place, long, side] of [[(n) => at([n, 0]), it.frame.total.home, -1], [ship, it.frame.total.ship, 1]]) {
+      const marks = ticks(place, long, 1, side);
+      assert.deepEqual(marks.filter((m) => !m.minor).map((m) => m.n), Array.from({ length: Math.floor(long) + 1 }, (_, i) => i));
+      assert.ok(marks.some((m) => m.minor));
+      for (const { n, p, out } of marks) {
+        all(p, place(n), 1e-9, "on the line");
+        near(Math.hypot(...out), 1, 1e-9);
+        assert.ok(side * out[0] >= 0, "away from the other line");
+        const [a, b] = [place(Math.max(n - 0.01, 0)), place(Math.min(n + 0.01, long))];
+        near(out[0] * (b[0] - a[0]) + out[1] * (b[1] - a[1]), 0, 1e-9, "square to the line");
+      }
+    }
+  }
 });
 test("tag: the rows stay in the picture and off the ship, wherever it is", () => {
   const c = new Proxy({}, { get: (_, k) => (k === "measureText" ? (text) => ({ width: 6.3 * text.length }) : () => {}), set: () => true });
