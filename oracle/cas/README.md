@@ -14,7 +14,7 @@ python3 oracle/cas/run.py GRA KIN-3  # only checks whose ID starts so
 |---|---|
 | `checks/gravity.py` | `GRA`: the first post-Newtonian equations and energy from their Lagrangian (three bodies, exact arithmetic), the integrators' order, the delayed view, a fast binary placed in the global frame. The gravity patch on special relativity, not general relativity |
 | `checks/cosmology.py` | `COS`: conformal time and its companions as hypergeometric functions, reach, last light, thrust against the expansion; light bent by a weak field; a hole's loss of mass |
-| `checks/kinematics.py` | `KIN`: Thomas precession, attitudes, worldlines of several pieces (clocks, light, radar, the event log), orbits and rides, stopping points, entry to an orbit, Kepler's equation in one shot, and the frames that the labs give a traveller (`KIN-10`, `labs/parts/frames.js`) |
+| `checks/kinematics.py` | `KIN`: Thomas precession, attitudes, worldlines of several pieces (clocks, light, radar, the event log), orbits and rides, stopping points, entry to an orbit, Kepler's equation in one shot, and the frames that the labs give a traveller (`KIN-10` and `KIN-11`, `labs/parts/frames.js`) |
 | `checks/measured.py` | `UNC`: the moments behind `srkit-uncertain` by integration over a normal distribution; its derivative rules, and its finite steps, against SymPy's derivatives. `UNI`: every unit system solved for from the constants it sets to 1 |
 | `checks/methods.py` | the methods that replaced iterations. `KIN-8`, `KIN-9`: a light cone on a burn as one quadratic, for thrust at any angle and for rides, near `c` included. `GRA-7` to `GRA-9`: close passes on a clock that slows, against the exact two-body orbit and against the Einstein–Infeld–Hoffmann equations |
 
@@ -42,7 +42,7 @@ wolframscript -file oracle/cas/wolfram/run.wl
 
 ## The last run
 
-On 29 December 2026 all 25 checks passed: 179 identities simplified to 0, and 22,856 numbers of the compiled code agreed. `KIN-10` came on 2 January 2027 and passes, with 14 identities.
+On 29 December 2026 all 25 checks passed: 179 identities simplified to 0, and 22,856 numbers of the compiled code agreed. `KIN-10` and `KIN-11` came on 2 January 2027 and pass, with 24 identities.
 
 ## The count
 

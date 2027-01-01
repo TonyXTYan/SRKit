@@ -30,9 +30,10 @@ const { cosh, sinh, tanh, atanh, log1p, hypot, sqrt, sign, abs, min, max } = Mat
  * A worldline along x as plain data, from SRKit's segments (at rest, at one velocity, or pulled evenly). Each piece starts at the proper time `tau` and the
  * event `t`, `x` with the rapidity `phi`, and is pulled by `g` while its own clock goes from `tau + lo` to `tau + hi`. Where the velocity leaps there is a piece
  * that takes no time and goes `to` another rapidity: it is what a harder and harder pull comes to. `before` and `after` are the rapidities ahead of the first segment and
- * behind the last, for ever. Left out, the velocity stays what it is there.
+ * behind the last, for ever. Left out, the velocity stays what it is there. With `ever` the last segment itself goes on for good, as far as it is given: light that has not met it by
+ * its end never does, and has no echo.
  */
-export function pieces(segments, { tau = 0, before = null, after = null } = {}) {
+export function pieces(segments, { tau = 0, before = null, after = null, ever = false } = {}) {
   const out = [];
   let phi = before;
   for (const s of segments) {
@@ -46,6 +47,7 @@ export function pieces(segments, { tau = 0, before = null, after = null } = {}) 
     phi = one.phi + one.g * one.hi;
     tau += one.hi;
   }
+  if (ever) return out;
   const end = state(out, tau);
   if (after !== null && abs(after - phi) > 1e-9) out.push({ ...end, phi, to: after, g: 0, lo: 0, hi: 0 });
   out.push({ ...end, phi: after ?? phi, g: 0, lo: 0, hi: EVER });
@@ -86,18 +88,19 @@ export function nows(list, [t, x]) {
   for (const p of list) {
     const [dt, dx] = [t - p.t, x - p.x];
     const turns = p.to !== undefined;
+    const slack = 1e-9 + 4e-16 * (abs(p.t) + abs(p.x)) * cosh(p.phi); // what rounding can make of `by` where one piece goes over into the next
     if (!p.g && !turns) {
       const by = dt * cosh(p.phi) - dx * sinh(p.phi);
-      if (by >= p.lo - 1e-9 && by <= p.hi + 1e-9) out.push({ tau: p.tau + by, x: dx * cosh(p.phi) - dt * sinh(p.phi), back: false });
+      if (by >= p.lo - slack && by <= p.hi + slack) out.push({ tau: p.tau + by, x: dx * cosh(p.phi) - dt * sinh(p.phi), back: false });
       continue;
     }
     // All the nows of an even pull go through one event, 1/g behind the traveller, and turn about it. In a leap that event is the traveller's own place.
     const r = turns ? 0 : 1 / p.g;
     const [T, X] = [dt + r * sinh(p.phi), dx + r * cosh(p.phi)];
     if (abs(T) >= abs(X)) continue;
-    const phi = atanh(T / X);
+    const phi = Math.log((X + T) / (X - T)) / 2; // artanh(T/X), with its digits kept where T/X is close to 1, as at the end of a long pull
     const by = turns ? (phi - p.phi) / (p.to - p.phi) : (phi - p.phi) / p.g;
-    if (by < -1e-9 || by > (turns ? 1 : p.hi) + 1e-9) continue;
+    if (by < -slack || by > (turns ? 1 : p.hi) + slack) continue;
     const far = sign(X) * sqrt((X - T) * (X + T));
     out.push({ tau: p.tau + (turns ? 0 : by), x: far - r, back: far * (turns ? p.to - p.phi : p.g) < 0 });
   }
@@ -229,12 +232,14 @@ const box = (points) => {
  *   chart         which of their frames
  *   was           { chart, share } while it changes from one frame to another, with how much of the change is done
  *   outline       ways between two events that are to stay in the picture, `[[a, b], …]`
- *   area          { top, bottom, wide, start, least }: the room in points. `start(width)` is where a diagram of that width begins, and `least` is the least that it shows across
+ *   shows         what is to be seen of the traveller's frame, where that is not the whole outline: `shows(chart, [time, place])`, with the traveller's own place in it, gives
+ *                 `[[from, to], [from, to]]` in its times and its places
+ *   area          { top, bottom, wide, start, least }: the room in points. `start(width, ride)` is where a diagram of that width begins, and `least` is the least that it shows across
  *   warp          the scale, as `scaled` in scales.js gives it, or null. It is about place 0 of the frame, home or the traveller, at the traveller's time. What is bounded fills the picture with its bounds
  *   zoom          { by, to, pan }: how many times as large it is drawn. The ship goes from its own place to `to` with it, and `pan` is how far somebody has moved it from there
  * In the rest frame each picture on the way is a frame too, that of somebody at a part of the rapidity. In the others the points go straight from the one place to the other, and that is only a drawing.
  */
-export function screens({ pieces: list, now, chart, was = null, ride, outline, area, warp = null, zoom = null }) {
+export function screens({ pieces: list, now, chart, was = null, ride, outline, shows = null, area, warp = null, zoom = null }) {
   const steps = states(list);
   const charts = ride > 0 ? [...new Set([chart, ...(was ? [was.chart] : [])])] : [];
   const old = was && (was.warp?.id === warp?.id ? warp : was.warp ?? null);
@@ -252,11 +257,14 @@ export function screens({ pieces: list, now, chart, was = null, ride, outline, a
 
   /** One frame by itself: where it puts an event, scaled so that the outline stays in the picture at every moment of the trip. */
   const some = inside.filter((_, i) => i % Math.ceil(inside.length / 14) === 0); // on a scale of its own the picture goes with the ship, and as few moments as these will do for its size
-  const view = (place, moving, on) => {
+  const view = (place, moving, on, kind = null) => {
     const centre = (it) => [place([it.t, it.x], it)[0], 0]; // whoever's frame it is has place 0, and so keeps a straight line on every scale
     const where = on ? (e, it) => on.put(place(e, it), centre(it)) : place;
-    const mine = box((moving && !on ? shown : closer).map((e) => where(e, now)));
-    const all = on ? [mine, ...some.map((it) => box(closer.map((e) => where(e, it))))] : moving ? [mine, ...inside.map((it) => box(shown.map((e) => where(e, it))))] : [mine];
+    const part = kind && shows && !on ? shows(kind, place([now.t, now.x], now)) : null;
+    const share = kind === "rest" ? ride : kind ? 1 : 0;
+    // In the rest frame the picture is somebody's all the way, and goes over from what there is to see at home.
+    const mine = part ? part.map((to, i) => to.map((v, k) => home.mine[i][k] + share * (v - home.mine[i][k]))) : box((moving && !on ? shown : closer).map((e) => where(e, now)));
+    const all = part ? [mine] : on ? [mine, ...some.map((it) => box(closer.map((e) => where(e, it))))] : moving ? [mine, ...inside.map((it) => box(shown.map((e) => where(e, it))))] : [mine];
     on?.ends.forEach((end, i) => {
       if (!Number.isFinite(end)) return;
       mine[i] = [centre(now)[i] - end, centre(now)[i] + end];
@@ -265,11 +273,11 @@ export function screens({ pieces: list, now, chart, was = null, ride, outline, a
     const [high, across] = [0, 1].map((i) => max(...all.map((b) => b[i][1] - b[i][0])));
     const most = max(across, area.least ?? 0);
     const scale = min((area.bottom - area.top) / (high * 1.02), area.wide / most);
-    const x0 = area.start(scale * most) + (scale * (moving || on ? across - (mine[1][1] - mine[1][0]) : 0)) / 2;
+    const x0 = area.start(scale * most, share) + (scale * ((moving && !part) || on ? across - (mine[1][1] - mine[1][0]) : 0)) / 2;
     const y0 = area.bottom - (scale * (high - (mine[0][1] - mine[0][0]))) / 2;
     const put = ([t, x]) => [x0 + scale * (x - mine[1][0]), y0 - scale * (t - mine[0][0])];
     const back = (p) => (on ? on.back(p, centre(now)) : p);
-    return { scale, width: scale * across, middle: put(centre(now)), put: on ? (p) => put(on.put(p, centre(now))) : put, to: (e) => put(where(e, now)), from: (px, py) => back([(y0 - py) / scale + mine[0][0], (px - x0) / scale + mine[1][0]]) };
+    return { mine, scale, width: scale * across, middle: put(centre(now)), put: on ? (p) => put(on.put(p, centre(now))) : put, to: (e) => put(where(e, now)), from: (px, py) => back([(y0 - py) / scale + mine[0][0], (px - x0) / scale + mine[1][0]]) };
   };
   const home = view((e) => e, false, warp);
   const mix = (a, b, s) => (s <= 0 ? a : s >= 1 ? b : (e) => { const [p, q] = [a(e), b(e)]; return [p[0] + s * (q[0] - p[0]), p[1] + s * (q[1] - p[1])]; });
@@ -277,11 +285,11 @@ export function screens({ pieces: list, now, chart, was = null, ride, outline, a
   const one = (kind, on) => {
     const from = on === warp ? home : view((e) => e, false, on);
     if (ride <= 0) return from.to;
-    if (kind === "rest") return (own = view((e, it) => place("rest", list, it, e, ride), true, on)).to;
-    return mix(from.to, (own = view((e, it) => place(kind, list, it, e), kind === "seen", on)).to, ride);
+    if (kind === "rest") return (own = view((e, it) => place("rest", list, it, e, ride), true, on, kind)).to;
+    return mix(from.to, (own = view((e, it) => place(kind, list, it, e), kind === "seen", on, kind)).to, ride);
   };
   const flat = was && (ride > 0 || old !== warp) ? mix(one(was.chart, old), one(chart, warp), was.share) : one(chart, warp);
-  // `spot` is for an event that a frame has in several places: it takes the one of them that is meant, `[time, place]`.
+  // `spot` is for an event that a frame has in several places: it takes the one of them that is meant, `[time, place]`. `home` is where home's frame has an event, whatever is drawn.
   const spot = (e, where) => mix(home.to, () => own.put(where), ride)(e);
   const by = zoom?.by ?? 1;
   const ship = flat([now.t, now.x]);
@@ -289,7 +297,7 @@ export function screens({ pieces: list, now, chart, was = null, ride, outline, a
   const near = by > 1 ? ([x, y]) => [to[0] + by * (x - ship[0]), to[1] + by * (y - ship[1])] : (p) => p;
   const far = ([x, y]) => [ship[0] + (x - to[0]) / by, ship[1] + (y - to[1]) / by]; // and back to where it would be without the zoom
   return Object.assign((e) => near(flat(e)), {
-    ...ends, middle: near(chart === "rest" && ride > 0 ? own.middle : mix(() => home.middle, () => own.middle, ride)()), scale: home.scale * by, width: home.width, unit: (ride >= 1 ? own : home).scale * by, spot: (e, where) => near(spot(e, where)), from: (x, y) => home.from(...far([x, y])), near, far,
+    ...ends, middle: near(chart === "rest" && ride > 0 ? own.middle : mix(() => home.middle, () => own.middle, ride)()), scale: home.scale * by, width: home.width, unit: (ride >= 1 ? own : home).scale * by, spot: (e, where) => near(spot(e, where)), from: (x, y) => home.from(...far([x, y])), near, far, home: (e) => near(home.to(e)),
   });
 }
 
@@ -330,9 +338,9 @@ export const rideOf = ({ ride, frame }) => ride ?? (frame === "ship" ? 1 : 0);
 const ease = (s) => s * s * (3 - 2 * s);
 /**
  * A picture that glides to the frame that its settings `frame` and `chart` pick, in `seconds`, whoever set them. Its `draw` finds in `params.ride` how far it has come, and in `was` the
- * frame that it comes from. For somebody who wants less motion it is there at once.
+ * frame that it comes from. For somebody who wants less motion it is there at once. `where(params)` is how far it is to go.
  */
-export const gliding = (picture, seconds = 0.9) => ({
+export const gliding = (picture, seconds = 0.9, where = rideOf) => ({
   ...picture,
   live(element, redraw) {
     const it = picture.live(element, redraw);
@@ -342,7 +350,7 @@ export const gliding = (picture, seconds = 0.9) => ({
       draw(state) {
         const { chart } = state.params;
         const warp = scaled(state.params);
-        const ride = rideOf(state.params);
+        const ride = where(state.params);
         const time = performance.now() / 1000;
         at ??= { ride, chart, goal: ride, from: ride, since: -Infinity, was: chart, warp, old: warp, turned: -Infinity };
         if (ride !== at.goal) Object.assign(at, { goal: ride, from: at.ride, since: calm() ? -Infinity : time });
@@ -361,6 +369,20 @@ export const gliding = (picture, seconds = 0.9) => ({
     };
   },
 });
+/** When on the clock of the one who travels, between 0 and `end`, the way in the picture, as `at` draws it, is nearest to a point, and how far that is: for a hand that drags them along it. */
+export function nearest(list, end, at, { x, y }) {
+  const off = (tau) => { const it = state(list, tau); const [a, b] = at([it.t, it.x]); return hypot(a - x, b - y); };
+  const n = 120;
+  const all = Array.from({ length: n + 1 }, (_, i) => off((end * i) / n));
+  const best = all.indexOf(min(...all));
+  let [lo, hi] = [max(best - 1, 0), min(best + 1, n)].map((i) => (end * i) / n);
+  for (let i = 0; i < 30; i++) {
+    const [a, b] = [lo + (hi - lo) / 3, hi - (hi - lo) / 3];
+    if (off(a) < off(b)) hi = b;
+    else lo = a;
+  }
+  return { tau: (lo + hi) / 2, off: off((lo + hi) / 2) };
+}
 /** The two names to pick from, side by side round `x` with their middle at `y`, each `wide`. The bar under them goes along with `ride`. */
 export function selector(c, { theme, hands, keep }, { x, y, wide, size }, ride, names) {
   const [x0, half] = [x - wide, size + 1];

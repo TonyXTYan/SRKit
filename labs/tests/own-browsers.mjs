@@ -5,6 +5,9 @@ import { join } from "node:path";
 
 /** `tools` is what browsers.mjs has at hand, for one browser on one screen. */
 export async function own({ visit, drawn, button, stage, until, wait, names, lab, shots, screen }) {
+  // The ship's frame in the labs on the horizon and on Bell's ships.
+  if (names.includes("horizon")) for (const chart of ["nows", "rest", "radar", "seen"]) await visit(`${lab("horizon")}?frame=ship&chart=${chart}&time=2.3`, `frames-horizon-${chart}`, drawn);
+  if (names.includes("bell")) for (const chart of ["nows", "radar"]) await visit(`${lab("bell")}?chart=${chart}&time=4.2`, `frames-bell-${chart}`, drawn);
   // From home's frame to the traveller's, and all that it can be made of, in the lab on the twins.
   if (!names.includes("twins")) return;
   await visit(lab("twins"), "frames", async (page) => {

@@ -6,7 +6,7 @@ import { STORY, choice, define, range } from "./kit/define.js";
 import { SANS, disc, polyline, signed } from "./kit/draw.js";
 import { canvas } from "./kit/pictures.js";
 import { arrow, dial, inside, label, years } from "./parts/draw.js";
-import { CHARTS, FRAME, along, byRadar, curve, folds, gliding, parts, pieces, rideOf, screens, selecting, selector, state as stateAt, states, until } from "./parts/frames.js";
+import { CHARTS, FRAME, along, byRadar, curve, folds, gliding, nearest, parts, pieces, rideOf, screens, selecting, selector, state as stateAt, states, until } from "./parts/frames.js";
 import { SCALES, scaled } from "./parts/scales.js";
 import { pitch, shift } from "./kit/shift.js";
 import { changes, colours, direction, engine, pulling, tag, thorns } from "./parts/engine.js";
@@ -329,20 +329,6 @@ export default define({
   ],
 });
 
-/** The time aboard at which the ship's line in the picture, as `at` draws it, is nearest to a point, and how far that is. */
-export function nearest({ frame: { pieces: list, total } }, at, { x, y }) {
-  const off = (tau) => { const it = stateAt(list, tau); const [a, b] = at([it.t, it.x]); return Math.hypot(a - x, b - y); };
-  const n = 120;
-  const all = Array.from({ length: n + 1 }, (_, i) => off((total.ship * i) / n));
-  const best = all.indexOf(Math.min(...all));
-  let [lo, hi] = [Math.max(best - 1, 0), Math.min(best + 1, n)].map((i) => (total.ship * i) / n);
-  for (let i = 0; i < 30; i++) {
-    const [a, b] = [lo + (hi - lo) / 3, hi - (hi - lo) / 3];
-    if (off(a) < off(b)) hi = b;
-    else lo = a;
-  }
-  return { tau: (lo + hi) / 2, off: off((lo + hi) / 2) };
-}
 /**
  * The ship can be dragged along its way, and a press on the way brings it there. This gives the time aboard for a point of the picture, or null where there is no ship to take hold of.
  * Two of its frames change with the time, and its line with them, and so does every picture that goes along with the ship, on a scale of its own or larger: there the hand goes up for later, and
@@ -356,8 +342,8 @@ export function onShip(p, state) {
   const star = at([total.turn, params.distance]);
   const held = off < (p.touch ? 34 : 20) && !(rideOf(params) <= 0 && Math.hypot(p.x - star[0], p.y - star[1]) < off);
   if ((rideOf(params) > 0 && ["rest", "seen"].includes(params.chart)) || warp || zoom > 1) return held ? ({ y }) => Math.min(Math.max(tau + ((p.y - y) / low) * (total.ship / zoom), 0), total.ship) : null;
-  if (!held && (nearStar(p, state) || nearest(state, at, p).off > (p.touch ? 14 : 8))) return null;
-  return (q) => nearest(state, at, q).tau;
+  if (!held && (nearStar(p, state) || nearest(state.frame.pieces, total.ship, at, p).off > (p.touch ? 14 : 8))) return null;
+  return (q) => nearest(state.frame.pieces, total.ship, at, q).tau;
 }
 
 /** The star can be dragged in home's frame only: in the ship's it stands where the ship does at the turn, wherever it is. */
