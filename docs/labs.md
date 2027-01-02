@@ -757,7 +757,7 @@ which for 0.6 c gives s = 2.125 and a lead of 61.9° from the picture. A pulse i
 
 **What you see of your own pulse.** A little dust sends light back from everywhere on its way. Light that is at r after the time r is seen there at 2r, so the picture of a pulse goes out at c/2. The answer of a ship that is met at the distance d comes back along the same way and is here 2d after the pulse was sent, and that is also when the ship is seen at the place of the meeting. So the two pictures touch exactly when the answer is here. Until then the game gives nothing away.
 
-**What is only a rule of the game:** the points (ten for each light-second of distance, times the chain up to eight, twice for a beam that passes within 0.12 light-seconds, and times two or three for the second or third ship on the way of one pulse), the store of pulses, a flash for every five answers in a row, and the three that may get away.
+**What is only a rule of the game:** the points (ten for each light-second of distance, times the chain up to eight, twice for a beam that passes within 0.12 light-seconds, and times two or three for the second or third ship on the way of one pulse), the store of pulses, a flash for every five answers in a row, and the three that may get away. A pulse that nobody answers ends the chain, but one that gets to a ship right after another of yours only costs the pulse, because you could not know. In the game without end, fifteen in a row bring one of the three back.
 
 SRKit: `Worldline.send` for the picture, `Worldline.recv` for the meeting, `Worldline.at` for a ship's own clock, `optics.playback` for the Doppler factor. The ships are `lin`, `circ` and `hyp` segments.
 Oracle: SR-169 (the lead) and SR-170 (the time to the meeting).

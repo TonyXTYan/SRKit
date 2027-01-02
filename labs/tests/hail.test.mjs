@@ -25,6 +25,11 @@ function played(params, { think = 0.4, seed = 1, off = 0, seconds = 300 } = {}) 
   return game;
 }
 
+/** The worldline of the first ship of level 1, which no game gives away. */
+function shipOfFirst() {
+  return shipOf(LEVELS[0].ships(randomFrom(LEVELS[0].seed))[0]).line;
+}
+
 test("every way of a ship is one unbroken worldline, slower than light, that comes onto the map and leaves it when it says", () => {
   const random = randomFrom(4);
   for (const kind of KINDS) for (let i = 0; i < 30; i++) {
@@ -131,6 +136,21 @@ test("nothing that the player cannot know yet changes what is seen: a pulse that
   assert.equal(hit.same, miss.same);
   for (const { game } of [hit, miss]) game.advance(20);
   assert.ok(hit.game.hits === 1 && miss.game.hits === 0);
+});
+test("a second pulse at a ship that the first one gets to costs no chain, and one past everybody does", () => {
+  for (const [turn, chain] of [[0, 1], [1.2, 0]]) {
+    const game = new Game({ level: 1 }, randomFrom(1));
+    game.begin();
+    game.advance(20);
+    const X = game.best();
+    game.hail(...X);
+    game.advance(0.2);
+    const Y = meet(shipOfFirst(), game.t, X).X;
+    game.hail(Y[0] * Math.cos(turn) - Y[1] * Math.sin(turn), Y[0] * Math.sin(turn) + Y[1] * Math.cos(turn));
+    game.advance(19);
+    assert.deepEqual([game.hits, game.chain, game.sent], [1, chain, 2]);
+    game.destroy();
+  }
 });
 test("a flash is heard nearby only, and by all at once", () => {
   let [flashes, heard] = [0, 0];

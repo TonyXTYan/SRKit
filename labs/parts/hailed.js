@@ -249,6 +249,7 @@ function mark(c, state, { at, x0, y0, scale }, m) {
       const [r, e] = [(0.5 + 1.2 * ease(a / 0.6)) * scale, 9 * (1 - a / 0.6)];
       polyline(c, [[x + r * Math.cos(q), y + r * Math.sin(q)], [x + (r + e) * Math.cos(q), y + (r + e) * Math.sin(q)]], tint(1 - a / 0.6), 2);
     }
+    if (m.life || m.flash) say(m.life ? "one more may get away" : "flash ready: press yourself", [x0, y0 + 44], { size: 13, last: 2, up: 0, colour: theme.strong });
     if (m.points) say(`+${m.points}`, [x, y - 20], { size: Math.min(15 + m.chain, 24), colour: theme.strong });
     const more = [m.dead && "dead on, twice", m.through > 1 && `through ${m.through}, times ${m.through}`, m.early && "before you saw it"].filter(Boolean).join(", ");
     if (more) say(more, [x, y + 26], { size: 12, last: 1.5, up: 0, colour: theme.ink, weight: "" });
@@ -322,7 +323,7 @@ function card(c, state, { y0 }) {
     add(`${frame.points.toLocaleString("en-AU")} points${keep.record ? ", your best" : keep.best?.get(frame.name)?.points ? `, best ${keep.best.get(frame.name).points.toLocaleString("en-AU")}` : ""}`, 16, theme.ink, keep.record ? "600" : "", 10);
     if (!frame.endless) for (const [id, words] of GOALS) add(`${frame.goals[id] ? "★" : "☆"} ${words}`, 14, frame.goals[id] ? theme.strong : theme.soft, "", 6);
     add(`${frame.hits} answers, longest chain ${frame.longest}, farthest ${frame.farthest.toFixed(1)} light-seconds`, 13, theme.soft, "", 10);
-    if (hands) add(frame.won && frame.name !== LEVELS.at(-1).name ? "Press for the next level, R for this one again" : "Press to play again", 14, theme.ink, "600", 0);
+    if (hands) add(frame.won && frame.name !== LEVELS.at(-1).name ? "Press for the next level. New game plays this one again" : "Press to play again", 14, theme.ink, "600", 0);
   } else {
     add(frame.name, w < 560 ? 22 : 28, theme.strong, "600", 8);
     add(frame.idea, 15, theme.ink, "", 12);

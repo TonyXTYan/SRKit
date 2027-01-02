@@ -19,6 +19,7 @@ const LIVES = 3;
 const MOST = 8; // that a chain multiplies by
 const EVERY = 5; // ships in a row for a flash
 const KEPT = 2; // flashes at most
+const BACK = 15; // ships in a row that bring one of the three back, in the game without end
 
 export const angle = (a, b) => {
   const d = Math.atan2(b[1], b[0]) - Math.atan2(a[1], a[0]);
@@ -150,7 +151,7 @@ export const LEVELS = [
   { seed: 17, name: "Lamps", idea: "These listen only while their lamp is lit, by their own clock.", pace: 4, guide: 0, ships: stream(14, 12, (i, r) => ({ speed: between(r, 0.3, 0.6), lamp: lamp(r) })) },
   { seed: 12, name: "Dark rocks", idea: "A rock stops your light, and theirs.", pace: 5, guide: 0, rocks: [{ X: [3.2, 1.9, 0], r: 0.95 }, { X: [-2.6, 2.7, 0], r: 0.8 }, { X: [-1.2, -3.6, 0], r: 1.1 }], ships: stream(18, 11, (i, r) => ({ speed: between(r, 0.35, 0.55), near: between(r, 1.6, 6) })) },
   { seed: 9, name: "Turncoats", idea: "They brake, stand and go back. Is that one still coming?", pace: 4.5, guide: 0, ships: stream(16, 11, (i, r) => (i % 4 === 3 ? { speed: 0.7 } : { kind: "back", speed: between(r, 0.6, 0.8), near: between(r, 1.6, 3.6) })) },
-  { seed: 48, name: "Nearly light", idea: "As good as the speed of light, and everything at once.", pace: 4, guide: 0, rocks: [{ X: [2.2, -3, 0], r: 0.9 }], ships: stream(22, 10, (i, r) => later(r, 0.9)) },
+  { seed: 48, name: "Nearly light", idea: "Close to the speed of light, and everything at once.", pace: 4, guide: 0, rocks: [{ X: [2.2, -3, 0], r: 0.9 }], ships: stream(22, 10, (i, r) => later(r, 0.9)) },
 ];
 /** Any ship of any level, up to the speed `top`. */
 function later(r, top) {
@@ -163,7 +164,7 @@ function later(r, top) {
   return { speed };
 }
 /** Ships without end, which come faster and nearer to one another. */
-const ENDLESS = { name: "Endless", idea: "Three may get away. How long can you keep this up?", pace: 4.5, guide: 0, endless: true };
+const ENDLESS = { name: "Endless", idea: "Three may get away. Fifteen in a row bring one back.", pace: 4.5, guide: 0, endless: true };
 const gapOf = (i) => Math.max(13 - 0.16 * i, 6.5);
 const topOf = (i) => Math.min(0.34 + 0.012 * i, 0.9);
 
@@ -242,11 +243,15 @@ export class Game {
     this.#grow();
     const { t, rocks } = this;
     const end = Math.min(way ? stopped(rocks, way) : FLASH, REACH);
-    const pulse = { t, way, end, spent: t + 2 * end, got: 0, told: false };
+    const pulse = { t, way, end, spent: t + 2 * end, got: 0, told: false, spare: false };
     let last = null;
     for (const ship of this.#ships) {
-      if (ship.got) continue; // light that was sent before this is there before this
+      if (ship.got?.told) continue;
       const it = meet(ship.line, t, way ?? O);
+      if (ship.got) { // light that was sent before this is there before this, which nobody can know yet, so it costs the pulse and not the chain
+        pulse.spare ||= Boolean(way) && it.hit && it.far <= end;
+        continue;
+      }
       if (!way) Object.assign(it, { miss: 0, hit: true });
       if (!(it.met >= ship.into && it.met <= ship.out) || it.far > (way ? REACH : FLASH) || behind(rocks, it.X)) continue;
       if (way && it.far > end) continue;
@@ -311,8 +316,11 @@ export class Game {
     const points = Math.round(10 * got.far) * Math.min(this.chain, MOST) * (dead ? 2 : 1) * through;
     this.points += points;
     this.#pay(got.pulse.way ? (dead ? -2 : -1) : 0);
-    if (this.chain % EVERY === 0 && this.flashes < KEPT) this.flashes++;
-    this.marks.push({ kind: "answer", t: this.t, X: got.X, D: seen(ship.line, this.t).D, far: got.far, points, dead, through, chain: this.chain, early: got.early });
+    const flash = this.chain % EVERY === 0 && this.flashes < KEPT;
+    const life = Boolean(this.level.endless) && this.chain % BACK === 0 && this.lives < LIVES;
+    if (flash) this.flashes++;
+    if (life) this.lives++;
+    this.marks.push({ kind: "answer", flash, life, t: this.t, X: got.X, D: seen(ship.line, this.t).D, far: got.far, points, dead, through, chain: this.chain, early: got.early });
   }
   #leave(ship) {
     ship.lost = true;
@@ -326,6 +334,7 @@ export class Game {
     p.told = true;
     if (p.got || !p.way) return;
     this.missed++;
+    if (p.spare) return;
     if (this.chain > 1) this.marks.push({ kind: "broken", t: this.t, chain: this.chain });
     this.chain = 0;
   }
