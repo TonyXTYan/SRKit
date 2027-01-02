@@ -320,7 +320,8 @@ function card(c, state, { y0 }) {
   if (over) {
     if (frame.since < 0.25) return;
     add(frame.won ? (frame.goals.clean ? "Every ship answered" : "Through") : frame.endless ? "Three got away" : "Three got away. Once more?", w < 560 ? 20 : 24, theme.strong, "600", 8);
-    add(`${frame.points.toLocaleString("en-AU")} points${keep.record ? ", your best" : keep.best?.get(frame.name)?.points ? `, best ${keep.best.get(frame.name).points.toLocaleString("en-AU")}` : ""}`, 16, theme.ink, keep.record ? "600" : "", 10);
+    const short = (keep.best?.get(frame.name)?.points ?? 0) - frame.points;
+    add(`${frame.points.toLocaleString("en-AU")} points${keep.record ? ", your best" : short > 0 ? `, ${short.toLocaleString("en-AU")} short of your best` : ""}`, 16, theme.ink, keep.record ? "600" : "", 10);
     if (!frame.endless) for (const [id, words] of GOALS) add(`${frame.goals[id] ? "★" : "☆"} ${words}`, 14, frame.goals[id] ? theme.strong : theme.soft, "", 6);
     add(`${frame.hits} answers, longest chain ${frame.longest}, farthest ${frame.farthest.toFixed(1)} light-seconds`, 13, theme.soft, "", 10);
     if (hands) add(frame.won && frame.name !== LEVELS.at(-1).name ? "Press for the next level. New game plays this one again" : "Press to play again", 14, theme.ink, "600", 0);
