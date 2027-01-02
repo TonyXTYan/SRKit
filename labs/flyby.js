@@ -296,8 +296,8 @@ const TELL = {
         ? `The picture will be taken in ${(T - at).toFixed(1)} s. The light for it is about to set out, first from what is furthest away.`
         : gone < all
           ? `${gone} of ${all} rays ${gone === 1 ? "is" : "are"} on the way. What is further from the camera had to send its light first, and meanwhile ${thing(what)} go${many(what) ? "" : "es"} on.`
-          : at < T && spread < 0.005
-            ? `All ${all} rays set out together, since the whole face of ${thing(what)} is equally far from the camera. So the camera sees it at its measured length, and that looks just as if it were turned.`
+          : at < T && spread < 0.1
+            ? `All ${all} rays set out at almost the same time, since the whole face of ${thing(what)} is about equally far from the camera. So the camera sees it at nearly its measured length, and that looks just as if it were turned.`
             : at < T
               ? `All ${all} rays are on their way, the last ${spread.toFixed(2)} s after the first. In that time ${thing(what)} went on by ${(speed * spread).toFixed(2)} edges, so the places that they left from lie further along the track the later they left.`
               : `All ${all} arrive together, and that is the picture. The wire figure is what it shows, and from the camera ${["row", "train", "lattice"].includes(what) ? "its middle looks" : "it looks"} turned by ${Math.abs(turned / DEGREE).toFixed(0)}°.`,
