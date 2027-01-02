@@ -6,8 +6,10 @@ import { renamed, settle } from "./define.js";
 import { themes } from "./style.js";
 import { systemsOf } from "./units.js";
 
+/** What only a slide gives: see texcast.js. */
+const SLIDE = ["points", "look", "paper", "ink"];
 /** What every demo can be given besides its own settings. */
-export const OWN = ["time", "play", "seed", "theme", "picture", "points", "yaw", "pitch", "above", "closer", "sound", "units", "scale", "conventions", "wheel"];
+export const OWN = ["time", "play", "seed", "theme", "picture", "yaw", "pitch", "above", "closer", "sound", "units", "scale", "conventions", "wheel", ...SLIDE];
 /** What else a page made for a frame can be told: whether each of these shows, and whether the picture stays at its `time`. `device` is said by theme=device. */
 export const PARTS = ["buttons", "caption", "controls", "advanced", "link", "switches", "stay"];
 export const yes = (v) => !["off", "false", "no", "0"].includes(String(v));
@@ -43,7 +45,7 @@ export function split(demo, values, names = OWN) {
  */
 export function read(demo, search) {
   const given = Object.fromEntries(new URLSearchParams(String(search).replaceAll(";", "&")));
-  const { params, own, number, angles } = split(demo, given, [...OWN.filter((name) => name !== "points"), ...PARTS]); // points are for a slide's millimetres
+  const { params, own, number, angles } = split(demo, given, [...OWN.filter((name) => !SLIDE.includes(name)), ...PARTS]);
   const wrong = [];
   const allowed = (name, ok, what) => {
     if (own[name] === undefined) return undefined;

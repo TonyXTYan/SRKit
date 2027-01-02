@@ -1,6 +1,7 @@
 // What several labs draw: a clock, an arrow, and a place for a picture that has to keep its shape.
 
 import { SANS, disc, polyline } from "../kit/draw.js";
+import { sizeOf, word } from "../kit/words.js";
 
 /** An arrow from one point to another. */
 export function arrow(c, [x0, y0], [x1, y1], style, width = 2, head = 9) {
@@ -37,8 +38,9 @@ export function dial(c, theme, [x, y, r], { value, round = 1, text, name, colour
   c.fillStyle = theme.soft;
   (Array.isArray(name) ? name : [name]).filter(Boolean).forEach((line, i) => c.fillText(line, x, y + r + 32 + 14 * i));
 }
-/** Words with a little of the paper behind them, so that they can be read over lines. */
-export function label(c, theme, text, x, y, { align = "left", colour = theme.ink, size = 13, weight = "" } = {}) {
+/** Words with a little of the paper behind them, so that they can be read over lines. `name` is for kit/words.js: a slide can have LaTeX write them. */
+export function label(c, theme, text, x, y, { align = "left", colour = theme.ink, size = 13, weight = "", name = text } = {}) {
+  size = sizeOf(name, size);
   c.font = `${weight ? `${weight} ` : ""}${size}px ${SANS}`;
   c.textBaseline = "alphabetic";
   const w = c.measureText(text).width;
@@ -47,11 +49,11 @@ export function label(c, theme, text, x, y, { align = "left", colour = theme.ink
   c.fillRect(from - 3, y - size, w + 6, size + 5);
   c.textAlign = "left";
   c.fillStyle = colour;
-  c.fillText(text, from, y);
+  word(c, name, text, from, y, { middle: from + w / 2 });
 }
 /** The same words kept inside the picture, whose width is `w`. */
 export function inside(c, theme, text, x, y, w, more = {}) {
-  c.font = `${more.weight ? `${more.weight} ` : ""}${more.size ?? 13}px ${SANS}`;
+  c.font = `${more.weight ? `${more.weight} ` : ""}${sizeOf(more.name ?? text, more.size ?? 13)}px ${SANS}`;
   const long = c.measureText(text).width;
   const from = more.align === "center" ? x - long / 2 : more.align === "right" ? x - long : x;
   label(c, theme, text, Math.min(Math.max(from, 8), w - 8 - long), y, { ...more, align: "left" });
@@ -65,7 +67,8 @@ export function names(c, theme, w, h) {
   const free = (b) => taken.every((a) => b[2] <= a[0] || b[0] >= a[2] || b[3] <= a[1] || b[1] >= a[3]);
   return {
     keep: ([x, y, r]) => taken.push([x - r, y - r, x + r, y + r]),
-    put(text, [x, y], { size = 12, gap = 12, colour = theme.ink } = {}) {
+    put(text, [x, y], { size = 12, gap = 12, colour = theme.ink, name = text } = {}) {
+      size = sizeOf(name, size);
       c.font = `${size}px ${SANS}`;
       const long = c.measureText(text).width;
       const places = [gap, gap * 2.2].flatMap((d) => [[x + d, y - d * 0.7], [x + d, y + d * 0.7 + size], [x - d - long, y - d * 0.7], [x - d - long, y + d * 0.7 + size]]);
@@ -73,7 +76,7 @@ export function names(c, theme, w, h) {
       const fits = ([a, b, e, f]) => a > 4 && b > 4 && e < w - 4 && f < h - 4;
       const i = Math.max(0, boxes.findIndex((b) => fits(b) && free(b)));
       taken.push(boxes[i]);
-      inside(c, theme, text, ...places[i], w, { size, colour });
+      inside(c, theme, text, ...places[i], w, { size, colour, name });
     },
   };
 }

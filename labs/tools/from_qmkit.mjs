@@ -19,21 +19,28 @@ const labs = fileURLToPath(new URL("..", import.meta.url));
 const kit = (names) => names.split(" ").map((name) => [`demos/kit/${name}.js`, `kit/${name}.js`]);
 /** `[where it is in QMKit, where it is here]`. */
 const FILES = [
-  ...kit("advanced axes colour controls conventions define draw effects film gathered gentle given glow graphics known later line mount mp4 panel pictures plain quality run saving share shift soft sound still style surface switches tex thread units volume worker zip"),
+  ...kit("advanced axes colour controls conventions deck define draw effects film gathered gentle given glow graphics known later line mount mp4 panel pictures plain quality run saving share shift slide soft sound still style surface switches tex thread units volume words worker zip"),
   ["demos/open.js", "open.js"], ["demos/page.js", "page.js"], ["demos/main.js", "main.js"], ["demos/embed.js", "embed.js"], ["demos/apart.js", "apart.js"], ["demos/style.css", "style.css"],
   ["tools/look.mjs", "tools/look.mjs"], ["tools/ahead.mjs", "tools/ahead.mjs"], ["tools/fresh.mjs", "tools/fresh.mjs"], ["tools/script.mjs", "tools/script.mjs"], ["demos/texcast.js", "texcast.js"],
-  ["tests/js/page.mjs", "tests/page.mjs"], ["tests/browsers.mjs", "tests/browsers.mjs"],
+  ["tests/js/page.mjs", "tests/page.mjs"], ["tests/browsers.mjs", "tests/browsers.mjs"], ["tests/slides.mjs", "tests/slides.mjs"],
 ];
 /** The typeface of the numbers and formulas, with its licence: bytes, taken as they are. */
 const RAW = ["physics-kits-math.woff2", "GUST-FONT-LICENSE.txt", "README.md"].map((name) => [`demos/fonts/${name}`, `fonts/${name}`]);
+/** What makes a lab part of a TeXCast slide is newer than COMMIT, so these files come from a commit of their own. Once COMMIT is one that has it, both lines go. */
+export const SLIDES = "a4cc1b4d46429269739152a8dbad324df2b128ea";
+const NEWER = ["demos/kit/advanced.js", "demos/kit/deck.js", "demos/kit/given.js", "demos/kit/mount.js", "demos/kit/pictures.js", "demos/kit/slide.js", "demos/kit/words.js", "demos/texcast.js", "tests/slides.mjs"];
 const name = (path) => `import { NAME } from "${path}";\n`;
+/** What a hand does on the slides here, where it is something else than to turn the picture. */
+const HANDS = `  barn: null, // it has the deck's slider, and nothing to take hold of
+  diagram: { from: [0.5, 0.5], to: [0.42, 0.6], sets: ["at", "ax"] },
+`;
 /** `[[what QMKit has, what stands here instead], …]` for each file that is not taken as it is. Each has to be there exactly once, or `all`. */
 const CHANGES = {
   // Names and addresses of the project, which kit/brand.js has.
   "kit/advanced.js": [
     ['import { DEFAULT, themes } from "./style.js";\n', 'import { DEFAULT, themes } from "./style.js";\nimport { NAME, SITE } from "./brand.js";\n'],
     ['const SITE = "https://tonyxtyan.github.io/QMKit/embed/";\n', ""],
-    ["script=qmkit-demos.js", "script=${NAME}-labs.js"], ["]{qmkit-${", "]{${NAME}-${"],
+    ["script=qmkit-demos.js", "script=${NAME}-labs.js"], ["]{qmkit-${", "]{${NAME}-${"], ['{ kit: "qmkit", script: "qmkit-demos.js",', "{ kit: NAME, script: `${NAME}-labs.js`,"],
     [" With a seed of your own, Automatic is the same on every device: JavaScript and the usual grid.", ""], // there is one backend, and no grid
     ["{ js: \"JavaScript\",", "{ js: \"SRKit\","], // what works a lab out
     // `demo.named(params)` has the settings that a link says even where they are as the lab starts with them
@@ -96,8 +103,8 @@ const CHANGES = {
   "texcast.js": [
     ["// QMKit's demos as TeXCast components, qmkit-tunnelling and so on. In a slide:", "// The labs as TeXCast components, by the name of the kit and the lab. In a slide, as QMKit has it:"],
     ['import { demos } from "./all.js";\n', `import { demos } from "./all.js";\n${name("./kit/brand.js")}`], ["component(`qmkit-${", "component(`${NAME}-${"],
-    ["const params = settle(demo, given);", "const params = settle(demo, demo.older?.(given, { time: 0 }) ?? given);"], // as in kit/given.js, and the same at every step of a slide, whether it has a time or not
   ],
+  "kit/slide.js": [["const params = settle(demo, given);", "const params = settle(demo, demo.older?.(given, { time: 0 }) ?? given);"]], // as in kit/given.js, and the same at every step of a slide, whether it has a time or not
   "kit/share.js": [['const KIT = "QMKit";\n', 'const KIT = "SRKit";\n']],
   "embed.js": [['import { advanced } from "./kit/advanced.js";\n', `import { advanced } from "./kit/advanced.js";\n${name("./kit/brand.js")}`], ["`QMKit, ${demo.name}", "`${NAME}, ${demo.name}"]],
   // Another folder.
@@ -108,12 +115,16 @@ const CHANGES = {
     ['import { reach } from "../tools/pages/reach.mjs";\n', 'import { reach } from "../tools/pages/reach.mjs";\nimport { own } from "./own-browsers.mjs";\n'],
     ["  // Another system of units,", "  await own({ visit, drawn, button, stage, until, wait, names, lab: LAB, shots, screen });\n  // Another system of units,"],
   ],
+  "tests/slides.mjs": [
+    ['"../demos/all.js"', '"../all.js"'], ["node tests/slides.mjs", "node labs/tests/slides.mjs", "all"],
+    ["  bell: { from: [0.131, 0.096], to: [0.21, 0.2], sets: [\"a\"] },\n", HANDS],
+  ],
   "tools/look.mjs": [['"../demos/kit/', '"../kit/', "all"]],
 };
 
 const sum = (text) => createHash("sha256").update(text).digest("hex");
 export function made(checkout) {
-  const at = (path, encoding = "utf8") => execFileSync("git", ["-C", checkout, "show", `${COMMIT}:${path}`], { encoding, maxBuffer: 2 ** 26 });
+  const at = (path, encoding = "utf8") => execFileSync("git", ["-C", checkout, "show", `${NEWER.includes(path) ? SLIDES : COMMIT}:${path}`], { encoding, maxBuffer: 2 ** 26 });
   return [...RAW.map(([from, to]) => ({ from, to, text: at(from, "buffer"), changed: false })), ...FILES.map(([from, to]) => {
     let text = at(from);
     for (const [was, now, all] of CHANGES[to] ?? []) {
