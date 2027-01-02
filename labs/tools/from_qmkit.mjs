@@ -27,7 +27,7 @@ const FILES = [
 /** The typeface of the numbers and formulas, with its licence: bytes, taken as they are. */
 const RAW = ["physics-kits-math.woff2", "GUST-FONT-LICENSE.txt", "README.md"].map((name) => [`demos/fonts/${name}`, `fonts/${name}`]);
 /** What makes a lab part of a TeXCast slide is newer than COMMIT, so these files come from a commit of their own. Once COMMIT is one that has it, both lines go. */
-export const SLIDES = "9c53cedbc24f8a9aac847036fe6e6e474c9b3ef4";
+export const SLIDES = "2dee4d2c3a982acd5d00a112dc242d351b2c1c52";
 const NEWER = ["demos/kit/advanced.js", "demos/kit/deck.js", "demos/kit/given.js", "demos/kit/mount.js", "demos/kit/pictures.js", "demos/kit/slide.js", "demos/kit/words.js", "demos/texcast.js", "tests/slides.mjs"];
 const name = (path) => `import { NAME } from "${path}";\n`;
 /** What a hand does on the slides here, where it is something else than to turn the picture. */

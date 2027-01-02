@@ -45,11 +45,11 @@ export const component = (demo) => ({
   mount(element, values, box) {
     let was = sort(demo, values);
     let slide;
+    const filter = element.style.filter ?? ""; // the slide's own, which stays under the turning back and is all that is left after it
     const dress = (it) => {
-      if (!it.deck) return it.theme;
-      const dark = inverted(element);
-      element.style.filter = dark ? BACK : "";
-      return style(it.own, dark);
+      const dark = it.deck && inverted(element);
+      element.style.filter = dark ? `${filter} ${BACK}`.trim() : filter;
+      return it.deck ? style(it.own, dark) : it.theme;
     };
     // On one level everywhere, since a deck may be filmed frame by frame, and then slow frames say nothing.
     const start = (it) => {
@@ -109,6 +109,7 @@ export const component = (demo) => ({
       destroy() {
         globalThis.removeEventListener?.("texcast:dark", turnOver);
         view.destroy();
+        element.style.filter = filter;
       },
       anchors: () => slide?.within(box) ?? {},
       // The player sends a drag on the figure here, as shares of its size, and does not step the deck.
