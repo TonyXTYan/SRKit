@@ -6,8 +6,8 @@ import { canvas } from "../kit/pictures.js";
 import { trace } from "./trace.js";
 import { Tracer } from "./trace.gl.js";
 
-const REST = 180; // ms after the last picture, when a sharp one is due
-const GOOD = { moving: 7, rest: 220 }; // ms that a picture may take
+const REST = 180; // ms after the last picture was done, when a sharp one is due
+const GOOD = { moving: 7, rest: 150 }; // ms that a picture may take
 const FEWEST = 2.5e5; // pixels that a moving picture keeps if it can, and what it may take for that
 const SLOWEST = 30;
 const PLAIN = { moving: 9e3, rest: 9e4, still: 6e4 }; // pixels that JavaScript draws
@@ -45,9 +45,10 @@ class Stage {
     const [left, top, w, h] = at ?? [0, 0, across, down];
     const now = performance.now();
     const moving = at ? this.#moving : now - this.#last < REST;
-    if (!at) [this.#last, this.#moving] = [now, moving];
+    this.#moving = moving;
     clearTimeout(this.#timer);
     const all = w * h * ratio * ratio;
+    if (this.#tracer) this.#tracer.again = again;
     const tracer = this.#tracer?.lost ? null : this.#tracer;
     const { share, samples } = tracer ? afford(all, this.cost, moving) : { share: Math.min(Math.sqrt((moving ? PLAIN.moving : PLAIN.rest) / all), 1), samples: 1 };
     const k = ratio * share;
@@ -60,13 +61,15 @@ class Stage {
       const from = performance.now();
       tracer.draw(width, height, on, samples);
       // Now and then it waits for the card, to know what it can do. The first picture waits for the shader too, and says nothing.
-      if (this.#seen++ % 12 === 1 || !moving) {
+      // A small one that follows on the big one is not asked: what it waits for would be mostly the other.
+      if (!at && (this.#seen++ % 12 === 1 || !moving)) {
         const time = tracer.wait(from);
         if (this.#seen > 1) this.cost = 0.5 * this.cost + (0.5 * time * 1e6) / (width * height * samples);
       }
       c.imageSmoothingEnabled = true;
       c.drawImage(tracer.canvas, left, top, w, h);
     } else pixels(c, { width, height, at: [left, top, w, h], fill: (out) => soft(out, width, height, on), keep: (keep[at ? "small" : "soft"] ??= {}) });
+    this.#last = performance.now(); // so that the time that a sharp one took doesn't count as rest
     if (moving && again) this.#timer = setTimeout(again, REST + 20);
   }
   destroy() {

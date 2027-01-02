@@ -49,11 +49,14 @@ const corners = (s, [a, b, c]) => { for (const x of [-a, a]) for (const y of [-b
 const about = (s, r, ys, n = 8) => { for (const y of ys) for (let i = 0; i < n; i++) s.rays.push(s.add(r * Math.cos((2 * Math.PI * i) / n), y, r * Math.sin((2 * Math.PI * i) / n))); };
 export const SHAPES = {
   die: (s) => (box(s, [0, 0, 0], [0.5, 0.5, 0.5]), corners(s, [0.5, 0.5, 0.5])),
-  ball: (s) => (ball(s, 0.5), about(s, 0.5, [0])),
+  ball: (s) => {
+    ball(s, 0.5);
+    for (let i = 0; i < 8; i++) s.rays.push(s.add(0.5 * Math.cos((Math.PI * i) / 4), 0.5 * Math.sin((Math.PI * i) / 4), 0));
+  },
   row: (s) => {
     for (let i = -2; i <= 2; i++) {
       box(s, [1.4 * i, 0, 0], [0.35, 0.35, 0.35], 3);
-      for (const x of [-0.35, 0.35]) s.rays.push(s.add(1.4 * i + x, -0.35, 0.35));
+      for (const x of [-0.35, 0.35]) s.rays.push(s.add(1.4 * i + x, -x, 0.35));
     }
   },
   train: (s) => {

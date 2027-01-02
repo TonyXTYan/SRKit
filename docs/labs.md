@@ -193,12 +193,12 @@ The eye is the CIE's observer of 1931 by the fit of Wyman, Sloan and Shirley (20
 ### Why it looks turned
 
 This view is for the instant t of the street's time, and light is drawn in it where it is then. Nobody sees it: the light that shows where light is would itself be late. The rays start at the corners at the times that `seenBatch` gives, and all end at the camera at T.
-The wire figure joins the places that they left from. It is longer than the die at rest and leans, by $v$ times how much earlier the far corners had to start, and the camera's picture is an ordinary perspective of that figure.
+The wire figure joins the places that they left from. It leans, by $v$ times how much earlier the far corners had to start, and the camera's picture is an ordinary perspective of that figure.
 
 ### Aboard
 
 The camera is at rest in the thing's frame, at a place beside or behind it, and its event goes with it. The rays are boosted into the street's frame by −v, which is the aberration: what is straight beside the camera is seen at $\arccos v$ from dead ahead, 26° at 0.9 c.
-The ground's straight joints become hyperbolas, and the houses show the sides that they turn away. What is measured from aboard is the street at one instant of this frame, and is only shorter along its way, by $\sqrt{1-v^2}$. The [sky lab](#sky) has the same law for stars.
+The ground's straight joints become hyperbolas, and the houses show the sides that they turn away. What is measured from aboard is the street at one instant of this frame, and is shorter along its way, by $\sqrt{1-v^2}$. By that now its clocks don't agree: the post that is 4 edges further ahead is $4v$ seconds further on. The [sky lab](#sky) has the same law for stars.
 
 ### What goes past
 
@@ -212,7 +212,7 @@ Oracle: SR-127 (brightness squarely beside, $1/\gamma^4$ at 0.9 c), SR-128 (a ba
 **The small map** can be drawn for the die as well (`frame=own`). There the die stands square and still, and the camera flies past at −v. The light that the camera takes in now left the die at $\theta'$, and squarely beside that is $\arcsin v$ behind straight across, 64.2° at 0.9 c: the angle by which the die looks turned. The camera gets that light $\gamma v$ times the distance of the track further on, 8.3 edges in the example, and can be outside the map.
 The way from one map to the other goes by rapidity, so the maps between are somebody's too. The big picture is what one camera takes in at one event, and a change of frame does nothing to that.
 
-Settings: `seat` of the camera (`street`, `aboard`, `light`), `show` (`pair`, `wipe`, `seen`, `measured`), `split` from 0 to 1 for where the divider stands, `speed`, `what` (`die`, `ball`, `row`, `train`, `wheel`, `clock`, `lattice`), `turn` and `height` of the camera in degrees, `zoom`, `far` in edges, `follow` (`yes`, `no`), `shot`, where the thing is seen in the picture whose light is watched, in distances of the track, `street` (`yes`, `no`) for houses and trees, `paint` (`plain`, `shift`, `beam`, `true`, `hue`), `ghost` (`flat`, `turned`, `none`), `frame` of the map (`camera`, `own`), `names` (`yes`, `no`). An address with something after the `?` but no `seat` is from before January 2027, when the lab had one place for its camera: it opens on what is seen alone, from straight across, with the Doppler colours and the dashed outline that it had then.
+Settings: `seat` of the camera (`street`, `aboard`, `light`), `show` (`pair`, `wipe`, `seen`, `measured`), `split` from 0 to 1 for where the divider stands, `speed`, `what` (`die`, `ball`, `row`, `train`, `wheel`, `clock`, `lattice`), `turn` and `height` of the camera in degrees, `zoom`, `far` in edges, `follow` (`yes`, `no`), `shot`, where the thing is seen in the picture whose light is watched, in distances of the track, `street` (`yes`, `no`) for houses and trees, `paint` (`plain`, `shift`, `beam`, `true`, `hue`), `ghost` (`flat`, `turned`, `none`), `frame` of the map (`camera`, `own`), `names` (`yes`, `no`). An address that names a setting, a time or a seed but no `seat` is from before January 2027, when the lab had one place for its camera: it opens on what is seen alone, from straight across, with the Doppler colours and the dashed outline that it had then.
 
 <a id="barn"></a>
 

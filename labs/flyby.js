@@ -15,6 +15,7 @@ import { SECONDS, fast } from "./parts/units.js";
 import SR from "./srkit.js";
 
 const REACH = 2.2; // how far along its track it is followed on either side, in distances of the track
+const POSTS = 4; // edges from one clock in the street to the next
 const STREET = 24; // and how far the street goes past somebody aboard, on either side
 const DEGREE = Math.PI / 180;
 const length = (v) => Math.hypot(...v);
@@ -44,8 +45,9 @@ export function moment({ speed, far, what, turn, height }, T) {
   const own = SR.optics.aberrate(w.map((v) => -v), out).n; // and as its own frame has it
   const angle = (n) => Math.atan2(-n[0], Math.hypot(n[1], n[2]));
   const now = SR.body.pointAt(body, [0, 0, 0], T).X;
+  const from = SR.optics.boost(w, T, less(eye, [0, far, 0])).X[0]; // where the camera is along the thing's own length, for the thing
   return {
-    T, X, D, now, eye, left: middle.t[0], points: seen(body, it.flat, T, eye),
+    T, X, D, now, eye, from, left: middle.t[0], points: seen(body, it.flat, T, eye),
     turned: angle(own) - angle(out), leaves: angle(own), gamma: Math.cosh(w[0]),
     seenSpeed: speed / (1 + speed * (sight[0] / long)), // how fast the picture of it moves along the track
     bright: SR.optics.searchlight(D).surfaceBrightness,
@@ -125,6 +127,8 @@ class Flyby {
 const PLAIN = { what: "die", speed: 0.9, far: 4, seat: "street", show: "pair", split: 0.5, paint: "plain", ghost: "none", follow: "yes", turn: 0, height: 8, zoom: 1, shot: 0, street: "yes", frame: "camera" };
 const VIEWS = { street: { turn: 0, height: 8 }, aboard: { turn: 68, height: 18 }, light: { turn: 24, height: 38 } };
 const isSeat = (...all) => (p) => all.includes(p.seat);
+/** How low the camera can go: not under the ground, and above it where it watches the light. */
+const lowest = ({ seat, far }) => (seat === "light" ? 4 : seat === "street" ? Math.max(-10, Math.ceil(Math.asin((LOW + 0.12) / far) / DEGREE)) : -10);
 const degrees = (v) => `${Math.round(v)}°`;
 
 export default define({
@@ -143,7 +147,7 @@ export default define({
     split: range("The divider", [0, 1, 0.01], 0.5, { look: true, when: (p) => p.seat !== "light" && p.show === "wipe", text: (v) => `${Math.round(100 * v)}% seen` }),
 
     turn: range("Round it by", [-180, 180, 1], 0, { group: "camera", text: degrees }),
-    height: range("From above by", [-10, 85, 1], 8, { group: "camera", text: degrees }),
+    height: range("From above by", [-10, 85, 1], 8, { group: "camera", text: degrees, limits: (p) => [lowest(p), 85] }),
     zoom: range("Zoom", [0.5, 4, 0.05], 1, { group: "camera", look: true, log: true, text: (v) => `${v.toFixed(1)}×` }),
     far: range("Distance of its track", [2, 12, 0.5], 4, { group: "camera", when: isSeat("street", "light"), text: (v) => `${v} edges` }),
     follow: choice("It looks", [["yes", "At what goes past"], ["no", "Straight at the track"]], "yes", { group: "camera", look: true, when: isSeat("street") }),
@@ -197,20 +201,20 @@ export default define({
     "On a die opposite sides add up to seven. The one is in front and the six at the back.",
   ],
   tell: (frame, params, say) => TELL[frame.seat](frame, params, say),
-  leavesOut: "Nothing turns, bends or speeds up on its way, and nothing is heard. One lamp far away lights everything, with a little even light that goes with each thing so that no side is black. Light goes from the lamp to a surface and from there to the camera, and is not thrown back a second time. Air, mist and the eye's own limits are left out, but for a haze that hides where the street ends.",
+  leavesOut: "Whatever goes past keeps its speed and its way, and nothing is heard. One lamp far away lights everything, with a little even light that goes with each thing so that no side is black. Light goes from the lamp to a surface and from there to the camera, and is not thrown back a second time. Air, mist and the eye's own limits are left out, but for a haze that hides where the street ends.",
   notes: [
     ["What is computed", "The picture is worked out ray by ray. The light that comes in at a pixel is followed back into the past, and SRKit's boost takes that one ray into the rest frame of what goes past and into that of the street. In each of them things stand still and keep their shape, so it is plain geometry where the ray ends. The delay of light, the contraction, the bending of straight edges and the Doppler factor all come from that one step. What is measured is the same picture with no delay: all points at one instant of the camera's frame."],
     ["What it is held to", "For the corners of each thing SRKit also finds the one place on its way from which light reaches the camera now. The tests send a ray to each of those places and ask that it ends at that corner, with the same Doppler factor. The graphics card does the sums in single precision, and its pictures were held against the same sums in double precision: fewer than one pixel in a thousand differs by more than 3%, nearly all of them on an edge. The dashed outline and every number in the table come from double precision."],
     ["How exact “turned” is", "The rays that reach the camera are those that a die at rest would send in another direction, so a small or distant die looks exactly like one at rest that is turned (Terrell and Penrose, 1959). Near the camera its edges also bend. Pick “At rest, but turned” and move the track away to see the two agree."],
-    ["Side by side", "The two halves show one camera at one place. The left one is what comes in at this moment of its clock. The right one is where everything is at the instant at which the light from the middle of the die left, so that the die stands in the same place in both. By the time the light is here the die has gone on, as the small map shows."],
-    ["Watching the light", "This view is nobody's: it shows where everything is at one instant of the street's time, light included, which no eye could see from there. The thin lines are light on its way to the camera that stands straight across, each from one point of the die. The far corners send theirs first. The wire figure that stays behind joins the places that the light left from, and that is what the camera gets a picture of."],
-    ["Riding along", "Somebody aboard sees the die at rest and as it is, and the street comes at them. Light that came from beside them comes from ahead, which draws the houses together in front, and straight edges bend. What is measured from aboard is a street that is shorter along its way, and nothing else. Press Side by side to see how far apart the two are."],
+    ["Side by side", "The two halves show one camera at one place. The left one is what comes in at this moment of its clock. The right one is where everything is at the instant at which the light from the middle of the die left, so that the die stands in the same place in both. By the time the light is here the die has gone on, as the small map shows. For somebody aboard nothing of that is needed, and both are for their own now."],
+    ["Watching the light", "This view is nobody's: it shows where everything is at one instant of the street's time, light included, which no eye could see from there. The thin lines are light on its way to the camera that stands straight across, each from one point of the die. What is further away sends its light first. The wire figure that stays behind joins the places that the light left from, and that is what the camera gets a picture of."],
+    ["Riding along", "Somebody aboard sees the die at rest and as it is, and the street comes at them. Light that came from beside them comes from ahead, which draws the houses together in front, and straight edges bend. What is measured from aboard is a street that is shorter along its way, with straight walls. Its clocks don't agree by that now: each post further ahead is $v$ times 4 seconds further on."],
     ["The small map", "It can be drawn for what goes past as well. That stands square and still, as long as it is wide, and the camera flies by. The light that makes the picture leaves it slanting backwards, and so from its back as well. Where the camera sees it squarely beside, the slant is $\\mathrm{arcsin}(v/c)$, which is 64 degrees at $0.9\\,c$, and by just that it looks turned. Late in the flight the camera is far outside the map when it gets the light. The big picture is what one camera takes in at one moment, and no change of frame changes that."],
     ["Which wheel it is", "A wheel can't be set rolling this fast and stay rigid: its rim would have to get shorter and its spokes would not. This one is round with straight spokes for somebody who goes along with its axle, while it turns. It rolls without slipping, so the rim stands still where it touches the rail and its top goes at $2v/(1+v^2)$ of light's speed. For the street its spokes are bent and crowd together on top, which is measured and no trick of the light."],
-    ["The clocks", "A hand goes round once in 12 seconds, a mark for each second, in which light goes one edge. Every clock is set to 12 as the middle of the die passes the camera's side of the track. Each point of the hand is where it was when its light left, so a clock further down the street looks late. The clock that goes past runs slow, and as measured its two sides don't agree on the time, by $v$ times its length."],
-    ["Where the light comes from", "A lamp that is far off, high up behind the camera and to its left, and at rest in the street. What goes past gets that light from further ahead and higher in pitch, and its shadow falls where its light is missing when the ground gets it. None of that is drawn by hand: each point sends a ray back to the lamp to ask whether anything was in the way."],
+    ["The clocks", "A hand goes round once in 12 seconds, a mark for each second, in which light goes one edge. Every clock showed 12 when the middle of what goes past was at the middle of the track, straight across from where the camera starts. Each point of the hand is where it was when its light left, so a clock further down the street looks late. The clock that goes past runs slow, and as measured its two sides don't agree on the time, by $v$ times its length."],
+    ["Where the light comes from", "A lamp that is far off and high up, and at rest in the street. Where the camera starts, the lamp is behind it and to its left. What goes past gets that light from further ahead, and above about six tenths of the speed of light also higher in pitch. Its shadow falls where its light is missing when the ground gets it. None of that is drawn by hand: each point sends a ray back to the lamp to ask whether anything was in the way."],
     ["True light", "The lamp shines like a black body at 5,772 K, as the Sun does nearly. For whoever moves that is a hotter or a colder black body, by the Doppler factor. Each paint throws back a part of the red, the middle and the blue of the light, and beyond what an eye sees it goes on as at that end: that is an assumption, as real paints differ there. The eye is the standard observer of 1931. “True light” also has the brightness, with the exposure set for the street, so what comes at you is soon too bright and what goes away nearly black. “Evened out” shows white paint as bright everywhere as it is at rest, and leaves the colour."],
-    ["Units and colours", "Lengths are in edges of the die, and light covers one edge in a second. “Doppler shift” is the Doppler factor on a scale of its own, blue above 1, red below and grey at 1. With “Shift and brightness” each patch is as bright as D⁴ says, which is right for the whole of its light and not for one colour, on a scale of powers of ten."],
+    ["Units and colours", "Lengths are in edges of the die, and light covers one edge in a second. “Doppler shift” is the Doppler factor on a scale of its own, blue above 1, red below and grey at 1. With “Shift and brightness” each patch is as bright as D⁴ says, which is right for the whole of its light and not for one colour. That scale goes by powers of ten, from about a thousandth to a hundred times, and stays there beyond."],
   ],
 });
 
@@ -219,44 +223,61 @@ export default define({
 const thing = (what) => shape(what).called;
 const It = (what) => thing(what).replace(/^t/, "T");
 const many = (what) => what === "row";
+/** How much of the back can be seen: of the die, of the train, or how many of the five dice show theirs. */
+const backs = ({ from }, what) => (many(what) ? [-2, -1, 0, 1, 2].filter((i) => from < 1.4 * i - 0.35).length : +(from < -shape(what).half[0]));
+const close = (say, V) => (V > 0.9995 ? "just under the speed of light" : fast(say, V, 3));
+/** What is measured, in words. */
+function flat({ gamma }, { speed, what }, say) {
+  const short = (1 / gamma).toFixed(2);
+  return {
+    wheel: `For the street the wheel is ${short} as long along its way as it is high. Its rim stands still on the rail and its top goes at ${close(say, (2 * speed) / (1 + speed * speed))}, so the spokes ${speed < 0.3 ? "stand a little closer" : "crowd"} together on top.`,
+    clock: `It is measured ${short} as long along its way as it is high, and it runs ${gamma.toFixed(2)} times slower than the clocks in the street. It isn't turned.`,
+  }[what] ?? `At one instant ${thing(what)} ${many(what) ? "are" : "is"} ${short} as long along the track as at rest. Nothing is turned, and no light is late.`;
+}
+/** What is seen, in words, from how it stands to the camera now. */
+function sight(frame, { speed, what, far }, say) {
+  const { D, turned, gamma, seenSpeed, X, eye } = frame;
+  const [along, degree, back] = [X[0] - eye[0], `${Math.abs(turned / DEGREE).toFixed(0)}°`, backs(frame, what)];
+  const [they, their, s] = many(what) ? ["they", "their", ""] : ["it", "its", "s"];
+  if (what === "ball") return `A ball is measured ${(1 / gamma).toFixed(2)} as long along its way as it is high, and yet its outline stays a circle at any speed. Its pattern shows that it is seen turned.`;
+  if (along < -0.35 * far) {
+    const light = D > 1.005 ? `That light arrives ${D.toFixed(2)} times as high in pitch.` : D < 0.995 ? `By now ${they} no longer come${s} straight at the camera, and ${their} light arrives at ${D.toFixed(2)} of its pitch.` : "Its light arrives at the pitch that it left with.";
+    return seenSpeed > 1
+      ? `${It(what)} come${s} in a rush: ${their} picture moves at ${fast(say, seenSpeed)}, because ${they} follow${s} close behind ${their} own light. ${light}`
+      : `${It(what)} come${s} closer, and ${their} picture moves at ${fast(say, seenSpeed)}. ${light}`;
+  }
+  if (along >= 0.35 * far) return `Going away, the picture moves at only ${fast(say, seenSpeed)} and the light arrives at ${D.toFixed(2)} of its pitch.${back ? ` You see ${many(what) ? "their backs" : "its back"}.` : ""}`;
+  return {
+    die: `Right beside the camera. It is seen turned by ${degree}, not squashed${back ? ", and the six on its back is in view" : ". That is not enough yet to show its back"}.`,
+    row: `Right beside the camera. The middle one is seen turned by ${degree}, and ${back === 5 ? "all five show" : back ? `${back} of the five show${back === 1 ? "s" : ""}` : "none shows"} the six on the back. The row as a whole is still nearly as short as it is measured.`,
+    train: `Right beside the camera. It is measured ${(1 / gamma).toFixed(2)} of its length at rest${back ? ", and the back of its last coach is in view" : ""}.`,
+    wheel: `The rim stands still where it touches the rail, and the top goes at ${close(say, (2 * speed) / (1 + speed * speed))}. So the spokes ${speed < 0.3 ? "stand a little closer" : "crowd"} together on top.`,
+    clock: `Right beside the camera. It runs ${gamma.toFixed(2)} times slower than the clocks in the street, and is seen turned by ${degree}.`,
+    lattice: "Right beside the camera. The rods that stand upright are seen bent, because light from their ends has further to go.",
+  }[what];
+}
 const TELL = {
-  street({ D, turned, leaves, gamma, seenSpeed, bright, X, T, left, eye }, { speed, what, far, frame, show }, say) {
-    const along = X[0] - eye[0];
-    const side = along < -0.35 * far ? "coming" : along < 0.35 * far ? "beside" : "going";
-    const degree = Math.abs(turned / DEGREE).toFixed(0);
-    const beside = {
-      die: `Right beside the camera, and the six on its back is in full view. It is seen turned by ${degree}°, not squashed.`,
-      row: `Right beside the camera, and every die shows the six on its back. Each is seen turned by about ${degree}°, and the row as a whole is stretched, not squashed.`,
-      train: `Right beside the camera, and the back of its last coach is in view. It is measured ${(1 / gamma).toFixed(2)} of its length at rest.`,
-      clock: `Right beside the camera. It runs ${gamma.toFixed(2)} times slower than the clocks in the street, and is seen turned by ${degree}°.`,
-      lattice: `Right beside the camera. The rods that stand upright are seen bent, because light from their ends has further to go.`,
-    };
+  street(frame, params, say) {
+    const { D, turned, leaves, gamma, seenSpeed, bright, X, T, left, eye } = frame;
+    const { speed, what, far, show } = params;
     return {
-      story: what === "ball"
-        ? `A ball is measured ${gamma.toFixed(2)} times thinner than it is long, and yet its outline stays a circle at any speed. Its pattern shows that it is seen turned.`
-        : what === "wheel" && side === "beside"
-          ? `The rim stands still where it touches the rail, and the top goes at ${fast(say, (2 * speed) / (1 + speed * speed), 3)}. So the spokes crowd together on top.`
-          : side === "coming"
-            ? `${It(what)} come${many(what) ? "" : "s"} in a rush: ${many(what) ? "their" : "its"} picture moves at ${fast(say, seenSpeed, 1)}, because ${many(what) ? "they follow" : "it follows"} close behind ${many(what) ? "their" : "its"} own light. That light arrives ${D.toFixed(2)} times as high in pitch.`
-            : side === "beside"
-              ? beside[what]
-              : `Going away, the picture crawls at ${fast(say, seenSpeed)} and the light arrives at ${D.toFixed(2)} of its pitch. You see the back.`,
-      figure: show === "measured" ? [(1 / gamma).toFixed(2), "of its own length is what it is measured to have"] : [`${degree}°`, "is how far it is seen turned"],
+      story: show === "measured" ? flat(frame, params, say) : sight(frame, params, say),
+      figure: show === "measured" ? [(1 / gamma).toFixed(2), "of its own length is what it is measured to have"] : [`${Math.abs(turned / DEGREE).toFixed(0)}°`, "is how far it is seen turned"],
       rows: [
         ["Length it is measured to have", `${(1 / gamma).toFixed(3)} of its own`],
         ["Speed of its picture", fast(say, seenSpeed)],
         ["Doppler factor", D.toFixed(3)],
         ["Brightness of its surface", `${bright >= 100 ? bright.toFixed(0) : bright.toPrecision(3)}×`],
         ["Age of the light", `${(T - left).toFixed(2)} s`],
-        frame === "own" ? ["For itself, its light leaves", `${Math.abs(leaves / DEGREE).toFixed(0)}° ${leaves < 0 ? "ahead of" : "behind"} straight across`] : ["Since then it has gone on by", `${(speed * (T - left)).toFixed(2)} edges`],
+        params.frame === "own" ? ["For itself, its light leaves", `${Math.abs(leaves / DEGREE).toFixed(0)}° ${leaves < 0 ? "ahead of" : "behind"} straight across`] : ["Since then it has gone on by", `${(speed * (T - left)).toFixed(2)} edges`],
       ],
     };
   },
   aboard({ gamma, ahead, beside, T, x }, { speed, what, show }, say) {
     return {
       story: show === "measured"
-        ? `For somebody aboard ${thing(what)} stand${many(what) ? "" : "s"} still and the street goes past at ${fast(say, speed)}. They measure the houses ${gamma.toFixed(2)} times narrower than they are, and their walls straight.`
-        : `Aboard, it is the street that comes at you. What is straight beside you is seen ${(90 - beside / DEGREE).toFixed(0)}° further ahead, so the houses crowd in front and lean, and you see their far sides before you pass them.`,
+        ? `For somebody aboard ${thing(what)} stand${many(what) ? "" : "s"} still and the street goes past at ${fast(say, speed)}. They measure each house ${(1 / gamma).toFixed(2)} as wide as it is, with straight walls. By their now the street's clocks don't agree: each post further ahead is ${say((speed * POSTS), "time", `${(speed * POSTS).toFixed(1)} s`)} further on.`
+        : `Aboard, it is the street that comes at you. What is straight beside you is seen ${(90 - beside / DEGREE).toFixed(0)}° further ahead, so the houses crowd in front and lean. A house that you have just passed still shows ahead of you, with its far side.`,
       figure: [`${(beside / DEGREE).toFixed(0)}°`, "from dead ahead is where you see what is straight beside you"],
       rows: [
         ["Width of a house, measured from aboard", `${(1 / gamma).toFixed(3)} of its own`],
@@ -272,12 +293,14 @@ const TELL = {
     const spread = last - first;
     return {
       story: at < first
-        ? `The picture will be taken in ${(T - at).toFixed(1)} s. Light for it has to set out now, from the far corners first.`
+        ? `The picture will be taken in ${(T - at).toFixed(1)} s. The light for it is about to set out, first from what is furthest away.`
         : gone < all
-          ? `${gone} of ${all} rays are on their way. The far corners had to send theirs first, and meanwhile ${thing(what)} go${many(what) ? "" : "es"} on.`
-          : at < T
-            ? `All ${all} rays are on their way, the last ${spread.toFixed(2)} s after the first. In that time ${thing(what)} went on by ${(speed * spread).toFixed(2)} edges, and the places they left from are that much further apart.`
-            : `All ${all} arrive together, and that is the picture. The wire figure is what it shows, and from the camera it looks like ${what === "ball" ? "a ball" : "the whole thing"} turned by ${Math.abs(turned / DEGREE).toFixed(0)}°.`,
+          ? `${gone} of ${all} rays ${gone === 1 ? "is" : "are"} on the way. What is further from the camera had to send its light first, and meanwhile ${thing(what)} go${many(what) ? "" : "es"} on.`
+          : at < T && spread < 0.005
+            ? `All ${all} rays set out together, since the whole face of ${thing(what)} is equally far from the camera. So the camera sees it at its measured length, and that looks just as if it were turned.`
+            : at < T
+              ? `All ${all} rays are on their way, the last ${spread.toFixed(2)} s after the first. In that time ${thing(what)} went on by ${(speed * spread).toFixed(2)} edges, so the places that they left from lie further along the track the later they left.`
+              : `All ${all} arrive together, and that is the picture. The wire figure is what it shows, and from the camera ${["row", "train", "lattice"].includes(what) ? "its middle looks" : "it looks"} turned by ${Math.abs(turned / DEGREE).toFixed(0)}°.`,
       figure: [`${spread.toFixed(2)} s`, "between the first ray to leave and the last"],
       rows: [
         ["On their way or there", `${gone} of ${all}`],
@@ -338,7 +361,7 @@ function aside({ frame, params: { turn, height, speed, far, what } }, { size: [w
   const places = [frame.eye, ...[frame.from, frame.until].flatMap((t) => [-1, 1].map((s) => [speed * t + s * half[0], far, 0])), frame.X];
   const ends = [0, 1].map((k) => [Math.min(...places.map((p) => p[k])), Math.max(...places.map((p) => p[k]))]);
   const middle = [(ends[0][0] + ends[0][1]) / 2, (ends[1][0] + ends[1][1]) / 2, 0];
-  const [a, b] = [turn * DEGREE, Math.max(height, 4) * DEGREE];
+  const [a, b] = [turn * DEGREE, height * DEGREE];
   const out = [-Math.sin(a) * Math.cos(b), -Math.cos(a) * Math.cos(b), Math.sin(b)];
   const [right, up] = axes(out.map((v) => -v));
   const dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
@@ -427,7 +450,7 @@ function ghost(c, { frame, params, theme }, { scene: view, at: [x0, y0, wide, ta
 const MARKS = {
   die: [["its back", [-0.5, 0, 0]], ["its front", [0.5, 0, 0]]],
   train: [["the back of the last coach", [-4.15, 0, 0]]],
-  wheel: [["stands still here", [0, -0.07, LOW + 0.14]]],
+  wheel: [["stands still here", [0, -0.07, LOW + 0.1]]],
 };
 function marks(c, { frame, params, theme, w, h }, plan) {
   const it = plan.all.find(({ delay }) => delay);
@@ -438,7 +461,7 @@ function marks(c, { frame, params, theme, w, h }, plan) {
     const [P] = seen(body, own, frame.T, frame.eye).at;
     const p = place(P);
     if (!p || p[0] < it.at[0] || p[0] > it.at[0] + it.at[2] || p[1] < 0 || p[1] > h) continue;
-    const { on, hit } = find(it.scene, ...p);
+    const { on, hit } = find(it.scene, p[0], p[1] - 0.02 * it.scene.zoom / length(less(P, frame.eye))); // a little above it, as it can be the last of an edge
     if (on !== "thing" || length(less(hit.p, own)) > 0.1) continue;
     const y = p[1] + 0.5 * it.scene.zoom / length(less(P, frame.eye)) + 24;
     polyline(c, [p, [p[0], y - 13]], theme.sheer(0.8), 3);
@@ -501,7 +524,9 @@ function light(c, state, { scene: view }) {
   // The photograph, once it is taken.
   const wide = Math.min(small ? 120 : 230, w * 0.34);
   const tall = wide * 0.72;
-  const [x, y] = [w - wide - (small ? 10 : 20), head + (small ? 10 : 18)];
+  const gap = small ? 10 : 20;
+  const taken = [camera, ...it.rays.map((i) => place(points.at[i]))].some((p) => p && p[0] > w - wide - 2 * gap && p[1] < head + tall + 60);
+  const [x, y] = [taken ? gap : w - wide - gap, head + (small ? 10 : 18)];
   c.fillStyle = theme.paper;
   c.fillRect(x - 4, y - 4, wide + 8, tall + 8);
   if (at >= T) {

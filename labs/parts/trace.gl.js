@@ -41,6 +41,7 @@ export class Tracer {
     canvas.addEventListener("webglcontextrestored", () => {
       this.#make();
       this.lost = false;
+      this.again?.();
     });
     this.#make();
   }
