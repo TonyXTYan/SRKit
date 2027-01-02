@@ -20,6 +20,7 @@ const MOST = 8; // that a chain multiplies by
 const EVERY = 5; // ships in a row for a flash
 const KEPT = 2; // flashes at most
 const MUCH = 5000; // things that may happen in one step of the clock, which is hours of the show
+export const LATEST = 1e12; // seconds at which the clock stands still: much beyond it, a number no longer tells one second from the next
 const BACK = 15; // ships in a row that bring one of the three back, in the game without end
 
 export const angle = (a, b) => {
@@ -272,7 +273,7 @@ export class Game {
     this.#mark({ kind: way ? "sent" : "flash", t });
   }
   advance(by) {
-    const to = this.t + by;
+    const to = Math.min(this.t + by, LATEST);
     // From one thing that happens to the next, so that it is the same however the time is cut.
     for (let i = 0; ; i++) {
       const next = this.#soon();

@@ -11,7 +11,7 @@ import { canvas } from "./kit/pictures.js";
 import { pitch } from "./kit/shift.js";
 import { best } from "./parts/best.js";
 import { SELF, draw, layout, places } from "./parts/hailed.js";
-import { BEAT, Game, LEVELS, O, REACH, angle, meet, seen } from "./parts/hailing.js";
+import { BEAT, Game, LATEST, LEVELS, O, REACH, angle, meet, seen } from "./parts/hailing.js";
 import { SECONDS, fast } from "./parts/units.js";
 import SR from "./srkit.js";
 
@@ -112,7 +112,7 @@ class One {
     return this.pulses.length < TRIES && this.pulses.every(({ back }) => back <= this.t) && this.done === null;
   }
   advance(by) {
-    const to = this.t + by;
+    const to = Math.min(this.t + by, LATEST);
     // From one thing that happens to the next, so that it is the same however the time is cut.
     for (let i = 0; ; i++) {
       const at = this.#soon();
