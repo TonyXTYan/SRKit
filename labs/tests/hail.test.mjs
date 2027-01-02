@@ -187,6 +187,18 @@ test("an old link still gives one ship at a time, and a new one says which game 
   }
 });
 
+test("a link to a time that is absurdly far off costs no more than hours of the show, and it plays on from there", () => {
+  for (const params of [{ game: "endless" }, { level: 1 }, { game: "one" }]) {
+    const run = new Run(lab, params, { seed: 1 });
+    const from = performance.now();
+    run.seek(1e9);
+    for (let i = 0; i < 60; i++) run.advance(1);
+    assert.ok(performance.now() - from < 2000, `${JSON.stringify(params)}: ${performance.now() - from} ms`);
+    assert.equal(run.t, 1e9 + 60);
+    assert.ok(run.frame.ships.length > 0 && run.frame.sent > 0);
+  }
+});
+
 test("the show before a game begins again on the same clock, and costs no more than the time that goes by", () => {
   const [whole, cut] = [0, 1].map(() => new Game({ level: 1 }, randomFrom(1)));
   let shows = 0;

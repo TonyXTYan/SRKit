@@ -19,6 +19,7 @@ const LIVES = 3;
 const MOST = 8; // that a chain multiplies by
 const EVERY = 5; // ships in a row for a flash
 const KEPT = 2; // flashes at most
+const MUCH = 5000; // things that may happen in one step of the clock, which is hours of the show
 const BACK = 15; // ships in a row that bring one of the three back, in the game without end
 
 export const angle = (a, b) => {
@@ -273,9 +274,13 @@ export class Game {
   advance(by) {
     const to = this.t + by;
     // From one thing that happens to the next, so that it is the same however the time is cut.
-    for (let i = 0; i < 1e4; i++) {
+    for (let i = 0; ; i++) {
       const next = this.#soon();
       if (!next || next.t > to) break;
+      if (i === MUCH) { // only a link can ask for a time so far off, and nobody has seen what was before it
+        this.#fresh(to);
+        break;
+      }
       this.t = Math.max(next.t, this.t);
       next.go();
     }

@@ -114,9 +114,14 @@ class One {
   advance(by) {
     const to = this.t + by;
     // From one thing that happens to the next, so that it is the same however the time is cut.
-    for (let i = 0; i < 1e4; i++) {
+    for (let i = 0; ; i++) {
       const at = this.#soon();
       if (at > to) break;
+      if (i === 1e4) { // only a link can ask for a time so far off, and nobody has seen what was before it
+        this.t = to;
+        this.#fresh();
+        break;
+      }
       this.t = Math.max(at, this.t);
       this.#happen();
     }
