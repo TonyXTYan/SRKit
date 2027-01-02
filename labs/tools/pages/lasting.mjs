@@ -66,12 +66,19 @@ export function lasting(out, { alone = false } = {}) {
   }
 
   // A style whose font has changed has to have a new version too, and with it all that go by the same one.
-  const texts = own.filter((it) => /\.(?:css|m?js|html)$/.test(it)), versions = new Set(texts.flatMap((it) => [...read(it).matchAll(VERSION)].map(([, v]) => v)));
+  const texts = own.filter((it) => /\.(?:css|m?js|html)$/.test(it)), versions = new Set(), named = new Set();
+  /** Each version in a text and the name of the file that has it: `change` gives the new one. Another site's are its own affair. An address is looked for backwards from its version: forwards it would
+   *  take minutes in a script that holds a program as one long word. */
+  const each = (text, change) => text.replace(VERSION, (all, v, at) => {
+    const address = /[^"'`\s(=]*$/.exec(text.slice(Math.max(0, at - 200), at))[0];
+    return /^(?:\w+:)?\/\//.test(address) ? all : `?v=${change(v, address.split("/").at(-1)) ?? v}`;
+  });
+  for (const it of texts) each(read(it), (v, name) => { versions.add(v); try { named.add(decodeURIComponent(name)); } catch { named.add(name); } });
   if (!versions.size) return { marked: marks.size, large: [...large] };
   if (changed.length) {
     const next = new Map([...versions].map((v) => [v, sum([v, ...changed].join("\0")).slice(0, 10)]));
     for (const it of texts) {
-      const was = read(it), now = was.replace(VERSION, (_, v) => `?v=${next.get(v)}`);
+      const was = read(it), now = each(was, (v) => next.get(v));
       if (now !== was) writeFileSync(join(out, it), (text.set(it, now), now));
     }
     versions.clear();
@@ -80,13 +87,13 @@ export function lasting(out, { alone = false } = {}) {
 
   // What each of them holds, without the versions in it, and then those. right() in worker.js works out the same.
   // A file of data is one of them too, as fresh.mjs has it, and so is whatever else an address with a version names.
-  // A name is looked for backwards from its version: forwards it would take minutes in a script that holds a program as one long word.
-  const files = {}, named = new Set(texts.flatMap((it) => [...read(it).matchAll(VERSION)].map(({ index }) => /[^/"'`\s(=]*$/.exec(read(it).slice(Math.max(0, index - 200), index))[0])));
+  const files = {};
   for (const it of own) {
     if (!/\.(?:css|m?js|wasm|json|bin)$/.test(it) && !named.has(it.split("/").at(-1))) continue;
     if (!/\.(?:css|m?js)$/.test(it)) { files[it] = sum(readFileSync(join(out, it))).slice(0, 16); continue; }
-    const inner = new Set([...read(it).matchAll(VERSION)].map(([, v]) => v));
-    files[it] = [sum(read(it).replace(VERSION, "?v=")).slice(0, 16), ...inner].join(" ");
+    const inner = new Set();
+    each(read(it), (v) => void inner.add(v));
+    files[it] = [sum([...inner].reduce((text, v) => text.replaceAll(`?v=${v}`, "?v="), read(it))).slice(0, 16), ...inner].join(" ");
   }
   writeFileSync(join(out, "files.json"), JSON.stringify({ marks: [...versions].sort(), files }));
   return { marked: marks.size, large: [...large] };

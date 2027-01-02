@@ -160,17 +160,19 @@ async function sums(v) {
   lists.set(v, { at: Date.now(), its });
   return its;
 }
-/** Whether these bytes are what the mark in the address stands for: `null` where the site has no list, and nothing where that can't be told just now
- *  or the list leaves it out. The sum
- *  of a script leaves out the version in the addresses that it names, `inner`, of which there can be several, as where a library goes by a version of its own. */
+/** The file of an address, by its way from the top of the site, as the list names it. */
+const fileOf = (url) => { const way = plain(url).slice(SCOPE.length).replace(/\?.*$/, ""); try { return decodeURIComponent(way); } catch { return way; } };
+const textOf = (bytes) => new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes); // every byte of it counts, those that some editors put first too
+/** Whether these bytes are what the mark in the address stands for: `null` where the site has no list, and nothing where that can't be told just now or the list
+ *  leaves it out. The sum of a script leaves out the versions in the addresses that it names, `inner`, of which there can be several, as where a library goes by one of its own. */
 async function right(url, bytes) {
   const own = OWN.exec(url)?.[1];
   if (own) return (await sumOf(bytes)).startsWith(own);
   const v = mark(url), its = await sums(v);
   if (!its) return its;
-  const [sum, ...inner] = its[plain(url).slice(SCOPE.length).replace(/\?.*$/, "")]?.split(" ") ?? [];
+  const [sum, ...inner] = its[fileOf(url)]?.split(" ") ?? [];
   if (!sum) return;
-  return sum === (await sumOf(inner.length ? new TextEncoder().encode(inner.reduce((text, it) => text.replaceAll(`?v=${it}`, "?v="), new TextDecoder().decode(bytes))) : bytes));
+  return sum === (await sumOf(inner.length ? new TextEncoder().encode(inner.reduce((text, it) => text.replaceAll(`?v=${it}`, "?v="), textOf(bytes))) : bytes));
 }
 /** A script, style or module of this version, made from one that is here from an earlier version and is the same but for the marks in it. */
 async function again(url) {
@@ -181,7 +183,7 @@ async function again(url) {
       const old = mark(it);
       if (!old || old === v) continue;
       const answer = await store.match(it, { ignoreVary: true }), type = answer.headers.get("content-type") ?? "";
-      const bytes = TEXT.test(type) ? new TextEncoder().encode((await answer.text()).replaceAll(`?v=${old}`, `?v=${v}`)) : await answer.arrayBuffer();
+      const bytes = TEXT.test(type) ? new TextEncoder().encode(textOf(await answer.arrayBuffer()).replaceAll(`?v=${old}`, `?v=${v}`)) : await answer.arrayBuffer();
       if (await right(url, bytes)) return new Response(bytes, { status: 200, headers: { "content-type": type } });
     }
   } catch { /* then from the network */ }
