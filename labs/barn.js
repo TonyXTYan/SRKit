@@ -4,6 +4,7 @@
 import { STORY, choice, define, range } from "./kit/define.js";
 import { SANS, polyline, signed } from "./kit/draw.js";
 import { canvas } from "./kit/pictures.js";
+import { sizeOf } from "./kit/words.js";
 import { inside } from "./parts/draw.js";
 import { Slice, diagram, layout, rail, railHand, riding, straight } from "./parts/slice.js";
 import { METRES, fast } from "./parts/units.js";
@@ -97,15 +98,28 @@ export default define({
     ["The order of the doors", "Two events at one time for the barn, $L$ apart, are $\\gamma vL/c^2$ apart for the pole. No signal could go from one to the other, so no rider's order can upset what caused what."],
     ["What is left out", "If the far door stayed shut the front of the pole would hit it, and the rest would go on until the news came from the front, at the speed of light at best. The pole would be squeezed for real. The doors here open again at once."],
   ],
+  slide: {
+    words: { pole: "pole", barn: "barn", near: "near door shuts", far: "far door shuts", now: "now" },
+    at: { speed: 0.8, pole: 25 },
+    steps: [
+      { ride: 0, time: 8, say: "A 25\\,m pole at $0.8\\,c$ measures 15\\,m in the barn's frame. It just fits." },
+      { time: 19.75, seconds: 4, say: "With the barn, both doors shut at one time." },
+      { ride: 1, seconds: 4, say: "With the pole, the barn is only 9\\,m long, and the far door shuts first." },
+    ],
+    controls: { ride: { caption: "From the barn's frame to the pole's" } },
+    notes: "The slider rides from the barn to the pole. The line called now is what the rider takes as one time.",
+  },
 });
 
 function draw(c, state) {
-  const { frame, params, theme, w } = state;
+  const { frame, params, theme, w, slide } = state;
   const place = layout(state, 60);
   const { lines, events, s } = frame;
   const { x, small, strip: [top, bottom] } = place;
   const high = bottom - top;
-  const [roof, floor] = [top + high * 0.2, bottom - 14];
+  const size = small ? 11 : 12;
+  const more = sizeOf("barn", size) - size; // what the words on a slide need besides
+  const [roof, floor] = [top + high * 0.2, bottom - 14 - more];
   const mid = (roof + floor) / 2 + 4;
 
   // The barn, its walls and doors.
@@ -124,15 +138,15 @@ function draw(c, state) {
   polyline(c, [[p, mid], [q, mid]], theme.ink, small ? 7 : 9);
   for (let i = 1; i < 5; i++) polyline(c, [[p + ((q - p) * i) / 5, mid - 4], [p + ((q - p) * i) / 5, mid + 4]], theme.paper, 1.5);
   c.font = `12px ${SANS}`;
-  const size = small ? 11 : 12;
-  inside(c, theme, `pole ${frame.pole.toFixed(1)} m`, (p + q) / 2, mid - 11, w, { align: "center", size, colour: theme.ink });
-  inside(c, theme, `barn ${frame.barn.toFixed(1)} m`, (a + b) / 2, floor + 13, w, { align: "center", size, colour: theme.soft });
+  // LaTeX can't write a number that changes under way, so on a slide these two are names.
+  inside(c, theme, slide ? "pole" : `pole ${frame.pole.toFixed(1)} m`, (p + q) / 2, mid - 11, w, { align: "center", size, colour: theme.ink, name: "pole" });
+  inside(c, theme, slide ? "barn" : `barn ${frame.barn.toFixed(1)} m`, (a + b) / 2, floor + 13 + more, w, { align: "center", size, colour: theme.soft, name: "barn" });
 
   const all = params.show === "all";
   diagram(c, state, place, {
     bands: all ? [["entry", "exit", theme.veil(0.08)], ["tail", "nose", theme.veil(0.2)]] : [],
     lines: all ? [["entry", theme.soft, 1.6], ["exit", theme.soft, 1.6], ["tail", theme.strong, 2], ["nose", theme.strong, 2]] : [["entry", theme.line, 1.4], ["exit", theme.line, 1.4]],
-    events: [{ e: events.entry, name: "near door shuts" }, { e: events.exit, name: "far door shuts" }],
+    events: [{ e: events.entry, name: "near door shuts", id: "near" }, { e: events.exit, name: "far door shuts", id: "far" }],
   });
   rail(c, state, place.rail, params.ride, small ? ["barn", "pole"] : ENDS);
 }

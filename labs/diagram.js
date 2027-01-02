@@ -43,9 +43,9 @@ class Diagram {
     return { t: this.t, u, gamma: 1 / Math.sqrt(1 - u * u), events, mine: events.map((e) => into(u, e)), ...between(...events), kind_: between(...events).kind };
   }
 }
-const place = ({ w, h, room }) => {
+const place = ({ w, h, room, slide }) => {
   const small = w < 560;
-  const bottom = h - room - (small ? 34 : 38);
+  const bottom = h - room - (slide ? 4 : small ? 34 : 38); // a slide has a slider of its own in place of the rail
   const scale = Math.max((bottom - 12) / (2 * HALF), 2);
   const [x0, y0] = [w / 2, 6 + (bottom - 6) / 2];
   return { small, bottom, scale, at: ([t, x]) => [x0 + scale * x, y0 - scale * t], from: (px, py) => [(y0 - py) / scale, (px - x0) / scale], rail: { x0: w * 0.2, x1: w * 0.8, y: bottom + (small ? 17 : 19) } };
@@ -146,6 +146,17 @@ export default define({
     ["The grid", "The slanting lines are the clocks and the nows of the frame at rest, a second and a light-second apart. In your frame they lean towards the light line from both sides, and never cross it."],
     ["Dragging", "While you drag an event your speed stands still. The handle under the picture changes it."],
   ],
+  slide: {
+    words: { A: "$A$", B: "$B$", light: "light" },
+    at: { swing: "no", at: 0, ax: 0, bt: 1, bx: 2.5 },
+    steps: [
+      { speed: 0, say: "At rest, $A$ comes first. Light from $A$ can't get to $B$ in time." },
+      { speed: 0.4, seconds: 2, say: "At $0.4\\,c$ the two are at one time." },
+      { speed: 0.8, seconds: 2, say: "Faster still, and $B$ comes first. Nobody is wrong." },
+    ],
+    controls: { speed: { caption: "Your speed, as a share of $c$" } },
+    notes: "Drag A or B to another place. Once light can get from one to the other, no speed changes their order.",
+  },
 });
 function nearest({ x, y, touch }, state) {
   const { at } = place(state);
@@ -158,7 +169,7 @@ function nearest({ x, y, touch }, state) {
 }
 
 function draw(c, state) {
-  const { frame, params, theme, w, keep, hands } = state;
+  const { frame, params, theme, w, keep, hands, slide } = state;
   const spots = place(state);
   const { small, bottom, scale, at } = spots;
   const { u, mine, kind } = frame;
@@ -211,9 +222,9 @@ function draw(c, state) {
     const hot = keep.event === i || keep.over === i;
     if (hands) disc(c, ...p, hot ? 15 : 11, theme.sheer(0.6), hot ? theme.strong : theme.rule, 1.5);
     disc(c, ...p, 6, theme.strong, theme.paper, 2);
-    beside.put(hands && i === 1 && !small ? `${NAMES[i]}: drag me` : NAMES[i], p, { size: text + 2, colour: theme.strong, gap: 14 });
+    beside.put(hands && i === 1 && !small ? `${NAMES[i]}: drag me` : NAMES[i], p, { size: text + 2, colour: theme.strong, gap: 14, name: NAMES[i] });
   });
   const [ax, ay] = at([a[0] + 1.6, a[1] - 1.6]);
-  if (!small && ay > 20 && ax > 60) beside.put("light", [ax, ay], { size: text, colour: theme.soft, gap: 4 });
+  if ((slide || !small) && ay > 20 && ax > 60) beside.put("light", [ax, ay], { size: text, colour: theme.soft, gap: 4 });
   rail(c, state, spots.rail, (Math.atanh(Math.max(-TOP, Math.min(TOP, u))) / Math.atanh(TOP) + 1) / 2, small ? ["left", "right"] : ["to the left", "to the right"]);
 }

@@ -21,7 +21,7 @@
   "kit/advanced.js": {
    "from": "demos/kit/advanced.js",
    "changed": true,
-   "sha256": "6859b970ee082b406b7704e353e8ad0418f7d4cf588e41cf057b0e454eb3399d"
+   "sha256": "225b29e26b521ccd621f9b1f5d1a37ba17975d717030ed6ead3e9f3ee64e3e6c"
   },
   "kit/axes.js": {
    "from": "demos/kit/axes.js",
@@ -42,6 +42,11 @@
    "from": "demos/kit/conventions.js",
    "changed": false,
    "sha256": "87175a8405fd7e70fb5c4955743a5d2f9123f29dc04c4d557875da529d7d0933"
+  },
+  "kit/deck.js": {
+   "from": "demos/kit/deck.js",
+   "changed": false,
+   "sha256": "559b9c41d6b7a506754de8f616c588269ed6d20f438106928cbe5a4fd7500eda"
   },
   "kit/define.js": {
    "from": "demos/kit/define.js",
@@ -76,7 +81,7 @@
   "kit/given.js": {
    "from": "demos/kit/given.js",
    "changed": true,
-   "sha256": "5e44817ac3a8b2cdfbb0e8b39ec4211023d8fad43eb0c525285a65e6761b1625"
+   "sha256": "871c8614832028fb60f4a8afe06ac46b70012215bcbc430be4a7c6fd9af1f7d6"
   },
   "kit/glow.js": {
    "from": "demos/kit/glow.js",
@@ -106,7 +111,7 @@
   "kit/mount.js": {
    "from": "demos/kit/mount.js",
    "changed": true,
-   "sha256": "40af6d1513189c18c168547fdf967b87d8eeda07c8dbc399f103918b547aa1e2"
+   "sha256": "ac37b35cd87f6726292a13fc935eb15242243f67b7e24a13203ea9d24601513d"
   },
   "kit/mp4.js": {
    "from": "demos/kit/mp4.js",
@@ -121,7 +126,7 @@
   "kit/pictures.js": {
    "from": "demos/kit/pictures.js",
    "changed": false,
-   "sha256": "734ef993f54fc67885ff8f16499f428a88776f64286b0209252891e6374e18f0"
+   "sha256": "6b92d42963f18bcc487d67a22677816b8f01d0f503eccfa18e73d52f448ade70"
   },
   "kit/plain.js": {
    "from": "demos/kit/plain.js",
@@ -152,6 +157,11 @@
    "from": "demos/kit/shift.js",
    "changed": false,
    "sha256": "d0b82b4af22b2cbc0f121c3a37e8325939b27795d6dfc157dd7bb1940327e3c3"
+  },
+  "kit/slide.js": {
+   "from": "demos/kit/slide.js",
+   "changed": true,
+   "sha256": "061e0ce6607cd8afbc2c5247013dd1a03020256611c2ef620382433d9dc2b8a2"
   },
   "kit/soft.js": {
    "from": "demos/kit/soft.js",
@@ -202,6 +212,11 @@
    "from": "demos/kit/volume.js",
    "changed": false,
    "sha256": "01c41e2d47fec2c4fde8336b03e0f03f03ffe4e801f734af4d450530eedf53e5"
+  },
+  "kit/words.js": {
+   "from": "demos/kit/words.js",
+   "changed": false,
+   "sha256": "f429b77cbcfa942563d68241c2ad9bf2c9f210e8e62979dde01512772f0120c2"
   },
   "kit/worker.js": {
    "from": "demos/kit/worker.js",
@@ -266,7 +281,7 @@
   "texcast.js": {
    "from": "demos/texcast.js",
    "changed": true,
-   "sha256": "f37c0ca74f0efecf0da27cd2fb921732d949a60d4151ec0dcf4558fe7f9cc8fb"
+   "sha256": "f7d4973ee36db17b71bc839040a225fa45db5211e52654cb96005e3d9f9c0454"
   },
   "tests/page.mjs": {
    "from": "tests/js/page.mjs",
@@ -277,6 +292,11 @@
    "from": "tests/browsers.mjs",
    "changed": true,
    "sha256": "7ce06fe9c8750d44b2a89e0db1c63d1f06fa4873470a3db766842a85c734c0b5"
+  },
+  "tests/slides.mjs": {
+   "from": "tests/slides.mjs",
+   "changed": true,
+   "sha256": "2a361b7cfddda1d7fcb3a41c7c8f7f46a79319eb75f15c8d2aaba0a1435058d3"
   }
  }
 }

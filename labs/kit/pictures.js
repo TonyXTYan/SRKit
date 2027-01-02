@@ -1,6 +1,6 @@
 // The kinds of picture a demo can have. Each one draws on a canvas in a page and writes the same picture as SVG for a still, from
 // the same state: { frame, params, t, w, h, theme, angle, keep, still, room, ratio, coarse }. None of them knows where its canvas is. `room` is
-// how much of the height buttons take up at the bottom, `ratio` how many pixels go to a point, and `coarse` is true where a slow computer needs less to draw: see quality.js.
+// how much of the height buttons take up at the bottom, `slide` whether it is part of a slide, which has sliders of its own, `ratio` how many pixels go to a point, and `coarse` is true where a slow computer needs less to draw: see quality.js.
 
 import { Recorder, SANS, SERIF, pixels } from "./draw.js";
 import { glowing } from "./glow.js";
@@ -8,6 +8,7 @@ import { PlainSurface } from "./plain.js";
 import { softCloud, softSurface } from "./soft.js";
 import { Surface, camera, fit, project } from "./surface.js";
 import { Cloud, Fog } from "./volume.js";
+import { taking, word } from "./words.js";
 
 /*
  * What all of them may say about themselves:
@@ -225,7 +226,7 @@ export function letter(c, pins, { w, h, theme }) {
   c.textAlign = "center";
   c.textBaseline = "middle";
   c.fillStyle = theme.ink;
-  for (const { text, at: [x, y] } of pins) if (Math.min(x, y, 1 - x, 1 - y) >= 0) c.fillText(text, x * w, y * h);
+  for (const { text, at: [x, y] } of pins) if (Math.min(x, y, 1 - x, 1 - y) >= 0) word(c, text, text, x * w, y * h);
 }
 
 /**
@@ -329,17 +330,17 @@ export class Turntable {
 
 /**
  * One of a demo's pictures as SVG text, drawn from a frame with no page and no graphics card. `width` and `height` are in points.
- * `yaw`, `pitch`, `above` and `closer` turn it as they do a live one.
+ * `yaw`, `pitch`, `above` and `closer` turn it as they do a live one, and `slide` takes its words as there.
  */
-export function draw(demo, { frame, params, t }, { picture = "stage", width = 640, height = 360, theme, yaw = null, pitch = null, above = 0, closer = 1 }) {
+export function draw(demo, { frame, params, t }, { picture = "stage", width = 640, height = 360, theme, yaw = null, pitch = null, above = 0, closer = 1, slide = null }) {
   const p = demo.pictures[picture];
   const c = new Recorder(`${demo.name}-`);
-  const state = { frame, params, t, w: width, h: height, theme, keep: {}, still: true, room: 0, ratio: 1 };
+  const state = { frame, params, t, w: width, h: height, theme, keep: {}, still: true, slide: Boolean(slide), room: 0, ratio: 1 };
   if (p.home) {
     const table = Object.assign(new Turntable(p), { yaw, pitch, above, closer });
     state.home = p.home(width / height, state);
     state.angle = table.angles(state.home);
   }
-  p.still(c, state);
+  taking(slide, () => p.still(c, state));
   return c.svg(width, height, { title: p.label, paper: theme.paper });
 }

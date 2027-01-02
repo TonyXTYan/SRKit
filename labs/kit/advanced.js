@@ -3,7 +3,9 @@
 
 import { controls, make, put, staying, typing } from "./controls.js";
 import { asText, conventionsOf, fromText, valid } from "./conventions.js";
+import { slideOf } from "./deck.js";
 import { choice, holds, usual } from "./define.js";
+import { placed } from "./slide.js";
 import { DEFAULT, themes } from "./style.js";
 import { NAME, SITE } from "./brand.js";
 import { letters } from "./tex.js";
@@ -78,6 +80,8 @@ export function asPage(view) {
 export function asSlide(view) {
   return `\\Component[in=figure,align=center,script=${NAME}-labs.js,width=88,height=56,\n  params={${pairs(view).map((it) => it.join("=")).join(",")}}]{${NAME}-${view.demo.name}}`;
 }
+/** The whole slide that a lab comes with, where it has one: steps, labels and controls. */
+export const asReady = ({ demo }) => slideOf(demo, { kit: NAME, script: `${NAME}-labs.js`, placed: placed(demo) });
 /** Settings as one writes them on a slide, `energy=3, shape=double`, by name. */
 export function parse(text) {
   const out = {};
@@ -179,6 +183,7 @@ export function advanced(view, parent) {
     button(copies, "Copy as a frame", copy(asFrame));
     button(copies, "Copy as JavaScript", copy(asPage));
     button(copies, "Copy for a TeXCast slide", copy(asSlide));
+    if (demo.slide) button(copies, "Copy its ready TeXCast slide", copy(asReady));
 
     let [paces, before] = [[], null];
     return () => {

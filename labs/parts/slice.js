@@ -4,6 +4,7 @@
 
 import { SANS, disc, polyline } from "../kit/draw.js";
 import { names } from "./draw.js";
+import { sizeOf, word } from "../kit/words.js";
 import SR from "../srkit.js";
 
 /** An event `[t, x]`, or a step from one to another, in the frame that goes at `u` along x. */
@@ -105,10 +106,10 @@ export function round(events, top, pad = 1.12) {
   };
 }
 
-/** Where the strip, the diagram and the rail go, with one scale for time and distance, so that light goes at 45 degrees. */
-export function layout({ frame: { half }, w, h, room, head = 0 }, wide) {
+/** Where the strip, the diagram and the rail go, with one scale for time and distance, so that light goes at 45 degrees. A slide has a slider of its own in place of the rail. */
+export function layout({ frame: { half }, w, h, room, slide, head = 0 }, wide) {
   const small = w < 560;
-  const bottom = h - room - (small ? 34 : 38);
+  const bottom = h - room - (slide ? 4 : small ? 34 : 38);
   const strip = Math.round((bottom - head) * (small ? 0.36 : 0.34));
   const top = head + strip + 8;
   const scale = Math.min((bottom - top) / (2 * half), (w - 16) / wide);
@@ -144,20 +145,21 @@ export function diagram(c, state, place, { lines = [], bands = [], light = [], e
   c.restore();
   const beside = names(c, theme, w, bottom);
   for (const { e } of events) beside.keep([x(e.x), y(e.s), 6]);
-  for (const { e, name } of events) {
+  for (const { e, name, id = name } of events) {
     if (Math.abs(e.s) > half * 1.02) continue;
     disc(c, x(e.x), y(e.s), 5, e.done ? theme.strong : theme.paper, e.done ? theme.paper : theme.soft, 1.6);
-    if (name) beside.put(name, [x(e.x), y(e.s)], { colour: e.done ? theme.strong : theme.soft, gap: 10, size: small ? 11 : 12 });
+    if (name) beside.put(name, [x(e.x), y(e.s)], { colour: e.done ? theme.strong : theme.soft, gap: 10, size: small ? 11 : 12, name: id });
   }
   c.font = `12px ${SANS}`;
   c.fillStyle = theme.soft;
   c.textAlign = "left";
   c.textBaseline = "alphabetic";
-  c.fillText("now", 8, y(s) > top + 20 ? y(s) - 6 : y(s) + 15);
+  word(c, "now", "now", 8, y(s) > top + 20 ? y(s) - 6 : y(s) + 3 + sizeOf("now", 12));
 }
 
-/** The rail along which the reader rides from one frame to the other: a line with a name at either end and a handle at `share`. */
-export function rail(c, { theme, hands, keep, w }, { x0, x1, y }, share, [left, right]) {
+/** The rail along which the reader rides from one frame to the other: a line with a name at either end and a handle at `share`. It is the page's: on a slide the deck has a slider. */
+export function rail(c, { theme, hands, keep, slide, w }, { x0, x1, y }, share, [left, right]) {
+  if (slide) return;
   polyline(c, [[x0, y], [x1, y]], theme.rule, 2);
   for (const x of [x0, x1]) polyline(c, [[x, y - 5], [x, y + 5]], theme.rule, 2);
   const x = x0 + share * (x1 - x0);
@@ -174,6 +176,7 @@ export function rail(c, { theme, hands, keep, w }, { x0, x1, y }, share, [left, 
 /** A hand for the rail that `where(state)` gives. `set(share, state, view)` gives the settings that a place on it means, or sees to it by itself. */
 export function railHand(where, set) {
   const near = ({ x, y, touch }, state) => {
+    if (state.slide) return false;
     const { x0, x1, y: at } = where(state);
     return Math.abs(y - at) < (touch ? 24 : 16) && x > x0 - 24 && x < x1 + 24;
   };
