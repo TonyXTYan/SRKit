@@ -386,6 +386,7 @@ function tellMany(f, say) {
     turned: () => "That one turns away. It has seen something.",
     crash: () => "The missile flew into a rock.",
     spent: () => "The missile ran out of fuel.",
+    late: () => "The missile got there too late.",
     answer: () => last.missile ? `The missile has it, ${long(say, last.far)} away.` : `It answers from ${long(say, last.far)} ${last.corner ? "off, round a corner" : "away"}.${last.chain > 1 ? ` That makes ${last.chain} in a row.` : ""}`,
     ahead: () => `That one passed ${long(say, last.miss)} ahead of the ship.`,
     behind: () => `That one passed ${long(say, last.miss)} behind the ship.`,

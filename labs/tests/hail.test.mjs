@@ -515,3 +515,79 @@ test("the aim assist gets every ship from a press anywhere near it, and a game w
   view.destroy();
   delete globalThis.localStorage;
 });
+test("a missile still has its way when its ship has long gone from a game without end", () => {
+  let flown = 0;
+  for (const seed of [1, 2, 3]) {
+    const game = new Game({ game: "endless" }, randomFrom(seed));
+    game.begin();
+    game.lives = 99;
+    for (let s = 0; s < 600; s++) {
+      const f = game.frame();
+      const late = f.ships.find((it) => it.got === null && !it.chased && it.goes < 1.2);
+      if (late && game.stored() >= 3) {
+        game.arm();
+        game.hail(late.X[0], late.X[1]);
+        flown++;
+      }
+      game.advance(0.5);
+      for (const m of [...game.frame().missiles, ...game.marks.filter((it) => it.X)]) assert.ok(m.X.every(Number.isFinite), `${m.X} at ${game.t}`);
+    }
+    game.destroy();
+  }
+  assert.ok(flown > 3, `${flown} sent late`);
+});
+test("of a missile and light on their way to one ship the first to get there has it, and the other one is no miss", () => {
+  let tried = 0;
+  for (let at = 14; at < 120; at += 5) {
+    const start = () => {
+      const game = new Game({ level: 10 }, randomFrom(1));
+      game.begin();
+      game.advance(at);
+      const it = nearest(game.frame(), [1, 0]);
+      if (!it) return { game };
+      game.arm();
+      game.hail(it.X[0], it.X[1]);
+      return { game };
+    };
+    const first = start().game;
+    let had = null;
+    for (let i = 0; i < 300 && !had; i++) {
+      first.advance(0.1);
+      had = first.marks.find((m) => m.kind === "answer" && m.missile);
+    }
+    first.destroy();
+    if (!had) continue;
+    const met = had.t - Math.hypot(...had.X); // when the missile had it
+    for (const before of [0.3, 1, 2]) {
+      const { game } = start();
+      game.advance(met - before - at);
+      const aim = game.frame().ships.filter((s) => s.got === null).toSorted((a, b) => Math.hypot(a.now[0] - had.X[0], a.now[1] - had.X[1]) - Math.hypot(b.now[0] - had.X[0], b.now[1] - had.X[1]))[0];
+      if (!aim?.comes || Math.hypot(...had.X) < before + 0.5) { // the light would not meet it on the map, or be first
+        game.destroy();
+        continue;
+      }
+      tried++;
+      game.hail(...aim.aim);
+      game.advance(had.t - game.t + 25);
+      assert.deepEqual([game.caught, game.missed], [1, 0], `${at}, ${before} s before`);
+      game.destroy();
+    }
+  }
+  assert.ok(tried > 4, `${tried}`);
+});
+test("no pulse counts as a miss before the last answer that it can have, by whatever way that comes", () => {
+  let round = 0;
+  for (let at = 6; at < 200; at += 4) for (let a = 0; a < 360; a += 1.5) {
+    if (path(LEVELS[11].rocks, unit((a * Math.PI) / 180), REACH).length < 2) continue;
+    const game = new Game({ level: 12 }, randomFrom(1));
+    game.begin();
+    game.lives = 99;
+    game.advance(at);
+    game.hail(Math.cos((a * Math.PI) / 180), Math.sin((a * Math.PI) / 180));
+    game.advance(45);
+    if (game.hits) assert.equal(game.missed, 0, `sent at ${at} s, ${a}°`);
+    if (game.corners) round++;
+    game.destroy();
+  }
+  assert.ok(round > 20, `${round} round a corner`);
+});

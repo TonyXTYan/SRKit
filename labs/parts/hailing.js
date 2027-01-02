@@ -269,7 +269,7 @@ export class Game {
       this.count += more.length;
       this.next += gapOf(this.started++);
     }
-    const old = this.#ships.filter((s) => (s.got?.told || s.lost) && s.gone < this.t);
+    const old = this.#ships.filter((s) => (s.got?.told || s.lost) && s.gone < this.t && !this.#missiles.some((m) => m.ship === s && !m.end)); // a missile still looks for its ship
     for (const s of old) s.line.free();
     if (old.length) this.#ships = this.#ships.filter((s) => !old.includes(s));
   }
@@ -324,7 +324,7 @@ export class Game {
     const legs = way ? path(rocks, way, REACH) : null;
     const end = legs ? legs.at(-1).s1 : Math.min(FLASH, REACH);
     const pulse = { t, way, legs, end, dim: t + (legs ? shownAt(legs, end) : 2 * end), got: 0, told: false, spare: false };
-    pulse.spent = pulse.dim;
+    pulse.spent = t + 2 * end; // no answer can be later: the longest way back is the way that the light came
     let last = null;
     for (const ship of this.#ships) last = Math.max(last ?? -Infinity, this.#judge(pulse, ship) ?? -Infinity);
     if (last > 0 && !this.#ships.some((s) => s.wary)) pulse.spent = last; // a wary one may still turn into its way
@@ -347,17 +347,22 @@ export class Game {
       if (!it || (one.hit && !it.hit)) it = { ...one, bounces: i, back: one.met + (i && behind(rocks, one.X) ? one.far : Math.hypot(...one.X)) }; // from behind a rock its answer comes as the light went
     }
     if (!it) return null;
-    if (ship.got) { // light that was sent before this is there before this, which nobody can know yet, so it costs the pulse and not the chain
+    const dark = it.hit && !lit(ship.lamp, it.tau);
+    if (ship.got && !(it.hit && !dark && it.met < ship.got.met)) { // something else is there before this, which nobody can know yet, so it costs the pulse and not the chain
       pulse.spare ||= Boolean(way) && it.hit;
       return null;
     }
-    const dark = it.hit && !lit(ship.lamp, it.tau);
-    if (it.hit && !dark) ship.got = { ...it, pulse, told: false, early: t < ship.at };
+    if (it.hit && !dark) this.#claim(ship, { ...it, pulse, told: false, early: t < ship.at });
     else if (way) {
       this.#near.push({ t: it.back, kind: dark ? "dark" : it.ahead ? "ahead" : "behind", X: it.X, miss: it.miss, pulse, ship, met: it.met });
       this.#scare(ship, it.met + REACT);
     }
     return it.back;
+  }
+  /** What gets to a ship first has it. Light that would have been there later is then no miss. */
+  #claim(ship, got) {
+    if (ship.got?.pulse) ship.got.pulse.spare = true;
+    ship.got = got;
   }
   #scare(ship, t) {
     if (ship.wary && t > ship.turned + CALM && t < ship.out - 1 && (!ship.scare || t < ship.scare)) ship.scare = t;
@@ -377,8 +382,9 @@ export class Game {
     const { ship } = missile;
     const how = missile.step(this.rocks);
     const { t, X } = missile.last;
-    if (how === "caught" && !ship.got && !ship.lost && t <= ship.out) ship.got = { met: t, X, far: Math.hypot(...X), miss: 0, back: t + Math.hypot(...X), bounces: 0, pulse: null, missile, told: false, early: false };
-    else if (how) this.#near.push({ t: t + Math.hypot(...X), kind: how === "rock" ? "crash" : "spent", X, pulse: null, ship, met: t, missile });
+    const late = ship.lost || t > ship.out || ship.got?.met <= t; // the ship has gone, or light was there first
+    if (how === "caught" && !late) this.#claim(ship, { met: t, X, far: Math.hypot(...X), miss: 0, back: t + Math.hypot(...X), bounces: 0, pulse: null, missile, told: false, early: false });
+    else if (how) this.#near.push({ t: t + Math.hypot(...X), kind: how === "rock" ? "crash" : how === "caught" ? "late" : "spent", X, pulse: null, ship, met: t, missile, late });
     else if (ship.wary) { // it sees the missile as anybody does, where that was
       const at = ship.line.at(t).X;
       const it = missile.seen(t, at);
@@ -419,8 +425,8 @@ export class Game {
     if (this.level.endless) may(this.next - 2 * REACH - 4, () => this.#grow());
     for (const p of this.#near) may(p.t, () => {
       this.#near = this.#near.filter((it) => it !== p);
-      const { pulse, ship, missile, ...told } = p;
-      if (missile) {
+      const { pulse, ship, missile, late, ...told } = p;
+      if (missile && !late) {
         this.missed++;
         this.#break();
       }
@@ -464,9 +470,9 @@ export class Game {
   }
   #spend(p) {
     p.told = true;
-    if (p.got || !p.way) return;
+    if (p.got || !p.way || p.spare) return;
     this.missed++;
-    if (!p.spare) this.#break();
+    this.#break();
   }
   #break() {
     if (this.chain > 1) this.#mark({ kind: "broken", t: this.t, chain: this.chain });
@@ -536,7 +542,7 @@ export class Game {
       const now = m.seen(t);
       if (!now) return [];
       const back = Array.from({ length: 12 }, (_, i) => m.seen(t - 0.25 * i)?.X).filter(Boolean);
-      return [{ X: now.X, trail: back, true: m.last.X, left: 1 - (now.t - m.from) / LASTS, hidden: behind(rocks, now.X) }];
+      return [{ X: now.X, trail: back, left: 1 - (now.t - m.from) / LASTS, hidden: behind(rocks, now.X) }];
     });
     const open = ships.filter((s) => s.got === null);
     return {

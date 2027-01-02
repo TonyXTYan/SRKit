@@ -353,9 +353,9 @@ function mark(c, state, { at, x0, y0, scale }, m) {
   };
   if (m.kind === "sent" && a < 0.25 && !still()) disc(c, x0, y0, 14 + 14 * ease(a / 0.25), null, theme.veil(0.5 * (1 - a / 0.25)), 2);
   if (m.kind === "launch" && a < 0.3 && !still()) disc(c, x0, y0, 14 + 8 * ease(a / 0.3), null, theme.veil(0.5 * (1 - a / 0.3)), 2);
-  if (["turned", "crash", "spent"].includes(m.kind)) {
+  if (["turned", "crash", "spent", "late"].includes(m.kind)) {
     const [x, y] = at(m.X);
-    say({ turned: "it turns", crash: "into a rock", spent: "out of fuel" }[m.kind], [x, y - 16], { size: 12, colour: theme.ink, weight: "", up: 8, last: 1.2 });
+    say({ turned: "it turns", crash: "into a rock", spent: "out of fuel", late: "too late" }[m.kind], [x, y - 16], { size: 12, colour: theme.ink, weight: "", up: 8, last: 1.2 });
   }
   if (m.kind === "empty") say(m.missile ? "a missile takes three pulses and a ship" : "no pulse stored", [x0, y0 + 36], { last: 0.7, up: 0, size: 12, colour: theme.soft, weight: "" });
   if (m.kind === "broken") say(`chain of ${m.chain} over`, [x0, y0 - 30], { colour: theme.soft, last: 1.1 });
