@@ -164,7 +164,8 @@ async function sums(v) {
 const fileOf = (url) => { const way = plain(url).slice(SCOPE.length).replace(/\?.*$/, ""); try { return decodeURIComponent(way); } catch { return way; } };
 const textOf = (bytes) => new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes); // every byte of it counts, those that some editors put first too
 /** Whether these bytes are what the mark in the address stands for: `null` where the site has no list, and nothing where that can't be told just now or the list
- *  leaves it out. The sum of a script leaves out the versions in the addresses that it names, `inner`, of which there can be several, as where a library goes by one of its own. */
+ *  leaves it out. The sum of a script leaves out the versions in the addresses that it names, `inner`, of which there can be several, as where a library goes by one of its own:
+ *  then each leaves its place in that row behind, and two that changed places are not right. */
 async function right(url, bytes) {
   const own = OWN.exec(url)?.[1];
   if (own) return (await sumOf(bytes)).startsWith(own);
@@ -172,7 +173,7 @@ async function right(url, bytes) {
   if (!its) return its;
   const [sum, ...inner] = its[fileOf(url)]?.split(" ") ?? [];
   if (!sum) return;
-  return sum === (await sumOf(inner.length ? new TextEncoder().encode(inner.reduce((text, it) => text.replaceAll(`?v=${it}`, "?v="), textOf(bytes))) : bytes));
+  return sum === (await sumOf(inner.length ? new TextEncoder().encode(inner.reduce((text, it, i) => text.replaceAll(`?v=${it}`, `?v=${i || ""}`), textOf(bytes))) : bytes));
 }
 /** A script, style or module of this version, made from one that is here from an earlier version and is the same but for the marks in it. */
 async function again(url) {

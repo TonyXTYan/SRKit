@@ -85,7 +85,8 @@ export function lasting(out, { alone = false } = {}) {
     for (const v of next.values()) versions.add(v);
   }
 
-  // What each of them holds, without the versions in it, and then those. right() in worker.js works out the same.
+  // What each of them holds, without the versions in it, and then those. Where there are several, each leaves its place in that row behind, so that no two can change places.
+  // right() in worker.js works out the same.
   // A file of data is one of them too, as fresh.mjs has it, and so is whatever else an address with a version names.
   const files = {};
   for (const it of own) {
@@ -93,7 +94,7 @@ export function lasting(out, { alone = false } = {}) {
     if (!/\.(?:css|m?js)$/.test(it)) { files[it] = sum(readFileSync(join(out, it))).slice(0, 16); continue; }
     const inner = new Set();
     each(read(it), (v) => void inner.add(v));
-    files[it] = [sum([...inner].reduce((text, v) => text.replaceAll(`?v=${v}`, "?v="), read(it))).slice(0, 16), ...inner].join(" ");
+    files[it] = [sum([...inner].reduce((text, v, i) => text.replaceAll(`?v=${v}`, `?v=${i || ""}`), read(it))).slice(0, 16), ...inner].join(" ");
   }
   writeFileSync(join(out, "files.json"), JSON.stringify({ marks: [...versions].sort(), files }));
   return { marked: marks.size, large: [...large] };

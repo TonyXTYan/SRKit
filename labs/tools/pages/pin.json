@@ -1,6 +1,6 @@
 {
  "source": "https://github.com/TonyXTYan/TonyXTYan.github.io",
- "commit": "31010ad0b95e9ea5d914c5c5502de7b0be5706b9",
+ "commit": "1068cb47681e72d6a6f01e5b25983cedb78155a4",
  "files": {
   "README.md": "82dd7ea28240ee10b37f53137dcdafc01b39e0620f6c6274d182f8cfaa5b989c",
   "academic.css": "9734bfb8763f2a51f8556db0aaa95e088225400a7e414ed6c0cfddd5f08dfaa0",
@@ -21,7 +21,7 @@
   "kit.mjs": "86a69fcff7ad3988a8400302b64e3bea4c488f23c05c3843d79faf5269709326",
   "kits.json": "fa9bad4cf1c5ab3c63b40666af398220751065e030d7e8aafef9746adec93e65",
   "lab.js": "399ae129244023088a7420efbccfe3f205122f50168638c78ce4bd163827a5ac",
-  "lasting.mjs": "a449324c0a2f7cea71a30c04fdb5b4e73699eb428916d7f54deea14bb4df563b",
+  "lasting.mjs": "08adc4d95c27ebe959e7d628e468e3ee9b57ee6e727f8087ad3932e5573b2eab",
   "lines.json": "4f14c162cdbe1082433390fef7797126c8dfccf1479c50173dbbe314a327a12c",
   "loading.js": "a413f13c8130c5084c0ed5b41989d02b68f1c87a4b7c601792f8bfd3a7d9126e",
   "offline.js": "629629ff1c13f50979a5a34f1c3946d4b079ce534f6daf47163a4bd81be1bb8b",
@@ -35,6 +35,6 @@
   "speed.js": "6250922dc6082cd583595ae5fbb5e6878efee48eb2c1f6f8e2e717594e427f8a",
   "take.mjs": "d135e295903b91b8ff20246896e3903f6dc57705ccf7fbd9d50ee3ef5534e0d7",
   "view.js": "72ef41519197fcd479cfe74f50724a797cb07e6ab0cf8841e0e999d5b72d1490",
-  "worker.js": "18b9028342e1d20223fb6d23be0eb853df4ac1526bde16d4263d099c5123634f"
+  "worker.js": "761414fdbf3b8a4a97a0a41b935bc7c21598996c35face99416361ac86353a01"
  }
 }
