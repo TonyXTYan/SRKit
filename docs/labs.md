@@ -723,21 +723,50 @@ Settings: `pull` (`retarded`, `extrapolated`, `instant`), `speed`, `arrows` (`ye
 
 ## Hail a ship with light
 
-You see a ship at distance r as it was r ago. Light that you send now needs about as long to get out to it. So between the picture and the meeting the ship moves on for both, and aiming at the picture, or at where the ship is by now, misses.
+A game. Ships go past, each is seen where its light left it, and your light has to go where the ship will be. You see a ship at distance r as it was r ago, and light that you send now needs about as long to get out to it. So between the picture and the meeting the ship moves on for both, and aiming at the picture, or at where the ship is by now, misses.
+
+### How to play
+
+Press on the map, or tap it, to send a pulse that way. On a keyboard the up and down arrows go from ship to ship, left and right turn the aim by 2°, faster while they stay down, the space bar or Enter sends, X is a flash and R begins again. Five pulses are stored, and one more comes back every five seconds of the map. Each answer gives one back at once, and one that is dead on gives two.
+
+Rings are a light-second apart and the dots behind a ship two seconds. Your pulse is seen to go out by one ring from one dot to the next, so **lead a ship by as many dots as the ring that it will be on.** The first four ships of the first level have their next dots drawn, with their numbers.
+
+Eight levels each bring in one thing that is true of light:
+
+| | Level | What is new |
+| --- | --- | --- |
+| 1 | First light | The lead |
+| 2 | Side by side | One pulse can meet several ships, each later than the one before |
+| 3 | Blue and red | At 0.56 to 0.74 c a ship seems to come faster than light and to go at less than half of it |
+| 4 | Loop the loop | A turn is seen only after it has been made |
+| 5 | Lamps | A ship listens only while its lamp is lit, by its own clock, which runs slow and is seen to run faster or slower still |
+| 6 | Dark rocks | A rock stops light both ways |
+| 7 | Turncoats | Ships that brake, stand and go back |
+| 8 | Nearly light | All of it, at up to 0.9 c |
+
+A level has the same ships for everybody, so it can be learned. The game without end has others each time, which come faster and closer together. Three ships may get away. The best of each is kept in your own browser and goes nowhere.
+
+### What is computed
 
 The meeting is an event on the ship's worldline and on the cone of light that leaves you now. As the ship is slower than light, and none of these ships speeds up for ever, there is exactly one. (One that did would have a Rindler horizon: light sent late enough would never catch it. The ship that comes in and goes back out coasts once it has its speed again.) For a ship seen squarely at distance 1 that goes across at v, it is at the time s after you send with
 
     s² = 1 + v² (1 + s)²
 
 
-which for 0.6 c gives s = 2.125 and a lead of 61.9° from the picture. The game judges a pulse at that event: it is a hit if the beam passes within 0.45 light-seconds of the ship there. The answer is back after 2s. A pulse that has to chase a ship off the map is not waited for.
+which for 0.6 c gives s = 2.125 and a lead of 61.9° from the picture. A pulse is judged at that event: it is a hit if the beam passes within 0.45 light-seconds of the ship there. A flash is light every way at once, and is heard out to 4.5 light-seconds.
 
-On a keyboard the left and right arrows turn the aim by 2°, from the ship as it is seen, and the space bar sends. So some aim is never more than 1° off, which is less than the beam's 0.45 light-seconds out to $0.45/\sin 1°=26$ of them.
+**What you see of your own pulse.** A little dust sends light back from everywhere on its way. Light that is at r after the time r is seen there at 2r, so the picture of a pulse goes out at c/2. The answer of a ship that is met at the distance d comes back along the same way and is here 2d after the pulse was sent, and that is also when the ship is seen at the place of the meeting. So the two pictures touch exactly when the answer is here. Until then the game gives nothing away.
 
-SRKit: `Worldline.send` for the picture, `Worldline.recv` for the meeting, `optics.playback` for the Doppler factor. The ships are `lin`, `circ` and `hyp` segments.
+**What is only a rule of the game:** the points (ten for each light-second of distance, times the chain up to eight, twice for a beam that passes within 0.12 light-seconds, and times two or three for the second or third ship on the way of one pulse), the store of pulses, a flash for every five answers in a row, and the three that may get away. A pulse that nobody answers ends the chain, but one that gets to a ship right after another of yours only costs the pulse, because you could not know. In the game without end, fifteen in a row bring one of the three back.
+
+SRKit: `Worldline.send` for the picture, `Worldline.recv` for the meeting, `Worldline.at` for a ship's own clock, `optics.playback` for the Doppler factor. The ships are `lin`, `circ` and `hyp` segments.
 Oracle: SR-169 (the lead) and SR-170 (the time to the meeting).
 
-Settings: `speed`, `way` (`straight`, `round`, `back`), `help` (`no`, `yes`).
+### One ship at a time
+
+`game=one` is the game as it was until January 2027: one ship, three pulses, one of them under way, six ships. An old link still opens it: one that names `speed`, `way`, `help`, `time` or `seed`, and no `game` or `level`. On a keyboard some aim is never more than 1° off, which is less than the beam's 0.45 light-seconds out to $0.45/\sin 1°=26$ of them. A pulse that has to chase a ship off the map is not waited for.
+
+Settings: `game` (`levels`, `endless`, `one`), `level` (1 to 8), `help` (`no`, `yes`), and for one ship at a time `speed` and `way` (`straight`, `round`, `back`).
 
 ## Without a network
 

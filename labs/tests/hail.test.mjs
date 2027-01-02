@@ -1,0 +1,325 @@
+// The game of the lab "hail": what it says of light is true, every level can be had in full, and what somebody did before still counts.
+//
+//     node --test labs/tests/hail.test.mjs
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { $, parse, run as pass, settle } from "./page.mjs";
+import { mount } from "../index.js";
+import lab from "../hail.js";
+import { asLink } from "../kit/advanced.js";
+import { read } from "../kit/given.js";
+import { Run, randomFrom } from "../kit/run.js";
+import SR from "../srkit.js";
+import { FLASH, Game, KINDS, LEVELS, REACH, WIDE, behind, meet, seen, shipOf, stopped } from "../parts/hailing.js";
+
+const near = (a, b, by = 1e-9, words = "") => assert.ok(Math.abs(a - b) <= by, `${words} ${a}, not ${b}`);
+/** Somebody who knows where every ship will be, and acts every `think` of their own seconds. */
+function played(params, { think = 0.4, seed = 1, off = 0, seconds = 300 } = {}) {
+  const game = new Game({ level: 1, ...params }, randomFrom(seed));
+  game.begin();
+  for (let s = 0; s < seconds && !game.over; s += think) {
+    const X = game.ready && game.best();
+    if (X) game.hail(X[0] * Math.cos(off) - X[1] * Math.sin(off), X[0] * Math.sin(off) + X[1] * Math.cos(off));
+    game.advance(think * game.pace);
+  }
+  return game;
+}
+
+/** The worldline of the first ship of level 1, which no game gives away. */
+function shipOfFirst() {
+  return shipOf(LEVELS[0].ships(randomFrom(LEVELS[0].seed))[0]).line;
+}
+
+test("every way of a ship is one unbroken worldline, slower than light, that comes onto the map and leaves it when it says", () => {
+  const random = randomFrom(4);
+  for (const kind of KINDS) for (let i = 0; i < 30; i++) {
+    const way = { kind, at: 20, speed: 0.2 + 0.7 * random(), turn: 7 * random(), near: 1.6 + 3 * random(), side: random() < 0.5 ? 1 : -1, bend: 1.3 + 0.7 * random(), round: [Math.PI / 2, Math.PI, 2 * Math.PI][i % 3] };
+    const { line, into, out } = shipOf(way);
+    assert.ok(line.continuous(1e-7, 1e-7) && line.vmax() < 1, `${JSON.stringify(way)}`);
+    near(Math.hypot(...line.at(into).X), REACH, 1e-7, kind);
+    near(Math.hypot(...line.at(out).X), REACH, 1e-7, kind);
+    for (let s = 0.02; s < 1; s += 0.02) assert.ok(Math.hypot(...line.at(into + s * (out - into)).X) < REACH + 1e-7, `${kind}: on the map between`);
+    line.free();
+  }
+});
+
+test("the picture of a pulse, at half the speed of light, and the picture of the ship touch in the moment in which the answer is here", () => {
+  const random = randomFrom(9);
+  for (const kind of KINDS) for (let i = 0; i < 20; i++) {
+    const ship = shipOf({ kind, at: 9, speed: 0.3 + 0.6 * random(), turn: 7 * random(), near: 2 + 2 * random(), side: 1 });
+    const t = ship.at + random() * (ship.gone - ship.at);
+    const it = meet(ship.line, t, [1, 0, 0]);
+    near(it.far, it.met - t, 1e-8, "light gets there");
+    near((it.back - t) / 2, it.far, 1e-8, "and is seen there at twice that");
+    const then = seen(ship.line, it.back);
+    then.X.forEach((v, k) => near(v, it.X[k], 1e-6, "where the ship is seen"));
+    assert.ok(meet(ship.line, t, it.X).hit);
+    // A beam that is off by a little less than its width still meets it, and by a little more does not. The side is told too.
+    const turned = (a) => [it.X[0] * Math.cos(a) - it.X[1] * Math.sin(a), it.X[0] * Math.sin(a) + it.X[1] * Math.cos(a), 0];
+    const edge = Math.asin(WIDE / it.far);
+    assert.ok(meet(ship.line, t, turned(0.98 * edge)).hit && !meet(ship.line, t, turned(1.02 * edge)).hit);
+    assert.notEqual(meet(ship.line, t, turned(0.1)).ahead, meet(ship.line, t, turned(-0.1)).ahead);
+    ship.line.free();
+  }
+});
+
+test("a ship is seen to come faster than light and to go at less than half of it", () => {
+  for (const v of [0.3, 0.6, 0.8]) {
+    const { line } = shipOf({ kind: "straight", at: 0, speed: v, turn: 0, near: 1e-6, side: 1 });
+    const pace = (t) => (Math.hypot(...seen(line, t + 0.01).X) - Math.hypot(...seen(line, t).X)) / 0.01;
+    near(pace(0.5), -v / (1 - v), 1e-3);
+    near(pace(40), v / (1 + v), 1e-3);
+    line.free();
+  }
+});
+
+test("a rock stops a beam where it touches it, and hides what is behind it", () => {
+  const rocks = [{ X: [4, 0, 0], r: 1 }];
+  near(stopped(rocks, [1, 0, 0]), 3);
+  assert.equal(stopped(rocks, [-1, 0, 0]), Infinity);
+  assert.equal(stopped(rocks, [0, 1, 0]), Infinity);
+  assert.ok(behind(rocks, [6, 0, 0]) && !behind(rocks, [2, 0, 0]) && !behind(rocks, [6, 3, 0]));
+});
+
+test("somebody who knows where every ship will be finishes each level, and gets all there is to get", () => {
+  LEVELS.forEach(({ name }, i) => {
+    const game = played({ level: i + 1 });
+    assert.deepEqual(game.over?.goals, { done: true, clean: true, chain: true }, `${i + 1} ${name}: ${game.hits} answers, ${game.lost} gone, chain ${game.longest}`);
+    assert.equal(game.hits, game.count);
+    assert.ok(game.t / game.pace < 75, `${name} takes ${game.t / game.pace} s`);
+    game.destroy();
+  });
+});
+test("whoever aims at what is seen loses, and so does whoever does nothing", () => {
+  const at = new Game({ level: 3 }, randomFrom(1));
+  at.begin();
+  for (let s = 0; s < 200 && !at.over; s += 0.4) {
+    const ship = at.frame().ships.find((it) => it.got === null);
+    if (ship && at.ready) at.hail(ship.X[0], ship.X[1]);
+    at.advance(0.4 * at.pace);
+  }
+  assert.ok(at.over && !at.over.won, `${at.hits} of ${at.count}`);
+  for (const game of ["levels", "endless"]) {
+    const it = new Game({ game, level: 1 }, randomFrom(2));
+    it.begin();
+    it.advance(400);
+    assert.deepEqual([it.over.won, it.lost, it.points, it.lives], [false, 3, 0, 0]);
+  }
+});
+test("a level is the same each time, and the game without end another one", () => {
+  const ways = (params, seed) => JSON.stringify(played(params, { seed, seconds: 12 }).frame().ships.map((s) => s.X));
+  assert.equal(ways({ level: 4 }, 1), ways({ level: 4 }, 2));
+  assert.notEqual(ways({ game: "endless" }, 1), ways({ game: "endless" }, 2));
+  assert.equal(ways({ game: "endless" }, 3), ways({ game: "endless" }, 3));
+});
+test("the game without end gets harder, and holds no more ships than it needs", () => {
+  const good = played({ game: "endless" }, { think: 0.4, seconds: 60 });
+  assert.ok(good.hits > 15 && !good.over);
+  good.destroy();
+  const long = played({ game: "endless" }, { think: 0.7, seconds: 900 });
+  assert.ok(long.over, "even somebody who knows everything, and is no faster than a hand, ends some time");
+  assert.ok(long.frame().ships.length < 25);
+  long.destroy();
+});
+test("nothing that the player cannot know yet changes what is seen: a pulse that will hit looks like one that will not", () => {
+  const look = (turn) => {
+    const game = new Game({ level: 1 }, randomFrom(1));
+    game.begin();
+    game.advance(24);
+    const X = game.best();
+    game.hail(X[0] * Math.cos(turn) - X[1] * Math.sin(turn), X[0] * Math.sin(turn) + X[1] * Math.cos(turn));
+    game.advance(1);
+    const { ships, points, chain, hits, stored, pulses } = game.frame();
+    return { same: JSON.stringify({ ships, points, chain, hits, stored, told: pulses.map((p) => p.told) }), game };
+  };
+  const [hit, miss] = [look(0), look(0.6)];
+  assert.equal(hit.same, miss.same);
+  for (const { game } of [hit, miss]) game.advance(20);
+  assert.ok(hit.game.hits === 1 && miss.game.hits === 0);
+});
+test("a second pulse at a ship that the first one gets to costs no chain, and one past everybody does", () => {
+  for (const [turn, chain] of [[0, 1], [1.2, 0]]) {
+    const game = new Game({ level: 1 }, randomFrom(1));
+    game.begin();
+    game.advance(20);
+    const X = game.best();
+    game.hail(...X);
+    game.advance(0.2);
+    const Y = meet(shipOfFirst(), game.t, X).X;
+    game.hail(Y[0] * Math.cos(turn) - Y[1] * Math.sin(turn), Y[0] * Math.sin(turn) + Y[1] * Math.cos(turn));
+    game.advance(19);
+    assert.deepEqual([game.hits, game.chain, game.sent], [1, chain, 2]);
+    game.destroy();
+  }
+});
+test("a flash is heard nearby only, and by all at once", () => {
+  let [flashes, heard] = [0, 0];
+  const game = new Game({ level: 8 }, randomFrom(1));
+  game.begin();
+  for (let s = 0; s < 80 && !game.over; s += 0.3) {
+    game.flashes = 1;
+    const was = game.sent;
+    const open = game.frame().ships.filter((it) => it.got === null && it.comes && Math.hypot(...it.aim) < FLASH && !behind(game.rocks, it.aim));
+    if (open.some((it) => !it.lamps)) game.flash();
+    flashes += game.sent - was;
+    game.advance(0.3 * game.pace);
+  }
+  for (const m of game.marks) if (m.kind === "answer") assert.ok(m.far <= FLASH + 1e-9);
+  heard = game.hits;
+  assert.ok(flashes > 5 && heard > 5, `${flashes} flashes, ${heard} answers`);
+  game.destroy();
+});
+
+test("an old link still gives one ship at a time, and a new one says which game it is", async () => {
+  assert.equal(read(lab, "?speed=0.8&way=round").options.params.game, "one");
+  assert.equal(read(lab, "?help=yes").options.params.game, "one");
+  // What the button for a link gave until then, with every setting as it starts: see `pairs` in labs/kit/advanced.js.
+  for (const old of ["?seed=4", "?time=5.4&seed=4"]) assert.deepEqual(read(lab, old).options.params, { game: "one" });
+  for (const now of ["", "?theme=paper", "?buttons=off"]) assert.deepEqual(read(lab, now).options.params, {});
+  assert.deepEqual(read(lab, "?game=levels&time=5.4&seed=4").options.params, { game: "levels" });
+  assert.deepEqual(read(lab, "?level=3&seed=4").options.params, { level: 3 });
+  for (const params of [{}, { game: "endless" }, { help: "yes" }, { level: 5 }, { game: "one", speed: 0.3 }]) {
+    const { view } = await open(params);
+    const { params: back } = read(lab, `?${asLink(view)}`).options;
+    assert.deepEqual({ ...new Run(lab, {}).params, ...back }, view.params);
+    view.destroy();
+  }
+});
+
+test("a link to a time that is absurdly far off costs no more than hours of the show, and it plays on from there", () => {
+  for (const params of [{ game: "endless" }, { level: 1 }, { game: "one" }]) {
+    const run = new Run(lab, params, { seed: 1 });
+    const from = performance.now();
+    run.seek(1e9);
+    for (let i = 0; i < 60; i++) run.advance(1);
+    assert.ok(performance.now() - from < 2000, `${JSON.stringify(params)}: ${performance.now() - from} ms`);
+    assert.equal(run.t, 1e9 + 60);
+    assert.ok(run.frame.ships.length > 0 && run.frame.sent > 0);
+    for (const t of [1e13, 1e17, 1e300]) { // where adding a second to a number changes nothing
+      const far = new Run(lab, params, { seed: 1 });
+      far.seek(t);
+      far.advance(1);
+      assert.ok(far.frame.t <= 1e12);
+    }
+  }
+});
+
+test("the show before a game begins again on the same clock, and costs no more than the time that goes by", () => {
+  const [whole, cut] = [0, 1].map(() => new Game({ level: 1 }, randomFrom(1)));
+  let shows = 0;
+  whole.advance(700);
+  for (let i = 0; i < 700; i++) {
+    const { hits } = cut;
+    cut.advance(1);
+    if (cut.hits < hits) shows++;
+  }
+  assert.ok(shows >= 2 && shows < 8, `${shows} shows in 700 s`);
+  assert.equal(cut.t, 700);
+  assert.deepEqual([whole.t, whole.hits, whole.points], [cut.t, cut.hits, cut.points]);
+  near(whole.frame().ships.length, cut.frame().ships.length);
+  for (const it of [whole, cut]) it.destroy();
+});
+test("nothing new comes once a game without end is over, however long its result stays there", () => {
+  const live = SR.wl.live();
+  const game = new Game({ game: "endless" }, randomFrom(2));
+  game.begin();
+  game.advance(400);
+  assert.ok(game.over);
+  const { count } = game;
+  for (let i = 0; i < 100; i++) game.advance(50);
+  assert.equal(game.count, count);
+  game.destroy();
+  assert.equal(SR.wl.live(), live, "and every worldline is let go of");
+});
+test("from one ship at a time there is a way back to the levels", () => {
+  const run = new Run(lab, { game: "one" }, { seed: 1 });
+  run.set({ game: "levels" });
+  assert.equal(run.frame.many, true);
+  run.set({ game: "endless" });
+  assert.equal(run.frame.endless, true);
+  run.set({ game: "one" });
+  assert.ok(!run.frame.many);
+});
+test("a pulse is heard when it is sent, and each thing once", () => {
+  for (const pause of [0, 0.1]) {
+    const run = new Run(lab, {}, { seed: 1 });
+    const shown = () => ({ frame: run.frame, t: run.t, params: run.params });
+    run.act("begin");
+    run.advance(20);
+    const notes = [];
+    let was = shown();
+    for (let i = 0; i < 60; i++) {
+      if (i === 3) run.act("hail", ...was.frame.ships[0].aim); // acts come first, and time goes on in the same message or in the next one
+      if (i !== 3 || pause) run.advance(0.3);
+      const now = shown();
+      notes.push(...lab.sound.hear(now, was));
+      was = now;
+    }
+    assert.deepEqual(notes.map(({ body }) => body), ["tick", "tone", "knock"]);
+  }
+});
+
+const open = async (params = {}) => {
+  parse('<body><div id="a"></div></body>');
+  const view = mount($("a"), "hail", { seed: 1, params, buttons: true });
+  settle([$("a")]);
+  await pass(2);
+  const { canvas } = view.main;
+  return { view, canvas, key: (name) => canvas.fire("keydown", { key: name }).stopped === true };
+};
+test("a level can be finished from the keyboard, with the arrows from ship to ship, and the best of it is kept", async () => {
+  const kept = {};
+  globalThis.localStorage = { getItem: (key) => kept[key] ?? null, setItem: (key, text) => (kept[key] = text) };
+  const { view, key } = await open({ level: 2 });
+  assert.ok(key(" "), "the space bar starts it");
+  await pass(1);
+  view.speed = 1;
+  for (let i = 0; i < 9000 && !view.shown.frame.over; i++) {
+    const { frame } = view.shown;
+    const it = frame.ships.filter((s) => s.got === null && s.comes && !frame.pulses.some((p) => !p.told && p.for === s)).toSorted((a, b) => a.goes - b.goes)[0];
+    if (i % 24 === 0 && it && frame.ready) {
+      key("ArrowUp");
+      const { keep } = view.main;
+      const off = Math.atan2(it.aim[1], it.aim[0]) - keep.turn.angle;
+      const presses = Math.round(Math.atan2(Math.sin(off), Math.cos(off)) / (Math.PI / 90));
+      for (let n = 0; n < Math.abs(presses); n++) { key(presses > 0 ? "ArrowLeft" : "ArrowRight"); keep.held = null; }
+      key(" ");
+    }
+    await pass(1);
+  }
+  const { frame } = view.shown;
+  assert.ok(frame.over && frame.won, `${frame.hits} answers, ${frame.lost} gone`);
+  await pass(3);
+  const best = JSON.parse(kept["srkit-best-hail"])[LEVELS[1].name];
+  assert.equal(best.points, frame.points);
+  assert.ok(best.goals.done);
+  assert.ok(!key("ArrowLeft"), "an arrow that is still held leaves the result there");
+  assert.ok(key("Enter"));
+  await pass(2);
+  assert.deepEqual([view.params.level, view.shown.frame.over, view.shown.frame.playing], [3, false, true], "on to the next level");
+  assert.ok(key("r"));
+  await pass(2);
+  assert.ok(view.shown.frame.t < 1);
+  view.destroy();
+  delete globalThis.localStorage;
+});
+test("a press sends at once with a mouse and when the finger lifts with a hand, and one on a number goes to that level", async () => {
+  const { view, canvas } = await open();
+  const at = (clientX, clientY, pointerType) => ({ clientX, clientY, pointerId: 1, pointerType, button: 0 });
+  canvas.fire("pointerdown", at(200, 60, "mouse"));
+  canvas.fire("pointerup", at(200, 60, "mouse"));
+  await pass(2);
+  assert.ok(view.shown.frame.playing && view.shown.frame.sent === 0);
+  canvas.fire("pointerdown", at(200, 60, "mouse"));
+  await pass(2);
+  assert.equal(view.shown.frame.sent, 1);
+  canvas.fire("pointerup", at(200, 60, "mouse"));
+  canvas.fire("pointerdown", at(100, 60, "touch"));
+  await pass(2);
+  assert.equal(view.shown.frame.sent, 1);
+  canvas.fire("pointerup", at(100, 60, "touch"));
+  await pass(2);
+  assert.equal(view.shown.frame.sent, 2);
+  view.destroy();
+});

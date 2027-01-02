@@ -23,7 +23,7 @@ const DEGREE = Math.PI / 180;
 
 test("hail: a game can be won from the keyboard, whichever way the ships go", async () => {
   for (const way of WAYS_TO_GO) {
-    const { view, canvas, key } = await open("hail", { way, speed: 0.6 }, { speed: 10 });
+    const { view, canvas, key } = await open("hail", { game: "one", way, speed: 0.6 }, { speed: 10 });
     assert.ok(key(" "), "the space bar starts it");
     await pass(1);
     assert.ok(view.shown.frame.playing && view.playing);
@@ -51,7 +51,7 @@ test("hail: a game can be won from the keyboard, whichever way the ships go", as
 });
 
 test("hail: the keys aim at the ship as it is seen to begin with, and a pointer takes over from them", async () => {
-  const { view, canvas, key } = await open("hail");
+  const { view, canvas, key } = await open("hail", { game: "one" });
   key(" ");
   await pass(2);
   key("ArrowLeft");
