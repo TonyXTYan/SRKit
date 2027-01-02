@@ -10,7 +10,7 @@ import { gentle } from "./kit/gentle.js";
 import { canvas } from "./kit/pictures.js";
 import { pitch } from "./kit/shift.js";
 import { best } from "./parts/best.js";
-import { SELF, draw, layout, places } from "./parts/hailed.js";
+import { SELF, draw, layout, locked, places } from "./parts/hailed.js";
 import { BEAT, Game, LEVELS, O, REACH, angle, meet, seen } from "./parts/hailing.js";
 import { SECONDS, fast } from "./parts/units.js";
 import SR from "./srkit.js";
@@ -88,7 +88,7 @@ class One {
   set(params, changed) {
     if (params.game !== "one") return false; // that is another simulation
     this.params = params;
-    if (changed.every((k) => k === "help")) return true;
+    if (changed.every((k) => ["help", "rings", "legend", "stars"].includes(k))) return true;
     this.t = 0;
     this.#fresh();
     return true;
@@ -223,8 +223,9 @@ function key(name, state, view) {
   const jump = frame.many && { ArrowUp: 1, ArrowDown: -1 }[name];
   const again = frame.many && frame.playing && (name === "r" || name === "R");
   const flash = frame.many && (name === "x" || name === "X");
-  if (!by && !jump && !again && !flash && name !== " " && name !== "Enter") return false;
-  if ((by || jump || flash) && frame.over) return false; // an arrow that is still held must not start the next game
+  const arm = frame.many && frame.arms && (name === "m" || name === "M");
+  if (!by && !jump && !again && !flash && !arm && name !== " " && name !== "Enter") return false;
+  if ((by || jump || flash || arm) && frame.over) return false; // an arrow that is still held must not start the next game
   keep.aim = null;
   if (again || !frame.playing) view.act("begin");
   else if (frame.over) onward(state, view);
@@ -236,11 +237,14 @@ function key(name, state, view) {
       aim.angle += by * (1 + Math.min(keep.held.n / 6, 2));
     } else if (jump) aim.angle = hop(state, aim.angle, jump);
     else if (flash) view.act("flash");
-    else view.act("hail", Math.cos(aim.angle), Math.sin(aim.angle));
+    else if (arm) view.act("arm");
+    else view.act("hail", ...assisted(state, [Math.cos(aim.angle), Math.sin(aim.angle)]));
   }
   view.play();
   return true;
 }
+/** Where a press sends light: that way, or to the ship nearest to it for who has the aim done for them. */
+const assisted = ({ frame, params }, way) => (params.help === "lock" && frame.playing && !frame.armed && Math.hypot(...way) > 0.2 ? locked(frame, way).slice(0, 2) : way);
 /** What a press or a tap at a point of the picture does. */
 function press(p, state, view) {
   const { frame } = state;
@@ -252,16 +256,17 @@ function press(p, state, view) {
   } else if (frame.over) {
     if (frame.since < 0.6) return; // the last presses of a game must not start the next one
     onward(state, view);
-  } else if (frame.many && frame.flashes > 0 && Math.hypot(p.x - at.x0, p.y - at.y0) < SELF) view.act("flash");
-  else view.act("hail", ...at.from(p.x, p.y));
+  } else if (frame.many && !frame.armed && frame.flashes > 0 && Math.hypot(p.x - at.x0, p.y - at.y0) < SELF) view.act("flash");
+  else view.act("hail", ...assisted(state, at.from(p.x, p.y)));
   view.play();
 }
 /** Keeps the best of each level once a game is over, on this computer alone. */
 function keeping(c, state) {
-  const { frame, keep, hands } = state;
+  const { frame, keep, hands, params } = state;
   if (hands && keep && frame.many) {
     keep.best ??= best("hail");
-    if (!frame.over || !frame.playing) Object.assign(keep, { noted: false, record: false });
+    if (!frame.over || !frame.playing) Object.assign(keep, { noted: false, record: false, helped: frame.playing && (params.help !== "no" || (keep.helped && frame.t >= keep.at)), at: frame.t }); // once used it counts for the whole game
+    else if (keep.helped) keep.noted = true;
     else if (!keep.noted) {
       const was = keep.best.get(frame.name);
       keep.noted = true;
@@ -274,6 +279,7 @@ function keeping(c, state) {
 }
 
 const one = (p) => p.game === "one";
+const armed = (p) => p.game === "endless" || (p.game === "levels" && Boolean(LEVELS[p.level - 1].missiles));
 export default define({
   name: "hail",
   title: "Hail a ship with light",
@@ -286,7 +292,10 @@ export default define({
     level: choice("Level", LEVELS.map(({ name }, i) => [i + 1, `${i + 1} ${name}`]), 1, { whole: true, when: (p) => p.game === "levels" }),
     speed: range("Speed of the ships", [0.1, 0.95, 0.05], 0.6, { of: "speed", text: (v) => `$${v.toFixed(2)}\\,c$`, when: one }),
     way: choice("They go", [["straight", "Straight past"], ["round", "Round in a circle"], ["back", "In and back again"]], "straight", { when: one }),
-    help: choice("Show where they are now", [["no", "Only afterwards"], ["yes", "All the time"]], "no", { look: true }),
+    help: choice("Aim assist (cheat)", [["no", "Off"], ["yes", "Show where to aim"], ["lock", "Lock on"]], "no", { look: true }),
+    rings: choice("Rings", [[0, "None"], [2, "Every 2 light-seconds"], [1, "Every light-second"], [0.5, "Every half"]], 1, { look: true, whole: true }),
+    legend: choice("Legend", [["yes", "Shown"], ["no", "Hidden"]], "yes", { look: true }),
+    stars: choice("Stars", [["yes", "Shown"], ["no", "Hidden"]], "yes", { look: true }),
   },
   // Until January 2027 there was the game of one ship at a time alone. So a link now always says which game it means, and one that does not is an old one: a link that was copied then had a seed, and a time where it stood still, even with every setting as it starts.
   named: () => ["game"],
@@ -300,10 +309,10 @@ export default define({
     return { delay: it?.far ?? null, lead: it ? Math.abs(it.lead) / DEGREE : null, D: it?.D ?? null, points, hits, sent, ...(many ? { chain, lost } : { round }) };
   },
   again: { label: "New game", act: "begin", play: true },
-  buttons: [{ label: "Flash", act: "flash", when: (p) => !one(p), off: (f) => !f.many || !f.playing || f.over || f.flashes < 1, key: "x", play: true }],
+  buttons: [{ label: "Missile", act: "arm", when: armed, off: (f) => !f.many || !f.playing || f.over || (!f.armed && !f.loaded), key: "m", play: true }, { label: "Flash", act: "flash", when: (p) => !one(p), off: (f) => !f.many || !f.playing || f.over || f.flashes < 1, key: "x", play: true }],
 
   pictures: { stage: canvas(keeping, {
-    label: "A map with you in the middle and rings a light-second apart. Ships show where their light left them. A press sends a pulse of light that way. The left and right arrow keys turn the aim, up and down go from ship to ship, and the space bar sends.",
+    label: "A map with you in the middle and rings a light-second apart. Ships show where their light left them. A press sends a pulse of light that way. The left and right arrow keys turn the aim, up and down go from ship to ship, and the space bar sends. M readies a missile where a level has them.",
     hand: gentle({
       over(p, state) { Object.assign(state.keep, { aim: [p.x, p.y], turn: null }); },
       leave(p, state) { state.keep.aim = null; },
@@ -338,6 +347,8 @@ export default define({
       ];
       return frame.marks.filter((m) => m.n >= (was.frame.made ?? 0)).flatMap((m) => ({
         sent: [{ body: "tick", pitch: 900, seconds: 0.1, loud: 0.16, t: m.t }],
+        launch: [{ body: "tone", pitch: 140, to: 420, seconds: 0.6, loud: 0.16, t: m.t }],
+        crash: [{ body: "knock", pitch: 110, seconds: 0.25, loud: 0.18, t: m.t }],
         flash: [{ body: "tone", pitch: 300, to: 900, seconds: 0.5, loud: 0.18, t: m.t }],
         answer: [{ body: "tone", pitch: pitch(m.D ?? 1), seconds: 0.7, loud: 0.24, t: m.t }, { body: "knock", pitch: notes(Math.min(m.chain, 16), 330), seconds: 0.18, loud: 0.14, t: m.t }],
         lost: [{ body: "tone", pitch: 260, to: 130, seconds: 0.6, loud: 0.2, t: m.t }],
@@ -348,7 +359,7 @@ export default define({
     },
   },
   words: [
-    "Press on the map to send a pulse of light that way. Or go from ship to ship with the up and down arrow keys, turn the aim with left and right, and send with the space bar.",
+    "Press on the map to send a pulse of light that way. Or go from ship to ship with the up and down arrow keys, turn the aim with left and right, and send with the space bar. From level 10 on there are missiles: press Missile or the M key, and then near a ship.",
     STORY,
     "You see a ship where it was, and your light takes as long again to get there. Rings are a light-second apart, and the dots behind a ship are two seconds apart. Your pulse is seen to go out by one ring from one dot to the next, so lead a ship by as many dots as the ring that it will be on.",
   ],
@@ -359,17 +370,23 @@ export default define({
     ["Aiming", "For a ship seen at right angles to its way at $0.6\\,c$ the lead is 62°, and the light needs 2.1 times the age of the picture to get there. SRKit's oracle has both numbers."],
     ["Blue and red", "A ship that comes straight at you at $v$ is seen to come at $v/(1-v/c)$, which is more than $c$ from half the speed of light on, and one that goes straight away is seen to go at $v/(1+v/c)$, never more than half of $c$. Its colour is the Doppler shift of its light."],
     ["Lamps", "A lamp is lit for half of every four seconds of the ship's own clock. That clock runs slow, and you see it run faster or slower still while the ship comes or goes. What counts is whether the lamp is lit when your light gets there."],
-    ["What is only the game's", "The points, which are the distance in light-seconds times ten and times the chain. Twice as many for a pulse that passes within 0.12 light-seconds, and twice or three times as many for the second or third ship on the way of one. Five pulses that fill up again, a flash for every five answers in a row, and three ships that may get away. A pulse that nobody answers ends the chain, but not one that gets to a ship right after another of yours. Without an end, fifteen in a row bring one of the three back. The levels are the same for everybody. Your best is kept in your own browser."],
-    ["What is left out", "The beam has a width of 0.45 light-seconds on either side wherever it is, where a real one would spread. A flash goes every way and is heard out to 4.5 light-seconds, which stands for light that thins out. The ships are points, rocks stop a beam by its middle, the dust is as bright as the game needs it, and nothing here is meant to be to scale."],
+    ["Mirrors", "A cut rock has flat faces that are mirrors. Light goes on from one as if it came from your image behind it, so SRKit finds the meeting on the future cone of that image. If you can see the ship, its answer comes straight back, and otherwise round the same corner."],
+    ["Missiles", "A missile flies at $0.8\\,c$ and steers by the light that gets to it, so it too sees its ship where that was. It takes it that the ship goes straight on. Its fuel lasts eight seconds of its own clock, which are 13.3 of yours, and at $0.8\\,c$ you see it go out at $0.44\\,c$."],
+    ["Wary ships", "Nothing can warn a ship of light, because no news is faster. So a pulse that hits is never dodged. A pulse that goes past within two light-seconds is noticed when its light gets there, and a missile is seen on its way, as its light is ahead of it. The ship then turns by 72°, and you see that only when its own light is here."],
+    ["What is only the game's", "The points, which are the distance in light-seconds times ten and times the chain. Twice as many for a pulse that passes within 0.12 light-seconds, as many again for one round a corner, and twice or three times as many for the second or third ship on the way of one. Five pulses that fill up again, a flash for every five answers in a row, and three ships that may get away. A pulse that nobody answers ends the chain, but not one that gets to a ship right after another of yours. A missile takes three pulses, and a ship that it catches keeps your chain but adds nothing to it. Without an end, fifteen in a row bring one of the three back. The levels are the same for everybody. Your best is kept in your own browser, except with the aim assist, which reads what nobody can know yet."],
+    ["What is left out", "The beam has a width of 0.45 light-seconds on either side wherever it is, where a real one would spread. A flash goes every way and is heard out to 4.5 light-seconds, which stands for light that thins out. The ships are points, rocks stop a beam or turn it by its middle, you do not see ships in the mirrors, a missile's end is seen also past a rock, the stars are only for the look of it, the dust is as bright as the game needs it, and nothing here is meant to be to scale."],
   ],
 });
 
 const long = (say, it) => say(it, "length", `${it.toFixed(1)} light-seconds`);
 function tellMany(f, say) {
-  const last = f.marks.findLast((m) => !["sent", "won", "end", "empty", "flash"].includes(m.kind));
+  const last = f.marks.findLast((m) => !["sent", "launch", "won", "end", "empty", "flash"].includes(m.kind));
   const it = f.focus;
   const now = {
-    answer: () => `It answers from ${long(say, last.far)} away.${last.chain > 1 ? ` That makes ${last.chain} in a row.` : ""}`,
+    turned: () => "That one turns away. It has seen something.",
+    crash: () => "The missile flew into a rock.",
+    spent: () => "The missile ran out of fuel.",
+    answer: () => last.missile ? `The missile has it, ${long(say, last.far)} away.` : `It answers from ${long(say, last.far)} ${last.corner ? "off, round a corner" : "away"}.${last.chain > 1 ? ` That makes ${last.chain} in a row.` : ""}`,
     ahead: () => `That one passed ${long(say, last.miss)} ahead of the ship.`,
     behind: () => `That one passed ${long(say, last.miss)} behind the ship.`,
     dark: () => "It got there, but the lamp was out.",
@@ -389,6 +406,8 @@ function tellMany(f, say) {
       ["Farthest answer", f.farthest ? long(say, f.farthest) : "none yet"],
       ["Pulses sent", String(f.sent)],
       ["Flashes stored", String(f.flashes)],
+      ...(f.mirrors ? [["Round a corner", String(f.corners)]] : []),
+      ...(f.arms ? [["Caught by missiles", String(f.caught)]] : []),
     ],
   };
 }
