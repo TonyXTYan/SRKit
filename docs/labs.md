@@ -167,13 +167,52 @@ and $\theta'-\theta$ is the turn that the lab shows. A map of directions like th
 The picture moves along the track at $\frac{v}{1+v\cos\alpha}$, with α the angle between its way and the line from the camera to it. Coming nearly head-on that is close to $\frac{v}{1-v}$, far above 1, and nothing goes faster than light:
 the die only follows close behind its own picture.
 
-SRKit: `body.seenBatch` for where each corner's light left it and its Doppler factor, `body.pointAt` for one instant, `optics.aberrate` for the turn, `optics.searchlight` for the brightness.
+### How the picture is made
+
+Each pixel is one ray. In the camera's frame it goes back along the light that comes in there, so it is $`K=(-1,\mathbf n)`$ for the direction $\mathbf n$ of the pixel, from the event at which the camera takes its picture.
+One boost takes the event and K into the rest frame of what goes past, another into that of the street. There each is an ordinary solid at rest, and the first thing on the line is what the pixel shows.
+The time of that event in the thing's frame is the reading of a clock that goes with it, so a clock's hand and a wheel's spokes are drawn where they were when the light left. With $K^0$ for the time of the ray in the rest frame of a surface, the light's Doppler factor is $D=1/\lvert K^0\rvert$.
+
+Put $K=(0,\mathbf n)$ and the same ray finds what is there at one instant of the camera's frame. That is the picture of what is **measured**, and the only difference between the two halves. The measured half is for the instant at which the light from the middle of the thing left, so that it stands in the same place in both.
+
+`labs/parts/trace.js` has these sums in double precision, and `labs/parts/trace.glsl.js` has them for a graphics card in single precision. The first draws stills, and the live picture where a browser has no WebGL 2. The tests send the rays of the first to the places that `body.seenBatch` gives for the corners of every thing, and ask for that corner back, with its Doppler factor.
+
+**Shadows and shading** come from one lamp, far away and at rest in the street. From a surface a second ray goes back to it, $(-1,\mathbf s)$ for the street, and is boosted as the first. What it meets on the way throws a shadow there. In the frame of a surface that moves the lamp stands in another direction, and its light is higher or lower in pitch by $`D_{\mathrm{in}}`$.
+Besides that there is a little even light that goes with each thing. It is an invention, so that no side is black. Light is not thrown back a second time.
+
+**True light** takes the lamp for a black body of 5,772 K. A black body stays one for whoever moves, at D times the temperature. A surface with the share $R(\lambda)$ of the light that it throws back, lit by $`D_{\mathrm{in}}`$ and seen by D, then sends to the camera
+
+```math
+L_\nu\propto R(D\lambda)\,\frac{\cos\vartheta'}{D_{\mathrm{in}}^{2}}\,B_\nu(D\,D_{\mathrm{in}}\,T)
+```
+
+
+where $\vartheta'$ is the angle at which the light comes in for the surface. Over all wavelengths that is $`D_{\mathrm{in}}^2D^4`$, as it has to be. Each paint is a mixture of three, which throw back what is longer than about 585 nm, shorter than 495 nm, and between. Beyond what an eye sees they go on as at that end, which is an assumption: real paints have bands there that would come into sight.
+The eye is the CIE's observer of 1931 by the fit of Wyman, Sloan and Shirley (2013), and the numbers are in `labs/parts/spectrum.js`. “Evened out” divides by $`D_{\mathrm{in}}^4D^4`$ for the lamp's light and by $D^4$ for the even light.
+
+### Why it looks turned
+
+This view is for the instant t of the street's time, and light is drawn in it where it is then. Nobody sees it: the light that shows where light is would itself be late. The rays start at the corners at the times that `seenBatch` gives, and all end at the camera at T.
+The wire figure joins the places that they left from. It is longer than the die at rest and leans, by $v$ times how much earlier the far corners had to start, and the camera's picture is an ordinary perspective of that figure.
+
+### Aboard
+
+The camera is at rest in the thing's frame, at a place beside or behind it, and its event goes with it. The rays are boosted into the street's frame by −v, which is the aberration: what is straight beside the camera is seen at $\arccos v$ from dead ahead, 26° at 0.9 c.
+The ground's straight joints become hyperbolas, and the houses show the sides that they turn away. What is measured from aboard is the street at one instant of this frame, and is only shorter along its way, by $\sqrt{1-v^2}$. The [sky lab](#sky) has the same law for stars.
+
+### What goes past
+
+- **The wheel** rolls without slipping. In the frame of its axle it is round with straight spokes, and its rim goes at v, so a point of it at angle φ is at $\varphi-vt'/R$ at the time t′ of that frame. Such a wheel can't be made from one at rest without stretching its rim (Ehrenfest, 1909), so it has to be taken as built on the move. For the street the rim is at rest where it touches the rail and goes at $\frac{2v}{1+v^2}$ on top, and the spokes bend.
+- **The clock** and those in the street go round once in 12 seconds and show 0 as the middle of the thing passes $x=0$. As measured, the hand of the one that moves is where $t'=\gamma(t-vx)$ puts each of its points.
+- **The train** is 8.3 edges long at rest, and **the lattice** 4.2, with its rods 0.7 apart.
+
+SRKit: `body.seenBatch` for where each corner's light left it and its Doppler factor, `body.pointAt` for one instant, `optics.boost` for every ray, `optics.aberrate` for the turn and for aboard, `optics.searchlight` for the brightness.
 Oracle: SR-127 (brightness squarely beside, $1/\gamma^4$ at 0.9 c), SR-128 (a ball's round image), SR-136 and SR-137 (a rod that comes and goes). The tests also compare every corner with the formula above.
 
 **The small map** can be drawn for the die as well (`frame=own`). There the die stands square and still, and the camera flies past at −v. The light that the camera takes in now left the die at $\theta'$, and squarely beside that is $\arcsin v$ behind straight across, 64.2° at 0.9 c: the angle by which the die looks turned. The camera gets that light $\gamma v$ times the distance of the track further on, 8.3 edges in the example, and can be outside the map.
 The way from one map to the other goes by rapidity, so the maps between are somebody's too. The big picture is what one camera takes in at one event, and a change of frame does nothing to that.
 
-Settings: `frame` of the map (`camera`, `own`), `speed`, `what` (`die`, `ball`, `row`), `ghost` (`flat`, `turned`, `none`), `paint` (`shift`, `beam`, `plain`), `follow` (`yes`, `no`), `far` in edges.
+Settings: `seat` of the camera (`street`, `aboard`, `light`), `show` (`pair`, `wipe`, `seen`, `measured`), `split` from 0 to 1 for where the divider stands, `speed`, `what` (`die`, `ball`, `row`, `train`, `wheel`, `clock`, `lattice`), `turn` and `height` of the camera in degrees, `zoom`, `far` in edges, `follow` (`yes`, `no`), `shot`, where the thing is seen in the picture whose light is watched, in distances of the track, `street` (`yes`, `no`) for houses and trees, `paint` (`plain`, `shift`, `beam`, `true`, `hue`), `ghost` (`flat`, `turned`, `none`), `frame` of the map (`camera`, `own`), `names` (`yes`, `no`). An address with something after the `?` but no `seat` is from before January 2027, when the lab had one place for its camera: it opens on what is seen alone, from straight across, with the Doppler colours and the dashed outline that it had then.
 
 <a id="barn"></a>
 

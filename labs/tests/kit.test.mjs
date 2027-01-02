@@ -127,7 +127,7 @@ for (const demo of demos) {
     assert.ok(view.t > 0 && view.playing);
     assert.doesNotMatch($("b").textContent, /\bdemo/i);
     const names = new Set($("b").querySelectorAll("[data-param]").map((e) => e.dataset.param));
-    for (const [name, p] of Object.entries(demo.params)) if (!p.advanced) assert.ok(names.has(name), `${name} has a control`);
+    for (const [name, p] of Object.entries(demo.params)) if (!p.advanced && name !== demo.modes) assert.ok(names.has(name), `${name} has a control`);
     // A press, a drag and a key anywhere on it break nothing.
     const { canvas } = view.main;
     const at = (clientX, clientY) => ({ clientX, clientY, pointerId: 1, pointerType: "mouse", button: 0 });
