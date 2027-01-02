@@ -478,13 +478,16 @@ export function rayAt(v, x, y) {
   const K = [-v.delay, ...n];
   return { K, street: boost(K, v.toS), thing: boost(K, v.toB) };
 }
-/** What a pixel shows, or null for the sky: which of the two it is on, where, and the light's Doppler factors. */
+/**
+ * What a pixel shows, or null for the sky: which of the two it is on, where, and the light's Doppler factors. `pix` is how wide a pixel is at the distance of 1. A beam of light is as wide for whoever looks at it, so in
+ * a frame in which its way is longer it opens that much less.
+ */
 export function find(v, x, y, pix = 1 / v.zoom) {
   const { street: Ks, thing: Kb } = rayAt(v, x, y);
   const [ls, lb] = [Math.hypot(Ks[1], Ks[2], Ks[3]), Math.hypot(Kb[1], Kb[2], Kb[3])];
   const [ds, db] = [whole([Ks[1] / ls, Ks[2] / ls, Ks[3] / ls]), whole([Kb[1] / lb, Kb[2] / lb, Kb[3] / lb])];
-  const street = onStreet(v, [v.eyeS[1], v.eyeS[2], v.eyeS[3]], ds, v.eyeS[0], Ks[0] / ls, pix * ls);
-  const thing = onThing(v, [v.eyeB[1], v.eyeB[2], v.eyeB[3]], db, v.eyeB[0], Kb[0] / lb, pix * lb, false, street ? (street.s / ls) * lb : NONE);
+  const street = onStreet(v, [v.eyeS[1], v.eyeS[2], v.eyeS[3]], ds, v.eyeS[0], Ks[0] / ls, pix / ls);
+  const thing = onThing(v, [v.eyeB[1], v.eyeB[2], v.eyeB[3]], db, v.eyeB[0], Kb[0] / lb, pix / lb, false, street ? (street.s / ls) * lb : NONE);
   const back = { ds, D: v.delay ? 1 / Math.abs(Ks[0]) : 1 };
   const hit = thing ?? street;
   if (!hit) return { back, hit: null };

@@ -428,9 +428,9 @@ vec3 look(vec2 at) {
   float ls = length(Ks.yzw), lb = length(Kb.yzw);
   vec3 ds = whole(Ks.yzw / ls), db = whole(Kb.yzw / lb);
   Hit hit = Hit(NONE, vec3(0.0), vec3(0.0), vec4(0.0), vec3(0.0), 0.0), other = hit;
-  bool street = onStreet(uEyeS.yzw, ds, uEyeS.x, Ks.x / ls, pix * ls, false, hit);
+  bool street = onStreet(uEyeS.yzw, ds, uEyeS.x, Ks.x / ls, pix / ls, false, hit);
   other.s = street ? hit.s / ls * lb : NONE;
-  bool thing = onThing(uEyeB.yzw, db, uEyeB.x, Kb.x / lb, pix * lb, false, other);
+  bool thing = onThing(uEyeB.yzw, db, uEyeB.x, Kb.x / lb, pix / lb, false, other);
   float Dsky = delay > 0.5 ? 1.0 / abs(Ks.x) : 1.0;
   if (!street && !thing) return sky(ds, Dsky);
   if (thing) hit = other;
