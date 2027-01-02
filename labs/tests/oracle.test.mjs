@@ -170,7 +170,7 @@ test("hail: a ship seen squarely at 0.6 c wants the oracle's lead, and the light
 });
 test("hail: a pulse and a ship are where the lab says they meet, whichever way it goes", () => {
   for (const way of ["straight", "round", "back"]) for (const speed of [0.2, 0.6, 0.95]) for (const t of [1, 6, 13]) {
-    const { frame } = at("hail", { way, speed }, t);
+    const { frame } = at("hail", { game: "one", way, speed }, t);
     near(Math.hypot(...frame.aim), frame.met - t, 1e-9, `${way}: light gets there`);
     near(Math.hypot(...frame.X), t - frame.left, 1e-9, `${way}: and here`);
     near(Math.hypot(...frame.V), way === "back" ? Math.hypot(...frame.V) : speed, 1e-9);
@@ -179,7 +179,7 @@ test("hail: a pulse and a ship are where the lab says they meet, whichever way i
   }
 });
 test("hail: a game goes to its end, counts what it should, and says so", () => {
-  const it = run("hail", { speed: 0.6 }, { seed: 3 });
+  const it = run("hail", { game: "one", speed: 0.6 }, { seed: 3 });
   it.act("begin");
   for (let i = 0; i < 4000 && !it.frame.over; i++) {
     it.advance(0.1);
@@ -187,7 +187,7 @@ test("hail: a game goes to its end, counts what it should, and says so", () => {
   }
   assert.deepEqual([it.frame.over, it.frame.points, it.frame.hits, it.frame.sent], [true, 18, 6, 6]);
   assert.match(it.demo.tell(it.frame, it.params).story, /18 of 18 points\. 6 of 6 ships answered/);
-  const wide = run("hail", { speed: 0.6 }, { seed: 3 });
+  const wide = run("hail", { game: "one", speed: 0.6 }, { seed: 3 });
   wide.act("begin");
   for (let i = 0; i < 4000 && !wide.frame.over; i++) {
     wide.advance(0.1);
@@ -212,7 +212,7 @@ test("a colour stands for a Doppler factor: redder below 1, bluer above, and gre
 
 test("hail: light always gets to the ship and back, however late it is sent, and every game ends", () => {
   for (const way of ["straight", "round", "back"]) for (const speed of [0.1, 0.6, 0.95]) for (const seed of [1, 2, 3]) {
-    const it = run("hail", { way, speed }, { seed });
+    const it = run("hail", { game: "one", way, speed }, { seed });
     it.act("begin");
     const wait = [0, 14, 25][seed - 1]; // a ship that pulled away for ever would leave the reach of light sent after a while: a Rindler horizon
     let since = 0;

@@ -1,30 +1,27 @@
-// A game: a ship is seen where it was, and the player has to send a pulse of light to where it will be. SRKit's light cones settle all of it.
+// A game: ships are seen where they were, and the player has to send pulses of light to where they will be. SRKit's light cones settle all of it.
 //
-// Light sent at time t from the player can meet the ship at one event only, the one where the ship's worldline leaves the light cone of the
-// player's here and now. So a throw is judged there: how far does the beam pass from the ship at that event?
+// Light sent at time t from the player can meet a ship at one event only, the one where the ship's worldline leaves the light cone of the
+// player's here and now. So a throw is judged there: how far does the beam pass from the ship at that event? parts/hailing.js has the game and its levels, parts/hailed.js what it looks like, and the game of one ship at a time,
+// which old links ask for, is here.
 
 import { STORY, choice, define, range } from "./kit/define.js";
-import { SANS, disc, polyline } from "./kit/draw.js";
+import { scale as notes } from "./kit/effects.js";
 import { gentle } from "./kit/gentle.js";
 import { canvas } from "./kit/pictures.js";
-import { arrow, inside, label, names } from "./parts/draw.js";
-import { pitch, shift } from "./kit/shift.js";
+import { pitch } from "./kit/shift.js";
+import { best } from "./parts/best.js";
+import { SELF, draw, layout, places } from "./parts/hailed.js";
+import { BEAT, Game, LEVELS, O, REACH, angle, meet, seen } from "./parts/hailing.js";
 import { SECONDS, fast } from "./parts/units.js";
 import SR from "./srkit.js";
 
-const O = [0, 0, 0];
-const REACH = 9; // light-seconds from the player at which a ship comes and goes
-const WIDE = 0.45; // light-seconds from the middle of the beam in which a ship still notices it
 const TRIES = 3; // pulses for each ship
 const SHIPS = 6; // in a game
 const REST = 2.6; // seconds that the answer to a round stays
 const DEGREE = Math.PI / 180;
+const TURN = 2 * Math.PI;
 const NUDGE = 2 * DEGREE; // that an arrow key turns the aim by. Half of that is less than the beam is wide, out to 25 light-seconds
-const angle = (a, b) => {
-  const d = Math.atan2(b[1], b[0]) - Math.atan2(a[1], a[0]);
-  return Math.atan2(Math.sin(d), Math.cos(d));
-};
-
+// --- one ship at a time ---------------------------------------------------------------------------------------------------------
 /** Ways that a ship can go past, each from three numbers of chance and a time to come into view. */
 const WAYS = {
   straight(speed, [a, b, side], t0) {
@@ -57,26 +54,17 @@ const WAYS = {
 export const WAYS_TO_GO = Object.keys(WAYS);
 
 /** What becomes of light sent from the player at `t` along `way`: when and where it is as far away as the ship, and by how much it misses. */
-export function send(ship, t, way) {
-  const met = ship.recv(t, O);
-  const X = ship.at(met).X;
-  const off = angle(X, way);
-  const far = Math.hypot(...X);
-  const miss = Math.abs(off) < Math.PI / 2 ? far * Math.abs(Math.sin(off)) : far;
-  return { t, way: way.map((v) => v / Math.hypot(...way)), met, X, far, off, miss, hit: miss <= WIDE, back: met + far };
-}
+export const send = (ship, t, way) => ({ way: way.map((v) => v / Math.hypot(...way)), ...meet(ship, t, way) });
 /** The ship as the player sees it at `t`, where it is by then, and the way that light would have to be sent. */
 export function look(ship, t) {
-  const left = ship.send(t, O);
-  const { X, V } = ship.at(left);
-  const far = Math.hypot(...X);
+  const it = seen(ship, t);
   const met = ship.recv(t, O);
   const aim = ship.at(met).X;
-  const D = SR.optics.playback(O, X.map((v) => v / far), V); // how fast its clock is seen to run, and so how its light is shifted
-  return { left, X, V, D, far, now: ship.at(t).X, met, aim, lead: angle(X, aim) };
+  return { ...it, now: ship.at(t).X, met, aim, lead: angle(it.X, aim) };
 }
 
-class Hail {
+class One {
+  pace = 3;
   t = 0;
   #random;
   constructor(params, random) {
@@ -188,49 +176,98 @@ class Hail {
   frame() {
     const { ship, t, pulses, playing, round, points, hits, sent, done, over, log } = this;
     const now = look(ship, t);
-    // The way that it has been seen to go in the last seconds, and for the answer the way that it really went.
-    const trail = (n, span, f) => Array.from({ length: n }, (_, i) => f(t - (span * i) / (n - 1)));
-    const told = done !== null || !playing;
+    const told = done !== null || !playing; // whether it may be told where the ship is by now
+    const first = Math.ceil(this.from / BEAT);
+    const last = Math.floor(t / BEAT);
+    const dots = Array.from({ length: Math.min(6, Math.max(0, last - first + 1)) }, (_, k) => ({ X: ship.at(ship.send((last - k) * BEAT, O)).X, age: t - (last - k) * BEAT }));
     return {
-      ...now, playing, round, points, hits, sent, done: done !== null, over, log: [...log], ready: this.ready, left_: TRIES - pulses.length,
-      hit: done !== null && Boolean(pulses.at(-1)?.hit), pulses: pulses.map((p) => ({ ...p })),
-      seen: trail(28, 6, (s) => ship.at(ship.send(Math.max(s, this.from), O)).X), path: trail(40, 10, (s) => ship.at(s + (told ? 5 : 0)).X),
-      wait: pulses.at(-1) && pulses.at(-1).back > t ? pulses.at(-1).back - t : 0,
+      ...now, t, playing, round, points, hits, sent, done: done !== null, over, log: [...log], ready: this.ready, left_: TRIES - pulses.length, most: TRIES * SHIPS, since: over ? (t - done) / this.pace : 0,
+      hit: done !== null && Boolean(pulses.at(-1)?.hit), pulses: pulses.map((p) => ({ ...p, end: p.hit ? p.far : 1.6 * REACH, got: p.told && p.hit ? 1 : 0, told: Boolean(p.told) })),
+      wait: pulses.at(-1) && pulses.at(-1).back > t ? pulses.at(-1).back - t : 0, open: told, pace: this.pace, marks: [],
+      ships: [{ ...now, dots, guide: [], got: null, hidden: false, lamps: false, comes: true }],
     };
   }
 }
 
-/** The way that the arrow keys have turned the aim to, as an angle. With each new ship it starts on the ship as it is seen, also where a new game has the same number for it. */
+// --- hands ----------------------------------------------------------------------------------------------------------------------
+/** The way that the arrow keys have turned the aim to, as an angle. With one ship at a time it starts on each new ship as it is seen, also where a new game has the same number for it. */
 function turned({ frame, keep, t }) {
-  if (keep.turn?.round !== frame.round || t < keep.turn.t) keep.turn = { round: frame.round, angle: Math.atan2(frame.X[1], frame.X[0]) };
+  const X = frame.many ? frame.focus?.X ?? [0, 1] : frame.X;
+  const round = frame.many ? 0 : frame.round;
+  if (keep.turn?.round !== round || t < keep.turn.t) keep.turn = { round, angle: Math.atan2(X[1], X[0]) };
   keep.turn.t = t; // it only goes back where a game begins
   return keep.turn;
 }
-/** How the keyboard plays: the left and right arrows turn the aim, and the space bar or Enter sends. */
+/** The next ship round the map from where the aim is, as it is seen. */
+function hop({ frame }, from, way) {
+  const turns = (s) => (((way * (Math.atan2(s.X[1], s.X[0]) - from)) % TURN) + TURN) % TURN;
+  const open = frame.ships.filter((s) => s.got === null && !s.hidden && turns(s) > 0.02);
+  const next = open.toSorted((a, b) => turns(a) - turns(b))[0];
+  return next ? Math.atan2(next.X[1], next.X[0]) : from;
+}
+/** What a press does once a game is over: the next level after one that was finished, or the same again. */
+function onward({ frame, params }, view) {
+  if (frame.many && frame.won && params.level < LEVELS.length) view.set({ level: params.level + 1 });
+  view.act("begin");
+}
+/** How the keyboard plays: the left and right arrows turn the aim, up and down go from ship to ship, and the space bar or Enter sends. */
 function key(name, state, view) {
   const { frame, keep } = state;
   const by = { ArrowLeft: NUDGE, ArrowRight: -NUDGE }[name];
-  if (!by && name !== " " && name !== "Enter") return false;
-  if (by && frame.over) return false; // an arrow that is still held must not start the next game
+  const jump = frame.many && { ArrowUp: 1, ArrowDown: -1 }[name];
+  const again = frame.many && frame.playing && (name === "r" || name === "R");
+  const flash = frame.many && (name === "x" || name === "X");
+  if (!by && !jump && !again && !flash && name !== " " && name !== "Enter") return false;
+  if ((by || jump || flash) && frame.over) return false; // an arrow that is still held must not start the next game
   keep.aim = null;
-  if (!frame.playing || frame.over) view.act("begin");
+  if (again || !frame.playing) view.act("begin");
+  else if (frame.over) onward(state, view);
   else {
     const aim = turned(state);
-    if (by) aim.angle += by;
+    if (by) {
+      const now = performance.now();
+      keep.held = frame.many && keep.held?.name === name && now - keep.held.at < 80 && now > keep.held.at ? { name, at: now, n: keep.held.n + 1 } : { name, at: now, n: 0 }; // an arrow that stays down gets faster
+      aim.angle += by * (1 + Math.min(keep.held.n / 6, 2));
+    } else if (jump) aim.angle = hop(state, aim.angle, jump);
+    else if (flash) view.act("flash");
     else view.act("hail", Math.cos(aim.angle), Math.sin(aim.angle));
   }
   view.play();
   return true;
 }
-
-/** The player in the middle, and `scale` points to a light-second. */
-function layout({ w, h, room, head = 0 }) {
-  const high = h - room - head;
-  const scale = Math.min(high / 2, w / 2) / (REACH * 0.97);
-  const [x0, y0] = [w / 2, head + high / 2];
-  return { scale, x0, y0, at: ([x, y]) => [x0 + scale * x, y0 - scale * y], from: (x, y) => [(x - x0) / scale, (y0 - y) / scale] };
+/** What a press or a tap at a point of the picture does. */
+function press(p, state, view) {
+  const { frame } = state;
+  const at = layout(state);
+  const spot = places(state).find(({ x, y, r }) => Math.hypot(p.x - x, p.y - y) < r + 5);
+  if (spot) {
+    view.set(spot.set);
+    view.act("begin");
+  } else if (frame.over) {
+    if (frame.since < 0.6) return; // the last presses of a game must not start the next one
+    onward(state, view);
+  } else if (frame.many && frame.flashes > 0 && Math.hypot(p.x - at.x0, p.y - at.y0) < SELF) view.act("flash");
+  else view.act("hail", ...at.from(p.x, p.y));
+  view.play();
+}
+/** Keeps the best of each level once a game is over, on this computer alone. */
+function keeping(c, state) {
+  const { frame, keep, hands } = state;
+  if (hands && keep && frame.many) {
+    keep.best ??= best("hail");
+    if (!frame.over || !frame.playing) Object.assign(keep, { noted: false, record: false });
+    else if (!keep.noted) {
+      const was = keep.best.get(frame.name);
+      keep.noted = true;
+      keep.record = frame.points > (was?.points ?? 0);
+      const goals = Object.fromEntries(Object.entries(frame.goals).map(([id, had]) => [id, had || Boolean(was?.goals?.[id])]));
+      keep.best.put(frame.name, { points: Math.max(frame.points, was?.points ?? 0), chain: Math.max(frame.longest, was?.chain ?? 0), goals });
+    }
+  }
+  draw(c, state);
 }
 
+const one = (p) => p.game === "one";
 export default define({
   name: "hail",
   title: "Hail a ship with light",
@@ -239,29 +276,40 @@ export default define({
   line: "You see where it was. Send your light to where it will be.",
   backends: ["js"],
   params: {
-    speed: range("Speed of the ships", [0.1, 0.95, 0.05], 0.6, { of: "speed", text: (v) => `$${v.toFixed(2)}\\,c$` }),
-    way: choice("They go", [["straight", "Straight past"], ["round", "Round in a circle"], ["back", "In and back again"]], "straight"),
+    game: choice("Play", [["levels", "Levels"], ["endless", "Without end"], ["one", "One ship at a time"]], "levels"),
+    level: choice("Level", LEVELS.map(({ name }, i) => [i + 1, `${i + 1} ${name}`]), 1, { whole: true, when: (p) => p.game === "levels" }),
+    speed: range("Speed of the ships", [0.1, 0.95, 0.05], 0.6, { of: "speed", text: (v) => `$${v.toFixed(2)}\\,c$`, when: one }),
+    way: choice("They go", [["straight", "Straight past"], ["round", "Round in a circle"], ["back", "In and back again"]], "straight", { when: one }),
     help: choice("Show where they are now", [["no", "Only afterwards"], ["yes", "All the time"]], "no", { look: true }),
   },
+  // Until January 2027 there was the game of one ship at a time alone. So a link now always says which game it means, and one with settings that does not is an old one.
+  named: () => ["game"],
+  older: (given) => (given.game === undefined && ["speed", "way", "help"].some((name) => given[name] !== undefined) ? { game: "one", ...given } : given),
   units: SECONDS,
-  clock: { unit: "s", pace: () => 1.7, step: 0.5, hold: false },
-  still: 5.4,
-  simulate: (p, { random }) => new Hail(p, random),
-  readings: ({ far, lead, points, hits, sent, round, D }) => ({ delay: far, lead: Math.abs(lead) / DEGREE, D, points, hits, sent, round }),
+  clock: { unit: "s", pace: (p, game) => game.pace, step: 0.5, hold: false },
+  still: (p) => (one(p) ? 5.4 : 61),
+  simulate: (p, { random }) => (one(p) ? new One(p, random) : new Game(p, random)),
+  readings: ({ many, focus, far, lead, D, points, hits, sent, round, chain, lost }) => {
+    const it = many ? focus : { far, lead, D };
+    return { delay: it?.far ?? null, lead: it ? Math.abs(it.lead) / DEGREE : null, D: it?.D ?? null, points, hits, sent, ...(many ? { chain, lost } : { round }) };
+  },
   again: { label: "New game", act: "begin", play: true },
+  buttons: [{ label: "Flash", act: "flash", when: (p) => !one(p), off: (f) => !f.many || !f.playing || f.over || f.flashes < 1, key: "x", play: true }],
 
-  pictures: { stage: canvas(draw, {
-    label: "A map with you in the middle and rings a light-second apart. A ship shows where its light left it. A press sends a pulse of light that way. The left and right arrow keys turn the aim, and the space bar sends.",
+  pictures: { stage: canvas(keeping, {
+    label: "A map with you in the middle and rings a light-second apart. Ships show where their light left them. A press sends a pulse of light that way. The left and right arrow keys turn the aim, up and down go from ship to ship, and the space bar sends.",
     hand: gentle({
       over(p, state) { Object.assign(state.keep, { aim: [p.x, p.y], turn: null }); },
       leave(p, state) { state.keep.aim = null; },
-      down(p, state) { Object.assign(state.keep, { aim: [p.x, p.y], turn: null }); },
+      down(p, state, view) {
+        Object.assign(state.keep, { aim: [p.x, p.y], turn: null });
+        if (!p.touch) press(p, state, view); // a finger may still be looking for its aim
+      },
       move(p, state) { state.keep.aim = [p.x, p.y]; },
       up(p, state, view) {
-        const [x, y] = layout(state).from(p.x, p.y);
-        if (p.touch) state.keep.aim = null;
-        view.act("hail", x, y);
-        view.play();
+        if (!p.touch) return;
+        state.keep.aim = null;
+        press(p, state, view);
       },
       cancel(p, state) { state.keep.aim = null; },
       key,
@@ -270,137 +318,98 @@ export default define({
         keep.turn = null; // the keys belong to something else on the page now
       },
     }, { takes: () => true }),
-    hint: "Press where a pulse of light should go.",
+    hint: "Aim where a ship will be, not where you see it.",
     numbers: true,
   }) },
   shape: "tall",
 
   sound: {
-    says: "A tick is a pulse on its way out. The note that comes back is the ship's answer, and its pitch is the Doppler factor: higher if the ship comes nearer when it answers, lower if it goes away.",
-    hear: ({ frame, t }, was) => [
-      ...(frame.sent > was.frame.sent ? [{ body: "tick", pitch: 900, seconds: 0.12, loud: 0.2, t }] : []),
-      ...(frame.hits > was.frame.hits ? [{ body: "tone", pitch: pitch(frame.D), seconds: 0.7, loud: 0.25, t }] : []),
-    ],
+    says: "A tick is a pulse on its way out. The note that comes back is a ship's answer, and its pitch is the Doppler factor: higher if the ship comes nearer when it answers, lower if it goes away. The small knock with it is only the game's: it climbs a scale with your chain. A falling note is a ship that got away.",
+    hear: ({ frame, t }, was) => {
+      if (!frame.many) return [
+        ...(frame.sent > was.frame.sent ? [{ body: "tick", pitch: 900, seconds: 0.12, loud: 0.2, t }] : []),
+        ...(frame.hits > was.frame.hits ? [{ body: "tone", pitch: pitch(frame.D), seconds: 0.7, loud: 0.25, t }] : []),
+      ];
+      return frame.marks.filter((m) => m.t > was.t && m.t <= t).flatMap((m) => ({
+        sent: [{ body: "tick", pitch: 900, seconds: 0.1, loud: 0.16, t: m.t }],
+        flash: [{ body: "tone", pitch: 300, to: 900, seconds: 0.5, loud: 0.18, t: m.t }],
+        answer: [{ body: "tone", pitch: pitch(m.D ?? 1), seconds: 0.7, loud: 0.24, t: m.t }, { body: "knock", pitch: notes(Math.min(m.chain, 16), 330), seconds: 0.18, loud: 0.14, t: m.t }],
+        lost: [{ body: "tone", pitch: 260, to: 130, seconds: 0.6, loud: 0.2, t: m.t }],
+        broken: [{ body: "knock", pitch: 140, seconds: 0.2, loud: 0.16, t: m.t }],
+        won: [0, 2, 4].map((n, i) => ({ body: "tone", pitch: notes(n, 392), seconds: 0.9, loud: 0.16, after: 0.25 + 0.12 * i, t: m.t })),
+        end: [2, 0].map((n, i) => ({ body: "tone", pitch: notes(n, 196), seconds: 0.9, loud: 0.16, after: 0.25 + 0.16 * i, t: m.t })),
+      })[m.kind] ?? []);
+    },
   },
   words: [
-    "Press on the map to send a pulse of light that way, or turn the aim with the left and right arrow keys and send with the space bar. The ship answers if your beam passes within half a light-second of it. Three pulses for each ship, six ships.",
+    "Press on the map to send a pulse of light that way. Or go from ship to ship with the up and down arrow keys, turn the aim with left and right, and send with the space bar.",
     STORY,
-    "Its light took a while to come, and yours takes a while to go. So the ship moves on for both, and you have to aim ahead by about twice what the age of the picture says.",
+    "You see a ship where it was, and your light takes as long again to get there. Rings are a light-second apart, and the dots behind a ship are two seconds apart. Your pulse is seen to go out by one ring from one dot to the next, so lead a ship by as many dots as the ring that it will be on.",
   ],
-  tell: ({ far, lead, playing, points, round, done, hit, over, pulses, left_, wait, log }, { speed }, say) => {
-    const long = (it) => say(it, "length", `${it.toFixed(1)} light-seconds`);
-    const last = pulses.at(-1);
-    const ahead = `${Math.abs(lead / DEGREE).toFixed(0)}°`;
-    return {
-      story: over
-        ? `${points} of ${TRIES * SHIPS} points. ${log.filter(Boolean).length} of ${SHIPS} ships answered.`
-        : !playing
-          ? "This is how it is done, by a player who knows where the ship is. Press anywhere on the map to play."
-          : done
-            ? hit
-              ? `It answers. You sent your light ${long(last.far)} out, to a place where there was nothing to see yet.`
-              : last?.late ? "No answer. It was off the map before your light could catch it."
-                : last ? `No answer. The last beam passed ${long(last.miss)} from it, ${last.off * lead > 0 ? "too far ahead" : "behind it"}.` : "It has gone without a word from you."
-            : wait > 0
-              ? `Your light is on its way. The answer cannot be here for another ${wait.toFixed(1)} s.`
-              : last
-                ? `Silence. That one passed ${last.off * lead > 0 ? "ahead of" : "behind"} it. ${left_} ${left_ === 1 ? "pulse is" : "pulses are"} left.`
-                : `What you see is ${far.toFixed(1)} s old. Where is it now, and where will it be when your light gets there?`,
-      figure: [String(points), playing ? `points, ship ${Math.min(round, SHIPS)} of ${SHIPS}` : "points. Press the map to play"],
-      rows: [
-        ["Age of what you see", `${far.toFixed(2)} s`],
-        ["Speed of the ship", fast(say, speed)],
-        ["Pulses left for this ship", String(left_)],
-        ["The lead it needed", done || !playing ? ahead : "you are told afterwards"],
-      ],
-    };
-  },
+  tell: (f, { speed }, say) => (f.many ? tellMany(f, say) : tellOne(f, speed, say)),
   notes: [
-    ["What is computed", "Each ship is an SRKit worldline. Where you see it is where that line crosses your past light cone, and where light from you can meet it is where the line crosses your future one. There is always just one such place, because no ship is as fast as light. A pulse is judged there."],
+    ["What is computed", "Each ship is an SRKit worldline. Where you see it is where that line crosses your past light cone, and where light from you can meet it is where the line crosses your future one. There is always just one such place, because no ship is as fast as light. A pulse is judged there, and so is a flash."],
+    ["Your own pulse", "A little dust sends some of your light back from everywhere on its way. Light that has got to the distance $r$ after the time $r$ is seen there at $2r$, so you see your pulse go out at half the speed of light. A ship that it meets is seen at that place at the same time as the pulse, which is when its answer is here. So where the two touch on the map is a hit, and nothing has to be told that you could not know yet."],
     ["Aiming", "For a ship seen at right angles to its way at $0.6\\,c$ the lead is 62°, and the light needs 2.1 times the age of the picture to get there. SRKit's oracle has both numbers."],
-    ["What is left out", "The beam has a width of 0.45 light-seconds on either side wherever it is, where a real one would spread. The ships are points, and nothing here is meant to be to scale."],
+    ["Blue and red", "A ship that comes straight at you at $v$ is seen to come at $v/(1-v/c)$, which is more than $c$ from half the speed of light on, and one that goes straight away is seen to go at $v/(1+v/c)$, never more than half of $c$. Its colour is the Doppler shift of its light."],
+    ["Lamps", "A lamp is lit for half of every four seconds of the ship's own clock. That clock runs slow, and you see it run faster or slower still while the ship comes or goes. What counts is whether the lamp is lit when your light gets there."],
+    ["What is only the game's", "The points, which are the distance in light-seconds times ten and times the chain. Twice as many for a pulse that passes within 0.12 light-seconds, and twice or three times as many for the second or third ship on the way of one. Five pulses that fill up again, a flash for every five answers in a row, and three ships that may get away. The levels are the same for everybody. Your best is kept in your own browser."],
+    ["What is left out", "The beam has a width of 0.45 light-seconds on either side wherever it is, where a real one would spread. A flash goes every way and is heard out to 4.5 light-seconds, which stands for light that thins out. The ships are points, rocks stop a beam by its middle, the dust is as bright as the game needs it, and nothing here is meant to be to scale."],
   ],
 });
 
-function draw(c, state) {
-  const { frame, params, theme, w, h, hands, keep, t, room } = state;
-  const { scale, at, x0, y0, from } = layout(state);
-  const { X, V, D, now, aim, far, seen, path, pulses, done, playing, over, hit, ready, lead } = frame;
-  const small = w < 560;
-  const open = params.help === "yes" || done || !playing; // whether it may be told where the ship is by now
-  c.font = `12px ${SANS}`;
-
-  for (let r = 2; r <= REACH + 0.1; r += 2) {
-    disc(c, x0, y0, r * scale, null, theme.line, 1);
-    if (!small || r % 4 === 0) label(c, theme, `${r} s`, x0 + r * scale * 0.7071 + 3, y0 + r * scale * 0.7071 + 4, { size: 11, colour: theme.rule });
-  }
-
-  // What is true now, in grey, for those who may see it.
-  if (open) {
-    polyline(c, path.map(at), theme.rule, 1.2, [3, 5]);
-    if (!done && (playing || !pulses.length)) {
-      const [ax, ay] = at(aim);
-      polyline(c, [[x0, y0], [ax, ay]], theme.rule, 1, [2, 5]);
-      disc(c, ax, ay, 4, null, theme.soft, 1.4);
-    }
-    const p = at(now);
-    ship(c, p, V, theme.paper, theme.soft);
-  }
-
-  // The way it has been seen to go, and the ship as it is seen.
-  seen.forEach((p, i) => disc(c, ...at(p), 1.6, shift(D, theme, { alpha: 0.75 * (1 - i / seen.length) })));
-  const s = at(X);
-  polyline(c, [s, [x0, y0]], shift(D, theme, { alpha: 0.35 }), 1);
-  ship(c, s, V, shift(D, theme), theme.paper);
-
-  const beside = names(c, theme, w, h - room);
-  beside.keep([...s, 9]);
-  if (open) beside.keep([...at(now), 9]);
-
-  // Pulses: known to the player, who sent them, at every moment.
-  pulses.forEach((p, i) => {
-    const latest = i === pulses.length - 1;
-    const out = Math.min(t - p.t, REACH * 1.6);
-    const tip = p.way.map((v) => v * out);
-    polyline(c, [[x0, y0], at(tip)], latest ? theme.veil(0.55) : theme.veil(0.15), latest ? 1.8 : 1);
-    if (latest && t < p.back + 0.01 && out < REACH * 1.6) disc(c, ...at(tip), 4, theme.strong);
-    if (!(p.told && (done || !playing)) && !(open && t >= p.met)) return;
-    if (!latest) return;
-    const m = at(p.X);
-    disc(c, ...m, WIDE * scale, null, p.hit ? theme.strong : theme.soft, p.hit ? 2 : 1.2);
-    beside.keep([...m, WIDE * scale]);
-    beside.put(p.hit ? "met here" : "was here", m, { gap: WIDE * scale + 3 });
-    if (!p.hit) return;
-    const home = Math.min(Math.max(t - p.met, 0), p.far); // the answer on its way in
-    if (home < p.far) disc(c, ...at(p.X.map((v) => v * (1 - home / p.far))), 4, shift(1, theme));
-  });
-
-  beside.put(`seen, ${far.toFixed(1)} s old`, s, { colour: shift(D, theme) });
-  if (open) beside.put("is now", at(now), { colour: theme.soft });
-
-  // The player, and where the pointer aims.
-  disc(c, x0, y0, 6, theme.strong, theme.paper, 2);
-  if (hands && (keep.aim || keep.turn) && ready && playing) {
-    const { angle } = keep.aim ? {} : turned(state);
-    const to = keep.aim ? from(...keep.aim) : [REACH * Math.cos(angle), REACH * Math.sin(angle)];
-    const long = Math.hypot(...to);
-    if (long > 0.2) arrow(c, [x0, y0], at(to.map((v) => (v / long) * Math.min(long, REACH))), theme.veil(0.5), 1.4, 9);
-  }
-  if (done && lead && playing && pulses.length) inside(c, theme, hit ? "It answers" : "No answer", w / 2, 24, w, { align: "center", size: 17, colour: theme.strong });
-  if (over) {
-    label(c, theme, `${frame.points} of ${TRIES * SHIPS} points`, w / 2, y0 - 40, { align: "center", size: 22, colour: theme.strong });
-    label(c, theme, "New game, below, starts another", w / 2, y0 - 16, { align: "center", colour: theme.soft });
-  } else if (!playing && hands) label(c, theme, "Press the map to play", w / 2, h - room - 12, { align: "center", colour: theme.ink });
+const long = (say, it) => say(it, "length", `${it.toFixed(1)} light-seconds`);
+function tellMany(f, say) {
+  const last = f.marks.findLast((m) => !["sent", "won", "end", "empty", "flash"].includes(m.kind));
+  const it = f.focus;
+  const now = {
+    answer: () => `It answers from ${long(say, last.far)} away.${last.chain > 1 ? ` That makes ${last.chain} in a row.` : ""}`,
+    ahead: () => `That one passed ${long(say, last.miss)} ahead of the ship.`,
+    behind: () => `That one passed ${long(say, last.miss)} behind the ship.`,
+    dark: () => "It got there, but the lamp was out.",
+    lost: () => `One got away. ${f.lives === 1 ? "One more may not." : `${f.lives} lives are left.`}`,
+    broken: () => "Nobody was there. The chain begins again.",
+  };
+  const story = f.over && f.playing
+    ? `${f.points} points. ${f.hits} ships answered and ${f.lost} got away, with ${f.sent} ${f.sent === 1 ? "pulse" : "pulses"}.`
+    : !f.playing ? "This is how it is done, by a player who knows where every ship is. Press the map to play."
+      : last ? now[last.kind]() : it ? `The next one to go is seen ${it.far.toFixed(1)} s late. ${f.idea}` : f.idea;
+  return {
+    story,
+    figure: [String(f.points), f.playing ? `points, ${f.chain} in a row` : "points. Press the map to play"],
+    rows: [
+      [f.endless ? "Answered" : "Ships", f.endless ? String(f.hits) : `${f.hits} answered, ${f.lost} gone, of ${f.count}`],
+      ["Longest chain", String(f.longest)],
+      ["Farthest answer", f.farthest ? long(say, f.farthest) : "none yet"],
+      ["Pulses sent", String(f.sent)],
+      ["Flashes stored", String(f.flashes)],
+    ],
+  };
 }
-/** A small ship at a point of the picture that goes along `V`. */
-function ship(c, [x, y], V, fill, edge) {
-  const a = Math.atan2(-V[1], V[0]);
-  c.beginPath();
-  for (const [i, [r, b]] of [[15, 0], [11, 2.5], [5, Math.PI], [11, -2.5]].entries()) c[i ? "lineTo" : "moveTo"](x + r * Math.cos(a + b), y + r * Math.sin(a + b));
-  c.closePath();
-  c.fillStyle = fill;
-  c.fill();
-  c.strokeStyle = edge;
-  c.lineWidth = 1.4;
-  c.stroke();
+function tellOne({ far, lead, playing, points, round, done, hit, over, pulses, left_, wait, log }, speed, say) {
+  const last = pulses.at(-1);
+  const ahead = `${Math.abs(lead / DEGREE).toFixed(0)}°`;
+  return {
+    story: over
+      ? `${points} of ${TRIES * SHIPS} points. ${log.filter(Boolean).length} of ${SHIPS} ships answered.`
+      : !playing
+        ? "This is how it is done, by a player who knows where the ship is. Press anywhere on the map to play."
+        : done
+          ? hit
+            ? `It answers. You sent your light ${long(say, last.far)} out, to a place where there was nothing to see yet.`
+            : last?.late ? "No answer. It was off the map before your light could catch it."
+              : last ? `No answer. The last beam passed ${long(say, last.miss)} from it, ${last.ahead ? "too far ahead" : "behind it"}.` : "It has gone without a word from you."
+          : wait > 0
+            ? `Your light is on its way. The answer cannot be here for another ${wait.toFixed(1)} s.`
+            : last
+              ? `Silence. That one passed ${last.ahead ? "ahead of" : "behind"} it. ${left_} ${left_ === 1 ? "pulse is" : "pulses are"} left.`
+              : `What you see is ${far.toFixed(1)} s old. Where is it now, and where will it be when your light gets there?`,
+    figure: [String(points), playing ? `points, ship ${Math.min(round, SHIPS)} of ${SHIPS}` : "points. Press the map to play"],
+    rows: [
+      ["Age of what you see", `${far.toFixed(2)} s`],
+      ["Speed of the ship", fast(say, speed)],
+      ["Pulses left for this ship", String(left_)],
+      ["The lead it needed", done || !playing ? ahead : "you are told afterwards"],
+    ],
+  };
 }
