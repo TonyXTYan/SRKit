@@ -70,7 +70,7 @@ test("trace: with no delay a ray finds the thing where pointAt has it at that in
     const body = going(speed, [0, far, 0]);
     const v = scene({ what, speed, far, eye: [t, 0, 0, 0], way: [0, 1, 0], lens: [zoom, [0, 0]], delay: 0, street: false });
     const middle = (1000 * SR.body.pointAt(body, [0, 0, 0], t).X[0]);
-    const long = what === "train" ? [3.57 + 0.07, 4.15] : [THINGS[what].half[0], THINGS[what].half[0]]; // in front the train ends in its buffer beam
+    const long = what === "train" ? [3.62, 4.15] : [THINGS[what].half[0], THINGS[what].half[0]]; // in front the train ends in its buffer beam
     for (const [s, half] of [[1, long[0]], [-1, long[1]]]) {
       let [lo, hi] = [0, 6000];
       const y = what === "train" && s > 0 ? 450 : 0;

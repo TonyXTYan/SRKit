@@ -204,7 +204,7 @@ The ground's straight joints become hyperbolas, and the houses show the sides th
 
 - **The wheel** rolls without slipping. In the frame of its axle it is round with straight spokes, and its rim goes at v, so a point of it at angle φ is at $\varphi-vt'/R$ at the time t′ of that frame. Such a wheel can't be made from one at rest without stretching its rim (Ehrenfest, 1909), so it has to be taken as built on the move. For the street the rim is at rest where it touches the rail and goes at $\frac{2v}{1+v^2}$ on top, and the spokes bend.
 - **The clock** and those in the street go round once in 12 seconds and show 0 as the middle of the thing passes $x=0$. As measured, the hand of the one that moves is where $t'=\gamma(t-vx)$ puts each of its points.
-- **The train** is 8.3 edges long at rest, and **the lattice** 4.2, with its rods 0.7 apart.
+- **The train** is 7.8 edges long at rest, and **the lattice** 4.2, with its rods 0.7 apart.
 
 SRKit: `body.seenBatch` for where each corner's light left it and its Doppler factor, `body.pointAt` for one instant, `optics.boost` for every ray, `optics.aberrate` for the turn and for aboard, `optics.searchlight` for the brightness.
 Oracle: SR-127 (brightness squarely beside, $1/\gamma^4$ at 0.9 c), SR-128 (a ball's round image), SR-136 and SR-137 (a rod that comes and goes). The tests also compare every corner with the formula above.
