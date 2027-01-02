@@ -1,5 +1,6 @@
 // Keeps this page for a time without a network, once it has loaded, and on a front page all labs where somebody asks for that. worker.js does the work. Where a
 // browser has no service worker, or a page is in a frame or opened from a file, nothing of this is there and nothing else changes.
+// The worker also holds the files that this page came with, so that the next visit need not fetch them, as holds.js asks for on a site whose labs are not kept.
 {
   const up = document.currentScript.dataset.up;
   const button = document.querySelector(".kits .keep"), told = document.querySelector(".kits .kept");
@@ -12,6 +13,11 @@
   const start = async () => {
     await navigator.serviceWorker.register(new URL(`${up}sw.js`, location.href), { updateViaCache: "none" });
     const worker = (await navigator.serviceWorker.ready).active;
+    // The worker may be newer than what this page asked for first, of which something may still be on its way. It takes each of those files out of the browser's own store.
+    const seen = () => new PerformanceObserver((list) => {
+      const seen = list.getEntries().filter(({ name, workerStart }) => !workerStart && /[?&][cv]=[0-9a-f]{10}\b/.test(name)).map(({ name }) => name);
+      if (seen.length) worker.postMessage({ seen });
+    }).observe({ type: "resource", buffered: true });
     // which version this page itself was opened with, whose files it may still ask for
     const marks = [...new Set([...document.documentElement.innerHTML.matchAll(/[?&]v=([0-9a-f]{10})\b/g)].map(([, it]) => it))];
     const send = (message, hear = () => {}) => {
@@ -33,6 +39,7 @@
     const me = document.querySelector('meta[name="offline"][content="none"]') ? [] : [location.href.replace(/[?#].*$/, "")], frugal = navigator.connection?.saveData;
     if (navigator.onLine && !cards.length && !frugal) { if (me.length) send({ keep: me }); }
     else send({ list: true }, (data) => { show(data); if (navigator.onLine && !frugal && data.pages.length) send({ keep: me }, show); });
+    seen();
     for (const type of ["online", "offline"]) addEventListener(type, () => send({ list: true }, show));
     button?.addEventListener("click", () => {
       button.disabled = true;

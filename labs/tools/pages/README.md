@@ -26,10 +26,12 @@ page for each lab, and nothing dresses it up again after it has loaded.
 | `speed.js` | The button "Test all labs on this device" on a front page: opens every lab for a moment and tells its frames a second and its errors. Automatic graphics learns from it. `tools/devices.mjs` on the branch `labs-shared` has it done on a Mac's browsers and on a phone, with one command |
 | `worker.js` | The labs without a network: a site's service worker, which a builder writes to the top of the site as `sw.js` with `worker()`. It keeps a page only once all of its styles and scripts have arrived, and brings every kept page to a new version whole or not at all. A lab that fetches much as it runs, films or saved runs, is left out: its card has `data-online` and its page `<meta name="offline" content="none">`. A lab that can't do without a file which no script names whole, a `.wasm` say, names it in `<meta name="offline" content="../a.wasm?v=…">` |
 | `fresh.mjs` | Gives every style and script of a built site the mark of its version, `?v=` and ten digits. `worker.js` counts on it, so a kit runs it as the last step of its builder |
-| `kept.mjs` | For the tests of a kit: runs that worker on a built site and says what is kept, how much it is, and what a kept page names that is missing |
+| `lasting.mjs` | Gives every picture, film and font of a built site up to 6 MB an address that changes only with what the file holds, `?c=` and ten digits, and writes `files.json`, the sums of the styles, scripts and modules. A kit runs it last, on the whole site. `worker.js` then holds every marked file once it was fetched, so the next visit needs no download for it, and after a build only for what has changed: see [What a second visit downloads](#what-a-second-visit-downloads) |
+| `kept.mjs` | For the tests of a kit: runs that worker on a built site. `kept()` says what is kept, how much it is, and what a kept page names that is missing, and `held()` what is wrong with the files that a visitor should fetch only once |
 | `pace.mjs` | For the tests of a kit: how much work a frame of each lab takes, against a fixed piece of arithmetic timed in the same run, and which labs take more than they may |
 | `reach.mjs` | For the tests that a kit runs in real browsers: what on a page can be pressed and the Tab key never comes to |
-| `offline.js` | The page's side of it: `offline(up)` at the end of a lab's page and of a front page. A lab that is opened is kept, and the button that `foot({ keep: true })` has on a front page keeps them all |
+| `holds.js` | The page's side of that where a page has no `offline()`: `lasting(out)` puts it there, and `lasting(out, { alone: true })` writes `sw.js` too, for a site whose labs are not kept |
+| `offline.js` | The page's side of both: `offline(up)` at the end of a lab's page and of a front page. A lab that is opened is kept, and the button that `foot({ keep: true })` has on a front page keeps them all. |
 | `old.js` | What a page says in a browser that is too old for the labs. It stands after the line that says that a lab did not come: `failed()` in `parts.mjs` gives both |
 | `kits.json` | The kits: the name of each, its subject, its code, and its `site` once it has one. Until then every page leads to its code |
 | `kit.mjs` | Reads what the kit says about itself, its `kit.json`, and says in words what is wrong with one |
@@ -115,6 +117,25 @@ the calculation is what takes the time, a lab says so by `why()`, and the menu, 
 
 `?filter=` takes areas, levels and tags with commas between them, as in `?filter=game,first-course`. Two of the same row, two tags say, mean either, and a lab has to fit every row that is asked. `?q=` searches, `?group=` is
 `level`, `kind`, `name` or `updated`, and by area without it. `?show=` is `list`, `small` or `large`, and medium without it. A tag that no menu offers works in an address all the same: a kit gives `list` the labels of its own courses in `labels`. The page then says that the link shows a chosen set, with a button for all labs, and the search doesn't find a label.
+
+## What a second visit downloads
+
+GitHub Pages lets a browser keep a file for ten minutes, and after every build it calls every file of a site new, by its time, whatever is in it. So each build sent every visitor
+all pictures and clips again. Now a file with a mark is fetched once:
+
+| Mark | On | Changes with |
+| --- | --- | --- |
+| `?c=` | pictures, films and fonts that a page or a style names, up to 6 MB | that file |
+| `?v=` | styles, scripts and modules | any of them, so that two versions never mix. After a build the worker makes the new file from the one it has, where `files.json` says that nothing but the version in it differs |
+
+- **How much:** up to 64 MB for each kit, or a tenth of what the browser gives this origin if that is less. The oldest go first. This is a store of its own: labs that are kept for a time without a network are never dropped for it.
+- **Never a wrong file:** what comes is held only if its sum is the one in its address, or in `files.json`. Pages always come from the network when there is one. A lab is kept for a time without a network only while `files.json` can be had and agrees with every file; a site built without `lasting.mjs` has none (404), and its labs are kept as they come.
+- **Films:** the worker answers the ranges that a browser asks for, out of one download of the whole film. A film over 6 MB has no mark and goes past the worker.
+- **Someone who saves data** gets nothing beyond what the page asks for, and where a browser has no room or refuses its storage, everything comes from the network as before.
+- **What stays:** a page itself, a few files that no page or style names, and on a first visit the clips that play before the worker is there, which are held at the second.
+
+A kit's builder ends with `lasting(out)` or `node tools/pages/lasting.mjs OUT`, which gives `holds.js` to each page that has no `offline()`. On the branch `labs-shared`, `node tools/visits.mjs SITE REBUILT lab/NAME/` counts what three
+visits download from two builds of a site.
 
 ## Checks
 
