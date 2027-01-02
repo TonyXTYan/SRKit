@@ -10,7 +10,6 @@ import { still } from "./still.js";
 import { calm } from "./style.js";
 
 const POINTS = 4.4; // points to the slide's millimetre: with 13-point words in a picture, about 8.5 pt on the slide
-const FELT = ["pointerdown", "pointermove", "pointerup", "pointercancel", "keydown"]; // they come here from the picture, which has dealt with them by then
 
 /** What a slide gives, sorted into the demo's settings and the rest. It has every setting, so that one which a later step brought is as it was again on the way back. */
 function sort(demo, values) {
@@ -59,32 +58,42 @@ export const component = (demo) => ({
         params: it.params, time: it.time, seed: it.seed, theme: dress(it), picture: it.picture, units: box.width * it.points, slide,
         play: it.own.play === undefined ? undefined : yes(it.own.play), hands: it.deck && "things", notices: false, quality: "medium", sound: it.own.sound !== undefined && yes(it.own.sound), ...it.angles,
       });
-      if (it.deck) view.on("frame", heard);
+      if (it.deck) listen(view);
       return view;
     };
-    // What a hand does on the picture goes to the deck, as one of its own controls would say it, and comes back with the next update. A hand either sets
-    // something or goes to a time: a run that begins again because of a setting is on its way through other times too, and those are not the hand's.
-    let held = null;
-    const heard = () => {
-      if (view?.main.busy) held ??= was;
-      else if (!held || held.last) return;
-      else {
-        held = { ...held, last: true };
-        view.settled().then(() => (tell(), (held = null)));
+    // What a hand does on the picture goes to the deck, as one of the deck's own controls would say it, and comes back with the next update. Whatever a hand does
+    // it ends by setting something or going to a time, and so does a deck's own script. So that is where it is heard, and not in the events, of which there are many kinds.
+    // It is `held` until the view has settled. Another view or a step of the deck ends it, and then nothing more is said for it.
+    let held = null, deck = false; // deck: what is set now is set for the deck
+    const forDeck = (f) => {
+      deck = true;
+      try {
+        f();
+      } finally {
+        deck = false;
       }
-      tell();
     };
-    // A tap can be over before there is a frame, and a key never holds anything, so what a hand begins with is known from the event itself.
-    const felt = (e) => {
-      if (!was.deck) return;
-      if (view.main.busy || (e.type === "keydown" && e.defaultPrevented)) held ??= was;
-      if (held && !view.main.busy) heard();
+    const listen = (view) => {
+      for (const way of ["set", "seek"]) {
+        const go = view[way];
+        view[way] = (...it) => {
+          if (deck) return go.apply(view, it);
+          held ??= {};
+          held[way] = true;
+          if ((it[1]?.time ?? null) !== null) held.seek = true; // a set that says where to be with it
+          const turn = (held.turn = {}), out = go.apply(view, it);
+          view.settled().then(() => held?.turn === turn && (tell(true), (held = null)));
+          return out;
+        };
+      }
+      view.on("frame", () => tell());
     };
-    const tell = () => {
-      if (view.gone || !held) return;
+    const tell = (settled = false) => {
+      if (!held) return;
       const names = Object.keys(was.params);
       const changed = Object.fromEntries(names.filter((name) => view.params[name] !== was.params[name]).map((name) => [name, view.params[name]]));
-      if (!view.playing && view.t !== was.time && names.every((name) => view.params[name] === held.params[name])) changed.time = view.t;
+      // Only a time that it went to. A run that begins again because of a setting is on its way through other times too.
+      if (held.seek && (settled || !held.set) && !view.playing && view.t !== was.time) changed.time = view.t;
       if (!Object.keys(changed).length) return;
       const { time = was.time, ...params } = changed;
       was = { ...was, time, params: { ...was.params, ...params } };
@@ -93,7 +102,6 @@ export const component = (demo) => ({
     let view = start(was);
     const turnOver = () => was.deck && (view.theme = dress(was));
     globalThis.addEventListener?.("texcast:dark", turnOver);
-    for (const type of FELT) element.addEventListener(type, felt);
     return {
       update(values) {
         const now = sort(demo, values);
@@ -101,22 +109,23 @@ export const component = (demo) => ({
         if (now.time !== was.time || !same("params")) held = null; // the deck has moved on, so what a hand has set is over
         // Another seed or picture is another view, and so is an angle that is no longer given.
         if (["seed", "picture", "points", "deck"].some((k) => now[k] !== was[k]) || Object.keys(was.angles).some((k) => !(k in now.angles))) {
+          held = null;
           view.destroy();
           view = start(now);
         } else {
-          if (now.own.sound !== was.own.sound) view.sound = now.own.sound !== undefined && yes(now.own.sound);
+          if (now.own.sound !== was.own.sound) forDeck(() => (view.sound = now.own.sound !== undefined && yes(now.own.sound)));
           if (now.theme !== was.theme || now.own.paper !== was.own.paper || now.own.ink !== was.own.ink) view.theme = dress(now);
           if (!same("angles")) view.look(now.angles);
           const moved = now.time !== was.time;
           if (moved && now.time !== null) view.pause();
-          if (moved || !same("params")) view.set(now.params, { time: moved ? now.time : null });
+          if (moved || !same("params")) forDeck(() => view.set(now.params, { time: moved ? now.time : null }));
           if (now.time === null && (moved || now.own.play !== was.own.play)) (now.own.play === undefined ? !calm() : yes(now.own.play)) ? view.play() : view.pause();
         }
         was = now;
       },
       destroy() {
         globalThis.removeEventListener?.("texcast:dark", turnOver);
-        for (const type of FELT) element.removeEventListener(type, felt);
+        held = null;
         view.destroy();
         element.style.filter = filter;
       },

@@ -161,7 +161,7 @@
   "kit/slide.js": {
    "from": "demos/kit/slide.js",
    "changed": true,
-   "sha256": "2b92cf11d8199f3f65e1de3ff7619f1efa43f121157d68d2895742b5029cadec"
+   "sha256": "8c0d9aa81b2874de7611a3fbb4b54cdef128069e48ec14d6a79c921ba4951807"
   },
   "kit/soft.js": {
    "from": "demos/kit/soft.js",
