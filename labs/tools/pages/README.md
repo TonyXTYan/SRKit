@@ -134,6 +134,8 @@ all pictures and clips again. Now a file with a mark is fetched once:
 - **Someone who saves data** gets nothing beyond what the page asks for, and where a browser has no room or refuses its storage, everything comes from the network as before.
 - **What stays:** a page itself, a few files that no page or style names, and on a first visit the clips that play before the worker is there, which are held at the second.
 
+- **When `worker.js` itself changes**, the new one waits until no page of the site is open any more, in any tab, and the one from before goes on until then. It has no `skipWaiting()`: a lab that was just opening as the two changed places stayed blank for half a minute in Chromium. So a mend in `worker.js` reaches somebody at their next visit after closing the site, and a page must do well with the worker from before.
+
 A kit's builder ends with `lasting(out)` or `node tools/pages/lasting.mjs OUT`, which gives `holds.js` to each page that has no `offline()`. On the branch `labs-shared`, `node tools/visits.mjs SITE REBUILT lab/NAME/` counts what three
 visits download from two builds of a site.
 
