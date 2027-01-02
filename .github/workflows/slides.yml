@@ -1,0 +1,67 @@
+# Builds the slides that labs come with, using TeXCast, and plays them in Chromium and WebKit. The pictures of every step and the PDFs are kept for a week.
+# It can only read the repository and uses no secrets, because anyone can open a pull request.
+name: Slides
+
+on:
+  pull_request:
+    paths: ["labs/**", ".github/workflows/slides.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: slides-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  slides:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: TonyXTYan/TeXCast
+          ref: b0a7d0b00972d7f28382be22e2cdc231169b0ba7
+          path: texcast
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install the pinned toolchain
+        run: rustup show
+      - name: Build SRKit for JavaScript
+        run: python3 -I tools/build_js.py
+      - name: LaTeX
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends texlive-latex-base texlive-latex-recommended texlive-latex-extra \
+            texlive-luatex texlive-pictures texlive-fonts-recommended latexmk poppler-utils librsvg2-bin python3-pypdf > /dev/null
+      - name: Build the slides
+        run: |
+          node labs/tools/slides.mjs --slide all "$RUNNER_TEMP/slides"
+          cd "$RUNNER_TEMP/slides"
+          for deck in *.tex; do
+            "$GITHUB_WORKSPACE/texcast/tools/texcast" -S -m slides -H -P "$deck" > "$deck.log" 2>&1 || { tail -n 40 "$deck.log"; exit 1; }
+          done
+      - name: Get the browsers
+        run: |
+          mkdir "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm install --silent --no-audit --no-fund playwright@1.66.1
+          get() { timeout 240 npx playwright install --with-deps chromium webkit > /dev/null; } # which hangs now and then, and then does it the second time
+          get || get || get
+      - name: Play them
+        run: PLAYWRIGHT_AT="$RUNNER_TEMP/pw" node labs/tests/slides.mjs "$RUNNER_TEMP/slides/build" "$RUNNER_TEMP/shots"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: slides
+          path: |
+            ${{ runner.temp }}/shots
+            ${{ runner.temp }}/slides/build/*.pdf
+            ${{ runner.temp }}/slides/build/*.html
+          retention-days: 7
+          if-no-files-found: ignore

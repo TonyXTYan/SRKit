@@ -802,6 +802,13 @@ From code, as modules:
 `params` has the settings to start from, and `at={2}{…}` what is different from step 2 on. `time` makes the lab stand at a time. Without one it plays by itself, and the PDF shows a typical moment.
 **Advanced** on a lab's page has a button that copies these lines as the lab stands there. [QMKit's guide](https://github.com/TonyXTYan/QMKit/blob/main/docs/demos.md#on-a-texcast-slide) has the settings that every slide takes, and a whole deck to start from.
 
+The pole in the barn and Whose now is it? come with a slide of their own, as [part of the slide](https://github.com/TonyXTYan/QMKit/blob/main/docs/demos.md#as-part-of-the-slide): LaTeX sets the words, the deck has the slider, and A and B can be dragged.
+**Advanced** on their pages copies it. This writes the same as a deck of one slide, with a script that holds that lab alone, after `tools/build_js.py`:
+
+```sh
+node labs/tools/slides.mjs --slide barn talk/        # talk/barn.tex and talk/srkit-barn.js
+```
+
 <a id="make-one"></a>
 
 ## How a lab is made

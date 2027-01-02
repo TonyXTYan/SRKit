@@ -92,7 +92,7 @@ function control(demo, id, name, more, at) {
   const p = demo.params[name];
   const label = caption ?? (typeof p.label === "function" ? p.label(at) : p.label);
   const options = {
-    in: "figure", align: "south", width: 56, label: `{${label}}`, "label above": true,
+    ...(!given.panel && { in: "figure", align: "south", width: 56, label: `{${label}}`, "label above": true }),
     ...(p.kind === "range" ? { min: p.min, max: p.max, by: p.step, digits: places(p.step), ...(p.log && { scale: "log" }) }
       : { choices: `{${p.options.map(([v]) => v).join(",")}}`, labels: `{${p.options.map(([, words]) => safe(words)).join(",")}}` }),
     text: `{${label.replaceAll("\\%", "percent").replace(/[$\\{}]/g, "")}}`, ...given,
@@ -106,7 +106,7 @@ function control(demo, id, name, more, at) {
  *   words      { name: "$x$" }: the picture's words that LaTeX sets, and how. \footnotesize, unless one says otherwise
  *   at         { mode: "rabi", yaw: 20 }: what the slide starts with besides the lab's own settings
  *   steps      [{ time: 2, mode: "ramsey", seconds: 3, say: "..." }, ...]: what each step moves, how long that takes, and its words in the column
- *   controls   { detuning: { width: 40 } }: settings with a slider or buttons on the slide, and what is different from the usual about those
+ *   controls   { detuning: { width: 40 } }: settings with a slider or buttons on the slide, and what is different from the usual about those. `panel: true` has one only in TeXCast's own panel, behind E
  *   height     of the picture in millimetres, if not 56, or 50 over a control
  *   notes      what to say, for the presenter
  * `kit` is the name that the kit's components start with, `script` the file that has them, and `placed(values)` where the words are for some values of the component.
@@ -114,7 +114,7 @@ function control(demo, id, name, more, at) {
 export function slideOf(demo, { kit, script, placed }) {
   const { title = demo.title, words = {}, at = {}, steps = [{}], controls = {}, notes, ...more } = demo.slide;
   const id = demo.name;
-  const own = Object.keys(controls).length > 0;
+  const own = Object.values(controls).some((it) => !it.panel);
   const box = { width: 88, height: more.height ?? (own ? 50 : 56) };
   const moves = ({ seconds, say, ...values }) => values;
   // A control needs its setting to be among those of the component, and one that only a later step named would count from the first.

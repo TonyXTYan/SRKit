@@ -46,7 +46,7 @@
   "kit/deck.js": {
    "from": "demos/kit/deck.js",
    "changed": false,
-   "sha256": "559b9c41d6b7a506754de8f616c588269ed6d20f438106928cbe5a4fd7500eda"
+   "sha256": "b90097d6757e094414d15b48eb651d5ea1a0a5ee3642b3336958655f9d6c87bd"
   },
   "kit/define.js": {
    "from": "demos/kit/define.js",
@@ -296,7 +296,7 @@
   "tests/slides.mjs": {
    "from": "tests/slides.mjs",
    "changed": true,
-   "sha256": "2a361b7cfddda1d7fcb3a41c7c8f7f46a79319eb75f15c8d2aaba0a1435058d3"
+   "sha256": "dfec5fd9d4ac17499bbd897a7f674eb4968aaa0200e00542be3c9bdb464603c4"
   }
  }
 }

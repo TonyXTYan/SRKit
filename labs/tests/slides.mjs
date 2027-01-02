@@ -30,6 +30,29 @@ async function until(is, words, ms = 20000) {
   assert.fail(words);
 }
 const trouble = [];
+/** The colours of a few points of a screenshot, `[x, y]` from its upper left corner. */
+const pixels = (page, shot, points) => page.evaluate(async ([url, points]) => {
+  const image = new Image();
+  image.src = url;
+  await image.decode();
+  const it = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height }), c = it.getContext("2d");
+  c.drawImage(image, 0, 0);
+  return points.map(([x, y]) => [...c.getImageData(Math.round(x), Math.round(y), 1, 1).data].slice(0, 3));
+}, [`data:image/png;base64,${shot.toString("base64")}`, points]);
+/** The words on the slide that LaTeX set and that show now, each with the box of its ink as shares of the slide. */
+const inked = (page, name) => page.evaluate(async (id) => {
+  const { deck } = TeXCast, list = deck.slides[deck.pos.slide]._tc.list.filter((t) => t.kind === "label" && t.component === id && +t._img?.style.opacity > 0.01);
+  return Promise.all(list.map(async (t) => {
+    await t._img.decode();
+    const [w, h] = [960, 540], it = Object.assign(document.createElement("canvas"), { width: w, height: h }), c = it.getContext("2d");
+    c.drawImage(t._img, 0, 0, w, h);
+    const { data } = c.getImageData(0, 0, w, h);
+    let [x0, y0, x1, y1] = [w, h, 0, 0];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (data[4 * (y * w + x) + 3] > 60) [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)];
+    const [dx, dy] = /translate\(([-\d.]+)%, ?([-\d.]+)%\)/.exec(t._img.style.transform).slice(1).map((v) => +v / 100);
+    return { name: t.point, box: [x0 / w + dx, y0 / h + dy, x1 / w + dx, y1 / h + dy] };
+  }));
+}, name);
 
 async function play(browser, engine, lab, { width, height }) {
   const { name, slide } = lab;
@@ -43,7 +66,7 @@ async function play(browser, engine, lab, { width, height }) {
   const now = () => page.evaluate((id) => {
     const { deck } = TeXCast, el = deck.slides[deck.pos.slide], it = el._tc.live[id], view = it?.inst?.view, table = view?.main.table;
     return view && {
-      step: deck.pos.step, t: view.t, params: view.params, given: it.v, yaw: table?.yaw ?? null, light: view.theme.light, paper: view.theme.paper, playing: view.playing, drawn: view.main.draws,
+      step: deck.pos.step, t: view.t, params: view.params, given: it.v, yaw: table?.yaw ?? null, light: view.theme.light, paper: view.theme.paper, drawn: Boolean(view.shown),
       user: deck.user(deck.pos.slide)[id] ?? {}, places: it.inst.anchors(),
       words: el._tc.list.filter((t) => t.kind === "label").map((t) => ({ name: t.point, clear: +(t._img?.style.opacity ?? 0) })),
       sliders: [...el.querySelectorAll(".tc-ctl input")].map((r) => +r.value),
@@ -53,7 +76,8 @@ async function play(browser, engine, lab, { width, height }) {
   const there = async (step, what) => {
     await until(async () => (await now())?.step === step, `${what}: step ${step} never came`);
     await until(() => page.evaluate(async (id) => {
-      const { deck } = TeXCast, { inst, v } = deck.slides[deck.pos.slide]._tc.live[id];
+      const { deck } = TeXCast, { p, live: { [id]: { inst, v } } } = deck.slides[deck.pos.slide]._tc;
+      if (Math.abs(p - deck.pos.step) > 1e-9) return false; // the step is still on its way
       const before = JSON.stringify(v);
       await inst.view.settled();
       await new Promise((done) => setTimeout(done, 150));
@@ -70,9 +94,14 @@ async function play(browser, engine, lab, { width, height }) {
       if (step > 1) await page.keyboard.press("ArrowRight");
       const it = await there(step, "forward");
       on.push(it);
-      assert.ok(it.drawn > 0, "nothing was drawn");
+      assert.ok(it.drawn, "nothing was drawn");
       for (const [word, clear] of it.words.map((w) => [w.name, w.clear])) assert.ok(Math.abs(clear - it.places[word][2]) < 0.02, `step ${step}: the word ${word} is ${clear} clear, and the picture says ${it.places[word][2]}`);
       await shot(`step-${step}`);
+      const words = await inked(page, name);
+      for (const [i, a] of words.entries()) {
+        assert.ok(a.box[0] > 0 && a.box[1] > 0 && a.box[2] < 1 && a.box[3] < 1, `step ${step}: the word ${a.name} is off the slide, at ${a.box.map((v) => v.toFixed(3))}`);
+        for (const b of words.slice(i + 1)) assert.ok(a.box[0] >= b.box[2] || b.box[0] >= a.box[2] || a.box[1] >= b.box[3] || b.box[1] >= a.box[3], `step ${step}: the words ${a.name} and ${b.name} cover each other`);
+      }
     }
     for (const word of Object.keys(slide.words ?? {})) assert.ok(on.some((it) => it.places[word]?.[2] > 0), `the word ${word} never shows`);
     for (let step = steps - 1; step >= 1; step--) {
@@ -130,12 +159,15 @@ async function play(browser, engine, lab, { width, height }) {
     // Dark mode: the lab's own dark version, on the paper that the rest of the slide has.
     await page.reload();
     await there(1, "again");
-    await page.evaluate(() => TeXCast.dark.set("on", false));
+    await page.evaluate(() => TeXCast.dark.set("on"));
     if (steps > 1) await page.keyboard.press("End");
     await there(steps, "dark");
     assert.equal((await now()).light, false, "in dark mode the lab is still light");
     await shot("dark");
-    await page.evaluate(() => TeXCast.dark.set("off", false));
+    const around = await page.locator(".slide .component").first().boundingBox(), sheet = await page.locator(".slide").first().boundingBox();
+    const [inside, outside] = await pixels(page, await page.screenshot(), [[around.x + 3, around.y + 3], [sheet.x + 3, sheet.y + 3]]);
+    assert.ok(inside.every((v, k) => Math.abs(v - outside[k]) < 6) && Math.max(...inside) < 40, `in dark mode the lab's paper is ${inside} and the slide's ${outside}`);
+    await page.evaluate(() => TeXCast.dark.set("off"));
     await until(async () => (await now()).light, "the lab stays dark after dark mode");
     assert.deepEqual(wrong, [], "errors in the console");
     console.log(`ok   ${engine} ${name}`);
