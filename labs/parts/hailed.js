@@ -6,7 +6,8 @@ import { SANS, disc, polyline } from "../kit/draw.js";
 import { shift } from "../kit/shift.js";
 import { calm } from "../kit/style.js";
 import { inside, label, names } from "./draw.js";
-import { CELLS, FLASH, GOALS, LEVELS, REACH, WIDE } from "./hailing.js";
+import { CELLS, FLASH, GOALS, LEVELS, REACH, WIDE, behind } from "./hailing.js";
+import { corners, path, shown, spot } from "./mirrors.js";
 
 const TURN = 2 * Math.PI;
 const ease = (s) => 1 - (1 - Math.min(Math.max(s, 0), 1)) ** 3;
@@ -26,8 +27,14 @@ export const SELF = 24;
 export function places({ frame, w, h, room = 0, hands }) {
   if (!frame.many || !hands || (frame.playing && !frame.over) || h < 300) return [];
   const all = [...LEVELS.map((_, i) => ({ set: { game: "levels", level: i + 1 }, text: String(i + 1) })), { set: { game: "endless" }, text: "∞" }];
-  const step = Math.min(42, (w - 16) / all.length);
-  return all.map((it, i) => ({ ...it, x: w / 2 + (i - (all.length - 1) / 2) * step, y: h - room - 78, r: Math.min(16, step * 0.42) }));
+  const rows = w < 560 ? 2 : 1;
+  const each = Math.ceil(all.length / rows);
+  const step = Math.min(42, (w - 16) / each);
+  return all.map((it, i) => {
+    const row = Math.floor(i / each);
+    const many = Math.min(each, all.length - row * each);
+    return { ...it, x: w / 2 + ((i % each) - (many - 1) / 2) * step, y: h - room - 78 - 46 * (rows - 1 - row), r: Math.min(16, step * 0.42) };
+  });
 }
 
 /** A small ship at a point of the picture that goes along `V`. */
@@ -56,17 +63,20 @@ export function draw(c, state) {
   const { frame, theme, w, h, params } = state;
   const at = layout(state);
   c.font = `12px ${SANS}`;
+  if (params.stars !== "no") stars(c, state, at);
   rings(c, state, at);
   for (const rock of frame.rocks ?? []) boulder(c, theme, at, rock);
-  const open = params.help === "yes" || frame.open || !frame.playing;
+  const open = (params.help !== "no" && !frame.over) || frame.open || !frame.playing;
   if (open) present(c, state, at);
   aim(c, state, at);
   for (const p of frame.pulses) pulse(c, state, at, p);
+  for (const m of frame.missiles ?? []) missile(c, state, at, m);
   const beside = names(c, theme, w, h - (state.room ?? 0));
   beside.keep([at.x0, at.y0, SELF]);
   for (const s of frame.ships) ship(c, state, at, s, beside);
   player(c, state, at);
   for (const m of frame.marks) mark(c, state, at, m);
+  if (params.legend !== "no") legend(c, state, at);
   if (frame.many) {
     board(c, state, at);
     if (!frame.playing || frame.over) state.hands && card(c, state, at);
@@ -74,16 +84,73 @@ export function draw(c, state) {
   } else single(c, state, at);
 }
 
-/** Rings a light-second apart. The picture of a pulse takes one beat from each to the next. */
-function rings(c, { theme, w }, { x0, y0, scale }) {
-  const small = w < 560;
-  for (let r = 1; r <= REACH; r++) {
-    disc(c, x0, y0, r * scale, null, r === REACH ? theme.rule : theme.line, r === REACH ? 1.2 : 0.8);
-    if (!small || r % 2 === 0) label(c, theme, String(r), x0 + r * scale * 0.7071 - 3, y0 + r * scale * 0.7071 + 4, { size: 11, colour: theme.rule });
+const SPECKS = Array.from({ length: 170 }, (_, i) => { // evenly enough, and the same each time
+  const [x, y, z] = [0.7548776662 * (i + 1), 0.5698402909 * (i + 1), 0.3819660113 * (i + 1)].map((v) => v % 1);
+  return [x - 0.5, y - 0.5, z ** 3];
+});
+/** Stars, far behind the map, for the look of it alone. They are smaller than anything that counts. */
+function stars(c, { theme, w, h }, { x0, y0 }) {
+  const long = 2 * Math.max(x0, w - x0, y0, h - y0);
+  for (const [x, y, bright] of SPECKS) {
+    const [px, py] = [x0 + x * long, y0 + y * long];
+    if (px > 0 && px < w && py > 0 && py < h) disc(c, px, py, 0.5 + 0.7 * bright, theme.veil((theme.light ? 0.1 : 0.16) + 0.4 * bright));
   }
 }
-function boulder(c, theme, { at, scale }, { X, r }) {
+/** Rings a light-second apart, or as far apart as somebody wants them. The picture of a pulse takes one beat from each light-second to the next. */
+function rings(c, { theme, w, params }, { x0, y0, scale }) {
+  const small = w < 560;
+  const every = params.rings ?? 1;
+  if (every > 0) for (let r = every; r < REACH; r += every) {
+    const whole = Number.isInteger(r);
+    disc(c, x0, y0, r * scale, null, theme.line, whole ? 0.8 : 0.4);
+    if (whole && (!small || r % 2 === 0)) label(c, theme, String(r), x0 + r * scale * 0.7071 - 3, y0 + r * scale * 0.7071 + 4, { size: 11, colour: theme.rule });
+  }
+  disc(c, x0, y0, REACH * scale, null, theme.rule, 1.2);
+}
+/** What the marks on the map mean, with the scale of it, in the corner that the round map leaves free. */
+function legend(c, { frame, theme, w, h, room = 0, hands }, { y0, scale }) {
+  const small = w < 560 || h < 300;
+  if (h < 150 || (hands && frame.many && (!frame.playing || frame.over) && small)) return; // the levels to pick from are there
+  const rows = [["1 light-second", (x, y) => {
+    const long = Math.min(scale, 40);
+    polyline(c, [[x - long / 2, y], [x + long / 2, y]], theme.ink, 1.5);
+    for (const k of [-1, 1]) polyline(c, [[x + (k * long) / 2, y - 4], [x + (k * long) / 2, y + 4]], theme.ink, 1.5);
+  }]];
+  if (!small) {
+    rows.push(["where it was, every 2 s", (x, y) => [-12, 0, 12].forEach((d, i) => disc(c, x + d, y, 2.2, theme.veil(0.25 + 0.25 * i)))]);
+    rows.push(["comes nearer", (x, y) => craft(c, [x, y], [1, 0, 0], shift(1.7, theme), theme.paper, 0.8)], ["goes away", (x, y) => craft(c, [x, y], [1, 0, 0], shift(0.6, theme), theme.paper, 0.8)]);
+    rows.push(["your light, as you see it", (x, y) => polyline(c, [[x, y - 7], [x, y + 7]], theme.strong, 3.5)]);
+    if (frame.ships.some((s) => s.wary)) rows.push(["wary: it turns away", (x, y) => wary(c, [x, y], [1, 0, 0], shift(1, theme), 0.8)]);
+    if (frame.arms) rows.push(["missile, 0.8 c", (x, y) => dart(c, [x, y], [1, 0], theme)]);
+  }
+  const beside = (w / 2 - REACH * scale) > 60 || h - room > w; // whether the corner is free
+  const shownRows = beside ? rows : rows.slice(0, 1);
+  const bottom = h - room - (small && frame.playing && frame.t / frame.pace < 9 ? 58 : 14); // over what a level says as it begins
+  shownRows.toReversed().forEach(([text, sign], i) => {
+    const y = bottom - 19 * i;
+    sign(small ? 30 : 36, y);
+    label(c, theme, text, small ? 56 : 64, y + 4, { size: 12, colour: theme.soft });
+  });
+}
+function boulder(c, theme, { at, scale }, rock) {
+  const { X, r } = rock;
   const [x, y] = at(X);
+  const cut = corners(rock)?.map(at);
+  if (cut) { // its faces are mirrors, and shine
+    c.beginPath();
+    cut.forEach((p, i) => c[i ? "lineTo" : "moveTo"](...p));
+    c.closePath();
+    c.fillStyle = theme.well;
+    c.fill();
+    cut.forEach((p, i) => {
+      const q = cut[(i + 1) % cut.length];
+      polyline(c, [p, [x, y]], theme.line, 1);
+      polyline(c, [p, q], theme.strong, 2.6);
+      const inner = (a, k) => [a[0] + k * (x - a[0]), a[1] + k * (y - a[1])];
+      polyline(c, [inner(p, 0.14), inner(q, 0.14)], theme.veil(0.3), 1);
+    });
+    return;
+  }
   c.beginPath();
   for (let i = 0; i <= 40; i++) {
     const a = (TURN * i) / 40;
@@ -99,46 +166,82 @@ function boulder(c, theme, { at, scale }, { X, r }) {
 }
 
 /** What is true now and nobody can see yet, in grey. */
-function present(c, { frame, theme }, { at, x0, y0 }) {
+function present(c, { frame, theme, params }, { at, x0, y0 }) {
   for (const s of frame.ships) {
     if (s.got !== null && s.got !== undefined) continue;
     craft(c, at(s.now), s.V, null, theme.rule, 0.8);
     if (!s.comes || frame.done) continue;
     const [x, y] = at(s.aim);
-    polyline(c, [[x0, y0], [x, y]], theme.rule, 1, [2, 5]);
-    disc(c, x, y, 4, null, theme.soft, 1.4);
+    const helps = frame.playing && params.help !== "no" && !behind(frame.rocks ?? [], s.aim);
+    polyline(c, [[x0, y0], [x, y]], helps ? theme.veil(0.45) : theme.rule, 1, [2, 5]);
+    disc(c, x, y, helps ? 9 : 4, null, helps ? theme.strong : theme.soft, helps ? 1.8 : 1.4);
+    if (helps) disc(c, x, y, 2, theme.strong);
   }
   for (const p of frame.pulses) { // where its light has really got to
     const r = frame.t - p.t;
     if (!p.way || r > p.end) continue;
-    const [u, n] = [p.way, [-p.way[1], p.way[0]]];
-    polyline(c, [-1, 1].map((k) => at([u[0] * r + k * WIDE * n[0], u[1] * r + k * WIDE * n[1]])), theme.rule, 1.4);
+    const legs = legsOf(p);
+    const [X, u] = [spot(legs, r), legs.find((it) => r <= it.s1).way];
+    polyline(c, [-1, 1].map((k) => at([X[0] - k * WIDE * u[1], X[1] + k * WIDE * u[0]])), theme.rule, 1.4);
   }
 }
 
-/** The beam that a press would send, as wide as it is. */
+/** The stretches of a pulse. In the game of one ship there is one. */
+const legsOf = (p) => p.legs ?? [{ from: [0, 0, 0], way: p.way, s0: 0, s1: p.end }];
+/** A strip of a beam between two lengths of its way, `a` and `b` of its width wide at the ends. */
+function strip(c, at, legs, [s, a], [e, b], style) {
+  for (const { from, way: u, s0, s1 } of legs) {
+    const [lo, hi] = [Math.max(s, s0), Math.min(e, s1)];
+    if (hi <= lo) continue;
+    const wide = (v) => WIDE * (a + ((b - a) * (v - s)) / Math.max(e - s, 1e-9));
+    const side = (k, v) => at([from[0] + u[0] * (v - s0) - k * wide(v) * u[1], from[1] + u[1] * (v - s0) + k * wide(v) * u[0]]);
+    c.beginPath();
+    for (const [i, p] of [side(-1, lo), side(-1, hi), side(1, hi), side(1, lo)].entries()) c[i ? "lineTo" : "moveTo"](...p);
+    c.closePath();
+    c.fillStyle = style;
+    c.fill();
+  }
+}
+/** The beam that a press would send, as wide as it is, with what mirrors make of it. */
 function aim(c, state, { at, from, scale }) {
-  const { frame, theme, keep, hands } = state;
+  const { frame, theme, keep, hands, params } = state;
   if (!hands || !(keep.aim || keep.turn) || !frame.playing || frame.over || frame.done) return;
   const [x, y] = keep.aim ? from(...keep.aim) : [Math.cos(keep.turn.angle), Math.sin(keep.turn.angle)];
   const long = Math.hypot(x, y);
   if (long * scale < SELF && keep.aim) return;
-  const [u, n] = [[x / long, y / long], [-y / long, x / long]];
-  const side = (k, r) => at([u[0] * r + k * WIDE * n[0], u[1] * r + k * WIDE * n[1]]);
   const near = SELF / scale;
-  c.beginPath();
-  for (const [i, p] of [side(-1, near), side(-1, REACH), side(1, REACH), side(1, near)].entries()) c[i ? "lineTo" : "moveTo"](...p);
-  c.closePath();
-  c.fillStyle = theme.veil(frame.ready ? 0.07 : 0.03);
-  c.fill();
-  polyline(c, [side(0, near), side(0, REACH)], theme.veil(frame.ready ? 0.4 : 0.15), 1, [1, 5]);
+  if (frame.armed) { // the ship that a missile would go for
+    const it = nearest(frame, [x, y]);
+    if (!it) return;
+    const p = at(it.X);
+    for (let i = 0; i < 4; i++) arc(c, ...p, 20, (i + 0.15) * (TURN / 4), (i + 0.85) * (TURN / 4), theme.strong, 2);
+    return;
+  }
+  const u = params.help === "lock" ? locked(frame, [x, y]) : [x / long, y / long, 0];
+  const legs = path(frame.rocks ?? [], u, REACH);
+  const end = legs.at(-1).s1;
+  strip(c, at, legs, [near, 1], [end, 1], theme.veil(frame.ready ? 0.07 : 0.03));
+  polyline(c, [at([near * u[0], near * u[1]]), ...legs.map((it) => at(spot([it], it.s1)))], theme.veil(frame.ready ? 0.4 : 0.15), 1, [1, 5]);
+}
+const turn = (a, b) => Math.abs(Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1]));
+/** The ship that is seen nearest to a way, for a missile. */
+export const nearest = (frame, way) => frame.ships.filter((s) => s.got === null && !s.hidden && !s.chased).toSorted((a, b) => turn(a.X, way) - turn(b.X, way))[0] ?? null;
+/** The way that gets to the ship nearest to where somebody aims, for who wants that done for them. It is the way itself if there is no ship to be had. */
+export function locked(frame, way) {
+  const of = (v) => v.map((x) => x / Math.hypot(v[0], v[1])).concat(0).slice(0, 3);
+  const near = (s) => Math.min(turn(s.X, way), turn(s.aim, way));
+  const taken = (s) => frame.pulses.some((p) => !p.told && p.way && turn(p.way, s.aim) < 0.03);
+  const it = frame.ships.filter((s) => s.got === null && s.comes && !behind(frame.rocks ?? [], s.aim) && !taken(s)).toSorted((a, b) => near(a) - near(b))[0];
+  return of(it ? it.aim : way);
 }
 
 /** A pulse as the dust shows it: it is seen at `r` at the time 2r after it was sent. */
 function pulse(c, { frame, theme }, { at, x0, y0, scale }, p) {
   const age = frame.t - p.t;
-  const r = Math.min(age / 2, p.end);
-  const fade = Math.max(0, 1 - Math.max(0, age / 2 - p.end) / (0.2 * frame.pace)) * (p.told && !p.got ? 0.45 : 1);
+  const legs = p.way && legsOf(p);
+  const r = p.way ? shown(legs, age) : Math.min(age / 2, p.end);
+  const past = age - (p.dim === undefined ? 2 * p.end : p.dim - p.t);
+  const fade = Math.max(0, 1 - Math.max(0, past) / (0.4 * frame.pace)) * (p.told && !p.got ? 0.45 : 1);
   if (r <= 0 || fade <= 0) return;
   if (!p.way) { // every way at once
     const weak = 1 - 0.6 * (r / FLASH);
@@ -146,20 +249,43 @@ function pulse(c, { frame, theme }, { at, x0, y0, scale }, p) {
     disc(c, x0, y0, Math.max(r - 0.3, 0) * scale, null, theme.veil(0.25 * weak * fade), 1.5);
     return;
   }
-  const [u, n] = [p.way, [-p.way[1], p.way[0]]];
-  const side = (k, s) => at([u[0] * s + k * WIDE * n[0], u[1] * s + k * WIDE * n[1]]);
+  const rocks = frame.rocks ?? [];
   const wake = Math.max(r - 1.8, 0);
   const parts = 6;
+  const thin = (s) => 0.25 + (0.75 * (s - wake)) / Math.max(r - wake, 1e-6);
   for (let i = 0; i < parts; i++) {
     const [a, b] = [wake + ((r - wake) * i) / parts, wake + ((r - wake) * (i + 1)) / parts];
-    const thin = (s) => 0.25 + (0.75 * (s - wake)) / Math.max(r - wake, 1e-6);
-    c.beginPath();
-    for (const [k, q] of [side(-thin(a), a), side(-thin(b), b), side(thin(b), b), side(thin(a), a)].entries()) c[k ? "lineTo" : "moveTo"](...q);
-    c.closePath();
-    c.fillStyle = theme.veil(0.28 * fade * ((i + 1) / parts) ** 2);
-    c.fill();
+    if (legs.length > 1 && a > legs[0].s1 && behind(rocks, spot(legs, a))) continue; // nobody sees round a corner
+    strip(c, at, legs, [a, thin(a)], [b, thin(b)], theme.veil(0.28 * fade * ((i + 1) / parts) ** 2));
   }
-  polyline(c, [side(-1, r), side(1, r)], theme.veil(fade), 3.5);
+  const X = spot(legs, r);
+  if (legs.length > 1 && r > legs[0].s1 + 1e-6 && behind(rocks, X)) return;
+  const u = (legs.find((it) => r <= it.s1) ?? legs.at(-1)).way;
+  polyline(c, [-1, 1].map((k) => at([X[0] - k * WIDE * u[1], X[1] + k * WIDE * u[0]])), theme.veil(fade), 3.5);
+}
+/** A missile, small and white: it has no light of its own that could shift. */
+function dart(c, [x, y], [u, v], theme) {
+  c.beginPath();
+  for (const [i, [f, g]] of [[9, 0], [-5, 4], [-3, 0], [-5, -4]].entries()) c[i ? "lineTo" : "moveTo"](x + f * u - g * v, y + f * v + g * u);
+  c.closePath();
+  c.fillStyle = theme.strong;
+  c.fill();
+}
+/** A missile where it is seen, with the way that it has come. */
+function missile(c, { frame, theme }, { at }, m) {
+  if (m.hidden) return;
+  const all = m.trail.map(at);
+  for (let i = 1; i < all.length; i++) polyline(c, [all[i - 1], all[i]], theme.veil(0.7 * (1 - i / all.length)), 2);
+  const [p, q] = all;
+  const long = q ? Math.hypot(p[0] - q[0], p[1] - q[1]) : 0;
+  dart(c, p, long > 0.01 ? [(p[0] - q[0]) / long, (p[1] - q[1]) / long] : [0, -1], theme);
+  if (m.left < 0.3) label(c, theme, "fuel low", p[0] + 12, p[1] - 8, { size: 11, colour: theme.soft });
+}
+/** The look of a ship that looks out: two feelers. */
+function wary(c, p, V, colour, size) {
+  craft(c, p, V, colour, colour, size);
+  const a = Math.atan2(-V[1], V[0]);
+  for (const k of [-1, 1]) polyline(c, [[p[0] + 8 * size * Math.cos(a), p[1] + 8 * size * Math.sin(a)], [p[0] + 19 * size * Math.cos(a + 0.5 * k), p[1] + 19 * size * Math.sin(a + 0.5 * k)]], colour, 1.6);
 }
 
 function ship(c, state, { at }, s, beside) {
@@ -187,6 +313,7 @@ function ship(c, state, { at }, s, beside) {
   }
   const p = at(s.X);
   const dark = s.lamps && !s.lamp && !answered;
+  if (s.wary && !answered) wary(c, p, s.V, colour, size);
   craft(c, p, s.V, dark ? theme.paper : colour, dark ? colour : theme.paper, size);
   if (s.lamps && s.lamp && !answered) disc(c, ...p, 17 * size, shift(s.D, theme, { alpha: 0.14 }), shift(s.D, theme, { alpha: 0.7 }), 1.5);
   beside.keep([...p, 11]);
@@ -225,7 +352,12 @@ function mark(c, state, { at, x0, y0, scale }, m) {
     c.restore();
   };
   if (m.kind === "sent" && a < 0.25 && !still()) disc(c, x0, y0, 14 + 14 * ease(a / 0.25), null, theme.veil(0.5 * (1 - a / 0.25)), 2);
-  if (m.kind === "empty") say("no pulse stored", [x0, y0 + 36], { last: 0.7, up: 0, size: 12, colour: theme.soft, weight: "" });
+  if (m.kind === "launch" && a < 0.3 && !still()) disc(c, x0, y0, 14 + 8 * ease(a / 0.3), null, theme.veil(0.5 * (1 - a / 0.3)), 2);
+  if (["turned", "crash", "spent", "late"].includes(m.kind)) {
+    const [x, y] = at(m.X);
+    say({ turned: "it turns", crash: "into a rock", spent: "out of fuel", late: "too late" }[m.kind], [x, y - 16], { size: 12, colour: theme.ink, weight: "", up: 8, last: 1.2 });
+  }
+  if (m.kind === "empty") say(m.missile ? "a missile takes three pulses and a ship" : "no pulse stored", [x0, y0 + 36], { last: 0.7, up: 0, size: 12, colour: theme.soft, weight: "" });
   if (m.kind === "broken") say(`chain of ${m.chain} over`, [x0, y0 - 30], { colour: theme.soft, last: 1.1 });
   if (["ahead", "behind", "dark"].includes(m.kind)) {
     const [x, y] = at(m.X);
@@ -251,7 +383,7 @@ function mark(c, state, { at, x0, y0, scale }, m) {
     }
     if (m.life || m.flash) say(m.life ? "one more may get away" : "flash ready: press yourself", [x0, y0 + 44], { size: 13, last: 2, up: 0, colour: theme.strong });
     if (m.points) say(`+${m.points}`, [x, y - 20], { size: Math.min(15 + m.chain, 24), colour: theme.strong });
-    const more = [m.dead && "dead on, twice", m.through > 1 && `through ${m.through}, times ${m.through}`, m.early && "before you saw it"].filter(Boolean).join(", ");
+    const more = [m.missile && "caught", m.corner && "round a corner, twice", m.dead && "dead on, twice", m.through > 1 && `through ${m.through}, times ${m.through}`, m.early && "before you saw it"].filter(Boolean).join(", ");
     if (more) say(more, [x, y + 26], { size: 12, last: 1.5, up: 0, colour: theme.ink, weight: "" });
   }
 }
@@ -280,10 +412,12 @@ function board(c, state) {
   }
   const right = w - (small ? 16 : 26);
   for (let i = 0; i < 3; i++) craft(c, [right - 24 * i, top - 8], [0, 1, 0], i < frame.lives ? theme.ink : null, theme.rule, 0.62);
+  if (frame.armed && frame.playing && !frame.over) inside(c, theme, "Missile: press near a ship", w / 2, top, w, { align: "center", size: 14, colour: theme.strong, weight: "600" });
+  if (keep?.helped && frame.playing) put("aim assist", right + 6, top + 33, 12, theme.soft, "right", "400");
   const count = frame.endless ? `${frame.hits} answered` : `${frame.hits + frame.lost} of ${frame.count}`;
   put(count, right + 6, top + 17, 12, theme.soft, "right", "400");
 }
-function banner(c, { frame, theme, w, h, room = 0 }, { y0, scale }) {
+function banner(c, { frame, theme, w, h, room = 0, params }, { y0, scale }) {
   const a = frame.t / frame.pace;
   if (a < 2.2) {
     c.save();
@@ -294,7 +428,7 @@ function banner(c, { frame, theme, w, h, room = 0 }, { y0, scale }) {
   if (a > 9) return;
   c.save();
   c.globalAlpha = Math.min(1, 9 - a);
-  lines(c, frame.idea, w - 24, w < 560 ? 13 : 15).forEach((text, i, all) => inside(c, theme, text, w / 2, h - room - 12 - 19 * (all.length - 1 - i), w, { align: "center", size: w < 560 ? 13 : 15, colour: theme.ink }));
+  lines(c, frame.idea, w < 560 || params.legend === "no" ? w - 24 : w - 440, w < 560 ? 13 : 15).forEach((text, i, all) => inside(c, theme, text, w / 2, h - room - 12 - 19 * (all.length - 1 - i), w, { align: "center", size: w < 560 ? 13 : 15, colour: theme.ink }));
   c.restore();
 }
 /** Words in as many lines as they need. */
@@ -321,7 +455,7 @@ function card(c, state, { y0 }) {
     if (frame.since < 0.25) return;
     add(frame.won ? (frame.goals.clean ? "Every ship answered" : "Through") : frame.endless ? "Three got away" : "Three got away. Once more?", w < 560 ? 20 : 24, theme.strong, "600", 8);
     const short = (keep.best?.get(frame.name)?.points ?? 0) - frame.points;
-    add(`${frame.points.toLocaleString("en-AU")} points${keep.record ? ", your best" : short > 0 ? `, ${short.toLocaleString("en-AU")} short of your best` : ""}`, 16, theme.ink, keep.record ? "600" : "", 10);
+    add(`${frame.points.toLocaleString("en-AU")} points${keep.helped ? ", with aim assist, so not kept" : keep.record ? ", your best" : short > 0 ? `, ${short.toLocaleString("en-AU")} short of your best` : ""}`, 16, theme.ink, keep.record ? "600" : "", 10);
     if (!frame.endless) for (const [id, words] of GOALS) add(`${frame.goals[id] ? "★" : "☆"} ${words}`, 14, frame.goals[id] ? theme.strong : theme.soft, "", 6);
     add(`${frame.hits} answers, longest chain ${frame.longest}, farthest ${frame.farthest.toFixed(1)} light-seconds`, 13, theme.soft, "", 10);
     if (hands) add(frame.won && frame.name !== LEVELS.at(-1).name ? "Press for the next level. New game plays this one again" : "Press to play again", 14, theme.ink, "600", 0);

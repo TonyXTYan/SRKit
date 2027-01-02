@@ -731,7 +731,7 @@ Press on the map, or tap it, to send a pulse that way. On a keyboard the up and 
 
 Rings are a light-second apart and the dots behind a ship two seconds. Your pulse is seen to go out by one ring from one dot to the next, so **lead a ship by as many dots as the ring that it will be on.** The first four ships of the first level have their next dots drawn, with their numbers.
 
-Eight levels each bring in one thing that is true of light:
+Twelve levels each bring in one thing that is true of light:
 
 | | Level | What is new |
 | --- | --- | --- |
@@ -743,6 +743,10 @@ Eight levels each bring in one thing that is true of light:
 | 6 | Dark rocks | A rock stops light both ways |
 | 7 | Turncoats | Ships that brake, stand and go back |
 | 8 | Nearly light | All of it, at up to 0.9 c |
+| 9 | Hall of mirrors | Cut rocks, whose flat faces send a pulse on |
+| 10 | Homing | Ships that swerve, and missiles that find them, slower than light |
+| 11 | Wary | Ships that turn away from a miss, and from a missile that they see |
+| 12 | The lot | All of it |
 
 A level has the same ships for everybody, so it can be learned. The game without end has others each time, which come faster and closer together. Three ships may get away. The best of each is kept in your own browser and goes nowhere.
 
@@ -757,7 +761,15 @@ which for 0.6 c gives s = 2.125 and a lead of 61.9° from the picture. A pulse i
 
 **What you see of your own pulse.** A little dust sends light back from everywhere on its way. Light that is at r after the time r is seen there at 2r, so the picture of a pulse goes out at c/2. The answer of a ship that is met at the distance d comes back along the same way and is here 2d after the pulse was sent, and that is also when the ship is seen at the place of the meeting. So the two pictures touch exactly when the answer is here. Until then the game gives nothing away.
 
-**What is only a rule of the game:** the points (ten for each light-second of distance, times the chain up to eight, twice for a beam that passes within 0.12 light-seconds, and times two or three for the second or third ship on the way of one pulse), the store of pulses, a flash for every five answers in a row, and the three that may get away. A pulse that nobody answers ends the chain, but one that gets to a ship right after another of yours only costs the pulse, because you could not know. In the game without end, fifteen in a row bring one of the three back.
+**What is only a rule of the game:** the points (ten for each light-second of distance, times the chain up to eight, twice for a beam that passes within 0.12 light-seconds, and times two or three for the second or third ship on the way of one pulse, and twice for one round a corner), the store of pulses, the three that a missile takes, a flash for every five answers in a row, and the three that may get away. A pulse that nobody answers ends the chain, but one that gets to a ship right after another of yours only costs the pulse, because you could not know. In the game without end, fifteen in a row bring one of the three back.
+
+**Mirrors.** Light from a flat mirror goes on as if it had come from the player's image behind it, at the same time. So the meeting is on the future cone of the image, and `Worldline.recv` gives it as before, for up to three mirrors one after another. The picture of the pulse is at the length s of its way P(s) at the time s + |P(s)|. A ship that can be seen answers straight, and one behind a rock by the way the light came.
+
+**Missiles.** One flies at 0.8 c in steps of 0.1 s and turns by 0.8 rad/s at most. It steers by `Worldline.send` from where it is, so it goes by where its ship was, and takes it that the ship goes straight on. Its fuel lasts 8 s of its own clock, 13.3 s on the map. It has the ship at 0.35 light-seconds.
+
+**Wary ships.** Nothing is faster than light, so nothing can warn a ship of a pulse, and one that hits is never dodged. A pulse that misses by less than 2 light-seconds is noticed when it is there, and a missile when its picture is within 3.4. The ship turns by 72° 0.4 s later, and what any light on its way does after that is settled anew. Nothing before it changes.
+
+**The aim assist** marks the meeting of each ship (`help=yes`), or sends each pulse to the one nearest to the press (`help=lock`). That is what nobody can know yet, so a game with it is not kept as a best one.
 
 SRKit: `Worldline.send` for the picture, `Worldline.recv` for the meeting, `Worldline.at` for a ship's own clock, `optics.playback` for the Doppler factor. The ships are `lin`, `circ` and `hyp` segments.
 Oracle: SR-169 (the lead) and SR-170 (the time to the meeting).
@@ -766,7 +778,7 @@ Oracle: SR-169 (the lead) and SR-170 (the time to the meeting).
 
 `game=one` is the game as it was until January 2027: one ship, three pulses, one of them under way, six ships. An old link still opens it: one that names `speed`, `way`, `help`, `time` or `seed`, and no `game` or `level`. On a keyboard some aim is never more than 1° off, which is less than the beam's 0.45 light-seconds out to $0.45/\sin 1°=26$ of them. A pulse that has to chase a ship off the map is not waited for.
 
-Settings: `game` (`levels`, `endless`, `one`), `level` (1 to 8), `help` (`no`, `yes`), and for one ship at a time `speed` and `way` (`straight`, `round`, `back`).
+Settings: `game` (`levels`, `endless`, `one`), `level` (1 to 12), `help` (`no`, `yes`, `lock`), `rings` (0, 2, 1, 0.5: light-seconds between them), `legend` and `stars` (`yes`, `no`), and for one ship at a time `speed` and `way` (`straight`, `round`, `back`).
 
 ## Without a network
 
