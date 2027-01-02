@@ -86,6 +86,7 @@ class One {
   }
   destroy() { this.ship?.free(); }
   set(params, changed) {
+    if (params.game !== "one") return false; // that is another simulation
     this.params = params;
     if (changed.every((k) => k === "help")) return true;
     this.t = 0;
@@ -330,7 +331,7 @@ export default define({
         ...(frame.sent > was.frame.sent ? [{ body: "tick", pitch: 900, seconds: 0.12, loud: 0.2, t }] : []),
         ...(frame.hits > was.frame.hits ? [{ body: "tone", pitch: pitch(frame.D), seconds: 0.7, loud: 0.25, t }] : []),
       ];
-      return frame.marks.filter((m) => m.t > was.t && m.t <= t).flatMap((m) => ({
+      return frame.marks.filter((m) => m.n >= (was.frame.made ?? 0)).flatMap((m) => ({
         sent: [{ body: "tick", pitch: 900, seconds: 0.1, loud: 0.16, t: m.t }],
         flash: [{ body: "tone", pitch: 300, to: 900, seconds: 0.5, loud: 0.18, t: m.t }],
         answer: [{ body: "tone", pitch: pitch(m.D ?? 1), seconds: 0.7, loud: 0.24, t: m.t }, { body: "knock", pitch: notes(Math.min(m.chain, 16), 330), seconds: 0.18, loud: 0.14, t: m.t }],

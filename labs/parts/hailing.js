@@ -179,6 +179,7 @@ export class Game {
   #ships = [];
   #pulses = [];
   #near = []; // misses on their way to be seen
+  made = 0; // things noted so far
   constructor(params, random) {
     this.#random = random;
     this.level = params.game === "endless" ? ENDLESS : LEVELS[params.level - 1];
@@ -186,18 +187,19 @@ export class Game {
     this.#fresh();
   }
   get pace() { return this.level.pace; }
-  #fresh() {
+  /** Another game, or the show once more, which goes on from the time that it is: the clock of a run never leaps back by itself. */
+  #fresh(from = 0) {
     this.destroy();
     this.#ships = [];
     this.#pulses = [];
     this.#near = [];
-    this.t = 0;
-    Object.assign(this, { points: 0, hits: 0, sent: 0, lost: 0, missed: 0, chain: 0, longest: 0, flashes: 0, doubles: 0, far: 0, lives: LIVES, over: null, marks: [], store: { full: CELLS, t: 0 }, next: null, count: 0, started: 0, look: 4 });
+    this.t = from;
+    Object.assign(this, { points: 0, hits: 0, sent: 0, lost: 0, missed: 0, chain: 0, longest: 0, flashes: 0, doubles: 0, far: 0, lives: LIVES, over: null, marks: [], store: { full: CELLS, t: from }, next: from + 4, count: 0, started: 0, look: from + 4 });
     // A level is the same for everybody and every time, so that it can be learned. What has no end is another one each time.
     this.#seed = this.level.endless ? this.#random : randomFrom(this.level.seed);
     if (this.level.endless) this.from = 2 * Math.PI * this.#seed();
     else {
-      this.#ships = this.level.ships(this.#seed).map(shipOf);
+      this.#ships = this.level.ships(this.#seed).map((it) => shipOf({ ...it, at: it.at + from }));
       this.count = this.#ships.length;
     }
     this.#grow();
@@ -205,8 +207,7 @@ export class Game {
   destroy() { for (const { line } of this.#ships) line.free(); }
   /** Without an end, every ship that light sent now could meet has to be there. */
   #grow() {
-    if (!this.level.endless) return;
-    this.next ??= 4;
+    if (!this.level.endless || this.over) return;
     while (this.next <= this.t + 2 * REACH + 4) {
       const more = one(this.started, this.next, this.from, this.#seed, (i, r) => later(r, topOf(i))).map(shipOf);
       this.#ships.push(...more);
@@ -217,6 +218,8 @@ export class Game {
     for (const s of old) s.line.free();
     if (old.length) this.#ships = this.#ships.filter((s) => !old.includes(s));
   }
+  /** Notes what happened, with its number, by which a listener knows what is new. */
+  #mark(it) { this.marks.push({ ...it, n: this.made++ }); }
   get rocks() { return this.level.rocks ?? []; }
   begin() {
     this.playing = true;
@@ -231,7 +234,7 @@ export class Game {
   hail(x, y) {
     if (!this.playing) return this.begin(); // the first press only starts the game, because there is no ship to be seen yet
     if (this.ready && Math.hypot(x, y) > 1e-3) this.#send(unit([x, y, 0]));
-    else if (!this.over) this.marks.push({ kind: "empty", t: this.t });
+    else if (!this.over) this.#mark({ kind: "empty", t: this.t });
   }
   /** Light every way at once. It thins out, so it is heard only nearby. */
   flash() {
@@ -265,7 +268,7 @@ export class Game {
     this.#pulses.push(pulse);
     this.sent++;
     if (way) this.#pay(1);
-    this.marks.push({ kind: way ? "sent" : "flash", t });
+    this.#mark({ kind: way ? "sent" : "flash", t });
   }
   advance(by) {
     const to = this.t + by;
@@ -285,7 +288,7 @@ export class Game {
   /** What is next to happen, and when. */
   #soon() {
     // A game that is over waits for the player, and the show begins again.
-    if (this.over) return this.playing ? null : { t: this.over.t + 4 * this.pace, go: () => this.#fresh() };
+    if (this.over) return this.playing ? null : { t: this.over.t + 4 * this.pace, go: () => this.#fresh(this.t) };
     let best = null;
     const may = (t, go) => { if (!best || t < best.t) best = { t, go }; };
     for (const s of this.#ships) {
@@ -295,7 +298,7 @@ export class Game {
     if (this.level.endless) may(this.next - 2 * REACH - 4, () => this.#grow());
     for (const p of this.#near) may(p.t, () => {
       this.#near = this.#near.filter((it) => it !== p);
-      if (!p.pulse.got) this.marks.push(p);
+      if (!p.pulse.got) this.#mark(p);
     });
     for (const p of this.#pulses) if (!p.told) may(p.spent + 1e-9, () => this.#spend(p));
     if (!this.playing) may(this.look, () => this.#show());
@@ -320,14 +323,14 @@ export class Game {
     const life = Boolean(this.level.endless) && this.chain % BACK === 0 && this.lives < LIVES;
     if (flash) this.flashes++;
     if (life) this.lives++;
-    this.marks.push({ kind: "answer", flash, life, t: this.t, X: got.X, D: seen(ship.line, this.t).D, far: got.far, points, dead, through, chain: this.chain, early: got.early });
+    this.#mark({ kind: "answer", flash, life, t: this.t, X: got.X, D: seen(ship.line, this.t).D, far: got.far, points, dead, through, chain: this.chain, early: got.early });
   }
   #leave(ship) {
     ship.lost = true;
     this.lost++;
     this.chain = 0;
     if (this.playing) this.lives--;
-    this.marks.push({ kind: "lost", t: this.t, X: seen(ship.line, this.t).X });
+    this.#mark({ kind: "lost", t: this.t, X: seen(ship.line, this.t).X });
     if (this.lives <= 0) this.#end(false);
   }
   #spend(p) {
@@ -335,12 +338,12 @@ export class Game {
     if (p.got || !p.way) return;
     this.missed++;
     if (p.spare) return;
-    if (this.chain > 1) this.marks.push({ kind: "broken", t: this.t, chain: this.chain });
+    if (this.chain > 1) this.#mark({ kind: "broken", t: this.t, chain: this.chain });
     this.chain = 0;
   }
   #end(won) {
     this.over = { t: this.t, won, goals: { done: won, clean: won && this.lost === 0, chain: this.longest >= 8 } };
-    this.marks.push({ kind: won ? "won" : "end", t: this.t });
+    this.#mark({ kind: won ? "won" : "end", t: this.t });
   }
   /** What somebody would do who knows where every ship will be: for the show before a game, and for the tests. Gives the way, or null where waiting is better. */
   best() {
@@ -380,7 +383,7 @@ export class Game {
     return {
       many: true, t, ships, pulses, rocks, pace, playing: this.playing, over: Boolean(this.over), since: this.over ? (t - this.over.t) / pace : 0, won: Boolean(this.over?.won), goals: this.over?.goals ?? null, name: level.name, idea: level.idea, endless: Boolean(level.endless),
       points: this.points, hits: this.hits, sent: this.sent, lost: this.lost, missed: this.missed, chain: this.chain, longest: this.longest, flashes: this.flashes, doubles: this.doubles, farthest: this.far,
-      lives: this.lives, count: this.count, stored: this.stored(), ready: this.ready, marks: this.marks.filter((m) => t - m.t < 2.5 * pace), focus: open.toSorted((a, b) => a.goes - b.goes)[0] ?? null,
+      lives: this.lives, count: this.count, stored: this.stored(), ready: this.ready, made: this.made, marks: this.marks.filter((m) => t - m.t < 2.5 * pace), focus: open.toSorted((a, b) => a.goes - b.goes)[0] ?? null,
     };
   }
   #spot(ship, t) { return ship.line.at(ship.line.send(t, O)).X; }

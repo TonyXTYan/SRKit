@@ -10,6 +10,7 @@ import lab from "../hail.js";
 import { asLink } from "../kit/advanced.js";
 import { read } from "../kit/given.js";
 import { Run, randomFrom } from "../kit/run.js";
+import SR from "../srkit.js";
 import { FLASH, Game, KINDS, LEVELS, REACH, WIDE, behind, meet, seen, shipOf, stopped } from "../parts/hailing.js";
 
 const near = (a, b, by = 1e-9, words = "") => assert.ok(Math.abs(a - b) <= by, `${words} ${a}, not ${b}`);
@@ -179,6 +180,61 @@ test("an old link still gives one ship at a time, and a new one says which game 
     const { params: back } = read(lab, `?${asLink(view)}`).options;
     assert.deepEqual({ ...new Run(lab, {}).params, ...back }, view.params);
     view.destroy();
+  }
+});
+
+test("the show before a game begins again on the same clock, and costs no more than the time that goes by", () => {
+  const [whole, cut] = [0, 1].map(() => new Game({ level: 1 }, randomFrom(1)));
+  let shows = 0;
+  whole.advance(700);
+  for (let i = 0; i < 700; i++) {
+    const { hits } = cut;
+    cut.advance(1);
+    if (cut.hits < hits) shows++;
+  }
+  assert.ok(shows >= 2 && shows < 8, `${shows} shows in 700 s`);
+  assert.equal(cut.t, 700);
+  assert.deepEqual([whole.t, whole.hits, whole.points], [cut.t, cut.hits, cut.points]);
+  near(whole.frame().ships.length, cut.frame().ships.length);
+  for (const it of [whole, cut]) it.destroy();
+});
+test("nothing new comes once a game without end is over, however long its result stays there", () => {
+  const live = SR.wl.live();
+  const game = new Game({ game: "endless" }, randomFrom(2));
+  game.begin();
+  game.advance(400);
+  assert.ok(game.over);
+  const { count } = game;
+  for (let i = 0; i < 100; i++) game.advance(50);
+  assert.equal(game.count, count);
+  game.destroy();
+  assert.equal(SR.wl.live(), live, "and every worldline is let go of");
+});
+test("from one ship at a time there is a way back to the levels", () => {
+  const run = new Run(lab, { game: "one" }, { seed: 1 });
+  run.set({ game: "levels" });
+  assert.equal(run.frame.many, true);
+  run.set({ game: "endless" });
+  assert.equal(run.frame.endless, true);
+  run.set({ game: "one" });
+  assert.ok(!run.frame.many);
+});
+test("a pulse is heard when it is sent, and each thing once", () => {
+  for (const pause of [0, 0.1]) {
+    const run = new Run(lab, {}, { seed: 1 });
+    const shown = () => ({ frame: run.frame, t: run.t, params: run.params });
+    run.act("begin");
+    run.advance(20);
+    const notes = [];
+    let was = shown();
+    for (let i = 0; i < 60; i++) {
+      if (i === 3) run.act("hail", ...was.frame.ships[0].aim); // acts come first, and time goes on in the same message or in the next one
+      if (i !== 3 || pause) run.advance(0.3);
+      const now = shown();
+      notes.push(...lab.sound.hear(now, was));
+      was = now;
+    }
+    assert.deepEqual(notes.map(({ body }) => body), ["tick", "tone", "knock"]);
   }
 });
 
