@@ -283,9 +283,9 @@ export default define({
     way: choice("They go", [["straight", "Straight past"], ["round", "Round in a circle"], ["back", "In and back again"]], "straight", { when: one }),
     help: choice("Show where they are now", [["no", "Only afterwards"], ["yes", "All the time"]], "no", { look: true }),
   },
-  // Until January 2027 there was the game of one ship at a time alone. So a link now always says which game it means, and one with settings that does not is an old one.
+  // Until January 2027 there was the game of one ship at a time alone. So a link now always says which game it means, and one that does not is an old one: a link that was copied then had a seed, and a time where it stood still, even with every setting as it starts.
   named: () => ["game"],
-  older: (given) => (given.game === undefined && ["speed", "way", "help"].some((name) => given[name] !== undefined) ? { game: "one", ...given } : given),
+  older: (given, { time, seed } = {}) => (given.game === undefined && given.level === undefined && [given.speed, given.way, given.help, time, seed].some((v) => v !== undefined) ? { game: "one", ...given } : given),
   units: SECONDS,
   clock: { unit: "s", pace: (p, game) => game.pace, step: 0.5, hold: false },
   still: (p) => (one(p) ? 5.4 : 61),

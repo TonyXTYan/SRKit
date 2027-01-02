@@ -764,7 +764,7 @@ Oracle: SR-169 (the lead) and SR-170 (the time to the meeting).
 
 ### One ship at a time
 
-`game=one` is the game as it was until January 2027: one ship, three pulses, one of them under way, six ships. An old link, which names `speed`, `way` or `help` and no `game`, still opens it. On a keyboard some aim is never more than 1° off, which is less than the beam's 0.45 light-seconds out to $0.45/\sin 1°=26$ of them. A pulse that has to chase a ship off the map is not waited for.
+`game=one` is the game as it was until January 2027: one ship, three pulses, one of them under way, six ships. An old link still opens it: one that names `speed`, `way`, `help`, `time` or `seed`, and no `game` or `level`. On a keyboard some aim is never more than 1° off, which is less than the beam's 0.45 light-seconds out to $0.45/\sin 1°=26$ of them. A pulse that has to chase a ship off the map is not waited for.
 
 Settings: `game` (`levels`, `endless`, `one`), `level` (1 to 8), `help` (`no`, `yes`), and for one ship at a time `speed` and `way` (`straight`, `round`, `back`).
 

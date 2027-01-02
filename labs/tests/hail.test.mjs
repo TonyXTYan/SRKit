@@ -174,7 +174,11 @@ test("a flash is heard nearby only, and by all at once", () => {
 test("an old link still gives one ship at a time, and a new one says which game it is", async () => {
   assert.equal(read(lab, "?speed=0.8&way=round").options.params.game, "one");
   assert.equal(read(lab, "?help=yes").options.params.game, "one");
-  assert.deepEqual(read(lab, "?seed=4").options.params, {});
+  // What the button for a link gave until then, with every setting as it starts: see `pairs` in labs/kit/advanced.js.
+  for (const old of ["?seed=4", "?time=5.4&seed=4"]) assert.deepEqual(read(lab, old).options.params, { game: "one" });
+  for (const now of ["", "?theme=paper", "?buttons=off"]) assert.deepEqual(read(lab, now).options.params, {});
+  assert.deepEqual(read(lab, "?game=levels&time=5.4&seed=4").options.params, { game: "levels" });
+  assert.deepEqual(read(lab, "?level=3&seed=4").options.params, { level: 3 });
   for (const params of [{}, { game: "endless" }, { help: "yes" }, { level: 5 }, { game: "one", speed: 0.3 }]) {
     const { view } = await open(params);
     const { params: back } = read(lab, `?${asLink(view)}`).options;
