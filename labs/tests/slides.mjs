@@ -27,7 +27,7 @@ const labs = demos.filter(({ name, slide }) => slide && (!some.length || some.in
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 async function until(is, words, ms = 20000) {
   for (const from = Date.now(); Date.now() - from < ms; await wait(60)) if (await is()) return;
-  assert.fail(words);
+  assert.fail(typeof words === "function" ? words() : words);
 }
 const trouble = [];
 /** The colours of a few points of a screenshot, `[x, y]` from its upper left corner. */
@@ -92,10 +92,16 @@ async function play(browser, engine, lab, { width, height }) {
     const on = [];
     for (let step = 1; step <= steps; step++) {
       if (step > 1) await page.keyboard.press("ArrowRight");
-      const it = await there(step, "forward");
+      await there(step, "forward");
+      // The player puts the words in place with the next frame that the browser paints, which can be a while after the lab has settled.
+      let it, off;
+      await until(async () => {
+        it = await now();
+        off = it.words.find(({ name: word, clear }) => !(Math.abs(clear - it.places[word][2]) < 0.02));
+        return !off;
+      }, () => `step ${step}: the word ${off.name} is ${off.clear} clear, and the picture says ${it.places[off.name][2]}`);
       on.push(it);
       assert.ok(it.drawn, "nothing was drawn");
-      for (const [word, clear] of it.words.map((w) => [w.name, w.clear])) assert.ok(Math.abs(clear - it.places[word][2]) < 0.02, `step ${step}: the word ${word} is ${clear} clear, and the picture says ${it.places[word][2]}`);
       await shot(`step-${step}`);
       const words = await inked(page, name);
       for (const [i, a] of words.entries()) {
