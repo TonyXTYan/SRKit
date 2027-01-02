@@ -111,6 +111,10 @@ pub fn call(name: &str, a: &mut Args, o: &mut Out) -> bool {
                 rindler::horizon_distance(p),
             ]);
         }
+        "relative_only" => {
+            let (v, u) = (a.v(), a.v());
+            o.v(kinematics::relative_velocity(v, u).expect("slower than light"));
+        }
         "relative" => {
             let (v, u, n) = (a.v(), a.v(), a.v());
             let four = FourVector::velocity(u).expect("slower than light");

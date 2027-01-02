@@ -23,7 +23,7 @@ SRKit	srkit-core/kepler.rs	position_in_plane true_anomaly	proved	position_radius
 SRKit	srkit-core/kinematics.rs	new*2 is_finite to dot	plumbing		
 SRKit	srkit-core/kinematics.rs	interval2 separation can_reach velocity boost boost_rapidity*2 gamma gamma_of_speed speed_shortfall kinetic_per_rest_energy	proved	boost_mink canReach_boost velocity_mink boost_boost_neg boostRapidity_eq gammaOfSpeed_eq speedShortfall_eq coshM1_eq	over the reals
 SRKit	srkit-core/kinematics.rs	rapidity_of_speed	proved	Gaps.rapidity_unique	over the reals
-SRKit	srkit-core/kinematics.rs	compose_velocities relative_velocity	proved	composeVelocities_eq boost_velocity	over the reals
+SRKit	srkit-core/kinematics.rs	compose_velocities relative_velocity	proved	composeVelocities_eq boost_velocity relative_deficit_sum relative_numerator_difference	over the reals; near-co-moving f64 regression separately tested
 SRKit	srkit-core/kinematics.rs	doppler_factor doppler_of_rapidity	proved	dopplerFactor_eq dopplerOfRapidity_eq	over the reals
 SRKit	srkit-core/kinematics.rs	aberrate	proved	aberrate_eq seenDir_norm deaberrate_eq	over the reals
 SRKit	srkit-core/kinematics.rs	aberrate_angle	proved	aberrateAngle_eq	over the reals

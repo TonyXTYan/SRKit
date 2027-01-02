@@ -368,6 +368,25 @@ def signs(n):
 
 
 @group
+def relative_high_gamma(n):
+    # Exact stored binary64 inputs. Independent old four-vector formula
+    # evaluated in high precision, not the cancellation-resistant code.
+    with mp.workdps(80):
+        for b in [0.9999999999995, 0.9999999999999998]:
+            for direction in [[1.0, 0.0, 0.0], [0.6, 0.8, 0.0]]:
+                v = [mpf(float(b * x)) for x in direction]
+                dv = 1 - dot(v, v)
+                h = float(sqrt(dv) / 2)
+                for target in [v, [v[0], v[1], mpf(h)], [v[0], v[1], -mpf(h)]]:
+                    gv, gu = 1 / sqrt(dv), 1 / sqrt(1 - dot(target, target))
+                    t, x = M.boostVel(v, gv, (gu, mul(gu, target)))
+                    reference = mul(1 / t, x)
+                    stable = M.relativeVelocity(v, target)
+                    assert norm(sub(stable, reference)) < mpf("1e-50")
+                    ask("relative_only", [v, target], near(reference, 1), 2e-10)
+
+
+@group
 def frames(n):
     for _ in range(n):
         b, p, w = u(0, 1), u(-8, 8), u(.01, 1)

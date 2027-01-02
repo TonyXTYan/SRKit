@@ -235,6 +235,18 @@ theorem composeVelocities_eq {v u : V} {g h : ℝ} (hg0 : 0 < g) (hh0 : 0 < h) (
   have hg1' : g + 1 ≠ 0 := by positivity
   congr 2 <;> field_simp <;> ring
 
+/-- The inverse boost denominator is a sum of speed deficits and the squared velocity difference. -/
+theorem relative_deficit_sum (v2 u2 vu : ℝ) :
+    (1 - v2 + (1 - u2) + (u2 + v2 - 2 * vu)) / 2 = 1 - vu := by
+  ring
+
+/-- Componentwise rearrangement of the inverse boost numerator, with `s = 1/γ`. -/
+theorem relative_numerator_difference (s v2 vu U V : ℝ) (hs : 1 + s ≠ 0) (hv : v2 = 1 - s ^ 2) :
+    s * (U - V) + V * ((vu - v2) / (1 + s)) = s * U + V * (vu / (1 + s) - 1) := by
+  rw [hv]
+  field_simp
+  ring
+
 /-! ### Collisions (`collide.rs`) -/
 
 /-- `gamma_rel_minus_one`: written with differences, it is `γ₁γ₂ − u₁·u₂ − 1`, the relative Lorentz factor
