@@ -27,7 +27,7 @@ export function places({ frame, w, h, room = 0, hands }) {
   if (!frame.many || !hands || (frame.playing && !frame.over) || h < 300) return [];
   const all = [...LEVELS.map((_, i) => ({ set: { game: "levels", level: i + 1 }, text: String(i + 1) })), { set: { game: "endless" }, text: "∞" }];
   const step = Math.min(42, (w - 16) / all.length);
-  return all.map((it, i) => ({ ...it, x: w / 2 + (i - (all.length - 1) / 2) * step, y: h - room - 68, r: Math.min(16, step * 0.42) }));
+  return all.map((it, i) => ({ ...it, x: w / 2 + (i - (all.length - 1) / 2) * step, y: h - room - 78, r: Math.min(16, step * 0.42) }));
 }
 
 /** A small ship at a point of the picture that goes along `V`. */
@@ -331,7 +331,7 @@ function card(c, state, { y0 }) {
   const high = rows.reduce((s, r) => s + r.size * 1.2 + r.gap, 0) + 26;
   const limit = (spots[0]?.y ?? state.h - (state.room ?? 0)) - 26;
   const top = over ? Math.min(y0 - high / 2, limit - high) : limit - high;
-  c.fillStyle = theme.sheer(0.84);
+  c.fillStyle = theme.sheer(0.92);
   c.fillRect(w / 2 - wide / 2, top, wide, high);
   c.strokeStyle = theme.line;
   c.lineWidth = 1;
