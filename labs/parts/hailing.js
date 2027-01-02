@@ -28,6 +28,7 @@ const NOTICE = 2; // light-seconds from a beam at which a wary ship still notice
 const SIGHT = 3.4; // and from the picture of a missile
 const REACT = 0.4; // seconds from when it notices something to when it turns
 const CALM = 2.5; // seconds after a turn in which it does not turn again
+export const LATEST = 1e12; // seconds at which the clock stands still: much beyond it, a number no longer tells one second from the next
 const BACK = 15; // ships in a row that bring one of the three back, in the game without end
 
 export const angle = (a, b) => {
@@ -385,7 +386,7 @@ export class Game {
     }
   }
   advance(by) {
-    const to = this.t + by;
+    const to = Math.min(this.t + by, LATEST);
     // From one thing that happens to the next, so that it is the same however the time is cut.
     for (let i = 0; ; i++) {
       const next = this.#soon();

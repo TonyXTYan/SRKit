@@ -199,6 +199,12 @@ test("a link to a time that is absurdly far off costs no more than hours of the 
     assert.ok(performance.now() - from < 2000, `${JSON.stringify(params)}: ${performance.now() - from} ms`);
     assert.equal(run.t, 1e9 + 60);
     assert.ok(run.frame.ships.length > 0 && run.frame.sent > 0);
+    for (const t of [1e13, 1e17, 1e300]) { // where adding a second to a number changes nothing
+      const far = new Run(lab, params, { seed: 1 });
+      far.seek(t);
+      far.advance(1);
+      assert.ok(far.frame.t <= 1e12);
+    }
   }
 });
 
