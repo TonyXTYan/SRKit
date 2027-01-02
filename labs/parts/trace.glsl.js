@@ -412,7 +412,8 @@ vec3 paintOf(vec3 w, float own, float lamp, float shine, float D, float Din) {
   }
   float hot = D * Din;
   vec3 a = shone(w * own, D, D), b = shone(w * lamp + shine, D, hot);
-  return uPaint == 3 ? a + b / (Din * Din) : a / (D * D * D * D) + b / (hot * hot * hot * hot);
+  if (uPaint == 3) return a + b / (Din * Din);
+  return a / max(dot(shone(vec3(1.0), D, D), LUM), 1e-20) + b / max(dot(shone(vec3(1.0), D, hot), LUM), 1e-20);
 }
 vec3 sky(vec3 d, float D) {
   float up = clamp(d.z * 1.6 + 0.02, 0.0, 1.0);

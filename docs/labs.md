@@ -188,7 +188,7 @@ L_\nu\propto R(D\lambda)\,\frac{\cos\vartheta'}{D_{\mathrm{in}}^{2}}\,B_\nu(D\,D
 
 
 where $\vartheta'$ is the angle at which the light comes in for the surface. Over all wavelengths that is $`D_{\mathrm{in}}^2D^4`$, as it has to be. Each paint is a mixture of three, which throw back what is longer than about 585 nm, shorter than 495 nm, and between. Beyond what an eye sees they go on as at that end, which is an assumption: real paints have bands there that would come into sight.
-The eye is the CIE's observer of 1931 by the fit of Wyman, Sloan and Shirley (2013), and the numbers are in `labs/parts/spectrum.js`. “Evened out” divides by $`D_{\mathrm{in}}^4D^4`$ for the lamp's light and by $D^4$ for the even light.
+The eye is the CIE's observer of 1931 by the fit of Wyman, Sloan and Shirley (2013), and the numbers are in `labs/parts/spectrum.js`. “Evened out” divides each light by how bright it would make white paint look, so that white paint is as bright everywhere as at rest and only its colour changes.
 
 ### Why it looks turned
 

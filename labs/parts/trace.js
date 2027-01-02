@@ -436,8 +436,11 @@ export function onStreet(v, o, d, t0, kt, pix, any = false) {
 
 // --- light
 const LUM = [0.2126, 0.7152, 0.0722];
-const [A, B] = [[0, 0, 0], [0, 0, 0]];
+const [A, B, C] = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
 export const atRest = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((w) => shone([0, 0, 0], w, 1, 1)); // for plain paint, a column for each kind of paint
+const WHITE = [1, 1, 1];
+/** How bright white paint looks with these factors, against white paint at rest. */
+const whiteAt = (D, hot) => Math.max(dot(shone(C, WHITE, D, hot), LUM), 1e-20);
 /** Linear red, green and blue of a surface with the paint `w`: `own` is even light from all round, `lamp` the lamp's and `shine` its glint, `D` the Doppler factor on the way to the camera and `Din` the one on the way from the lamp. */
 function paintOf(kind, w, own, lamp, shine, D, Din) {
   if (kind < 3) {
@@ -450,7 +453,7 @@ function paintOf(kind, w, own, lamp, shine, D, Din) {
   const hot = D * Din;
   shone(A, [w[0] * own, w[1] * own, w[2] * own], D, D);
   shone(B, [w[0] * lamp + shine, w[1] * lamp + shine, w[2] * lamp + shine], D, hot);
-  const [a, b] = kind === 3 ? [1, 1 / (Din * Din)] : [D ** -4, hot ** -4];
+  const [a, b] = kind === 3 ? [1, 1 / (Din * Din)] : [1 / whiteAt(D, D), 1 / whiteAt(D, hot)];
   return [a * A[0] + b * B[0], a * A[1] + b * B[1], a * A[2] + b * B[2]];
 }
 function sky(v, dz, D) {

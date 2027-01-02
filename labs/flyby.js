@@ -165,7 +165,8 @@ export default define({
   presets: {
     "Seen against measured": { ...PLAIN },
     "Why it looks turned": { ...PLAIN, seat: "light", ...VIEWS.light },
-    "Riding along": { ...PLAIN, seat: "aboard", show: "wipe", ...VIEWS.aboard, paint: "plain" },
+    "Riding along": { ...PLAIN, seat: "aboard", show: "wipe", ...VIEWS.aboard },
+    "Riding, in true colour": { ...PLAIN, seat: "aboard", show: "seen", ...VIEWS.aboard, paint: "hue" },
     "The ball stays round": { ...PLAIN, what: "ball", speed: 0.95, ghost: "flat", show: "seen" },
     "A train that bends": { ...PLAIN, what: "train", far: 5, height: 14 },
     "A wheel that rolls": { ...PLAIN, what: "wheel", speed: 0.8 },
@@ -208,7 +209,7 @@ export default define({
     ["Which wheel it is", "A wheel can't be set rolling this fast and stay rigid: its rim would have to get shorter and its spokes would not. This one is round with straight spokes for somebody who goes along with its axle, while it turns. It rolls without slipping, so the rim stands still where it touches the rail and its top goes at $2v/(1+v^2)$ of light's speed. For the street its spokes are bent and crowd together on top, which is measured and no trick of the light."],
     ["The clocks", "A hand goes round once in 12 seconds, a mark for each second, in which light goes one edge. Every clock is set to 12 as the middle of the die passes the camera's side of the track. Each point of the hand is where it was when its light left, so a clock further down the street looks late. The clock that goes past runs slow, and as measured its two sides don't agree on the time, by $v$ times its length."],
     ["Where the light comes from", "A lamp that is far off, high up behind the camera and to its left, and at rest in the street. What goes past gets that light from further ahead and higher in pitch, and its shadow falls where its light is missing when the ground gets it. None of that is drawn by hand: each point sends a ray back to the lamp to ask whether anything was in the way."],
-    ["True light", "The lamp shines like a black body at 5,772 K, as the Sun does nearly. For whoever moves that is a hotter or a colder black body, by the Doppler factor. Each paint throws back a part of the red, the middle and the blue of the light, and beyond what an eye sees it goes on as at that end: that is an assumption, as real paints differ there. The eye is the standard observer of 1931. “True light” also has the brightness, with the exposure set for the street, so what comes at you is soon too bright and what goes away nearly black. “Evened out” takes the brightness back by $D^4$ and the same for the lamp, and leaves the colour."],
+    ["True light", "The lamp shines like a black body at 5,772 K, as the Sun does nearly. For whoever moves that is a hotter or a colder black body, by the Doppler factor. Each paint throws back a part of the red, the middle and the blue of the light, and beyond what an eye sees it goes on as at that end: that is an assumption, as real paints differ there. The eye is the standard observer of 1931. “True light” also has the brightness, with the exposure set for the street, so what comes at you is soon too bright and what goes away nearly black. “Evened out” shows white paint as bright everywhere as it is at rest, and leaves the colour."],
     ["Units and colours", "Lengths are in edges of the die, and light covers one edge in a second. “Doppler shift” is the Doppler factor on a scale of its own, blue above 1, red below and grey at 1. With “Shift and brightness” each patch is as bright as D⁴ says, which is right for the whole of its light and not for one colour, on a scale of powers of ten."],
   ],
 });
