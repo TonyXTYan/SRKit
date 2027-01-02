@@ -12,18 +12,18 @@
   const say = (words) => { if (told) told.textContent = words; };
   const start = async () => {
     await navigator.serviceWorker.register(new URL(`${up}sw.js`, location.href), { updateViaCache: "none" });
-    const worker = (await navigator.serviceWorker.ready).active;
+    const its = await navigator.serviceWorker.ready; // its.active is asked for anew each time: another worker may be at work by then, and one that has gone never answers
     // The worker may be newer than what this page asked for first, of which something may still be on its way. It takes each of those files out of the browser's own store.
     const seen = () => new PerformanceObserver((list) => {
       const seen = list.getEntries().filter(({ name, workerStart }) => !workerStart && /[?&][cv]=[0-9a-f]{10}\b/.test(name)).map(({ name }) => name);
-      if (seen.length) worker.postMessage({ seen });
+      if (seen.length) its.active.postMessage({ seen });
     }).observe({ type: "resource", buffered: true });
     // which version this page itself was opened with, whose files it may still ask for
     const marks = [...new Set([...document.documentElement.innerHTML.matchAll(/[?&]v=([0-9a-f]{10})\b/g)].map(([, it]) => it))];
     const send = (message, hear = () => {}) => {
       const { port1, port2 } = new MessageChannel();
       port1.onmessage = ({ data }) => hear(data);
-      worker.postMessage(message.keep ? { ...message, marks } : message, [port2]);
+      its.active.postMessage(message.keep ? { ...message, marks } : message, [port2]);
     };
     /** Which labs of this list are kept, for the words below it, and with no network for the cards. */
     const show = ({ pages }) => {

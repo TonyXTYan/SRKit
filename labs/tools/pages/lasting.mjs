@@ -19,6 +19,7 @@ import { fileURLToPath } from "node:url";
 export const MOST = 6e6;
 const LASTING = /\.(?:webp|png|jpe?g|gif|avif|svg|mp4|webm|woff2?|otf|ttf)$/;
 const VERSION = /\?v=([0-9a-f]{10})\b/g;
+const PLAIN = /\?v=(?![0-9a-f]{10}\b)/; // in worker.js too
 const AT = "https://site.example/";
 const sum = (it) => createHash("sha256").update(it).digest("hex");
 
@@ -86,7 +87,7 @@ export function lasting(out, { alone = false } = {}) {
   }
 
   // What each of them holds, without the versions in it, and then those. Where there are several, each leaves its place in that row behind, so that no two can change places.
-  // right() in worker.js works out the same.
+  // right() in worker.js works out the same. A file that has such a place written in it to begin with, `?v=` and no version, goes by all that it holds.
   // A file of data is one of them too, as fresh.mjs has it, and so is whatever else an address with a version names.
   const files = {};
   for (const it of own) {
@@ -94,6 +95,7 @@ export function lasting(out, { alone = false } = {}) {
     if (!/\.(?:css|m?js)$/.test(it)) { files[it] = sum(readFileSync(join(out, it))).slice(0, 16); continue; }
     const inner = new Set();
     each(read(it), (v) => void inner.add(v));
+    if (PLAIN.test(read(it))) inner.clear(); // then the sum is of the file as it is
     files[it] = [sum([...inner].reduce((text, v, i) => text.replaceAll(`?v=${v}`, `?v=${i || ""}`), read(it))).slice(0, 16), ...inner].join(" ");
   }
   writeFileSync(join(out, "files.json"), JSON.stringify({ marks: [...versions].sort(), files }));

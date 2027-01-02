@@ -4,11 +4,11 @@ if (globalThis.top === globalThis.self && "serviceWorker" in navigator && isSecu
   const at = new URL(`${document.currentScript.dataset.up}sw.js`, location.href);
   const start = async () => {
     await navigator.serviceWorker.register(at, { updateViaCache: "none" });
-    const worker = (await navigator.serviceWorker.ready).active;
+    const its = await navigator.serviceWorker.ready;
     // What this page asked for before the worker was there, of which something may still be on its way. The worker takes each of those files out of the browser's own store.
     new PerformanceObserver((list) => {
       const seen = list.getEntries().filter(({ name, workerStart }) => !workerStart && /[?&][cv]=[0-9a-f]{10}\b/.test(name)).map(({ name }) => name);
-      if (seen.length) worker.postMessage({ seen });
+      if (seen.length) its.active.postMessage({ seen }); // the one at work by then
     }).observe({ type: "resource", buffered: true });
   };
   const begin = () => setTimeout(() => start().catch(() => {}), 1500); // after the page itself
