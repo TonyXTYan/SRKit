@@ -588,7 +588,7 @@ test("die: for itself its light leaves at the slant by which it is seen turned, 
 
 test("die: nothing of the small map is drawn outside it, on the way from one to the other as well", () => {
   for (const [w, h] of [[900, 560], [320, 400]]) for (const [speed, far] of [[0.99, 12], [0.9, 4], [0.02, 2]]) for (const over of [0.1, 0.25, 0.5, 0.9, 1]) {
-    const it = run("flyby", { speed, far, frame: "own" }, { seed: 1 });
+    const it = run("flyby", { speed, far, frame: "own", show: "seen" }, { seed: 1 });
     it.seek(it.end);
     const out = [];
     const c = new Proxy({}, { get: (_, k) => (k === "measureText" ? (text) => ({ width: 6 * text.length }) : (...rest) => void out.push([k, ...rest])), set: () => true });
